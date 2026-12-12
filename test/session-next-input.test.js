@@ -43,6 +43,15 @@ test('a report can stand alone and a newer unanswered input never inherits an ea
 	assert.equal(pending.anchor.kind,'human_message');
 });
 
+test('older plain-text content and mixed text blocks preserve the human/report pair',()=>{
+	const pair=sessionDialogue([
+		{...events[0],data:{...events[0].data,content:'先校对'}},
+		{...events[2],data:{turn:1,message:{content:['已校对',{type:'reasoning',text:'内部记录'}]}}},
+	],true).exchanges[0];
+	assert.equal(pair.human.text,'先校对');
+	assert.equal(pair.report.text,'已校对');
+});
+
 test('opening a stopped history uses public progress or the unanswered request without fabricating completion',()=>{
 	const start={seq:2,type:'turn/start',data:{turn:1}};
 	const call={...events[2],data:{turn:1,message:{content:[{type:'reasoning',text:'private'},{type:'tool-call'}]}}};
