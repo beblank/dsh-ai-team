@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {mkdtemp,readdir,rm,writeFile} from 'node:fs/promises';
+import {DatabaseSync} from 'node:sqlite';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createSessionSuggester,sessionDialogue} from '../lib/host/session-next-input.js';
@@ -119,6 +120,80 @@ function fixtureModel(reply) {
 	}};
 }
 
+test('the per-session cache survives restart, appends an unanswered input, repairs its report and rebuilds on rewind',async t=>{
+	const dir=await mkdtemp(join(tmpdir(),'dsh-intent-'));
+	t.after(()=>rm(dir,{recursive:true,force:true}));
+	let archive=events.slice(),revision=1;
+	const reads=[],digestCalls=[],plans=[];
+	const store={stat:async()=>({header:{cwd:dir},revision:String(revision)}),open:async()=>({
+		read:async from=>{reads.push(from);return {events:archive.slice(from)};},close:async()=>{}
+	})};
+	const model=fixtureModel((_prompt,data)=>{
+		if(data.changedExchanges){digestCalls.push(data);return '用户要校对表头并保留原始记录。';}
+		if(data.candidate)return data.candidate;
+		if(data.assessment)return '请核对现有表头和原始记录。';
+		plans.push(data);return assessment('complete');
+	});
+	const make=()=>createSessionSuggester({persistence:()=>store,llm:()=>model,defaultModel:()=>({provider:'test',model:'test'}),cacheDir:dir,log:()=>{}});
+	const sid='../nested/session';
+	const first=make();
+	await Promise.all([first(sid,true),first(sid,true)]);
+	assert.deepEqual(reads,[0]);
+	assert.equal(digestCalls.length,1);
+	const reopened=make();
+	await reopened(sid,true);
+	assert.deepEqual(reads,[0]);
+	assert.equal(digestCalls.length,1);
+	assert.equal(plans.at(-1).humanIntentDigest,'用户要校对表头并保留原始记录。');
+	assert.equal(plans.at(-1).lastPublicReport.seq,3);
+	function inspect(file){
+		const db=new DatabaseSync(join(dir,file),{readOnly:true});
+		try{return {state:JSON.parse(db.prepare('select value from checkpoint').get().value),
+			pairs:db.prepare('select value from pairs order by position').all().map(row=>JSON.parse(row.value))};}
+		finally{db.close();}
+	}
+	const files=await readdir(dir);
+	assert.equal(files.length,1);
+	assert.match(files[0],/^[a-f0-9]{64}\.sqlite$/);
+	const cached=()=>inspect(files[0]);
+	assert.doesNotMatch(JSON.stringify(cached()),/hidden context|private/);
+	archive.push({type:'turn/start',seq:5,data:{turn:2}},{...events[0],seq:6});
+	revision++;
+	const plansBefore=plans.length;
+	await reopened.refresh(sid);
+	assert.equal(plans.length,plansBefore);
+	assert.equal(reads.at(-1),3);
+	assert.deepEqual(digestCalls.at(-1).changedExchanges.map(e=>[e.human.seq,e.report]),[[6,null]]);
+	assert.ok(digestCalls.at(-1).previousDigest);
+	assert.equal(cached().pairs.at(-1).report,null);
+	archive.push({...events[2],seq:7,data:{...events[2].data,turn:2}});
+	revision++;
+	await make()(sid,true);
+	assert.equal(reads.at(-1),5);
+	assert.deepEqual(digestCalls.at(-1).changedExchanges.map(e=>[e.human.seq,e.report.seq]),[[6,7]]);
+	assert.equal(plans.at(-1).lastPublicReport.humanSeq,6);
+	assert.equal(cached().pairs.at(-1).report.seq,7);
+	archive=[{...events[0],seq:1,data:{source:{kind:'user'},content:[{type:'text',text:'全新目标'}]}}];
+	revision++;
+	await make().refresh(sid);
+	assert.deepEqual(reads.slice(-2),[6,0]);
+	assert.deepEqual(cached().pairs.map(e=>e.human.text),['全新目标']);
+	assert.equal(digestCalls.at(-1).previousDigest,'');
+	await make().refresh('second');
+	assert.equal((await readdir(dir)).length,2);
+});
+
+test('a grounded closure keeps the reopen draft within the delivered result',async()=>{
+	const exchanges=[{human:{seq:1,text:'这次就到这里。'},report:{seq:2,text:'校对表已归档，本轮结束。'}}];
+	const call=(artifact)=>predictConversation({exchanges,intentCache:{state:{},saveDigest:()=>{}},
+		llm:fixtureModel((_prompt,payload)=>payload.changedExchanges?'用户决定本轮收尾。':payload.assessment?'请摘要已有交付。':payload.candidate??
+			JSON.stringify({state:'complete',done:'校对表已归档',gap:'',closure:{human:'就到这里',result:artifact}})),
+		selection:{provider:'test',model:'test'},opening:true,conversation:[{kind:'human_message',seq:1,body:'这次就到这里。'}],
+		anchor:{kind:'milestone',body:'校对表已归档，本轮结束。'},directory:undefined});
+	assert.match(await call('校对表'),/校对表.*已有验收记录/);
+	assert.doesNotMatch(await call('新服务器'),/新服务器/);
+});
+
 test('every submission keeps its own final public report across archive pages through the first suggestion',async t=>{
 	const directory=await mkdtemp(join(tmpdir(),'session-pair-history-'));
 	t.after(()=>rm(directory,{recursive:true,force:true}));
@@ -198,7 +273,7 @@ test('first suggestion reads all human submissions across pages and the current 
 	const first=await suggest('historical',true);
 	assert.equal(first.text,'请先只读对照 Windows 预览中的空行。');
 	assert.deepEqual(seen,[]);
-	assert.deepEqual(reads,[archive.length-128,0]);
+	assert.deepEqual(reads,[0]);
 });
 
 test('assess the report tail and retry capped output before drafting',async()=>{
