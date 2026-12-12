@@ -60,7 +60,7 @@ import { reconcileJobs } from './lib/skillopt/job-runner.js';
 import { awaitActivationText } from './lib/skillopt/subagent-text.js';
 import { taskHistory } from './lib/host/task-history.js';
 import { predictInput, predictionAnchor } from './lib/host/next-input.js';
-import { createSessionSuggester } from './lib/host/session-next-input.js';
+import { createSessionSuggester, isPublicSessionReport } from './lib/host/session-next-input.js';
 import { HANDOFF_DIR, stepHandoff } from './lib/skillopt/handoff-answerer.js';
 import { execFile } from 'node:child_process';
 import { collectReview, startReview } from './lib/skillopt/review-runner.js';
@@ -759,12 +759,11 @@ export function apply(ctx, config = {}) {
 		const predicted = new WeakMap();
 		// The JSONL writer buffers live events. Let the event finish, then flush
 		// once before updating the same durable pairs used by the composer.
-		const humanSessions=new Set();
 		const intentTimers=new Map();
 		function onIntentEvent(session,event){
 			if(!session?.id)return;
-			if(event.type==='user/message' && event.data?.source?.kind==='user')humanSessions.add(session.id);
-			else if(event.type!=='turn/end'||!humanSessions.delete(session.id))return;
+			const human=event.type==='user/message' && event.data?.source?.kind==='user';
+			if(!human && !isPublicSessionReport(event))return;
 			clearTimeout(intentTimers.get(session.id));
 			const timer=setTimeout(async()=>{
 				intentTimers.delete(session.id);
@@ -3449,7 +3448,9 @@ export function apply(ctx, config = {}) {
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/session-next-input') {
 						const sessionId = url.searchParams.get('session');
 						if (!sessionId || sessionId.length > 256) return send(res,{error:'invalid session'},400);
-						return send(res,await suggestForSession(sessionId,url.searchParams.get('trigger')==='open'));
+						const opening=url.searchParams.get('trigger')==='open';
+						return send(res,opening && url.searchParams.get('phase')==='first'
+							? await suggestForSession.preview(sessionId) : await suggestForSession(sessionId,opening));
 					}
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/session-project') {
 						const sessionId = url.searchParams.get('session');
@@ -3915,7 +3916,6 @@ export function apply(ctx, config = {}) {
 			predictionStop.abort();
 			for(const timer of intentTimers.values())clearTimeout(timer);
 			intentTimers.clear();
-			humanSessions.clear();
 			// 先收完建队和会话编制操作，再关闭账本。
 			const closeRuntimes = Promise.allSettled([ready, ...projectOperations]).then(() =>
 				Promise.allSettled([...(booted?.runtimes?.values() ?? [])].map(async (runtime) => runtime.close())));

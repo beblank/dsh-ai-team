@@ -7336,9 +7336,9 @@ window.__ModuleLoader__.load({
 				const span = inputActions.captureInsertion();
 				setPending(historical);
 				let timer;
-				async function load(attempt) {
+				async function load(attempt,first=historical) {
 					try {
-						const response=await fetch('/ai-team/api/session-next-input?session='+encodeURIComponent(sessionId)+(historical?'&trigger=open':''),{
+						const response=await fetch('/ai-team/api/session-next-input?session='+encodeURIComponent(sessionId)+(historical?'&trigger=open':'')+(first?'&phase=first':''),{
 							headers:{accept:'application/json'},cache:'no-store',signal:controller.signal,
 						});
 						const value=response.ok ? await response.json() : null;
@@ -7346,13 +7346,14 @@ window.__ModuleLoader__.load({
 						if (value?.text && value.seq!==dismissed.current)
 							setHint({text:value.text,seq:value.seq,revision,span,busy,review:value.review});
 						else if (attempt<2 && (value?.retryAfterMs || response.status>=500)) {
-							timer=setTimeout(()=>load(attempt+1),500*(attempt+1));
+							timer=setTimeout(()=>load(attempt+1,first),500*(attempt+1));
 							return;
 						}
 						setPending(false);
+						if(first && value?.refining && dismissed.current!==value.seq)void load(0,false);
 					} catch {
 						if (controller.signal.aborted) return;
-						if (attempt<2) timer=setTimeout(()=>load(attempt+1),500*(attempt+1));
+						if (attempt<2) timer=setTimeout(()=>load(attempt+1,first),500*(attempt+1));
 						else setPending(false);
 					}
 				}

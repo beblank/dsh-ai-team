@@ -150,7 +150,9 @@ test('the per-session cache survives restart, appends an unanswered input, repai
 	assert.deepEqual(reads,[0]);
 	assert.equal(digestCalls.length,1);
 	const reopened=make();
+	const plansOnDisk=plans.length;
 	await reopened(sid,true);
+	assert.equal(plans.length,plansOnDisk);
 	assert.deepEqual(reads,[0]);
 	assert.equal(digestCalls.length,1);
 	assert.equal(plans.at(-1).humanIntentDigest,'用户要校对表头并保留原始记录。');
@@ -170,7 +172,8 @@ test('the per-session cache survives restart, appends an unanswered input, repai
 	revision++;
 	const plansBefore=plans.length;
 	await reopened.refresh(sid);
-	assert.equal(plans.length,plansBefore);
+	assert.equal(plans.length,plansBefore+1);
+	assert.equal(cached().state.drafts.open.text,'请核对现有表头和原始记录。');
 	assert.equal(reads.at(-1),3);
 	assert.deepEqual(digestCalls.at(-1).changedExchanges.map(e=>[e.human.seq,e.report]),[[6,null]]);
 	assert.ok(digestCalls.at(-1).previousDigest);
@@ -201,6 +204,80 @@ test('a grounded closure keeps the reopen draft within the delivered result',asy
 		anchor:{kind:'milestone',body:'校对表已归档，本轮结束。'},directory:undefined});
 	assert.match(await call('校对表'),/校对表.*已有验收记录/);
 	assert.doesNotMatch(await call('新服务器'),/新服务器/);
+});
+
+test('the first editable draft arrives while inference is blocked, and restart restores the final text without inference',async t=>{
+	const directory=await mkdtemp(join(tmpdir(),'dsh-first-draft-'));
+	t.after(()=>rm(directory,{recursive:true,force:true}));
+	let version=1,archive=events.slice(),reads=0,calls=0;
+	const logs=[],gate=Promise.withResolvers(),entered=Promise.withResolvers();
+	const store={stat:async()=>({header:{cwd:directory},revision:String(version)}),open:async()=>({
+		read:async start=>{reads++;return {events:archive.slice(start)};},close:async()=>{}
+	})};
+	const llm={async *stream(req){
+		calls++;entered.resolve();await gate.promise;
+		const data=JSON.parse(req.messages[1].content[0].text);
+		const text=data.changedExchanges?'用户要求核对表头。':data.candidate??(data.assessment?'请核实表头的校对结果。':assessment('complete'));
+		yield {type:'text-delta',text};yield {type:'finish',reason:{kind:'stop'}};
+	}};
+	const make=()=>createSessionSuggester({persistence:()=>store,llm:()=>llm,cacheDir:directory,log:v=>logs.push(v.ev)});
+	const initial=make();
+	const turn=initial('s');
+	await entered.promise;
+	const preview=await initial.preview('s');
+	assert.ok(preview.text && preview.refining && preview.seq===3);
+	assert.deepEqual(await initial.preview('s'),preview);
+	const final=initial('s',true);
+	gate.resolve();
+	assert.equal((await turn).text,null);
+	const ready=await final,count=calls;
+	assert.equal(ready.text,'请核实表头的校对结果。');
+	assert.ok(!ready.refining);
+	assert.deepEqual(await make().preview('s'),JSON.parse(JSON.stringify(ready)));
+	assert.equal(reads,1);assert.equal(calls,count);
+	assert.ok(logs.includes('next.draft.hit'));
+	archive.push({seq:5,type:'session/title',data:{title:'表头校对'}});
+	version++;
+	assert.deepEqual(await make().preview('s'),JSON.parse(JSON.stringify(ready)));
+	assert.equal(calls,count);
+	version++; // Physical rewrite, identical public inputs and report.
+	assert.equal((await make().preview('s')).text,ready.text);
+	assert.equal(calls,count);
+	archive[2]={...events[2],data:{turn:1,message:{...events[2].data.message,content:[{type:'text',text:'汇报已经纠正。'}]}}};
+	version++;
+	const corrected=make();
+	assert.equal((await corrected.preview('s')).refining,true);
+	await corrected('s',true);
+	assert.ok(calls>count);
+});
+
+test('a newly reported result supersedes an unfinished suggestion and is ready on the next open',async t=>{
+	const directory=await mkdtemp(join(tmpdir(),'dsh-replaced-draft-'));
+	t.after(()=>rm(directory,{recursive:true,force:true}));
+	let archive=events.slice(),first=true;
+	const started=Promise.withResolvers();
+	const store={stat:async()=>({header:{cwd:directory},revision:String(archive.length)}),open:async()=>({
+		read:async offset=>({events:archive.slice(offset)}),close:async()=>{}
+	})};
+	const llm={async *stream(req){
+		if(first){
+			first=false;started.resolve();
+			await new Promise((_,reject)=>req.signal.addEventListener('abort',()=>reject(req.signal.reason),{once:true}));
+		}
+		const data=JSON.parse(req.messages[1].content[0].text);
+		const text=data.changedExchanges?'用户要求校对新表头。':data.candidate??(data.assessment?'请复核已修正的列名。':assessment('complete'));
+		yield {type:'text-delta',text};yield {type:'finish',reason:{kind:'stop'}};
+	}};
+	const make=()=>createSessionSuggester({persistence:()=>store,llm:()=>llm,cacheDir:directory,log:()=>{}});
+	const suggest=make();
+	const cancelled=assert.rejects(suggest.refresh('s'),{name:'AbortError'});
+	await started.promise;
+	archive.push({type:'turn/start',seq:5,data:{turn:2}},{...events[0],seq:6},
+		{...events[2],seq:7,data:{turn:2,message:{...events[2].data.message,content:[{type:'text',text:'已修正列名。'}]}}});
+	await suggest.refresh('s');
+	await cancelled;
+	const hit=await make().preview('s');
+	assert.deepEqual([hit.seq,hit.text,hit.refining],[7,'请复核已修正的列名。',undefined]);
 });
 
 test('every submission keeps its own final public report across archive pages through the first suggestion',async t=>{
@@ -312,7 +389,7 @@ test('reopening shares assessment and draft only for same session and public rep
 	const [a,b]=await Promise.all([suggest('first'),suggest('first')]);
 	assert.equal(a.text,'请执行表头检查。');assert.deepEqual(a,b);
 	await suggest('second');
-	assert.deepEqual(calls,['Assess','Draft','Assess','Draft']);assert.equal(closes,3);
+	assert.deepEqual(calls,['Assess','Draft','Assess','Draft']);assert.equal(closes,2);
 });
 
 test('even an explicit confirmation uses repository rules and cannot bind a missing input from an example',async t=>{
