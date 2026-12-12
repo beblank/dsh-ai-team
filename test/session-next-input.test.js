@@ -280,6 +280,22 @@ test('a newly reported result supersedes an unfinished suggestion and is ready o
 	assert.deepEqual([hit.seq,hit.text,hit.refining],[7,'请复核已修正的列名。',undefined]);
 });
 
+test('an exhausted model leaves a reusable local suggestion until the public input changes',async t=>{
+	const directory=await mkdtemp(join(tmpdir(),'dsh-limited-model-'));
+	t.after(()=>rm(directory,{recursive:true,force:true}));
+	let calls=0,reads=0;
+	const store={stat:async()=>({header:{cwd:directory},revision:'r1'}),open:async()=>({
+		read:async()=>{reads++;return {events};},close:async()=>{}
+	})};
+	const model={async *stream(){calls++;yield {type:'finish',reason:{kind:'max-tokens'}};}};
+	const make=()=>createSessionSuggester({persistence:()=>store,llm:()=>model,cacheDir:directory,log:()=>{}});
+	const first=await make().refresh('s');
+	assert.ok(first.text && first.source==='local');
+	const before=calls;
+	assert.equal((await make().preview('s')).text,first.text);
+	assert.equal(reads,1);assert.equal(calls,before);
+});
+
 test('every submission keeps its own final public report across archive pages through the first suggestion',async t=>{
 	const directory=await mkdtemp(join(tmpdir(),'session-pair-history-'));
 	t.after(()=>rm(directory,{recursive:true,force:true}));
