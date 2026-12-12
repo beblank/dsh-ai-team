@@ -751,11 +751,32 @@ export function apply(ctx, config = {}) {
 		const turnsInFlight = new Map();
 		const predictionStop = new AbortController();
 		const suggestForSession = createSessionSuggester({
+			cacheDir:join(dshHome(),'ai-team',profileName(),'cache','session-intent-v1'),
 			persistence:()=>serviceOf(ctx,'sessionPersistence'),llm:()=>serviceOf(ctx,'llm'),
 			defaultModel:()=>serviceOf(ctx,'agentDefaultModel')?.currentSelection?.(),
 			stop:predictionStop.signal,log:row=>diag.append(row),
 		});
 		const predicted = new WeakMap();
+		// The JSONL writer buffers live events. Let the event finish, then flush
+		// once before updating the same durable pairs used by the composer.
+		const humanSessions=new Set();
+		const intentTimers=new Map();
+		function onIntentEvent(session,event){
+			if(!session?.id)return;
+			if(event.type==='user/message' && event.data?.source?.kind==='user')humanSessions.add(session.id);
+			else if(event.type!=='turn/end'||!humanSessions.delete(session.id))return;
+			clearTimeout(intentTimers.get(session.id));
+			const timer=setTimeout(async()=>{
+				intentTimers.delete(session.id);
+				try{
+					await serviceOf(ctx,'sessions')?.flush?.(session);
+				}catch{ /* A closed writer can already have committed the turn. */ }
+				if(!predictionStop.signal.aborted)await suggestForSession.refresh(session.id).catch(error=>{
+					if(!predictionStop.signal.aborted)diag.append({ev:'next.cache.refresh.fail',sessionId:session.id,error:error.message});
+				});
+			},250);
+			intentTimers.set(session.id,timer);
+		}
 		async function suggestAfterTurn(runtime, member) {
 			const state = runtime.service.state;
 			const anchor = predictionAnchor(state);
@@ -833,6 +854,7 @@ export function apply(ctx, config = {}) {
 		});
 		const offSessionEvent = typeof ctx.on === 'function'
 			? ctx.on('session/event', async (session, event) => {
+				if(event)onIntentEvent(session,event);
 				try { teamDiscipline.observe(session, event); } catch { /* 观察失败不影响事件流 */ }
 				try { deferredWakes.observe(session, event); } catch { /* 观察失败不影响事件流 */ }
 				if (typeof session?.id === 'string') {
@@ -3891,6 +3913,9 @@ export function apply(ctx, config = {}) {
 			try { deferredWakes.dispose(); } catch { /* already disposed */ }
 			hostSessionGate.dispose();
 			predictionStop.abort();
+			for(const timer of intentTimers.values())clearTimeout(timer);
+			intentTimers.clear();
+			humanSessions.clear();
 			// 先收完建队和会话编制操作，再关闭账本。
 			const closeRuntimes = Promise.allSettled([ready, ...projectOperations]).then(() =>
 				Promise.allSettled([...(booted?.runtimes?.values() ?? [])].map(async (runtime) => runtime.close())));
