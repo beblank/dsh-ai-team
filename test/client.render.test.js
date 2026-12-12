@@ -221,6 +221,40 @@ test('opening an active session offers an editable first suggestion and protects
 	}
 });
 
+test('a mounted composer reads the flushed turn, including a late report, and leaves edits alone',async()=>{
+	const source=await readFile(new URL('../client.js',import.meta.url),'utf8');
+	const React=makeReact(),requests=[];
+	React.useCallback=fn=>fn;
+	let definition,overlay,stream,busy=false,draft='',revision=1;
+	vm.runInNewContext(source,{
+		window:{__ModuleLoader__:{load:v=>{definition=v;}}},
+		document:{createElement:()=>({dataset:{}}),head:{append(){}}},AbortController,clearTimeout,
+		EventSource:class {constructor(url){assert.match(url,/session=s&watch=1/);stream=this;} close(){}},
+		fetch:(url,{signal})=>new Promise(resolve=>requests.push({url,signal,reply:data=>resolve({ok:true,json:async()=>data})})),
+	});
+	definition.factory(()=>React).apply({
+		effect(fn){fn();},locale:{register(){},bind:()=>key=>key},get:()=>undefined,
+		slots:{inject(name,fn){fn();},register(opts,fn){if(opts.id==='ai-team-next-input')overlay=fn;}},
+	});
+	const inputActions={captureInsertion:()=>({draftRev:revision})};
+	const render=()=>overlay({sessionId:'s',inputActions,
+		useSession:sel=>sel({openState:'open',blank:false,running:busy,pendingSubmissions:[]}),
+		useInput:sel=>sel({draft,draftRev:revision,phase:'plain',attachmentIds:[],occurrences:[]})}).children[0];
+	render();
+	busy=true;render();
+	assert.ok(requests[0].signal.aborted);
+	busy=false;render();
+	assert.match(requests[1].url,/trigger=open&sync=1$/);
+	stream.onmessage({data:'7'});render();
+	assert.ok(requests[1].signal.aborted);
+	requests[1].reply({seq:3,text:'旧汇报'});
+	requests[2].reply({seq:6,text:'给我两行开馆时间。'});
+	await new Promise(resolve=>setImmediate(resolve));
+	assert.equal(render().children[0].children[0],'给我两行开馆时间。');
+	draft='我正在写';revision++;render();stream.onmessage({data:'9'});render();
+	assert.equal(requests.length,3);
+});
+
 test('session header keeps the board shortcut scoped to the current session', async () => {
 	const source = await readFile(new URL('../client.js', import.meta.url), 'utf8');
 	const React = makeReact();

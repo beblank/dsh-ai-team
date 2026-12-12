@@ -760,17 +760,22 @@ export function apply(ctx, config = {}) {
 		// The JSONL writer buffers live events. Let the event finish, then flush
 		// once before updating the same durable pairs used by the composer.
 		const intentTimers=new Map();
+		const intentListeners=new Map();
 		function onIntentEvent(session,event){
 			if(!session?.id)return;
 			const human=event.type==='user/message' && event.data?.source?.kind==='user';
-			if(!human && !isPublicSessionReport(event))return;
+			if(!human && event.type!=='turn/end' && !isPublicSessionReport(event))return;
 			clearTimeout(intentTimers.get(session.id));
 			const timer=setTimeout(async()=>{
 				intentTimers.delete(session.id);
 				try{
 					await serviceOf(ctx,'sessions')?.flush?.(session);
 				}catch{ /* A closed writer can already have committed the turn. */ }
-				if(!predictionStop.signal.aborted)await suggestForSession.refresh(session.id).catch(error=>{
+				if(predictionStop.signal.aborted)return;
+				for(const res of intentListeners.get(session.id)??[]){
+					if(!res.destroyed && !res.writableEnded)res.write('data: '+JSON.stringify(event.seq??null)+'\n\n');
+				}
+				await suggestForSession.refresh(session.id).catch(error=>{
 					if(!predictionStop.signal.aborted)diag.append({ev:'next.cache.refresh.fail',sessionId:session.id,error:error.message});
 				});
 			},250);
@@ -3448,7 +3453,24 @@ export function apply(ctx, config = {}) {
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/session-next-input') {
 						const sessionId = url.searchParams.get('session');
 						if (!sessionId || sessionId.length > 256) return send(res,{error:'invalid session'},400);
+						if(url.searchParams.get('watch')==='1'){
+							res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','cache-control':'no-cache, no-transform','x-accel-buffering':'no'});
+							res.write(': listening\n\n');
+							const listeners=intentListeners.get(sessionId)??new Set();
+							listeners.add(res);
+							intentListeners.set(sessionId,listeners);
+							res.on('close',()=>{
+								listeners.delete(res);
+								if(!listeners.size)intentListeners.delete(sessionId);
+							});
+							return;
+						}
 						const opening=url.searchParams.get('trigger')==='open';
+						if(opening && url.searchParams.get('sync')==='1'){
+							const sessions=serviceOf(ctx,'sessions');
+							const live=sessions?.get?.(sessionId);
+							if(live)await sessions.flush(live);
+						}
 						return send(res,opening && url.searchParams.get('phase')==='first'
 							? await suggestForSession.preview(sessionId) : await suggestForSession(sessionId,opening));
 					}
@@ -3916,6 +3938,8 @@ export function apply(ctx, config = {}) {
 			predictionStop.abort();
 			for(const timer of intentTimers.values())clearTimeout(timer);
 			intentTimers.clear();
+			for(const listeners of intentListeners.values())for(const res of listeners)res.end();
+			intentListeners.clear();
 			// 先收完建队和会话编制操作，再关闭账本。
 			const closeRuntimes = Promise.allSettled([ready, ...projectOperations]).then(() =>
 				Promise.allSettled([...(booted?.runtimes?.values() ?? [])].map(async (runtime) => runtime.close())));

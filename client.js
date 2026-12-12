@@ -7313,7 +7313,7 @@ window.__ModuleLoader__.load({
 			const previousBusy = React.useRef(null);
 			React.useEffect(()=>{
 				if (!loaded) return;
-				if (previousBusy.current===false && busy) opening.current=false;
+				if (previousBusy.current!==null && previousBusy.current!==busy) opening.current=false;
 				previousBusy.current=busy;
 			},[loaded,busy]);
 			const empty = useInput(s => s.phase === 'plain' && !s.draft && !s.attachmentIds.length && !s.occurrences.length);
@@ -7326,6 +7326,19 @@ window.__ModuleLoader__.load({
 			const button = React.useRef(null);
 			const dismissed = React.useRef(null);
 			const reviewPanel=React.useRef(null);
+			const [committed,setCommitted]=React.useState(0);
+			React.useEffect(()=>{
+				if(!loaded || typeof EventSource==='undefined')return;
+				const stream=new EventSource('/ai-team/api/session-next-input?session='+encodeURIComponent(sessionId)+'&watch=1');
+				// On reconnect, also catch a turn that finished while the stream was down.
+				let connected=false;
+				stream.onopen=()=>{
+					if(connected || !opening.current)setCommitted(n=>n+1);
+					connected=true;
+				};
+				stream.onmessage=()=>setCommitted(n=>n+1);
+				return ()=>stream.close();
+			},[sessionId,loaded]);
 			React.useEffect(()=>{
 				setHint(null);
 				setPending(false);
@@ -7334,11 +7347,11 @@ window.__ModuleLoader__.load({
 				if (initialRevision.current===null) initialRevision.current=revision;
 				const controller = new AbortController();
 				const span = inputActions.captureInsertion();
-				setPending(historical);
+				setPending(true);
 				let timer;
 				async function load(attempt,first=historical) {
 					try {
-						const response=await fetch('/ai-team/api/session-next-input?session='+encodeURIComponent(sessionId)+(historical?'&trigger=open':'')+(first?'&phase=first':''),{
+						const response=await fetch('/ai-team/api/session-next-input?session='+encodeURIComponent(sessionId)+'&trigger=open'+(first?'&phase=first':'')+(historical?'':'&sync=1'),{
 							headers:{accept:'application/json'},cache:'no-store',signal:controller.signal,
 						});
 						const value=response.ok ? await response.json() : null;
@@ -7359,7 +7372,7 @@ window.__ModuleLoader__.load({
 				}
 				load(0);
 				return ()=>{controller.abort();clearTimeout(timer);};
-			},[sessionId,loaded,hasContent,busy,empty,compact,revision,inputActions]);
+			},[sessionId,loaded,hasContent,busy,empty,compact,revision,inputActions,committed]);
 			const shown = loaded && hasContent && (empty || compact) && hint?.busy===busy && hint.revision===revision ? hint : null;
 			const accept = React.useCallback(()=>{
 				if (!shown) return false;

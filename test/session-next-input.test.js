@@ -87,7 +87,7 @@ test('an unavailable model still leaves an editable local draft for open session
 	assert.doesNotMatch(attachment.text,/private-bytes/);
 });
 
-test('opening a historical session uses its subject and last public progress when the request includes agent setup',async()=>{
+test('the offline preview uses the session subject without pasting setup or a completed progress report',async()=>{
 	const events=[
 		{type:'session/title',data:{title:'核查仓库说明文件'}},
 		{seq:2,type:'user/message',data:{source:{kind:'user'},content:[{type:'text',text:'角色设置。'.repeat(200)}]}},
@@ -97,8 +97,8 @@ test('opening a historical session uses its subject and last public progress whe
 	const suggest=createSessionSuggester({persistence:()=>store,log:()=>{}});
 	const {text}=await suggest('s',true);
 	assert.match(text,/核查仓库说明文件/);
-	assert.match(text,/待复核行数/);
-	assert.doesNotMatch(text,/角色设置|前期准备/);
+	assert.ok(text.length<=100);
+	assert.doesNotMatch(text,/角色设置|前期准备|已经检查/);
 });
 
 test('historical task snapshots are tied to the reporting turn, its team calls and referenced items',()=>{
@@ -139,6 +139,7 @@ test('the per-session cache survives restart, appends an unanswered input, repai
 	})};
 	const model=fixtureModel((_prompt,data)=>{
 		if(data.changedExchanges){digestCalls.push(data);return '用户要校对表头并保留原始记录。';}
+		if(data.originalRequest)return JSON.stringify({status:'pending',nextInput:'请核对现有表头和原始记录。'});
 		if(data.candidate)return data.candidate;
 		if(data.assessment)return '请核对现有表头和原始记录。';
 		plans.push(data);return assessment('complete');
@@ -198,12 +199,116 @@ test('the per-session cache survives restart, appends an unanswered input, repai
 test('a grounded closure keeps the reopen draft within the delivered result',async()=>{
 	const exchanges=[{human:{seq:1,text:'这次就到这里。'},report:{seq:2,text:'校对表已归档，本轮结束。'}}];
 	const call=(artifact)=>predictConversation({exchanges,intentCache:{state:{},saveDigest:()=>{}},
-		llm:fixtureModel((_prompt,payload)=>payload.changedExchanges?'用户决定本轮收尾。':payload.assessment?'请摘要已有交付。':payload.candidate??
+		llm:fixtureModel((_prompt,payload)=>payload.changedExchanges?'用户决定本轮收尾。':payload.originalRequest?JSON.stringify({status:'stopped',nextInput:'给我看一下校对表。'}):payload.assessment?'请摘要已有交付。':payload.candidate??
 			JSON.stringify({state:'complete',done:'校对表已归档',gap:'',closure:{human:'就到这里',result:artifact}})),
 		selection:{provider:'test',model:'test'},opening:true,conversation:[{kind:'human_message',seq:1,body:'这次就到这里。'}],
 		anchor:{kind:'milestone',body:'校对表已归档，本轮结束。'},directory:undefined});
-	assert.match(await call('校对表'),/校对表.*已有验收记录/);
+	assert.equal(await call('校对表'),'给我看一下「校对表」就行。');
 	assert.doesNotMatch(await call('新服务器'),/新服务器/);
+});
+
+test('a verbatim pause on one reply cannot close a still-undelivered human objective',async()=>{
+	const human='还要给门口立牌准备两行开馆时间，一行一天。这轮只回答排版是否放得下，先别写正文。';
+	const report='放得下。README 要求一行写一天，周六 10:00、周日 11:00。正文等你说写再写。';
+	const request='把周六 10:00 和周日 11:00 排成门口立牌的两行。';
+	const actual=await predictConversation({opening:true,anchor:{kind:'milestone',body:report},conversation:[{kind:'human_message',body:human}],
+		exchanges:[{human:{seq:1,text:human},report:{seq:2,text:report}}],intentCache:{state:{},saveDigest(){}},
+		llm:fixtureModel((_prompt,data)=>{
+			if(data.changedExchanges)return '立牌还没写。';
+			if(data.originalRequest){
+				assert.equal(data.originalRequest,human);
+				assert.equal(data.lastPublicReport.text,report);
+				return JSON.stringify({status:'pending',nextInput:request});
+			}
+			if(data.candidate)return data.candidate;
+			return JSON.stringify({state:'complete',done:'放得下',gap:'',planningOnly:true,
+				closure:{human:'先别写正文',result:'放得下'},nextInput:'给我看一下「放得下」就行。'});
+		})});
+	assert.equal(actual,request);
+});
+
+test('a ready deliverable needs no human planning round and its wording is checked before display',async()=>{
+	const human='只在聊天里给我一张开馆时间表，两天分别是十点和十一点。';
+	const report='两个时间都齐了。要我先整理归档目录吗？';
+	const draft='把周六 10:00、周日 11:00 排成两行给我。';
+	const anchor={kind:'milestone',body:report};
+	const calls=[];
+	const predict=nextInput=>predictConversation({opening:true,anchor,conversation:[{kind:'human_message',body:human},anchor],
+		exchanges:[{human:{seq:1,text:human},report:{seq:2,text:report}}],
+		intentCache:{state:{},saveDigest(){}},llm:fixtureModel((instruction,data)=>{
+			if(data.changedExchanges)return human;
+			if(data.candidate){calls.push('review');return data.candidate;}
+			if(data.assessment){calls.push('rewrite');return draft;}
+			assert.match(instruction,/usable partial result outranks/);
+			assert.equal(data.recentExchanges.at(-1).report.text,report);
+			calls.push('assess');
+			return JSON.stringify({state:'deliverable',done:'两天的时间齐了',gap:'给读者的时间表',evidence:'两个时间都齐了',nextInput,planningOnly:false});
+		})});
+	assert.equal(await predict(draft),draft);
+	assert.deepEqual(calls,['assess','review']);
+	assert.equal(await predict('先汇总历史。'.repeat(25)),draft);
+	assert.deepEqual(calls,['assess','review','assess','rewrite','review']);
+});
+
+test('upgrade replaces an obsolete recommendation without regenerating the session digest',async t=>{
+	const dir=await mkdtemp(join(tmpdir(),'dsh-draft-upgrade-'));
+	t.after(()=>rm(dir,{recursive:true,force:true}));
+	let reads=0,digests=0;
+	const make=()=>createSessionSuggester({cacheDir:dir,persistence:()=>({stat:async()=>({header:{},revision:'unchanged'}),
+		open:async()=>({read:async()=>{reads++;return {events};},close(){}})}),log(){},llm:()=>fixtureModel((_prompt,data)=>{
+			if(data.changedExchanges){digests++;return '交付校对表';}
+			if(data.candidate)return data.candidate;
+			return JSON.stringify({state:'deliverable',done:'',gap:'校对表',evidence:'先校对',nextInput:'直接给我校对表。',planningOnly:false});
+		})});
+	await make().refresh('s');
+	const file=join(dir,(await readdir(dir))[0]);
+	const db=new DatabaseSync(file);
+	try{
+		const state=JSON.parse(db.prepare('select value from checkpoint').get().value);
+		delete state.draftFormat;
+		state.drafts.open.text='旧版长篇汇报';
+		db.prepare('update checkpoint set value=?').run(JSON.stringify(state));
+	}finally{db.close();}
+	const fresh=make();
+	assert.notEqual((await fresh.preview('s')).text,'旧版长篇汇报');
+	assert.equal((await fresh.refresh('s')).text,'直接给我校对表。');
+	assert.deepEqual([reads,digests],[1,1]);
+});
+
+test('a failed digest still allows the model to deliver from the actual human and report',async()=>{
+	const anchor={kind:'milestone',body:'两天都确定了。'};
+	const human={seq:1,text:'给我两行开馆时间。'};
+	let extracted=false;
+	const text=await predictConversation({opening:true,anchor,conversation:[{kind:'human_message',body:human.text},anchor],
+		exchanges:[{human,report:{seq:2,text:anchor.body}}],intentCache:{state:{},saveDigest(d){extracted=d.extract;}},
+		llm:fixtureModel((_p,data)=>{
+			if(data.changedExchanges)throw Error('digest temporarily unavailable');
+			if(data.candidate)return data.candidate;
+			assert.equal(data.recentExchanges[0].report.text,anchor.body);
+			return JSON.stringify({state:'deliverable',done:'两天都确定了',gap:'交付文案',evidence:anchor.body,nextInput:'直接给我两行开馆时间。',planningOnly:false});
+		})});
+	assert.equal(extracted,true);
+	assert.equal(text,'直接给我两行开馆时间。');
+});
+
+test('a suggested manual step is never evidence that the human performed it',async()=>{
+	const human='我不会设置屏幕，需要能直接粘贴的两行时间。';
+	const report='粘贴到屏上时，请用 | 分隔两个时间。';
+	const fictional='我已经贴好了，确认显示正常。';
+	const action='用 | 隔开两个时间，给我一行能直接粘贴的文字。';
+	const actual=await predictConversation({opening:true,anchor:{kind:'milestone',body:report},conversation:[{kind:'human_message',body:human}],
+		exchanges:[{human:{seq:1,text:human},report:{seq:2,text:report}}],intentCache:{state:{},saveDigest(){}},
+		llm:fixtureModel((instruction,data)=>{
+			if(data.changedExchanges)return human;
+			if(data.candidate){
+				assert.equal(data.candidate,fictional);
+				assert.equal(data.recentExchanges[0].human.text,human);
+				assert.match(instruction,/against the actual human inputs/);
+				return action;
+			}
+			return JSON.stringify({state:'deliverable',done:'格式已知',gap:'可粘贴的文字',evidence:'用 | 分隔',nextInput:fictional,planningOnly:false});
+		})});
+	assert.equal(actual,action);
 });
 
 test('the first editable draft arrives while inference is blocked, and restart restores the final text without inference',async t=>{
@@ -340,8 +445,8 @@ test('every submission keeps its own final public report across archive pages th
 	assert.deepEqual(result.review.recentSources.map(p=>p.reportSeq),exchanges.map(p=>p.report?.seq??null));
 	const offline=await createSessionSuggester({persistence:()=>store,log:()=>{}})('multi-page',true);
 	assert.equal(offline.source,'local');
-	assert.match(offline.text,/请求2.*是否已由后续进展解决/);
-	assert.match(offline.text,/README\.md/);
+	assert.match(offline.text,/请求4/);
+	assert.doesNotMatch(offline.text,/请求2|README\.md/);
 });
 
 test('first suggestion reads all human submissions across pages and the current public report',async()=>{
