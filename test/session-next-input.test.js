@@ -119,7 +119,10 @@ function fixtureModel(reply) {
 	}};
 }
 
-test('three recent submissions keep their own public reports across archive pages through the first suggestion',async()=>{
+test('every submission keeps its own final public report across archive pages through the first suggestion',async t=>{
+	const directory=await mkdtemp(join(tmpdir(),'session-pair-history-'));
+	t.after(()=>rm(directory,{recursive:true,force:true}));
+	await writeFile(join(directory,'README.md'),'验收表必须列出原始报告编号。','utf8');
 	const archive=[];
 	const add=(type,data)=>archive.push({seq:archive.length+1,type,data});
 	for (let turn=1;turn<=4;turn++) {
@@ -128,14 +131,18 @@ test('three recent submissions keep their own public reports across archive page
 		if(turn===4)break;
 		for(let i=0;i<130;i++)add('user/message',{source:{kind:'runtime-context'}});
 		add('assistant/message',{turn,message:{content:[{type:'text',text:'中途状态'},{type:'tool-call'}]}});
-		add('assistant/message',{turn,message:{content:[{type:'reasoning',text:'私有内容'},{type:'text',text:'报告'+turn}]}});
+		if(turn!==2){
+			add('assistant/message',{turn,message:{content:[{type:'text',text:'已被末条汇报更新'}]}});
+			add('assistant/message',{turn,message:{content:[{type:'reasoning',text:'私有内容'},{type:'text',text:'报告'+turn}]}});
+		}
 		add('turn/end',{turn,reason:{kind:'completed'}});
 	}
 	add('assistant/message',{turn:3,message:{content:[{type:'text',text:'迟到的旧轮报告'}]}});
-	const {recentExchanges}=sessionDialogue(archive,true);
-	assert.deepEqual(recentExchanges.map(p=>[p.human.text,p.report?.text]),[['请求2','报告2'],['请求3','报告3'],['请求4',undefined]]);
+	const {exchanges}=sessionDialogue(archive,true);
+	const expected=[['请求1','报告1'],['请求2',null],['请求3','报告3'],['请求4',null]];
+	assert.deepEqual(exchanges.map(p=>[p.human.text,p.report&&p.report.text]),expected);
 	archive.pop();
-	const store={stat:async()=>({header:{},eventCount:archive.length}),open:async()=>({
+	const store={stat:async()=>({header:{cwd:directory},eventCount:archive.length}),open:async()=>({
 		read:async(start,n)=>({events:archive.slice(start,n==null?undefined:start+n)}),close:async()=>{}})};
 	let inspected=false;
 	const llm=fixtureModel((_prompt,data)=>{
@@ -144,15 +151,20 @@ test('three recent submissions keep their own public reports across archive page
 		assert.equal(data.candidate,undefined);
 		assert.match(_prompt,/in the chat/);
 		assert.match(_prompt,/Do not grant permission/);
-		assert.deepEqual(data.recentExchanges.map(e=>[e.offset,e.human.text,e.report?.text]),[[-2,'请求2','报告2'],[-1,'请求3','报告3'],[0,'请求4',undefined]]);
-		assert.doesNotMatch(JSON.stringify(data),/中途状态|私有内容|报告1/);
+		assert.deepEqual(data.exchanges.map(e=>[e.human.text,e.report&&e.report.text]),expected);
+		assert.ok(data.rules.some(rule=>rule.value.includes('原始报告编号')));
+		assert.doesNotMatch(JSON.stringify(data),/中途状态|私有内容|已被末条汇报更新/);
 		inspected=true;
-		return '请将报告3中的结果列入验收表。';
+		return '请把报告1和报告3按原始报告编号列入验收表。';
 	});
 	const result=await createSessionSuggester({persistence:()=>store,llm:()=>llm,defaultModel:()=>({provider:'local',model:'test'}),log:()=>{}})('multi-page',true);
 	assert.equal(inspected,true);
-	assert.equal(result.text,'请将报告3中的结果列入验收表。');
-	assert.deepEqual(result.review.recentSources.map(p=>p.reportSeq),recentExchanges.map(p=>p.report?.seq??null));
+	assert.equal(result.text,'请把报告1和报告3按原始报告编号列入验收表。');
+	assert.deepEqual(result.review.recentSources.map(p=>p.reportSeq),exchanges.map(p=>p.report?.seq??null));
+	const offline=await createSessionSuggester({persistence:()=>store,log:()=>{}})('multi-page',true);
+	assert.equal(offline.source,'local');
+	assert.match(offline.text,/请求2.*是否已由后续进展解决/);
+	assert.match(offline.text,/README\.md/);
 });
 
 test('first suggestion reads all human submissions across pages and the current public report',async()=>{
@@ -178,7 +190,7 @@ test('first suggestion reads all human submissions across pages and the current 
 		}
 		assert.deepEqual(data.conversation.map(row=>row.text),['已废弃的旧要求','只读且保持空行','先看 Windows 预览','是否执行表头检查？']);
 		assert.equal(data.humanIntentPhases[0].changes,'旧要求已废弃');
-		assert.match(instruction,/recentExchanges/);
+		assert.match(instruction,/exchanges/);
 		seen.push(data.assessment?'draft':'assessment');
 		return data.assessment?'请先只读对照 Windows 预览中的空行。':assessment('decision','是否执行表头检查','先核实');
 	});
