@@ -111,7 +111,6 @@ dsh --profile web --no-open --port 33271
 ## 致谢
 
 <!-- readme: contributors -start -->
-<a href="https://github.com/suifei"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/suifei.svg" width="28" height="28" alt="" /> suifei</a>
 <a href="https://github.com/TardisBooo"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/TardisBooo.svg" width="28" height="28" alt="" /> TardisBooo</a>
 <a href="https://github.com/Arnoldnuo"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/Arnoldnuo.svg" width="28" height="28" alt="" /> Arnoldnuo</a>
 <a href="https://github.com/buger-gif"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/buger-gif.svg" width="28" height="28" alt="" /> buger-gif</a>
@@ -127,6 +126,8 @@ dsh --profile web --no-open --port 33271
 <!-- readme: contributors -end -->
 
 ## 最近更新
+
+**0.4.181**　普通会话将所有已发送的真实用户输入与各自的末条公开汇报配对，缺少答复时保留空缺。插件结合这些配对、先前约束和当前项目规则生成一条可发送的建议。长会话会分段整理，早期汇报也参与生成。
 
 **0.4.180**　下一步建议按时间对照最近三次已发送的用户输入（本次、上一次、上上次）及各自的末条公开汇报。某次没有汇报时保留空缺，再结合更早的用户目标、后续纠正和项目规则生成建议。点「会话阶段复盘」可查看阶段和来源消息编号，按 Tab 或点 ↳ 可填入草稿。模型不可用时会提供本地草稿。
 

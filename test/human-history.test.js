@@ -1,6 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activeHumanGoal,humanExcerpts,reviewHumanHistory} from '../lib/host/human-history.js';
+import {activeHumanGoal,exchangeContext,humanExcerpts,reviewHumanHistory} from '../lib/host/human-history.js';
+
+test('long paired histories cover even the middle of old reports and keep unanswered inputs identifiable',async()=>{
+	const pairs=Array.from({length:40},(_,i)=>({human:{seq:i*2+1,text:'输入'+i},report:i%3===0?null:
+		{seq:i*2+2,text:'A'.repeat(8100)+'报告中段'+i+'B'.repeat(3900)}}));
+	const fragments=[];
+	const ask=async(_prompt,{inputs})=>{
+		fragments.push(...inputs.filter(r=>r.role));
+		return JSON.stringify({phases:[{through:inputs.length,goal:'原始汇报和请求',constraints:'保持只读'}]});
+	};
+	const result=await exchangeContext(pairs,{ask});
+	for(const {human,report} of pairs){
+		const rows=fragments.filter(r=>r.humanSeq===human.seq);
+		assert.ok(rows.every(r=>r.reportSeq===(report?.seq??null)));
+		assert.equal(rows.filter(r=>r.role==='human').map(r=>r.text).join(''),human.text);
+		assert.equal(rows.filter(r=>r.role==='report').map(r=>r.text).join(''),report?.text??'');
+	}
+	assert.equal(result.exchangeOverview[0].start,1);
+	assert.equal(result.exchangeOverview.at(-1).end,pairs.at(-1).human.seq);
+	assert.ok(JSON.stringify(result.exchangeOverview).length<=12000);
+	assert.deepEqual(result.exchanges.at(-1),pairs.at(-1));
+});
 
 test('long human messages reach the reviewer in full, stay ordered, and unchanged batches are reused',async()=>{
 	const original='A'.repeat(7100)+'保留原始字段'+'B'.repeat(16000);
