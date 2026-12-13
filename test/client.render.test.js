@@ -200,16 +200,22 @@ test('opening an active session offers an editable first suggestion and protects
 			useInput:s=>s({draft:revision===1?draft:'正在打字',draftRev:revision,phase:'plain',attachmentIds:[],occurrences:[]})}).children[0];
 		const initial=render();
 		if(draft)assert.equal(initial,null);
-		else assert.equal(initial.children[1].props['aria-label'],'refreshNextInput');
+		else {
+			const tools=initial.children[1];
+			assert.equal(tools.props.className,'at-session-tools');
+			assert.equal(tools.children[1].props.disabled,true);
+			assert.equal(tools.children[2].props.disabled,true);
+			assert.equal(tools.children[3].props['aria-label'],'refreshNextInput');
+		}
 		assert.match(requests[0].url,/trigger=open&phase=first$/);
 		if (!draft) assert.equal(render()?.props.role,'status');
 		requests[0].reply({seq:3,text:'核对表头',refining:true});
 		await new Promise(resolve=>setImmediate(resolve));
 		const ghost=render();
 		assert.equal(ghost.children[0]?.children[0]??null,draft?null:'核对表头');
-		assert.match(ghost.children[1].props.title,/核对表头/);
+		assert.match(ghost.children[1].children[0].props.title,/核对表头/);
 		if(draft) {
-			ghost.children[1].props.onClick();
+			ghost.children[1].children[0].props.onClick();
 			assert.deepEqual(inserts,[{value:'核对表头',start:draft.length,end:draft.length}]);
 		}
 		revision++;
@@ -259,16 +265,23 @@ test('a mounted composer reads the flushed turn, including a late report, and le
 	draft='';revision++;render();
 	requests[3].reply({text:null});
 	await new Promise(resolve=>setImmediate(resolve));
-	const refresh=render().children[1];
+	const refresh=render().children[1].children[3];
 	assert.equal(refresh.props['aria-label'],'refreshNextInput');
 	refresh.props.onClick();render();
 	assert.match(requests[4].url,/trigger=open&phase=first&sync=1$/);
-	render().children[1].props.onClick();render();
+	const pending=render().children[1].children[3];
+	assert.equal(pending.props['aria-busy'],true);
+	pending.props.onClick();render();
 	assert.ok(requests[4].signal.aborted);
-	requests[5].reply({seq:11,text:'刷新后的建议',followups:['对比两列','核对原始记录'],reasons:['确认差异','排除录入错误']});
+	requests[5].reply({seq:11,text:'刷新后的建议',followups:['对比两列','核对原始记录'],reasons:['确认差异','排除录入错误'],review:{phases:[{start:1,end:2,goal:'核对'}]}});
 	requests[4].reply({seq:10,text:'过期结果'});
 	await new Promise(resolve=>setImmediate(resolve));
 	assert.equal(render().children[0].children[0],'刷新后的建议');
+	const tools=render().children[1].children;
+	assert.equal(tools[1].props['aria-label'],'followupAction · 2');
+	assert.equal(tools[2].props['aria-label'],'humanIntentReview');
+	assert.equal(tools[3].props['aria-busy'],false);
+	assert.equal(render().children[3].props.role,'dialog');
 	const panel=render().children.find(c=>c?.props?.role==='dialog');
 	assert.equal(panel.props.popover,'auto');
 	assert.equal(panel.children[2].children[0].children[0],'preferredAction');

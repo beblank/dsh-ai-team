@@ -1308,22 +1308,46 @@ window.__ModuleLoader__.load({
 		}
 
 		const CSS = `
-			[data-composer-card]:has(.at-session-suggestion) [data-composer-placeholder] { visibility:hidden; }
-			.at-session-ghost { position:absolute; z-index:1; inset:12px 14px auto; display:flex; align-items:center; gap:.5em; min-width:0; color:var(--dsw-alias-label-caption); pointer-events:none; font:inherit; }
-			.at-session-ghost > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-			.at-session-compact { inset:0 .5em auto auto; transform:translateY(-50%); }
-			.at-intent-review { position:fixed; margin:auto; width:min(34rem,85vw); max-height:65vh; overflow:auto; pointer-events:auto; padding:1rem; border:1px solid var(--dsw-alias-border-l1); border-radius:12px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
-			.at-intent-review article { border-top:1px solid var(--dsw-alias-border-l1); margin-top:.6rem; padding-top:.6rem; overflow-wrap:anywhere; }
-			.at-engineering { box-sizing:border-box; max-width:calc(100vw - 2rem); overscroll-behavior:contain; }
-			.at-engineering header { display:flex; align-items:center; justify-content:space-between; gap:.5em; }
-			.at-engineering small { display:block; color:var(--dsw-alias-label-secondary); }
-			.at-engineering-choice { display:grid; width:100%; gap:.3em; margin-top:.65em; padding:.75em; border-radius:var(--dsw-radius-sm); border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-specific-input-major); color:inherit; font:inherit; cursor:pointer; text-align:start; overflow-wrap:anywhere; white-space:normal; }
-			.at-engineering-choice:hover,.at-engineering-choice:focus-visible { background:var(--dsw-alias-bg-layer-2); border-color:currentColor; }
-			.at-session-suggestion { flex:none; display:inline-flex; align-items:center; gap:.35em; padding:0 .45em; border:1px solid var(--dsw-alias-border-l2); border-radius:var(--dsw-radius-sm); background:var(--dsw-specific-input-major); color:var(--dsw-alias-label-secondary); font:inherit; font-size:.85em; cursor:pointer; pointer-events:auto; }
-			.at-session-suggestion kbd { font:inherit; }
-			.at-session-refresh { display:inline-flex; align-items:center; justify-content:center; padding:.3em; pointer-events:auto; cursor:pointer; border:0; border-radius:50%; background:var(--dsw-specific-input-major); color:inherit; }
-			.at-session-refresh:hover, .at-session-refresh:focus-visible { color:var(--dsw-alias-label-primary); background:var(--dsw-alias-bg-layer-2); }
-			.at-session-suggestion:hover, .at-session-suggestion:focus-visible { background:var(--dsw-alias-bg-layer-2); color:inherit; }
+			[data-composer-card]:has(.at-session-copy) [data-composer-placeholder] { visibility:hidden; }
+			.at-session-ghost { position:absolute; z-index:1; inset:0; pointer-events:none; font:inherit; anchor-scope:--at-tools; --at-accent:var(--dsw-alias-state-business-primary); --at-tint:color-mix(in srgb,var(--at-accent) 10%,transparent); }
+			.at-session-copy { position:absolute; inset:12px 14px auto; color:var(--dsw-alias-label-caption); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+			.at-session-tools,.at-intent-review { pointer-events:auto; color:var(--dsw-alias-label-primary); background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l3,var(--dsw-alias-border-l2)); box-sizing:border-box; }
+			.at-session-tools { anchor-name:--at-tools; position:absolute; top:-26px; right:16px; display:flex; align-items:center; gap:2px; padding:2px; border-radius:20px; box-shadow:var(--dsw-elevation-soft); }
+			.at-session-tools button,.at-intent-review header button { display:inline-flex; justify-content:center; align-items:center; gap:3px; height:28px; min-width:30px; padding:0 6px; border:none; border-radius:16px; background:transparent; color:var(--dsw-alias-label-secondary); cursor:pointer; font:600 12px/1 var(--dsw-font-family,sans-serif); }
+			.at-session-tools kbd { font:inherit; }
+			.at-session-tools .at-choices { width:42px; }
+			.at-session-tools .at-choices:enabled,.at-session-tools [aria-busy=true],.at-intent-review header > svg { color:var(--at-accent); background:var(--at-tint); }
+			.at-session-tools button:disabled { opacity:.36; cursor:default; }
+			.at-session-tools button:enabled:is(:hover,:focus-visible),.at-intent-review header button:is(:hover,:focus-visible) { color:var(--at-accent); background:var(--dsw-alias-interactive-bg-hover); }
+			.at-intent-review {
+				position:fixed; position-anchor:--at-tools; inset:auto 12px 20vh auto; margin:0;
+				right:clamp(12px,anchor(right,12px),max(12px,100vw - 46rem - 12px));
+				--at-panel-height:clamp(48dvh,100dvh - 180px,72dvh);
+				bottom:clamp(12px,calc(anchor(top,20vh) + 10px),100dvh - var(--at-panel-height) - 12px);
+				width:min(46rem,100vw - 24px); max-height:var(--at-panel-height);
+				overflow:auto; overscroll-behavior:contain; padding:0 18px 18px;
+				border-radius:var(--dsw-radius-panel,18px); box-shadow:var(--dsw-elevation-prominent,0 12px 48px #0003);
+				font:400 max(15px,var(--dsh-content-font-size,15px))/1.55 var(--dsw-font-family,sans-serif); white-space:normal; overflow-wrap:anywhere;
+			}
+			.at-intent-review::backdrop { background:rgb(0 0 0 / 12%); }
+			.at-intent-review header { position:sticky; top:0; display:flex; gap:10px; align-items:center; padding:16px 0 12px; background:var(--dsw-alias-bg-layer-2); font-size:1.15em; }
+			.at-intent-review header > svg { padding:6px; box-sizing:content-box; border-radius:var(--dsw-radius-md); }
+			.at-intent-review header button { margin-left:auto; }
+			.at-intent-review small { display:block; font-size:.88em; color:var(--dsw-alias-label-secondary); }
+			.at-intent-review article,.at-engineering-choice { display:grid; box-sizing:border-box; width:100%; gap:5px; margin-top:12px; padding:14px 16px; border-radius:var(--dsw-radius-lg,12px); border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-specific-input-major); color:inherit; font:inherit; text-align:start; white-space:normal; overflow-wrap:anywhere; }
+			.at-engineering-choice { grid-template-columns:minmax(0,1fr) auto; cursor:pointer; }
+			.at-engineering-choice > svg { grid-area:1/2/4; align-self:center; color:var(--dsw-alias-label-caption); }
+			.at-engineering-choice span { font-weight:550; }
+			.at-engineering-choice:first-of-type { border-color:color-mix(in srgb,var(--at-accent) 42%,transparent); background:var(--at-tint); }
+			.at-engineering-choice:first-of-type small:first-child { color:var(--at-accent); font-weight:600; }
+			.at-engineering-choice:is(:hover,:focus-visible) { border-color:var(--at-accent); background:var(--dsw-alias-interactive-bg-hover); }
+			@keyframes at-tools-spin { to { transform:rotate(360deg); } }
+			@keyframes at-tools-ready { 50% { box-shadow:0 0 0 5px var(--at-tint); } }
+			@media (prefers-reduced-motion:no-preference) {
+				.at-session-tools [aria-busy=true] svg { animation:at-tools-spin 1s linear infinite; }
+				.at-session-tools .at-choices:enabled { animation:at-tools-ready .8s ease-out; }
+				.at-intent-review:popover-open { animation:at-session-board-in .16s ease-out; }
+			}
 			.at-taskcenter { overflow-y:auto; padding:12px; }
 			.at-centerinput { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
 			.at-centerinput input { flex:1; min-width:0; font:inherit; padding:8px; color:inherit; background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l2); border-radius:var(--dsw-radius-sm); }
@@ -7338,7 +7362,7 @@ window.__ModuleLoader__.load({
 			const compact = !empty && plain && opening.current && (initialRevision.current===null || revision===initialRevision.current);
 			const [hint,setHint] = React.useState(null);
 			const [pending,setPending] = React.useState(false);
-			const button = React.useRef(null);
+			const copy = React.useRef(null);
 			const dismissed = React.useRef(null);
 			const reviewPanel=React.useRef(null);
 			const choicesPanel=React.useRef(null);
@@ -7404,11 +7428,11 @@ window.__ModuleLoader__.load({
 			},[shown,compact,inputActions]);
 			React.useLayoutEffect(()=>{
 				if (!shown?.text || compact) return;
-				const card=button.current?.closest('[data-composer-card]');
-				const overlay=button.current?.closest('[data-composer-overlay]');
+				const ghost=copy.current;
+				const card=ghost?.closest('[data-composer-card]');
+				const overlay=ghost?.closest('[data-composer-overlay]');
 				const placeholder=card?.querySelector('[data-composer-placeholder]');
 				if (!card || !overlay || !placeholder) return;
-				const ghost=button.current.parentElement;
 				function align() {
 					const from=overlay.getBoundingClientRect();
 					const to=placeholder.getBoundingClientRect();
@@ -7426,37 +7450,43 @@ window.__ModuleLoader__.load({
 				card.addEventListener('keydown',key,true);
 				return ()=>{size.disconnect();card.removeEventListener('keydown',key,true);};
 			},[shown,compact,accept]);
-			if (!shown) return loaded && hasContent && empty
-				? h('div',{className:'at-session-ghost at-session-compact',role:'status'},
-					pending ? h('span',null,t('preparingNextInput')) : null,
-					h('button',{type:'button',className:'at-session-refresh',title:t('refreshNextInput'),
-						'aria-label':t('refreshNextInput'),onMouseDown:e=>e.preventDefault(),onClick:()=>{
+			if (!shown && !(loaded && hasContent && empty)) return null;
+			const count=shown?.followups?.length || 0;
+			const review=!compact && shown?.review?.phases?.length ? shown.review : null;
+			const keepFocus=e=>e.preventDefault();
+			function panel(ref,label,icon,...children) {
+				return h('section',{ref,popover:'auto',role:'dialog',className:'at-intent-review','aria-label':t(label)},
+					h('header',null,h(Ico,{name:icon,size:20}),h('strong',null,t(label)),
+						h('button',{type:'button','aria-label':t('close'),onClick:()=>ref.current?.hidePopover()},h(Ico,{name:'close',size:18}))),
+					...children);
+			}
+			return h('div',{className:'at-session-ghost',role:shown?undefined:'status'},
+				!compact && shown?.text?h('span',{className:'at-session-copy',ref:copy},shown.text):null,
+				h('div',{className:'at-session-tools'},
+					shown?.text?h('button',{type:'button',title:t('acceptNextInput')+' · '+shown.text,
+						'aria-label':t('acceptNextInput')+' · '+shown.text,onMouseDown:keepFocus,onClick:()=>accept()},
+						h('span',{'aria-hidden':true},'↳'),compact?null:h('kbd',{'aria-hidden':true},'Tab')):null,
+					h('button',{type:'button',className:'at-choices',disabled:!count,title:t('followupAction'),
+						'aria-label':t('followupAction')+(count?' · '+count:''),'aria-haspopup':'dialog',
+						onMouseDown:keepFocus,onClick:()=>choicesPanel.current?.showPopover()},h(Ico,{name:'spark',size:18}),count||null),
+					h('button',{type:'button',disabled:!review,title:t('humanIntentReview'),'aria-label':t('humanIntentReview'),
+						'aria-haspopup':'dialog',onMouseDown:keepFocus,onClick:()=>reviewPanel.current?.showPopover()},h(Ico,{name:'file',size:17})),
+					h('button',{type:'button',title:t(pending?'preparingNextInput':'refreshNextInput'),'aria-busy':pending,
+						'aria-label':t('refreshNextInput'),onMouseDown:keepFocus,onClick:()=>{
 							dismissed.current=null;
 							manualRefresh.current=true;
 							setCommitted(n=>n+1);
-						}},h(Ico,{name:'sync',size:14}))) : null;
-			return h('div',{className:'at-session-ghost'+(compact||!shown.text?' at-session-compact':'')},compact||!shown.text?null:h('span',null,shown.text),
-				shown.text?h('button',{ref:button,type:'button',className:'at-session-suggestion',title:t('acceptNextInput')+' · '+shown.text,
-				'aria-label':t('acceptNextInput')+' · '+shown.text,onMouseDown:e=>e.preventDefault(),onClick:()=>accept()},
-				h('span',{'aria-hidden':true},'↳'),compact?null:h('kbd',{'aria-hidden':true},'Tab')):null,
-				shown.followups?.length?h('button',{type:'button',className:'at-session-suggestion','aria-haspopup':'dialog',
-					onMouseDown:e=>e.preventDefault(),onClick:()=>choicesPanel.current?.showPopover()},t('followupAction')+' · '+shown.followups.length):null,
-				shown.followups?.length?h('section',{ref:choicesPanel,popover:'auto',role:'dialog',className:'at-intent-review at-engineering','aria-label':t('followupAction')},
-					h('header',null,h('strong',null,t('followupAction')),h('button',{type:'button',onClick:()=>choicesPanel.current?.hidePopover()},t('close'))),
-					h('small',null,t('chooseAction')),
+						}},h(Ico,{name:'sync',size:16}))),
+				count?panel(choicesPanel,'followupAction','spark',h('small',null,t('chooseAction')),
 					...shown.followups.map((text,i)=>h('button',{key:text,type:'button',className:'at-engineering-choice',
-						onMouseDown:e=>e.preventDefault(),onClick:()=>{if(accept(text))choicesPanel.current?.hidePopover();}},
-						h('small',null,!i && shown.followups.length>1?t('preferredAction'):'#'+(i+1)),
-						h('span',null,text),shown.reasons?.[i]?h('small',null,shown.reasons[i]):null))):null,
-				shown.review?.phases?.length && !compact ? h('button',{type:'button',className:'at-session-suggestion',
-					title:t('humanIntentReview'),onClick:()=>reviewPanel.current?.showPopover()},t('humanIntentReview')) : null,
-				shown.review?.phases?.length && !compact ? h('section',{ref:reviewPanel,popover:'auto',className:'at-intent-review','aria-label':t('humanIntentReview')},
-					h('strong',null,t('humanIntentReview')),shown.review.objective?h('p',null,shown.review.objective):null,
-					shown.review.phases.map((p,i)=>h('article',{key:i},
+						onMouseDown:keepFocus,onClick:()=>{if(accept(text))choicesPanel.current?.hidePopover();}},
+						h('small',null,!i && count>1?t('preferredAction'):'#'+(i+1)),
+						h('span',null,text),shown.reasons?.[i]?h('small',null,shown.reasons[i]):null,h(Ico,{name:'chevron',size:16})))):null,
+				review?panel(reviewPanel,'humanIntentReview','file',review.objective?h('p',null,review.objective):null,
+					...review.phases.map((p,i)=>h('article',{key:i},
 						h('small',null,(p.extract?t('intentExtract')+' · ':'')+'#'+p.start+(p.start===p.end?'':' – #'+p.end)),
 						h('div',null,p.goal),...Object.entries({constraints:'intentLimits',changes:'intentChanges',unresolved:'intentOpen'}).filter(([k])=>p[k]).map(([k,label])=>h('div',{key:k},h('strong',null,t(label)+' '),p[k])),
-						p.quote?h('q',null,p.quote):null)),
-					h('button',{type:'button',onClick:()=>reviewPanel.current?.hidePopover()},t('close'))) : null);
+						p.quote?h('q',null,p.quote):null))):null);
 		}
 
 		function SessionBoardShortcut({ sessionId, useSession, t, openBoard }) {
