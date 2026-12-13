@@ -198,7 +198,9 @@ test('opening an active session offers an editable first suggestion and protects
 		const render=()=>overlay({sessionId:'s',inputActions,
 			useSession:s=>s({openState:'open',blank:false,running:true,pendingSubmissions:[]}),
 			useInput:s=>s({draft:revision===1?draft:'正在打字',draftRev:revision,phase:'plain',attachmentIds:[],occurrences:[]})}).children[0];
-		assert.equal(render(),null);
+		const initial=render();
+		if(draft)assert.equal(initial,null);
+		else assert.equal(initial.children[1].props['aria-label'],'refreshNextInput');
 		assert.match(requests[0].url,/trigger=open&phase=first$/);
 		if (!draft) assert.equal(render()?.props.role,'status');
 		requests[0].reply({seq:3,text:'核对表头',refining:true});
@@ -244,7 +246,7 @@ test('a mounted composer reads the flushed turn, including a late report, and le
 	busy=true;render();
 	assert.ok(requests[0].signal.aborted);
 	busy=false;render();
-	assert.match(requests[1].url,/trigger=open&sync=1$/);
+	assert.match(requests[1].url,/trigger=open&phase=first&sync=1$/);
 	stream.onmessage({data:'7'});render();
 	assert.ok(requests[1].signal.aborted);
 	requests[1].reply({seq:3,text:'旧汇报'});
@@ -253,6 +255,19 @@ test('a mounted composer reads the flushed turn, including a late report, and le
 	assert.equal(render().children[0].children[0],'给我两行开馆时间。');
 	draft='我正在写';revision++;render();stream.onmessage({data:'9'});render();
 	assert.equal(requests.length,3);
+	draft='';revision++;render();
+	requests[3].reply({text:null});
+	await new Promise(resolve=>setImmediate(resolve));
+	const refresh=render().children[1];
+	assert.equal(refresh.props['aria-label'],'refreshNextInput');
+	refresh.props.onClick();render();
+	assert.match(requests[4].url,/trigger=open&phase=first&sync=1$/);
+	render().children[1].props.onClick();render();
+	assert.ok(requests[4].signal.aborted);
+	requests[5].reply({seq:11,text:'刷新后的建议'});
+	requests[4].reply({seq:10,text:'过期结果'});
+	await new Promise(resolve=>setImmediate(resolve));
+	assert.equal(render().children[0].children[0],'刷新后的建议');
 });
 
 test('session header keeps the board shortcut scoped to the current session', async () => {

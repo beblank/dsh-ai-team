@@ -25,6 +25,7 @@ window.__ModuleLoader__.load({
 
 		const zh = {
 			acceptNextInput: '采纳下一步建议',
+			refreshNextInput: '刷新会话事件并重新获取建议',
 			preparingNextInput: '正在生成下一步建议…',
 			humanIntentReview:'会话阶段复盘', intentChanges:'调整', intentLimits:'约束', intentOpen:'待确认', intentExtract:'用户原文摘录',
 			panel: '文渊阁',
@@ -601,6 +602,7 @@ window.__ModuleLoader__.load({
 		};
 		const en = {
 			acceptNextInput: 'Use next suggestion',
+			refreshNextInput: 'Sync conversation events and refresh suggestion',
 			preparingNextInput: 'Preparing a suggestion…',
 			humanIntentReview:'Session review', intentChanges:'Revisions', intentLimits:'Constraints', intentOpen:'Unresolved', intentExtract:'Source excerpt',
 			panel: 'Wenyuan Pavilion',
@@ -1308,6 +1310,8 @@ window.__ModuleLoader__.load({
 			.at-intent-review article { border-top:1px solid var(--dsw-alias-border-l1); margin-top:.6rem; padding-top:.6rem; overflow-wrap:anywhere; }
 			.at-session-suggestion { flex:none; display:inline-flex; align-items:center; gap:.35em; padding:0 .45em; border:1px solid var(--dsw-alias-border-l2); border-radius:var(--dsw-radius-sm); background:var(--dsw-specific-input-major); color:var(--dsw-alias-label-secondary); font:inherit; font-size:.85em; cursor:pointer; pointer-events:auto; }
 			.at-session-suggestion kbd { font:inherit; }
+			.at-session-refresh { display:inline-flex; align-items:center; justify-content:center; padding:.3em; pointer-events:auto; cursor:pointer; border:0; border-radius:50%; background:var(--dsw-specific-input-major); color:inherit; }
+			.at-session-refresh:hover, .at-session-refresh:focus-visible { color:var(--dsw-alias-label-primary); background:var(--dsw-alias-bg-layer-2); }
 			.at-session-suggestion:hover, .at-session-suggestion:focus-visible { background:var(--dsw-alias-bg-layer-2); color:inherit; }
 			.at-taskcenter { overflow-y:auto; padding:12px; }
 			.at-centerinput { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
@@ -7327,6 +7331,7 @@ window.__ModuleLoader__.load({
 			const dismissed = React.useRef(null);
 			const reviewPanel=React.useRef(null);
 			const [committed,setCommitted]=React.useState(0);
+			const manualRefresh=React.useRef(false);
 			React.useEffect(()=>{
 				if(!loaded || typeof EventSource==='undefined')return;
 				const stream=new EventSource('/ai-team/api/session-next-input?session='+encodeURIComponent(sessionId)+'&watch=1');
@@ -7343,15 +7348,17 @@ window.__ModuleLoader__.load({
 				setHint(null);
 				setPending(false);
 				const historical=opening.current;
-				if (!loaded || !hasContent || (!empty && !compact) || (busy && !historical)) return;
+				const manual=manualRefresh.current;
+				manualRefresh.current=false;
+				if (!loaded || !hasContent || (!empty && !compact) || (busy && !historical && !manual)) return;
 				if (initialRevision.current===null) initialRevision.current=revision;
 				const controller = new AbortController();
 				const span = inputActions.captureInsertion();
 				setPending(true);
 				let timer;
-				async function load(attempt,first=historical) {
+				async function load(attempt,first=true) {
 					try {
-						const response=await fetch('/ai-team/api/session-next-input?session='+encodeURIComponent(sessionId)+'&trigger=open'+(first?'&phase=first':'')+(historical?'':'&sync=1'),{
+						const response=await fetch('/ai-team/api/session-next-input?session='+encodeURIComponent(sessionId)+'&trigger=open'+(first?'&phase=first':'')+(first && (manual || !historical)?'&sync=1':''),{
 							headers:{accept:'application/json'},cache:'no-store',signal:controller.signal,
 						});
 						const value=response.ok ? await response.json() : null;
@@ -7406,8 +7413,15 @@ window.__ModuleLoader__.load({
 				card.addEventListener('keydown',key,true);
 				return ()=>{size.disconnect();card.removeEventListener('keydown',key,true);};
 			},[shown,compact,accept]);
-			if (!shown) return pending && loaded && hasContent && empty
-				? h('div',{className:'at-session-ghost at-session-compact',role:'status'},t('preparingNextInput')) : null;
+			if (!shown) return loaded && hasContent && empty
+				? h('div',{className:'at-session-ghost at-session-compact',role:'status'},
+					pending ? h('span',null,t('preparingNextInput')) : null,
+					h('button',{type:'button',className:'at-session-refresh',title:t('refreshNextInput'),
+						'aria-label':t('refreshNextInput'),onMouseDown:e=>e.preventDefault(),onClick:()=>{
+							dismissed.current=null;
+							manualRefresh.current=true;
+							setCommitted(n=>n+1);
+						}},h(Ico,{name:'sync',size:14}))) : null;
 			return h('div',{className:'at-session-ghost'+(compact?' at-session-compact':'')},compact?null:h('span',null,shown.text),
 				h('button',{ref:button,type:'button',className:'at-session-suggestion',title:t('acceptNextInput')+' · '+shown.text,
 				'aria-label':t('acceptNextInput')+' · '+shown.text,onMouseDown:e=>e.preventDefault(),onClick:accept},
