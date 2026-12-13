@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createSessionSuggester,sessionDialogue} from '../lib/host/session-next-input.js';
 import {predictConversation} from '../lib/host/next-input.js';
+import {sessionDigest} from '../lib/host/intent-digest.js';
 
 const events=[
 	{seq:1,type:'user/message',data:{source:{kind:'user'},content:[{type:'text',text:'先校对'}]}},
@@ -524,6 +525,46 @@ test('a null prediction stays silent, sampled-out turns skip prediction, and sta
 			assert.deepEqual(value.followups,['列出差异。']);
 		}
 	}
+});
+
+test('paged reads keep a user/report pair across a page boundary and overlap only the saved event',async t=>{
+	const cacheDir=await mkdtemp(join(tmpdir(),'paged-dialogue-'));
+	t.after(()=>rm(cacheDir,{recursive:true,force:true}));
+	const archive=Array.from({length:511},(_,seq)=>({seq,type:'step/end',data:{}}));
+	archive.push(...events.map((event,i)=>({...event,seq:i+511})));
+	const reads=[],logs=[];
+	const store={stat:async()=>({header:{},revision:String(archive.length)}),open:async()=>({
+		read:async(from,n)=>{reads.push([from,n]);return {events:archive.slice(from,from+n)};},close(){}
+	})};
+	const suggest=createSessionSuggester({cacheDir,persistence:()=>store,log:e=>logs.push(e)});
+	assert.equal((await suggest.refresh('s')).seq,513);
+	archive.push(...Array.from({length:600},(_,i)=>({seq:515+i,type:'step/end',data:{}})));
+	assert.equal((await suggest.refresh('s')).seq,513);
+	assert.deepEqual(reads,[[0,512],[512,512],[514,512],[1026,512]]);
+	assert.deepEqual(logs.filter(e=>e.ev==='next.cache.read').map(e=>[e.events,e.pairs]),[[515,1],[600,1]]);
+});
+
+test('compact oversized pastes once before pairing, retain ordinary human text and resume a failed digest batch',async()=>{
+	const ordinary='检查第二列。'.repeat(480);
+	const paste='日志'.repeat(30000)+'\n禁止覆盖原始记录。\n'+'明细'.repeat(30000);
+	const pairs=Array.from({length:14},(_,i)=>({human:{seq:2*i,text:i===0?paste:ordinary},report:{seq:2*i+1,text:'报告'.repeat(2500)}}));
+	const saved=[],seen=[];
+	const ask=async(_prompt,data)=>{
+		if(saved.length===1 && !data.retry)throw Error('interrupted');
+		seen.push(...data.changedExchanges);
+		return '摘要'.repeat(160);
+	};
+	await assert.rejects(sessionDigest(pairs,null,ask,d=>saved.push(d)),/interrupted/);
+	assert.equal(saved.length,1);
+	const checkpoint=saved[0];
+	await sessionDigest(pairs,checkpoint,null,()=>assert.fail('must preserve the successful checkpoint'));
+	const final=await sessionDigest(pairs,checkpoint,(p,data)=>ask(p,{...data,retry:true}),d=>saved.push(d));
+	assert.equal(final.count,pairs.length);
+	assert.deepEqual(seen.map(e=>e.human.seq),pairs.map(e=>e.human.seq));
+	assert.ok(seen[0].human.text.length<=1024);
+	assert.match(seen[0].human.text,/禁止覆盖原始记录/);
+	assert.ok(seen.slice(1).every(e=>e.human.text===ordinary && e.report.text.length<=750));
+	assert.equal(pairs[0].human.text,paste);
 });
 
 test('the per-session cache survives restart, appends an unanswered input, repairs its report and rebuilds on rewind',async t=>{
