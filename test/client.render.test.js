@@ -214,6 +214,8 @@ test('opening an active session offers an editable first suggestion and protects
 		const ghost=render();
 		assert.equal(ghost.children[0]?.children[0]??null,draft?null:'核对表头');
 		assert.match(ghost.children[1].children[0].props.title,/核对表头/);
+		assert.equal(ghost.children[1].children[1].props.title,'engineeringPending');
+		assert.equal(ghost.children[1].children[1].props['aria-busy'],true);
 		if(draft) {
 			ghost.children[1].children[0].props.onClick();
 			assert.deepEqual(inserts,[{value:'核对表头',start:draft.length,end:draft.length}]);

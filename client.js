@@ -26,6 +26,10 @@ window.__ModuleLoader__.load({
 		const zh = {
 			acceptNextInput: '采纳下一步建议',
 			followupAction: '工程建议',
+			engineeringPending: '正在评估工程建议…',
+			engineeringDuplicate: '工程建议与输入框预测相同',
+			engineeringEmpty: '本轮没有通过验证的工程建议',
+			engineeringFailed: '工程评估未完成，点击刷新重试',
 			preferredAction: '优先建议',
 			chooseAction: '选择一条填入草稿，可继续编辑',
 			refreshNextInput: '刷新会话事件并重新获取建议',
@@ -606,6 +610,10 @@ window.__ModuleLoader__.load({
 		const en = {
 			acceptNextInput: 'Use next suggestion',
 			followupAction: 'Engineering suggestions',
+			engineeringPending: 'Evaluating engineering suggestions…',
+			engineeringDuplicate: 'The suggestion matches the predicted message',
+			engineeringEmpty: 'No engineering suggestion passed validation this turn',
+			engineeringFailed: 'Evaluation did not finish. Refresh to retry',
 			preferredAction: 'Recommended',
 			chooseAction: 'Choose a suggestion to edit in the composer',
 			refreshNextInput: 'Sync conversation events and refresh suggestion',
@@ -7399,8 +7407,9 @@ window.__ModuleLoader__.load({
 						});
 						const value=response.ok ? await response.json() : null;
 						if (controller.signal.aborted) return;
-						if ((value?.text || value?.followups?.length) && value.seq!==dismissed.current)
-							setHint({text:value.text,seq:value.seq,revision,span,busy,review:value.review,followups:value.followups,reasons:value.reasons});
+						if ((value?.text || value?.followups?.length || value?.engineering) && value.seq!==dismissed.current)
+							setHint({text:value.text,seq:value.seq,revision,span,busy,review:value.review,followups:value.followups,reasons:value.reasons,
+								refining:value.refining,status:value.engineering?.status});
 						else if (attempt<2 && (value?.retryAfterMs || response.status>=500)) {
 							timer=setTimeout(()=>load(attempt+1,first),500*(attempt+1));
 							return;
@@ -7411,7 +7420,10 @@ window.__ModuleLoader__.load({
 					} catch {
 						if (controller.signal.aborted) return;
 						if (attempt<2) timer=setTimeout(()=>load(attempt+1,first),500*(attempt+1));
-						else setPending(false);
+						else {
+							if(!first)setHint(current=>current?.refining?{...current,refining:false,status:'decision-error'}:current);
+							setPending(false);
+						}
 					}
 				}
 				load(0);
@@ -7452,6 +7464,9 @@ window.__ModuleLoader__.load({
 			},[shown,compact,accept]);
 			if (!shown && !(loaded && hasContent && empty)) return null;
 			const count=shown?.followups?.length || 0;
+			const evaluating=!!shown?.refining;
+			const hintKey=count?'followupAction':evaluating?'engineeringPending':shown?.status==='duplicate'?'engineeringDuplicate':
+				['decision-timeout','decision-error'].includes(shown?.status)?'engineeringFailed':shown?.status?'engineeringEmpty':'followupAction';
 			const review=!compact && shown?.review?.phases?.length ? shown.review : null;
 			const keepFocus=e=>e.preventDefault();
 			function panel(ref,label,icon,...children) {
@@ -7466,8 +7481,8 @@ window.__ModuleLoader__.load({
 					shown?.text?h('button',{type:'button',title:t('acceptNextInput')+' · '+shown.text,
 						'aria-label':t('acceptNextInput')+' · '+shown.text,onMouseDown:keepFocus,onClick:()=>accept()},
 						h('span',{'aria-hidden':true},'↳'),compact?null:h('kbd',{'aria-hidden':true},'Tab')):null,
-					h('button',{type:'button',className:'at-choices',disabled:!count,title:t('followupAction'),
-						'aria-label':t('followupAction')+(count?' · '+count:''),'aria-haspopup':'dialog',
+					h('button',{type:'button',className:'at-choices',disabled:!count,title:t(hintKey),'aria-busy':evaluating,
+						'aria-label':t(hintKey)+(count?' · '+count:''),'aria-haspopup':'dialog',
 						onMouseDown:keepFocus,onClick:()=>choicesPanel.current?.showPopover()},h(Ico,{name:'spark',size:18}),count||null),
 					h('button',{type:'button',disabled:!review,title:t('humanIntentReview'),'aria-label':t('humanIntentReview'),
 						'aria-haspopup':'dialog',onMouseDown:keepFocus,onClick:()=>reviewPanel.current?.showPopover()},h(Ico,{name:'file',size:17})),

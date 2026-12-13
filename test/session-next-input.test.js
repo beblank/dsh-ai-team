@@ -457,6 +457,121 @@ test('engineering choices are grounded, distinct, bounded and independent of the
 	}
 });
 
+test('engineering receives the independent objective, relevant interventions and observations without suggested menus',async t=>{
+	const cacheDir=await mkdtemp(join(tmpdir(),'engineering-history-'));
+	t.after(()=>rm(cacheDir,{recursive:true,force:true}));
+	const objective='验收发票金额，按原始凭证逐项核对。';
+	const history=[];
+	for(const [i,[request,report]] of [
+		[objective,'汇总相同，明细未比对。建议重做界面。'],
+		['先核对发票金额','发现两张重复凭证。'],
+		['调整字体','完成字体调整。'],['整理目录','目录调整完成。'],['查看行数','共三行。'],
+		['继续核对发票金额','缺一张原始凭证。\n**下一步建议**\n1. 重做界面。\n2. 直接发布。\n## 实际结果\n差额十元。']
+	].entries()){
+		for(const [type,data] of [['user/message',{content:request,source:{kind:'user'}}],['turn/start',{turn:i}],
+			['assistant/message',{turn:i,message:{content:report}}],['turn/end',{turn:i,reason:{kind:'completed'}}]])
+			history.push({seq:history.length,type,data});
+	}
+	const ready=Promise.withResolvers(),seen={},logs=[];
+	const action='按原始凭证复算差额。';
+	const llm={async *stream(req){
+		const d=JSON.parse(req.messages[1].content[0].text);
+		let reply;
+		if(d.lastReply){
+			seen.prediction=d;await ready.promise;
+			reply={suggestion:action,confidence:.9};
+		}else if(d.inputs){
+			seen.goal=d;ready.resolve();
+			reply={objective,evidence:'验收发票金额',nextInput:action};
+		}else if(d.changedExchanges)reply='摘要'.repeat(180);
+		else if(d.latestReport){
+			seen.engineering=d;
+			reply={planningOnly:false,decision:{criterion:1,fact:1,basis:{pair:1,rule:'先查凭证再汇总'},
+				choice:'汇总不能代替逐项核对',move:action,why:'先排除重复计入'}};
+		}
+		yield {type:'text-delta',text:JSON.stringify(reply)};yield {type:'finish',reason:{kind:'stop'}};
+	}};
+	const suggest=createSessionSuggester({cacheDir,prediction:{},llm:()=>llm,log:e=>logs.push(e),
+		defaultModel:()=>({model:'test',provider:'test'}),
+		persistence:()=>({stat:async()=>({header:{},revision:'x'}),open:async()=>({read:async()=>({events:history}),close(){}})})});
+	const result=await suggest.refresh('case');
+	assert.doesNotMatch(JSON.stringify(seen.goal),/凭证未|差额十元|重做界面/);
+	assert.doesNotMatch(seen.prediction.lastReply,/重做界面|直接发布/);
+	assert.equal(seen.engineering.activeHumanGoal.nextInput,action);
+	assert.doesNotMatch(JSON.stringify(seen.engineering),/重做界面|直接发布/);
+	assert.ok(Object.values(seen.engineering.latestReport.lines).includes('差额十元'));
+	assert.equal(seen.engineering.priorDecisions[0].result,'发现两张重复凭证。');
+	assert.equal(result.text,action);
+	assert.deepEqual(result.followups,[action]);
+	assert.equal(result.engineering.status,'ready');
+	assert.ok(result.engineering.decisions.includes('decision-grounded'));
+	assert.ok(result.engineering.stages.some(e=>e.stage==='decision' && e.ok && e.ms>=0));
+	assert.doesNotMatch(JSON.stringify(logs),/凭证|界面|金额/);
+});
+
+test('a causal claim without a separate control gets one discriminating check, never an ungrounded repair',async()=>{
+	const human='查明缺行原因再决定。',anchor={kind:'milestone',seq:2,body:'缺失项都有换行。关闭过滤器后全部恢复。原始记录共120条。'};
+	for(const control of [undefined,1,2,3]){
+		let calls=0,choices;
+		const signals=[],reasons=[];
+		await predictConversation({selection:{provider:'test',model:'test'},prediction:{},outcome:'completed',opening:true,anchor,
+			conversation:[{kind:'human_message',seq:1,body:human},anchor],exchanges:[{human:{seq:1,text:human},report:{seq:2,text:anchor.body}}],
+			onOptions:v=>{choices=v;},onDecision:v=>reasons.push(v),intentCache:{state:{},saveDigest(){}},
+			llm:fixtureModel((prompt,d,req)=>{
+				if(d.lastReply)return '{"suggestion":null,"confidence":0}';
+				if(d.changedExchanges)return human;
+				signals.push(req.signal);
+				return JSON.stringify({planningOnly:true,decision:++calls===1?
+					{criterion:1,fact:1,choice:'根因是过滤器',rival:'源表缺失',control}:
+					{criterion:1,probe:'用同一输入只切换过滤器，核对输出差异。',ifYes:'查过滤器',ifNo:'查输入',why:'区分两个原因'}});
+			})});
+		assert.ok(signals.every(s=>s===signals[0]));
+		assert.equal(calls,control===2?1:2);
+		assert.match(choices[0].text,control===2?/根因是过滤器/:/用同一输入只切换过滤器/);
+		assert.equal(reasons.includes('decision-unproven-cause'),control!==2);
+	}
+});
+
+test('a reserved decision blocks a premature fix in both the prediction and the panel',async()=>{
+	const human='先查清楚再决定。',anchor={kind:'milestone',seq:2,body:'总数不一致。'};
+	let forecast,choices;
+	await predictConversation({selection:{provider:'test',model:'test'},prediction:{},outcome:'completed',opening:true,anchor,
+		conversation:[{kind:'human_message',seq:1,body:human},anchor],exchanges:[{human:{seq:1,text:human},report:{seq:2,text:anchor.body}}],
+		onPrediction:v=>{forecast=v;},onOptions:v=>{choices=v;},intentCache:{state:{},saveDigest(){}},
+		llm:fixtureModel((prompt,d)=>{
+			if(d.lastReply)return '{"suggestion":"立即修复解析器。","confidence":0.9}';
+			if(d.changedExchanges)return human;
+			return JSON.stringify(prompt.includes('decision.probe')?
+				{planningOnly:true,decision:{criterion:1,probe:'对比解析和写入行数。',ifYes:'查写入',ifNo:'查解析'}}:
+				{planningOnly:false,decision:{criterion:1,fact:1,choice:'有差异',move:'立即修复解析器。',why:'有缺失'}});
+		})});
+	assert.equal(forecast.withheld,'scope');
+	assert.equal(forecast.text,null);
+	assert.equal(choices[0].text,'对比解析和写入行数。');
+});
+
+test('the panel records why it is empty and does not keep a failed assessment across refreshes',async t=>{
+	const cacheDir=await mkdtemp(join(tmpdir(),'engineering-diagnostics-'));
+	t.after(()=>rm(cacheDir,{recursive:true,force:true}));
+	let calls=0;
+	const llm=fixtureModel((_prompt,d)=>{
+		if(d.lastReply)return '列出差异。\n{"suggestion":"列出差异。","confidence":0.7}';
+		if(d.changedExchanges)return '核对';
+		if(d.latestReport)return '{}';
+		if(++calls===1)throw new DOMException('timed out','TimeoutError');
+		return JSON.stringify({state:'verification',gap:'表头',done:'',evidence:'表头',nextInput:'列出差异。'});
+	});
+	const suggest=createSessionSuggester({prediction:{},cacheDir,log(){},llm:()=>llm,
+		persistence:()=>({stat:async()=>({header:{},revision:'r'}),open:async()=>({read:async()=>({events}),close(){}})})});
+	const failed=await suggest.refresh('s');
+	assert.equal(failed.engineering.status,'decision-timeout');
+	assert.equal(failed.text,'列出差异。');
+	const result=await suggest.refresh('s');
+	assert.equal(result.engineering.status,'duplicate');
+	assert.deepEqual(result.followups,[]);
+	assert.equal(calls,2);
+});
+
 test('prediction retries token exhaustion once on the selected model with its supported effort',async()=>{
 	const requests=[];
 	const model={
