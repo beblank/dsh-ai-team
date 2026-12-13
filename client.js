@@ -25,6 +25,9 @@ window.__ModuleLoader__.load({
 
 		const zh = {
 			acceptNextInput: '采纳下一步建议',
+			followupAction: '工程建议',
+			preferredAction: '优先建议',
+			chooseAction: '选择一条填入草稿，可继续编辑',
 			refreshNextInput: '刷新会话事件并重新获取建议',
 			preparingNextInput: '正在生成下一步建议…',
 			humanIntentReview:'会话阶段复盘', intentChanges:'调整', intentLimits:'约束', intentOpen:'待确认', intentExtract:'用户原文摘录',
@@ -602,6 +605,9 @@ window.__ModuleLoader__.load({
 		};
 		const en = {
 			acceptNextInput: 'Use next suggestion',
+			followupAction: 'Engineering suggestions',
+			preferredAction: 'Recommended',
+			chooseAction: 'Choose a suggestion to edit in the composer',
 			refreshNextInput: 'Sync conversation events and refresh suggestion',
 			preparingNextInput: 'Preparing a suggestion…',
 			humanIntentReview:'Session review', intentChanges:'Revisions', intentLimits:'Constraints', intentOpen:'Unresolved', intentExtract:'Source excerpt',
@@ -1308,6 +1314,11 @@ window.__ModuleLoader__.load({
 			.at-session-compact { inset:0 .5em auto auto; transform:translateY(-50%); }
 			.at-intent-review { position:fixed; margin:auto; width:min(34rem,85vw); max-height:65vh; overflow:auto; pointer-events:auto; padding:1rem; border:1px solid var(--dsw-alias-border-l1); border-radius:12px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
 			.at-intent-review article { border-top:1px solid var(--dsw-alias-border-l1); margin-top:.6rem; padding-top:.6rem; overflow-wrap:anywhere; }
+			.at-engineering { box-sizing:border-box; max-width:calc(100vw - 2rem); overscroll-behavior:contain; }
+			.at-engineering header { display:flex; align-items:center; justify-content:space-between; gap:.5em; }
+			.at-engineering small { display:block; color:var(--dsw-alias-label-secondary); }
+			.at-engineering-choice { display:grid; width:100%; gap:.3em; margin-top:.65em; padding:.75em; border-radius:var(--dsw-radius-sm); border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-specific-input-major); color:inherit; font:inherit; cursor:pointer; text-align:start; overflow-wrap:anywhere; white-space:normal; }
+			.at-engineering-choice:hover,.at-engineering-choice:focus-visible { background:var(--dsw-alias-bg-layer-2); border-color:currentColor; }
 			.at-session-suggestion { flex:none; display:inline-flex; align-items:center; gap:.35em; padding:0 .45em; border:1px solid var(--dsw-alias-border-l2); border-radius:var(--dsw-radius-sm); background:var(--dsw-specific-input-major); color:var(--dsw-alias-label-secondary); font:inherit; font-size:.85em; cursor:pointer; pointer-events:auto; }
 			.at-session-suggestion kbd { font:inherit; }
 			.at-session-refresh { display:inline-flex; align-items:center; justify-content:center; padding:.3em; pointer-events:auto; cursor:pointer; border:0; border-radius:50%; background:var(--dsw-specific-input-major); color:inherit; }
@@ -7330,6 +7341,7 @@ window.__ModuleLoader__.load({
 			const button = React.useRef(null);
 			const dismissed = React.useRef(null);
 			const reviewPanel=React.useRef(null);
+			const choicesPanel=React.useRef(null);
 			const [committed,setCommitted]=React.useState(0);
 			const manualRefresh=React.useRef(false);
 			React.useEffect(()=>{
@@ -7363,12 +7375,13 @@ window.__ModuleLoader__.load({
 						});
 						const value=response.ok ? await response.json() : null;
 						if (controller.signal.aborted) return;
-						if (value?.text && value.seq!==dismissed.current)
-							setHint({text:value.text,seq:value.seq,revision,span,busy,review:value.review});
+						if ((value?.text || value?.followups?.length) && value.seq!==dismissed.current)
+							setHint({text:value.text,seq:value.seq,revision,span,busy,review:value.review,followups:value.followups,reasons:value.reasons});
 						else if (attempt<2 && (value?.retryAfterMs || response.status>=500)) {
 							timer=setTimeout(()=>load(attempt+1,first),500*(attempt+1));
 							return;
 						}
+						else setHint(null);
 						setPending(false);
 						if(first && value?.refining && dismissed.current!==value.seq)void load(0,false);
 					} catch {
@@ -7381,16 +7394,16 @@ window.__ModuleLoader__.load({
 				return ()=>{controller.abort();clearTimeout(timer);};
 			},[sessionId,loaded,hasContent,busy,empty,compact,revision,inputActions,committed]);
 			const shown = loaded && hasContent && (empty || compact) && hint?.busy===busy && hint.revision===revision ? hint : null;
-			const accept = React.useCallback(()=>{
-				if (!shown) return false;
+			const accept = React.useCallback((text=shown?.text)=>{
+				if (!shown || !text) return false;
 				const span=compact?{...shown.span,start:shown.span.end}:shown.span;
-				if (!inputActions.insertText(shown.text,span)) return false;
+				if (!inputActions.insertText(text,span)) return false;
 				dismissed.current=shown.seq;
 				setHint(null);
 				return true;
 			},[shown,compact,inputActions]);
 			React.useLayoutEffect(()=>{
-				if (!shown || compact) return;
+				if (!shown?.text || compact) return;
 				const card=button.current?.closest('[data-composer-card]');
 				const overlay=button.current?.closest('[data-composer-overlay]');
 				const placeholder=card?.querySelector('[data-composer-placeholder]');
@@ -7422,10 +7435,19 @@ window.__ModuleLoader__.load({
 							manualRefresh.current=true;
 							setCommitted(n=>n+1);
 						}},h(Ico,{name:'sync',size:14}))) : null;
-			return h('div',{className:'at-session-ghost'+(compact?' at-session-compact':'')},compact?null:h('span',null,shown.text),
-				h('button',{ref:button,type:'button',className:'at-session-suggestion',title:t('acceptNextInput')+' · '+shown.text,
-				'aria-label':t('acceptNextInput')+' · '+shown.text,onMouseDown:e=>e.preventDefault(),onClick:accept},
-				h('span',{'aria-hidden':true},'↳'),compact?null:h('kbd',{'aria-hidden':true},'Tab')),
+			return h('div',{className:'at-session-ghost'+(compact||!shown.text?' at-session-compact':'')},compact||!shown.text?null:h('span',null,shown.text),
+				shown.text?h('button',{ref:button,type:'button',className:'at-session-suggestion',title:t('acceptNextInput')+' · '+shown.text,
+				'aria-label':t('acceptNextInput')+' · '+shown.text,onMouseDown:e=>e.preventDefault(),onClick:()=>accept()},
+				h('span',{'aria-hidden':true},'↳'),compact?null:h('kbd',{'aria-hidden':true},'Tab')):null,
+				shown.followups?.length?h('button',{type:'button',className:'at-session-suggestion','aria-haspopup':'dialog',
+					onMouseDown:e=>e.preventDefault(),onClick:()=>choicesPanel.current?.showPopover()},t('followupAction')+' · '+shown.followups.length):null,
+				shown.followups?.length?h('section',{ref:choicesPanel,popover:'auto',role:'dialog',className:'at-intent-review at-engineering','aria-label':t('followupAction')},
+					h('header',null,h('strong',null,t('followupAction')),h('button',{type:'button',onClick:()=>choicesPanel.current?.hidePopover()},t('close'))),
+					h('small',null,t('chooseAction')),
+					...shown.followups.map((text,i)=>h('button',{key:text,type:'button',className:'at-engineering-choice',
+						onMouseDown:e=>e.preventDefault(),onClick:()=>{if(accept(text))choicesPanel.current?.hidePopover();}},
+						h('small',null,!i && shown.followups.length>1?t('preferredAction'):'#'+(i+1)),
+						h('span',null,text),shown.reasons?.[i]?h('small',null,shown.reasons[i]):null))):null,
 				shown.review?.phases?.length && !compact ? h('button',{type:'button',className:'at-session-suggestion',
 					title:t('humanIntentReview'),onClick:()=>reviewPanel.current?.showPopover()},t('humanIntentReview')) : null,
 				shown.review?.phases?.length && !compact ? h('section',{ref:reviewPanel,popover:'auto',className:'at-intent-review','aria-label':t('humanIntentReview')},

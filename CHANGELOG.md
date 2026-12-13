@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.187 - 2026-12-14
+
+- 普通会话在回合结束和重新打开时独立预测下一条消息，支持配置模型、推理强度、提示词、采样率和置信度门槛。预测可以留空，过期结果会被丢弃。
+- 「工程建议」面板提供最多三条可选行动和适用理由。选中后只填入草稿，不自动发送。
+- 工程评估结合用户目标、历史取舍和报告中的观察结果，核对证据引用，过滤重复选项。证据不足时优先建议一项能改变判断的验证。
+
 ## 0.4.186 - 2026-12-13
 
 - 普通会话识别由用户命令创建的目标，排除自动提醒。旧会话首次读取时重建缓存，补回历史目标。
@@ -1248,7 +1254,7 @@ descriptor 不可续 / 血缘校验失败）挂在 `cause` 上丢掉了，等于
 
 **修：重建出来的会话仍落在插件数据目录（host 会话 cwd 是 11-09 的旧值）**
 
-解压真机会话日志后发现：最近 3 小时 34 个新会话里 **30 个 `cwd = C:\Users\SuiFei\.dsh\ai-team\default`**（插件数据目录），且它们都是同一条 host 会话的子会话——那条 host 建于 **2026-11-09**，记录的 cwd 就是旧数据目录。0.4.43 修的是「新建 host 时用项目工作区」，但**持久化的 host 每次 boot 都是 resume，cwd 沿用旧值**，于是成员子会话全部继承它；这正是 `workspace.attach.fail` 每天上百次的来源。
+解压真机会话日志后发现：最近 3 小时 34 个新会话里 **30 个 `cwd = %USERPROFILE%\.dsh\ai-team\default`**（插件数据目录），且它们都是同一条 host 会话的子会话——那条 host 建于 **2026-11-09**，记录的 cwd 就是旧数据目录。0.4.43 修的是「新建 host 时用项目工作区」，但**持久化的 host 每次 boot 都是 resume，cwd 沿用旧值**，于是成员子会话全部继承它；这正是 `workspace.attach.fail` 每天上百次的来源。
 
 - `ensureHostAgent`：resume 之后核对 `session.header.cwd` 与期望的项目工作区；不一致就 **dispose 旧句柄并新建 host**（路径比较忽略大小写与末尾分隔符）。
 - 失败行 `host.resume.cwd-mismatch.fail` 进诊断（带 `expectedCwd` / `actualCwd`），下次 boot 可直接确认是否再次发生。
@@ -1310,13 +1316,13 @@ descriptor 不可续 / 血缘校验失败）挂在 `cause` 上丢掉了，等于
 **`DSH_HOME` 被搬迁时也不能把真实 profile 目录当建议工作目录**
 
 0.4.59 的干跑（隔离实例把 `DSH_HOME` 指到临时目录）里，`suggested` 又变回了
-`C:\Users\SuiFei\.dsh\profiles\desktop`：此时 `dshHome()` 指向临时目录，不再覆盖真实的
+`%USERPROFILE%\.dsh\profiles\desktop`：此时 `dshHome()` 指向临时目录，不再覆盖真实的
 `~/.dsh`，于是桌面 profile 目录重新成为候选。（真机不受影响——0.4.57 在真实 `DSH_HOME`
-下已返回过 `C:\Users\SuiFei`。）
+下已返回过 `%USERPROFILE%`。）
 
 - 排除根改为 `[dshHome(), join(homedir(), '.dsh')]` 去重，搬迁场景与真机场景同时成立。
 - 端到端复现真机条件（`cwd` = profile 目录、`DSH_HOME` = 临时目录）：`suggested` =
-  **`C:\Users\SuiFei\works`**。
+  **`%USERPROFILE%\works`**。
 - 测试：`node --test` **259 通过 / 1 跳过**（`default-workspace` 7 例；新增「只排除搬迁根时
   真实 profile 目录仍会被选中」的反向断言，证明这条测试真能抓到该缺陷）。
 
@@ -1324,11 +1330,11 @@ descriptor 不可续 / 血缘校验失败）挂在 `cause` 上丢掉了，等于
 
 **默认工作目录改成 `~/works` 子目录（不再用主目录根）**
 
-0.4.57 把建议值修成主目录 `C:\Users\SuiFei`——用户裁定这也不行：**不能把主目录根当工作目录，必须是它下面的子目录**（`~/works`）。跨平台由调用方的 `homedir()` 决定（Windows 是 `USERPROFILE`，Linux/macOS 是 `~`），本模块只做 `join`，不自己判断平台。
+0.4.57 把建议值修成主目录 `%USERPROFILE%`——用户裁定这也不行：**不能把主目录根当工作目录，必须是它下面的子目录**（`~/works`）。跨平台由调用方的 `homedir()` 决定（Windows 是 `USERPROFILE`，Linux/macOS 是 `~`），本模块只做 `join`，不自己判断平台。
 
 - 候选顺序：配置项 → 显式 cwd（须存在且不在 `~/.dsh`、非系统目录）→ **`join(homedir(), 'works')`**。
 - `~/works` 可能尚不存在，而 `project.workspace.update` 只接受已存在的目录：boot 解析出建议值后**创建它**（失败则不给建议，不阻断启动）。
-- 真机实测：`cwd=…\.dsh\profiles\desktop` → 建议 `C:\Users\SuiFei\works`，不等于主目录；创建成功。
+- 真机实测：`cwd=…\.dsh\profiles\desktop` → 建议 `%USERPROFILE%\works`，不等于主目录；创建成功。
 - 测试：`node --test` **258 通过 / 1 跳过**（`default-workspace` 6 例，新增「永远是 home 的子目录、绝非 home 根」与「home 落在 ~/.dsh 内时不给建议」）。
 
 ## 0.4.58 - 2026-11-12
@@ -1345,10 +1351,10 @@ descriptor 不可续 / 血缘校验失败）挂在 `cause` 上丢掉了，等于
 
 **修 0.4.56 真机暴露的默认目录建议错误：整个 `~/.dsh` 都排除**
 
-重启后实测 `bootstrap.defaultWorkspace` 返回 `C:\Users\SuiFei\.dsh\profiles\desktop`——桌面启动器的宿主进程 cwd 就是 profile 目录，它不等于插件数据目录（`…\.dsh\ai-team\desktop`），于是通过了 0.4.50 的排除规则，被当成「建议工作目录」。把 profile 目录当项目工作区显然是错的。
+重启后实测 `bootstrap.defaultWorkspace` 返回 `%USERPROFILE%\.dsh\profiles\desktop`——桌面启动器的宿主进程 cwd 就是 profile 目录，它不等于插件数据目录（`…\.dsh\ai-team\desktop`），于是通过了 0.4.50 的排除规则，被当成「建议工作目录」。把 profile 目录当项目工作区显然是错的。
 
 - `resolveDefaultWorkspace` 新增 `excludeRoots`；`boot` 传入 `[dshHome()]`，整棵 `~/.dsh` 都不再作为建议目录。
-- 实测（本机真实路径）：`cwd=…\.dsh\profiles\desktop` → 建议退到 `C:\Users\SuiFei`；不传 `excludeRoots` 时仍返回 profile 目录（对照）。
+- 实测（本机真实路径）：`cwd=…\.dsh\profiles\desktop` → 建议退到 `%USERPROFILE%`；不传 `excludeRoots` 时仍返回 profile 目录（对照）。
 - 测试：`node --test` **256 通过 / 1 跳过**（新增 1 例：profile 目录被跳过、`~/.dsh` 内无可用目录时返回空、显式配置会被拒绝并继续尝试后续候选）。
 
 ## 0.4.56 - 2026-11-12

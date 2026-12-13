@@ -47,7 +47,7 @@ test('a cached investigation derives direction without reports and rechecks it a
 		}
 		if(payload.candidate){
 			reviews.push(payload);
-			return '同口径重算退货率，看差异还在不在。';
+			return JSON.stringify({action:'同口径重算退货率',outcome:'看差异还在不在',nextInput:'同口径重算退货率，看差异还在不在。'});
 		}
 		assessments.push(payload);
 		return JSON.stringify({state:'verification',done:'换过统计口径',gap:'真实增幅',check:'同口径比较',
@@ -74,6 +74,168 @@ test('a cached investigation derives direction without reports and rechecks it a
 	assert.equal(reviews[1].decisiveCheck,'同口径比较');
 	assert.equal(reviews[1].activeHumanGoal.objective,objective);
 	assert.equal(reviews[1].lastReport,undefined);
+});
+
+test('a grounded decision advances immediately and a pivotal missing observation asks for one check',async()=>{
+	const human='连续两周每周至少10人才延时，只给结论和依据，不发布。';
+	const criterion='每周至少10人';
+	for(const [report,decision,expected] of [
+		['12人和14人。建议再访谈。',{choice:'支持延时',fact:'12人和14人'},'支持延时'],
+		['12人和4人。建议延时。',{choice:'暂不延时',fact:'12人和4人'},'暂不延时'],
+		['首周12人，次周未知。',{missing:'次周人数',ifYes:'延时',ifNo:'暂不延时'},'只核对次周人数'],
+	]){
+		const anchor={kind:'milestone',seq:2,body:report};
+		const result=await predictConversation({opening:true,anchor,conversation:[{kind:'human_message',seq:1,body:human},anchor],
+			exchanges:[{human:{seq:1,text:human},report:{seq:2,text:report}}],intentCache:{state:{},saveDigest(){}},
+			llm:fixtureModel((_prompt,data)=>{
+				if(data.changedExchanges)return human;
+				if(data.candidate)return '请再做访谈。';
+				return JSON.stringify({state:'decision',done:report,gap:'延时决定',evidence:criterion,planningOnly:true,
+					decision:{criterion,...decision},nextInput:'请再做访谈。'});
+			})});
+		assert.ok(result.includes(expected),result);
+		assert.doesNotMatch(result,/访谈|发布/);
+	}
+});
+
+test('a long explanation cannot crowd out a complete authorized move or grant permission',async()=>{
+	const human='每周至少10人就安排延时，未达标不安排。',report='连续两周分别有12人和14人。';
+	const anchor={kind:'milestone',seq:2,body:report};
+	const move='安排下个周末的延时试点，保留原有班次。';
+	for(const planningOnly of [false,true]){
+		const result=await predictConversation({opening:true,anchor,conversation:[{kind:'human_message',seq:1,body:human},anchor],
+			exchanges:[{human:{seq:1,text:human},report:{seq:2,text:report}}],intentCache:{state:{},saveDigest(){}},
+			llm:fixtureModel((_prompt,data)=>{
+				if(data.changedExchanges)return human;
+				if(data.latestReport)return JSON.stringify({planningOnly,decision:{criterion:1,fact:1,choice:'两周均满足门槛。'.repeat(16),move}});
+				return data.candidate??JSON.stringify({state:'verification',done:'',gap:'条件',evidence:'连续两周',nextInput:'回退'});
+			})});
+		assert.equal(result,planningOnly?'回退':move);
+	}
+});
+
+test('invented observations and a non-discriminating check cannot settle a decision',async()=>{
+	const human='是否延时由人数决定。';
+	const anchor={seq:2,kind:'milestone',body:'人数未知。'};
+	for(const decision of [{fact:'实到20人',choice:'应延时'},{missing:'人数',ifYes:'延时',ifNo:'延时'}]){
+		const calls=[];
+		const result=await predictConversation({opening:true,anchor,conversation:[{kind:'human_message',seq:1,body:human},anchor],
+			exchanges:[{human:{seq:1,text:human},report:{seq:2,text:anchor.body}}],intentCache:{state:{},saveDigest(){}},
+			llm:fixtureModel((_prompt,data)=>{
+				if(data.changedExchanges)return human;
+				if(data.latestReport){calls.push('decision');return JSON.stringify({decision:{criterion:'人数决定',...decision}});}
+				if(data.candidate)return data.candidate;
+				calls.push('fallback');
+				return JSON.stringify({state:'verification',done:'',gap:'人数',evidence:'人数未知',nextInput:'请核对实际人数。'});
+			})});
+		assert.deepEqual(calls,['decision','fallback']);
+		assert.equal(result,'请核对实际人数。');
+	}
+});
+
+test('implicit pivots use the same past observation and human response even without a parsed goal',async()=>{
+	const exchanges=[
+		{human:{seq:1,text:'找出缺货原因'},report:{seq:2,text:'仓库有货，建议补货'}},
+		{human:{seq:3,text:'先查门店配送'},report:{seq:4,text:'门店有货，货架为空。建议补货'}},
+	];
+	const anchor={kind:'milestone',seq:4,body:exchanges[1].report.text};
+	const conversation=exchanges.map(({human})=>({kind:'human_message',seq:human.seq,body:human.text})).concat(anchor);
+	const basis={pair:1,rule:'有库存时沿流转环节定位断点'};
+	for(const [history,expected,reason] of [[basis,'检查上架记录','decision-ready'],[{...basis,pair:2},'回退','decision-invalid-basis'],
+		[undefined,'回退','decision-invalid-basis'],[{...basis,rule:'当时哪项观察引发什么取舍'},'回退','decision-template'],
+		[{...basis,rule:'observation → human action, why it applies now'},'回退','decision-language']]){
+		const reasons=[];
+		let formats;
+		const result=await predictConversation({opening:true,conversation,exchanges,anchor,outcome:'completed',
+			intentCache:{state:{},saveDigest(){}},onDecision:r=>reasons.push(r),
+			llm:fixtureModel((_prompt,data)=>{
+				if(data.changedExchanges)return '查缺货';
+				if(data.latestReport){
+					formats=_prompt;
+					assert.deepEqual(data.priorDecisions,[{request:'找出缺货原因',observation:'仓库有货，建议补货',decision:'先查门店配送'}]);
+					assert.equal(data.humanInputs[1],'找出缺货原因');
+					assert.equal(data.latestReport.lines[1],'门店有货，货架为空');
+					return JSON.stringify({planningOnly:false,decision:{basis:history,criterion:1,
+						fact:1,choice:'排除库存不足',move:'检查上架记录'}});
+				}
+				if(data.candidate)return data.candidate;
+				return JSON.stringify({state:'verification',done:'',gap:'缺货',evidence:'货架为空',nextInput:'回退'});
+			})});
+		assert.ok(result.includes(expected),result);
+		assert.match(formats,/必须先填 decision\.basis/);
+		assert.doesNotMatch(formats,/"choice":/);
+		assert.ok(reasons.includes(reason));
+		if(history?.pair===2)assert.equal(reasons.filter(r=>r==='decision-repair-pair').length,1);
+		if(history?.pair===2)assert.match(formats,/"enum":\[1\]/);
+	}
+});
+
+test('a verbose decision can be shortened once without relaxing source validation',async()=>{
+	const human='是否达到开放条件？',report='验收通过。';
+	const anchor={kind:'milestone',seq:2,body:report};
+	for(const key of [1,99]){
+		let calls=0;
+		const result=await predictConversation({opening:true,anchor,conversation:[{kind:'human_message',seq:1,body:human},anchor],
+			exchanges:[{human:{seq:1,text:human},report:{seq:2,text:report}}],intentCache:{state:{},saveDigest(){}},
+			llm:fixtureModel((_prompt,data)=>{
+				if(data.changedExchanges)return human;
+				if(data.latestReport)return JSON.stringify({decision:{criterion:1,fact:++calls===1?1:key,
+					choice:calls===1?'冗长说明'.repeat(40):'达到条件',move:'发布公告'}});
+				return data.candidate??JSON.stringify({state:'verification',done:'',gap:'条件',evidence:'验收通过',nextInput:'回退'});
+			})});
+		assert.equal(calls,2);
+		assert.equal(result,key===1?'验收通过，达到条件。直接给出判断依据。':'回退');
+	}
+});
+
+test('steering history never reopens a running, unanswered or paused turn',async()=>{
+	for(const [kind,outcome,phase,skip] of [
+		['milestone','in_progress',null,'running'],['human_message','completed',null,'unanswered'],
+		['milestone','completed','paused','paused'],['milestone','completed','blocked','paused']
+	]){
+		const exchanges=[{human:{seq:1,text:'查缺货'},report:{seq:2,text:'库存充足'}},
+			{human:{seq:3,text:'查配送'},report:kind==='milestone'?{seq:4,text:'配送正常'}:null}];
+		const conversation=exchanges.map(({human})=>({kind:'human_message',seq:human.seq,body:human.text}));
+		if(kind==='milestone')conversation.push({kind,seq:4,body:'配送正常'});
+		const reasons=[];
+		let calls=0;
+		await predictConversation({opening:true,conversation,anchor:conversation.at(-1),exchanges,outcome,
+			humanGoal:phase?{phase}:null,intentCache:{state:{},saveDigest(){}},onDecision:r=>reasons.push(r),
+			llm:fixtureModel((_prompt,data)=>{
+				if(data.latestReport)calls++;
+				if(data.changedExchanges)return '查缺货';
+				return data.candidate??JSON.stringify({state:'no_handoff',done:'',gap:'',nextInput:'只回顾已有结果。'});
+			})});
+		assert.equal(calls,0);
+		assert.ok(reasons.includes('decision-skip-'+skip));
+	}
+});
+
+test('an actionable investigation repairs a menu without redoing the assessment or leaking the discarded draft',async()=>{
+	const humans=['查清到场人数减少的原因','先对照签到人数','继续验证，别联系会员'];
+	const exchanges=humans.map((text,i)=>({human:{seq:2*i+1,text},report:{seq:2*i+2,text:['有两种口径','纸质补签漏计','补签已合并，远郊到场率仍低'][i]}}));
+	const anchor={kind:'milestone',seq:6,body:exchanges.at(-1).report.text};
+	const conversation=exchanges.map(({human})=>({kind:'human_message',seq:human.seq,body:human.text})).concat(anchor);
+	let assessments=0;
+	const reviews=[];
+	const result=await predictConversation({anchor,conversation,exchanges,opening:true,intentCache:{state:{},saveDigest(){}},
+		llm:fixtureModel((prompt,data)=>{
+			if(data.changedExchanges)return '判断到场人数减少的原因。';
+			if(data.latestReport)return '{}';
+			if(data.inputs)return JSON.stringify({objective:humans[0],evidence:'到场人数',nextInput:'列出可能的原因。'});
+			if(data.candidate){
+				reviews.push(data);
+				if(reviews.length===1)return JSON.stringify({action:'列出三个研究方案',outcome:'供我选择',nextInput:'列出三个研究方案供我选择。'});
+				return JSON.stringify({action:'比较远郊和近郊的到场率',outcome:'看降幅是否集中在远郊'});
+			}
+			assessments++;
+			return JSON.stringify({state:'verification',done:'补签已合并',gap:'地区差异',evidence:'远郊到场率仍低',planningOnly:false,nextInput:'列出研究方案。'});
+		})});
+	assert.equal(result,'比较远郊和近郊的到场率，看降幅是否集中在远郊。');
+	assert.equal(assessments,1);
+	assert.equal(reviews.length,2);
+	assert.equal(reviews[0].priorDecisions.at(-1).decision,humans[2]);
+	assert.equal(reviews[0].priorDecisions.at(-1).observation,'纸质补签漏计');
 });
 
 test('a legacy checkpoint replays skipped goal commands once even at an unchanged revision',async t=>{
@@ -214,6 +376,110 @@ function fixtureModel(reply) {
 		yield {type:'text-delta',text}; yield {type:'finish',reason:{kind:'stop'}};
 	}};
 }
+
+test('live message prediction is independent, shared with catch-up and separate from the action',async t=>{
+	const cacheDir=await mkdtemp(join(tmpdir(),'prediction-'));
+	t.after(()=>rm(cacheDir,{recursive:true,force:true}));
+	const calls=[],logs=[];
+	const model=fixtureModel((prompt,data,req)=>{
+		calls.push({prompt,data,model:req.model,effort:req.reasoningEffort});
+		if(data.lastReply)return JSON.stringify({suggestion:'把两列都核对完。',confidence:0.8});
+		if(data.changedExchanges)return '校对表头';
+		if(data.latestReport)return '{}';
+		if(data.candidate)return data.candidate;
+		return JSON.stringify({state:'verification',done:'',gap:'校对',evidence:'表头',nextInput:'只核对第一列。'});
+	});
+	const make=prediction=>createSessionSuggester({cacheDir,prediction,log:e=>logs.push(e),
+		persistence:()=>({stat:async()=>({header:{},revision:'r'}),open:async()=>({read:async()=>({events}),close(){}})}),llm:()=>model});
+	const policy={model:'predictor',effort:'low'};
+	const suggest=make(policy);
+	const live=suggest.refresh('s');
+	const preview=await suggest.preview('s');
+	assert.equal(preview.text,'把两列都核对完。');
+	assert.equal(preview.refining,true);
+	const result=await live;
+	assert.equal(result.trigger,'live');
+	assert.equal(result.text,preview.text);
+	assert.deepEqual(result.followups,['只核对第一列。']);
+	assert.equal(calls[0].data.lastReply,'是否执行表头检查？');
+	assert.equal(calls[0].model,'predictor');
+	assert.equal(calls[0].effort,'low');
+	assert.equal(calls[0].data.candidate,undefined);
+	assert.ok(calls.slice(1).every(x=>!JSON.stringify(x.data).includes(preview.text)));
+	const count=calls.length;
+	assert.deepEqual(await make(policy)('s',true),JSON.parse(JSON.stringify(result)));
+	assert.equal(calls.length,count);
+	const low=await make({...policy,minConfidence:0.9})('s',true);
+	assert.equal(low.trigger,'catch_up');
+	assert.equal(low.text,null);
+	assert.deepEqual(low.followups,result.followups);
+	assert.equal(logs.filter(e=>e.ev==='next.prediction').length,2);
+	assert.ok(!JSON.stringify(logs).includes(preview.text));
+});
+
+test('engineering choices are grounded, distinct, bounded and independent of the predicted reply',async t=>{
+	const cacheDir=await mkdtemp(join(tmpdir(),'engineering-'));
+	t.after(()=>rm(cacheDir,{recursive:true,force:true}));
+	const options=[
+		{choice:'首行重复',fact:1,move:'请对比导入前后的首行。',why:'同一动作换个说法'},
+		{choice:'列名冲突',fact:99,move:'改列名。',why:'没有原始依据'},
+		{choice:'数据未丢失',fact:2,move:'用原始表格回放导入。',why:'区分解析和展示问题'},
+		{choice:'保留原表',fact:2,move:'只在副本修正表头。',why:'降低改错的代价'},
+		{choice:'其他',fact:1,move:'再跑一次。',why:'超出上限'},
+	];
+	const history=[events[0],{...events[2],data:{turn:1,message:{content:'首行重复。原始记录齐全。建议直接清表。'}}},events[3]];
+	for(const planningOnly of [false,true]){
+		let calls=0;
+		const llm=fixtureModel((_prompt,data)=>{
+			if(data.lastReply)return JSON.stringify({suggestion:'给我看差异。',confidence:0.7});
+			if(data.changedExchanges)return '校对表头';
+			if(data.latestReport){
+				calls++;
+				assert.deepEqual(data.latestReport.lines,{1:'首行重复',2:'原始记录齐全'});
+				return JSON.stringify({planningOnly,decision:{basis:{},criterion:1,fact:1,choice:'首行重复',move:'对比导入前后的首行。',why:'先定位重复来源'},alternatives:options});
+			}
+			return '{}';
+		});
+		const suggest=createSessionSuggester({cacheDir,prediction:{},log(){},llm:()=>llm,defaultModel:()=>({provider:'test',model:'test'}),
+			persistence:()=>({stat:async()=>({header:{},revision:'1'}),open:async()=>({read:async()=>({events:history}),close(){}})})});
+		const result=await suggest(String(planningOnly),true);
+		assert.equal(result.text,'给我看差异。');
+		assert.equal(calls,1);
+		if(planningOnly)assert.doesNotMatch(result.followups.join(''),/对比|回放|修正/);
+		else{
+			assert.equal(result.followups.length,3);
+			assert.equal(result.followups[0],'对比导入前后的首行。');
+			assert.match(result.followups[1],/回放/);
+			assert.match(result.followups[2],/副本/);
+			assert.deepEqual(result.reasons,['先定位重复来源','区分解析和展示问题','降低改错的代价']);
+		}
+	}
+});
+
+test('a null prediction stays silent, sampled-out turns skip prediction, and stale responses are discarded',async()=>{
+	for(const mode of ['null','skip','stale','echo']){
+		let revision='r',calls=0;
+		const model=fixtureModel((_prompt,data)=>{
+			if(data.lastReply){
+				calls++;
+				if(mode==='stale')revision='new';
+				return JSON.stringify({suggestion:mode==='null'?null:mode==='echo'?data.lastReply:'继续核对第一列。',confidence:0.9});
+			}
+			return data.candidate??JSON.stringify({state:'verification',gap:'表头',done:'',evidence:'表头',nextInput:'列出差异。'});
+		});
+		const suggest=createSessionSuggester({prediction:{catchUpRate:mode==='skip'?0:1},log(){},llm:()=>model,
+			persistence:()=>({stat:async()=>({header:{},revision}),open:async()=>({read:async()=>({events}),close(){}})})});
+		const value=await suggest('s',true);
+		assert.equal(calls,mode==='skip'?0:1);
+		if(mode==='stale')assert.deepEqual(value,{text:null,retryAfterMs:500});
+		if(mode==='null')assert.equal(value.text,null);
+		if(mode==='echo'){
+			assert.equal(value.text,null);
+			assert.equal(value.source,'unavailable');
+			assert.deepEqual(value.followups,['列出差异。']);
+		}
+	}
+});
 
 test('the per-session cache survives restart, appends an unanswered input, repairs its report and rebuilds on rewind',async t=>{
 	const dir=await mkdtemp(join(tmpdir(),'dsh-intent-'));

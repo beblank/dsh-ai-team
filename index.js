@@ -126,6 +126,13 @@ const SKILLOPT_BACKENDS = ['mock', 'claude', 'codex', 'copilot', 'cursor', 'pi',
 export const Config = z.object({
 	// diaglog level: 'off' silent, 'errors' crash/fail rows only, 'full' all rows
 	diagLevel: z.union(['off', 'errors', 'full']).default('errors'),
+	predictionMode: z.union(['on','off']).default('on'),
+	predictionModel: z.string().default(''),
+	predictionEffort: z.union(['auto','off','minimal','low','medium','high']).default('auto'),
+	predictionPrompt: z.string().default(''),
+	predictionLiveRate: z.number().min(0).max(1).default(1),
+	predictionCatchUpRate: z.number().min(0).max(1).default(1),
+	predictionMinConfidence: z.number().min(0).max(1).default(0),
 	// directory of the diagnostic JSONL log (one file per day)
 	diagLogDir: z.string().default(defaultDiagDir()),
 	// rotation cap for one diagnostic log file
@@ -751,6 +758,11 @@ export function apply(ctx, config = {}) {
 		const turnsInFlight = new Map();
 		const predictionStop = new AbortController();
 		const suggestForSession = createSessionSuggester({
+			prediction:config.predictionMode==='off'?null:{
+				model:config.predictionModel?.trim(),effort:config.predictionEffort==='auto'?undefined:config.predictionEffort,
+				prompt:config.predictionPrompt,liveRate:config.predictionLiveRate,catchUpRate:config.predictionCatchUpRate,
+				minConfidence:config.predictionMinConfidence,
+			},
 			cacheDir:join(dshHome(),'ai-team',profileName(),'cache','session-intent-v1'),
 			persistence:()=>serviceOf(ctx,'sessionPersistence'),llm:()=>serviceOf(ctx,'llm'),
 			defaultModel:()=>serviceOf(ctx,'agentDefaultModel')?.currentSelection?.(),

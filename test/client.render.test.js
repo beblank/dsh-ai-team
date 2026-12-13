@@ -238,7 +238,8 @@ test('a mounted composer reads the flushed turn, including a late report, and le
 		effect(fn){fn();},locale:{register(){},bind:()=>key=>key},get:()=>undefined,
 		slots:{inject(name,fn){fn();},register(opts,fn){if(opts.id==='ai-team-next-input')overlay=fn;}},
 	});
-	const inputActions={captureInsertion:()=>({draftRev:revision})};
+	const inserted=[];
+	const inputActions={captureInsertion:()=>({draftRev:revision}),insertText:text=>{inserted.push(text);return true;}};
 	const render=()=>overlay({sessionId:'s',inputActions,
 		useSession:sel=>sel({openState:'open',blank:false,running:busy,pendingSubmissions:[]}),
 		useInput:sel=>sel({draft,draftRev:revision,phase:'plain',attachmentIds:[],occurrences:[]})}).children[0];
@@ -264,10 +265,17 @@ test('a mounted composer reads the flushed turn, including a late report, and le
 	assert.match(requests[4].url,/trigger=open&phase=first&sync=1$/);
 	render().children[1].props.onClick();render();
 	assert.ok(requests[4].signal.aborted);
-	requests[5].reply({seq:11,text:'刷新后的建议'});
+	requests[5].reply({seq:11,text:'刷新后的建议',followups:['对比两列','核对原始记录'],reasons:['确认差异','排除录入错误']});
 	requests[4].reply({seq:10,text:'过期结果'});
 	await new Promise(resolve=>setImmediate(resolve));
 	assert.equal(render().children[0].children[0],'刷新后的建议');
+	const panel=render().children.find(c=>c?.props?.role==='dialog');
+	assert.equal(panel.props.popover,'auto');
+	assert.equal(panel.children[2].children[0].children[0],'preferredAction');
+	assert.equal(panel.children[3].children[2].children[0],'排除录入错误');
+	assert.deepEqual(inserted,[]);
+	panel.children[3].props.onClick();
+	assert.deepEqual(inserted,['核对原始记录']);
 });
 
 test('session header keeps the board shortcut scoped to the current session', async () => {
