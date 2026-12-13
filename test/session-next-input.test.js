@@ -456,6 +456,51 @@ test('engineering choices are grounded, distinct, bounded and independent of the
 	}
 });
 
+test('prediction retries token exhaustion once on the selected model with its supported effort',async()=>{
+	const requests=[];
+	const model={
+		async resolveModelInfo(provider,model){return {reasoning:{efforts:[{id:model==='predictor'?'minimal':'low'}]}};},
+		async *stream(req){
+			const data=JSON.parse(req.messages[1].content[0].text);
+			if(!data.lastReply)throw Error('engineering unavailable');
+			requests.push([req.model,req.reasoningEffort,req.maxTokens]);
+			if(requests.length===1){yield {type:'finish',reason:{kind:'max-tokens'}};return;}
+			yield {type:'text-delta',text:JSON.stringify({suggestion:'把两列都核对完。',confidence:0.9})};
+			yield {type:'finish',reason:{kind:'stop'}};
+		}
+	};
+	const suggest=createSessionSuggester({prediction:{model:'predictor'},log(){},llm:()=>model,
+		persistence:()=>({stat:async()=>({header:{},revision:'r'}),open:async()=>({read:async()=>({events}),close(){}})})});
+	assert.equal((await suggest.refresh('s')).text,'把两列都核对完。');
+	assert.deepEqual(requests,[['predictor','minimal',320],['predictor','minimal',1536]]);
+});
+
+test('double failure previews a local draft before engineering finishes and permits immediate recovery',async t=>{
+	const cacheDir=await mkdtemp(join(tmpdir(),'prediction-failure-'));
+	t.after(()=>rm(cacheDir,{recursive:true,force:true}));
+	const gate=Promise.withResolvers(),logs=[];
+	let attempts=0;
+	const model={async *stream(req){
+		if(JSON.parse(req.messages[1].content[0].text).lastReply){
+			if(++attempts>2){
+				yield {type:'text-delta',text:JSON.stringify({suggestion:'核对第二列。',confidence:0.9})};
+				yield {type:'finish',reason:{kind:'stop'}};return;
+			}
+		}else await gate.promise;
+		yield {type:'finish',reason:{kind:'max-tokens'}};
+	}};
+	const suggest=createSessionSuggester({cacheDir,prediction:{},log:e=>logs.push(e),llm:()=>model,
+		persistence:()=>({stat:async()=>({header:{},revision:'r'}),open:async()=>({read:async()=>({events}),close(){}})})});
+	const first=await suggest.preview('s');
+	assert.ok(first.text && first.refining && first.source==='local');
+	assert.equal(logs.find(e=>e.ev==='next.prediction.fail').reason,'output-limit');
+	const final=suggest('s',true);
+	gate.resolve();
+	assert.equal((await final).text,first.text);
+	assert.equal((await suggest.refresh('s')).text,'核对第二列。');
+	assert.equal(attempts,3);
+});
+
 test('a null prediction stays silent, sampled-out turns skip prediction, and stale responses are discarded',async()=>{
 	for(const mode of ['null','skip','stale','echo']){
 		let revision='r',calls=0;
