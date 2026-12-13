@@ -14,6 +14,92 @@ const events=[
 		content:[{type:'reasoning',text:'private'},{type:'text',text:'是否执行表头检查？'}]}}},
 	{seq:4,type:'turn/end',data:{turn:1,reason:{kind:'completed'}}},
 ];
+test('human goal commands own their reports, automatic goal rounds and rejected commands add no intent',()=>{
+	const run={seq:5,type:'command/run',data:{commandId:'c',name:'goal',args:' 查清退货率上升原因',source:{kind:'user'}}};
+	const change={seq:6,type:'goal/change',data:{operation:'create',goal:{id:'g',objective:'查清退货率上升原因',phase:'active'}}};
+	const history=[...events,run,change,{seq:7,type:'turn/start',data:{turn:2}},
+		{seq:8,type:'user/message',data:{source:{kind:'goal',goalId:'g'},content:'自动提醒'}},
+		{seq:9,type:'assistant/message',data:{turn:2,message:{content:'建议继续润色日报'}}}];
+	const view=sessionDialogue(history,true);
+	assert.deepEqual(view.exchanges.map(x=>[x.human.seq,x.report?.seq]),[[1,3],[6,9]]);
+	assert.equal(view.humanGoal.objective,'查清退货率上升原因');
+	assert.equal(sessionDialogue([...history,{...change,seq:10,data:{operation:'clear'}}],true).humanGoal,null);
+	assert.equal(sessionDialogue([...events,change],true).exchanges.length,1);
+	assert.equal(sessionDialogue([...events,run,{type:'command/done',data:{commandId:'c'}},change],true).exchanges.length,1);
+});
+
+test('a cached investigation derives direction without reports and rechecks it after a human exclusion',async t=>{
+	const cacheDir=await mkdtemp(join(tmpdir(),'dsh-direction-'));
+	t.after(()=>rm(cacheDir,{recursive:true,force:true}));
+	const objective='查清退货率上升原因';
+	const archive=[
+		{seq:1,type:'command/run',data:{commandId:'c',source:{kind:'user'},name:'goal',args:objective}},
+		{seq:2,type:'goal/change',data:{operation:'create',goal:{id:'g',objective,phase:'active'}}},
+		{seq:3,type:'turn/start',data:{turn:1}},
+		{seq:4,type:'assistant/message',data:{turn:1,message:{content:'换过统计口径，建议美化日报'}}},
+	];
+	const plans=[],reviews=[],assessments=[];
+	const model=fixtureModel((_instruction,payload)=>{
+		if(payload.changedExchanges)return '摘要也建议美化日报';
+		if(payload.inputs){
+			plans.push(payload);
+			return JSON.stringify({objective,evidence:objective,nextInput:'同口径重算退货率。'});
+		}
+		if(payload.candidate){
+			reviews.push(payload);
+			return '同口径重算退货率，看差异还在不在。';
+		}
+		assessments.push(payload);
+		return JSON.stringify({state:'verification',done:'换过统计口径',gap:'真实增幅',check:'同口径比较',
+			evidence:objective,planningOnly:false,nextInput:'美化日报。'});
+	});
+	const suggest=createSessionSuggester({cacheDir,log(){},llm:()=>model,defaultModel:()=>({provider:'local',model:'test'}),
+		persistence:()=>({stat:async()=>({revision:String(archive.length),header:{}}),
+			open:async()=>({read:async from=>({events:archive.slice(from)}),close(){}})})});
+	await suggest.refresh('s');
+	archive.push({seq:5,type:'turn/end',data:{turn:1,reason:{kind:'completed'}}},
+		{seq:6,type:'turn/start',data:{turn:2}},
+		{seq:7,type:'assistant/message',data:{turn:2,message:{content:'换过统计口径，建议推送日报'}}});
+	await suggest.refresh('s');
+	assert.equal(plans.length,1);
+	assert.equal(assessments[1].lastPublicReport.seq,7);
+	assert.equal(assessments[1].lastPublicReport.humanSeq,null);
+	assert.equal(assessments[1].recentExchanges.at(-1).report.seq,4);
+	archive.push({seq:8,type:'user/message',data:{source:{kind:'user'},content:'排除节假日'}});
+	await suggest.refresh('s');
+	assert.equal(plans.length,2);
+	assert.equal(plans[1].inputs.at(-1),'排除节假日');
+	assert.doesNotMatch(JSON.stringify(plans),/日报|统计口径/);
+	assert.equal(reviews.length,3);
+	assert.equal(reviews[1].decisiveCheck,'同口径比较');
+	assert.equal(reviews[1].activeHumanGoal.objective,objective);
+	assert.equal(reviews[1].lastReport,undefined);
+});
+
+test('a legacy checkpoint replays skipped goal commands once even at an unchanged revision',async t=>{
+	const cacheDir=await mkdtemp(join(tmpdir(),'dsh-goal-upgrade-'));
+	t.after(()=>rm(cacheDir,{recursive:true,force:true}));
+	const archive=[...events,
+		{seq:5,type:'command/run',data:{name:'goal',commandId:'c',source:{kind:'user'}}},
+		{seq:6,type:'goal/change',data:{operation:'create',goal:{id:'g',objective:'查清误差',phase:'active'}}}];
+	const offsets=[];
+	const make=()=>createSessionSuggester({cacheDir,log(){},persistence:()=>({
+		stat:async()=>({revision:'fixed',header:{}}),open:async()=>({
+			read:async from=>{offsets.push(from);return {events:archive.slice(from)};},close(){}})})});
+	await make().refresh('s');
+	const db=new DatabaseSync(join(cacheDir,(await readdir(cacheDir))[0]));
+	try{
+		const state=JSON.parse(db.prepare('select value from checkpoint').get().value);
+		delete state.dialogue.humanGoal;
+		state.drafts.open.text='旧建议';
+		db.prepare('update checkpoint set value=?').run(JSON.stringify(state));
+		db.exec('delete from pairs where position>0');
+	}finally{db.close();}
+	assert.equal((await make().refresh('s')).seq,6);
+	assert.equal((await make().preview('s')).text,'查清误差');
+	assert.deepEqual(offsets,[0,0]);
+});
+
 test('ordinary session predictions follow completed visible dialogue',()=>{
 	const {conversation,anchor}=sessionDialogue(events);
 	assert.deepEqual(conversation.map(row=>row.body),['先校对','是否执行表头检查？']);

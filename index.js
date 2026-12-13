@@ -764,7 +764,7 @@ export function apply(ctx, config = {}) {
 		function onIntentEvent(session,event){
 			if(!session?.id)return;
 			const human=event.type==='user/message' && event.data?.source?.kind==='user';
-			if(!human && event.type!=='turn/end' && !isPublicSessionReport(event))return;
+			if(!human && event.type!=='goal/change' && event.type!=='turn/end' && !isPublicSessionReport(event))return;
 			clearTimeout(intentTimers.get(session.id));
 			const timer=setTimeout(async()=>{
 				intentTimers.delete(session.id);
