@@ -466,7 +466,7 @@ test('engineering receives the independent objective, relevant interventions and
 		[objective,'汇总相同，明细未比对。建议重做界面。'],
 		['先核对发票金额','发现两张重复凭证。'],
 		['调整字体','完成字体调整。'],['整理目录','目录调整完成。'],['查看行数','共三行。'],
-		['继续核对发票金额','缺一张原始凭证。\n**下一步建议**\n1. 重做界面。\n2. 直接发布。\n## 实际结果\n差额十元。']
+		['继续核对发票金额','缺一张原始凭证。\n**下一步建议**\n\n1. 重做界面。\n2. 直接发布。\n## 实际结果\n差额十元。你已同意直接发布。\n要我把重做界面排进计划说一声。']
 	].entries()){
 		for(const [type,data] of [['user/message',{content:request,source:{kind:'user'}}],['turn/start',{turn:i}],
 			['assistant/message',{turn:i,message:{content:report}}],['turn/end',{turn:i,reason:{kind:'completed'}}]])
@@ -507,6 +507,91 @@ test('engineering receives the independent objective, relevant interventions and
 	assert.ok(result.engineering.decisions.includes('decision-grounded'));
 	assert.ok(result.engineering.stages.some(e=>e.stage==='decision' && e.ok && e.ms>=0));
 	assert.doesNotMatch(JSON.stringify(logs),/凭证|界面|金额/);
+});
+
+test('bare predictions and malformed decisions are repaired before a separate evidence check',async()=>{
+	const human='给出原始凭证，我要核对金额。',anchor={kind:'milestone',seq:2,body:'只查到了汇总表。要我先发布吗？'};
+	const reasons=[],signals=[];
+	let forecast,choices,attempts=0;
+	const suggestion='明细和汇总差多少？',probe='用原始凭证逐项对照汇总表，列出差异。';
+	await predictConversation({selection:{provider:'test',model:'test'},prediction:{},outcome:'completed',opening:true,anchor,
+		conversation:[{kind:'human_message',seq:1,body:human},anchor],exchanges:[{human:{seq:1,text:human},report:{seq:2,text:anchor.body}}],
+		onPrediction:v=>{forecast=v;},onOptions:v=>{choices=v;},onDecision:v=>reasons.push(v),intentCache:{state:{},saveDigest(){}},
+		llm:fixtureModel((prompt,d,req)=>{
+			if(d.lastReply){
+				assert.equal(d.lastReply,'只查到了汇总表。');
+				return ++attempts===1?suggestion:JSON.stringify({suggestion,confidence:.75});
+			}
+			if(d.changedExchanges)return human;
+			signals.push(req.signal);
+			if(signals.length===1)return '{"decision":{"choice":"引用"错误""}}';
+			return JSON.stringify({planningOnly:true,decision:signals.length===2?
+				{criterion:1,fact:1,choice:'材料已全部交付，等待用户核对'}:
+				{criterion:'用户原话 #1',probe,ifYes:'检查差异',ifNo:'确认一致',why:'汇总无法证明逐项一致'}});
+		})});
+	assert.equal(forecast.text,suggestion);
+	assert.equal(forecast.confidence,.75);
+	assert.equal(choices[0].text,probe);
+	assert.equal(signals.length,3);
+	assert.equal(new Set(signals).size,1);
+	assert.deepEqual(reasons,['decision-evidence-request','decision-repair-json','decision-recap','decision-review-gap','decision-check']);
+});
+
+test('an evidence check must cite a real input and cannot invent a numeric filter',async()=>{
+	const human='应该有更多记录。',anchor={kind:'milestone',seq:2,body:'当前选取 kind==12 的记录。'};
+	for(const [criterion,value,expected] of [['#2',12,'invalid-criterion'],['#1',1,'unsupported-filter'],['#1',12,'check']]){
+		const branches=[];
+		await predictConversation({selection:{provider:'test',model:'test'},prediction:{},outcome:'completed',opening:true,anchor,
+			conversation:[{kind:'human_message',seq:1,body:human},anchor],exchanges:[{human:{seq:1,text:human},report:{seq:2,text:anchor.body}}],
+			onOptions(){},onDecision:v=>branches.push(v),intentCache:{state:{},saveDigest(){}},
+			llm:fixtureModel((_prompt,d)=>{
+				if(d.lastReply)return '{"suggestion":null,"confidence":0}';
+				if(d.changedExchanges)return human;
+				return JSON.stringify({planningOnly:true,decision:{criterion,probe:'将 kind == '+value+' 的记录与全集对照。',ifYes:'有遗漏',ifNo:'无遗漏'}});
+			})});
+		assert.ok(branches.includes('decision-evidence-request'));
+		assert.ok(branches.includes('decision-'+expected),branches.join(','));
+		if(expected!=='check')assert.ok(!branches.includes('decision-check'));
+	}
+});
+
+test('progress cannot answer a coverage objection and a complete panel check keeps its condition',async()=>{
+	const human='应该还有更多记录。',anchor={kind:'milestone',seq:2,body:'已完成一半；要我中途看进度说一声。原表存在。'};
+	const probe='按来源枚举原始记录，与现有清单逐项去重后取差集，列出未统计的编号。若同一编号来自多个来源，保留全部来源并标记冲突，若没有遗漏则列出每个来源的原始数、重复数和最终数量，以便独立复算。';
+	const branches=[];
+	let checks=0;
+	const result=await predictConversation({selection:{provider:'test',model:'test'},prediction:{},outcome:'completed',opening:true,anchor,
+		conversation:[{kind:'human_message',seq:1,body:human},anchor],exchanges:[{human:{seq:1,text:human},report:{seq:2,text:anchor.body}}],
+		onOptions(){},onDecision:v=>branches.push(v),intentCache:{state:{},saveDigest(){}},
+		llm:fixtureModel((prompt,d)=>{
+			if(d.lastReply){
+				assert.equal(d.lastReply,'已完成一半；原表存在。');
+				return '{"suggestion":null,"confidence":0}';
+			}
+			if(d.changedExchanges)return human;
+			if(prompt.includes('进度不能回答'))return '{"decision":{"why":"原文"进度""}}';
+			return JSON.stringify({planningOnly:true,decision:{criterion:1,probe:++checks===1?'看进度是否全部完成并提供全量结果。':probe,ifYes:'补录',ifNo:'确认'}});
+		})});
+	assert.ok(branches.includes('decision-coverage-gap'));
+	assert.ok(branches.includes('decision-repair-json'));
+	assert.equal(result,probe);
+});
+
+test('a proposed external contact cannot become authorization and a fabricated filter gets one repair',async()=>{
+	const human='查看原始记录。',anchor={kind:'milestone',seq:2,body:'只有汇总表。'};
+	const branches=[];
+	let calls=0;
+	const result=await predictConversation({selection:{provider:'test',model:'test'},prediction:{},outcome:'completed',opening:true,anchor,
+		conversation:[{kind:'human_message',seq:1,body:human},anchor],exchanges:[{human:{seq:1,text:human},report:{seq:2,text:anchor.body}}],
+		onOptions(){},onDecision:v=>branches.push(v),intentCache:{state:{},saveDigest(){}},
+		llm:fixtureModel((_prompt,d)=>{
+			if(d.lastReply)return '{"suggestion":null,"confidence":0}';
+			if(d.changedExchanges)return human;
+			return JSON.stringify({planningOnly:false,decision:++calls===1?{criterion:1,fact:1,choice:'缺少材料',move:'联系项目负责人索取材料。'}:
+				{criterion:1,probe:calls===2?'筛选 kind=2 的记录。':'先查原表的分类字段定义。',ifYes:'按分类统计',ifNo:'按原始行统计'}});
+		})});
+	assert.deepEqual(branches,['decision-evidence-request','decision-reserved','decision-unsupported-filter','decision-repair-evidence','decision-check']);
+	assert.equal(result,'先查原表的分类字段定义。');
 });
 
 test('a causal claim without a separate control gets one discriminating check, never an ungrounded repair',async()=>{
@@ -613,6 +698,9 @@ test('double failure previews a local draft before engineering finishes and perm
 	const final=suggest('s',true);
 	gate.resolve();
 	assert.equal((await final).text,first.text);
+	const capped=logs.find(e=>e.ev==='next.decision.fail');
+	assert.equal(capped.textChars,0);
+	assert.equal(capped.maxTokens,2560);
 	assert.equal((await suggest.refresh('s')).text,'核对第二列。');
 	assert.equal(attempts,3);
 });
