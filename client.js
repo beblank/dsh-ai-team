@@ -1320,16 +1320,19 @@ window.__ModuleLoader__.load({
 			.at-session-ghost { position:absolute; z-index:1; inset:0; pointer-events:none; font:inherit; anchor-scope:--at-tools; --at-accent:var(--dsw-alias-state-business-primary); --at-tint:color-mix(in srgb,var(--at-accent) 10%,transparent); }
 			.at-session-copy { position:absolute; inset:12px 14px auto; color:var(--dsw-alias-label-caption); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 			.at-session-tools,.at-intent-review { pointer-events:auto; color:var(--dsw-alias-label-primary); background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l3,var(--dsw-alias-border-l2)); box-sizing:border-box; }
-			.at-session-tools { anchor-name:--at-tools; position:absolute; top:-26px; right:16px; display:flex; align-items:center; gap:2px; padding:2px; border-radius:20px; box-shadow:var(--dsw-elevation-soft); }
+			.at-session-tools { anchor-name:--at-tools; position:absolute; top:-24px; inset-inline:0; margin-inline:auto; width:max-content; display:flex; align-items:center; gap:2px; padding:2px; border-radius:20px; box-shadow:var(--dsw-elevation-soft); opacity:.5; }
+			.at-session-tools:is(:hover,:focus-within),.at-session-ghost:has(:popover-open) .at-session-tools { opacity:1; }
 			.at-session-tools button,.at-intent-review header button { display:inline-flex; justify-content:center; align-items:center; gap:3px; height:28px; min-width:30px; padding:0 6px; border:none; border-radius:16px; background:transparent; color:var(--dsw-alias-label-secondary); cursor:pointer; font:600 12px/1 var(--dsw-font-family,sans-serif); }
 			.at-session-tools kbd { font:inherit; }
+			/* Keep the three tools centered when the optional Tab shortcut appears. */
+			.at-session-tools .at-session-accept { position:absolute; right:calc(100% + 4px); width:max-content; background:var(--dsw-alias-bg-layer-2); border:inherit; box-shadow:inherit; }
 			.at-session-tools .at-choices { width:42px; }
 			.at-session-tools .at-choices:enabled,.at-session-tools [aria-busy=true],.at-intent-review header > svg { color:var(--at-accent); background:var(--at-tint); }
 			.at-session-tools button:disabled { opacity:.36; cursor:default; }
 			.at-session-tools button:enabled:is(:hover,:focus-visible),.at-intent-review header button:is(:hover,:focus-visible) { color:var(--at-accent); background:var(--dsw-alias-interactive-bg-hover); }
 			.at-intent-review {
-				position:fixed; position-anchor:--at-tools; inset:auto 12px 20vh auto; margin:0;
-				right:clamp(12px,anchor(right,12px),max(12px,100vw - 46rem - 12px));
+				position:fixed; position-anchor:--at-tools; inset:auto auto 20vh 12px; margin:0;
+				left:clamp(12px,anchor(center,50vw) - 23rem,100vw - 46rem - 12px);
 				--at-panel-height:clamp(48dvh,100dvh - 180px,72dvh);
 				bottom:clamp(12px,calc(anchor(top,20vh) + 10px),100dvh - var(--at-panel-height) - 12px);
 				width:min(46rem,100vw - 24px); max-height:var(--at-panel-height);
@@ -1352,6 +1355,7 @@ window.__ModuleLoader__.load({
 			@keyframes at-tools-spin { to { transform:rotate(360deg); } }
 			@keyframes at-tools-ready { 50% { box-shadow:0 0 0 5px var(--at-tint); } }
 			@media (prefers-reduced-motion:no-preference) {
+				.at-session-tools { transition:opacity .15s ease; }
 				.at-session-tools [aria-busy=true] svg { animation:at-tools-spin 1s linear infinite; }
 				.at-session-tools .at-choices:enabled { animation:at-tools-ready .8s ease-out; }
 				.at-intent-review:popover-open { animation:at-session-board-in .16s ease-out; }
@@ -7478,7 +7482,7 @@ window.__ModuleLoader__.load({
 			return h('div',{className:'at-session-ghost',role:shown?undefined:'status'},
 				!compact && shown?.text?h('span',{className:'at-session-copy',ref:copy},shown.text):null,
 				h('div',{className:'at-session-tools'},
-					shown?.text?h('button',{type:'button',title:t('acceptNextInput')+' · '+shown.text,
+					shown?.text?h('button',{type:'button',className:'at-session-accept',title:t('acceptNextInput')+' · '+shown.text,
 						'aria-label':t('acceptNextInput')+' · '+shown.text,onMouseDown:keepFocus,onClick:()=>accept()},
 						h('span',{'aria-hidden':true},'↳'),compact?null:h('kbd',{'aria-hidden':true},'Tab')):null,
 					h('button',{type:'button',className:'at-choices',disabled:!count,title:t(hintKey),'aria-busy':evaluating,
