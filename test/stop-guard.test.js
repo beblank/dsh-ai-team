@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AGENT_WAKE_TOOLS, oneShotToolDenial, registerOneShotToolGuard, registerStopGuard, stoppedTeamDenial } from '../lib/runtime/stop-guard.js';
+
+test('内存紧张时禁止团队绕过队列继续派生成员，允许收尾交单', () => {
+	const projectOf = id => id === 'member' ? {projectId:'p',heapPressure:true} : null;
+	const run = (name,id='member')=>stoppedTeamDenial({name,agent:{id}},projectOf);
+	for(const tool of AGENT_WAKE_TOOLS)assert.match(run(tool).reason,/内存/);
+	assert.equal(run('team'),null);
+	assert.equal(run('send_message','other'),null);
+});
 import { registerTeamDiscipline } from '../lib/runtime/deferral-guard.js';
 import { isErrorEvent } from '../lib/diaglog.js';
 

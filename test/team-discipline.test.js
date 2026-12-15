@@ -6,6 +6,12 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { detectDeferral, deferralCorrection, registerTeamDiscipline, TEAM_DISCIPLINE_TEXT } from '../lib/runtime/deferral-guard.js';
+
+test('默认汇报以结果为先，工程习惯先核对样本、找反例、换方向和清理现场', () => {
+	for (const pattern of [/第一句说清结果/,/样本编号/,/日常语言解释/,/影响有多大/,/先手工核对/,/反例/,/连续两轮/,/根目录/,/只清理本次/]) {
+		assert.match(TEAM_DISCIPLINE_TEXT, pattern);
+	}
+});
 import { PERSONALITY_LIMIT, checkPersonality } from '../lib/domain/member-profile.js';
 import { openLedger } from '../lib/ledger/writer.js';
 import { TeamService } from '../lib/host/service.js';

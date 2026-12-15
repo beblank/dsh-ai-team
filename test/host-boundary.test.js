@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import v8 from 'node:v8';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { apply } from '../index.js';
+import { DEFAULT_PROMPTS } from '../lib/domain/team-prompts.js';
 import { diagFileName } from '../lib/diaglog.js';
 import { ProjectRegistry } from '../lib/host/project-registry.js';
 import { ProjectRuntime } from '../lib/host/project-runtime.js';
@@ -81,6 +83,100 @@ async function withHome(fn) {
 		await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 	}
 }
+
+test('启动时内存紧张，在创建会话或释放旧会话前拒绝激活和重建', async t => {
+	t.mock.method(v8,'getHeapStatistics',()=>({used_heap_size:90,heap_size_limit:100}));
+	await withHome(async () => {
+		const host = makeCtx();
+		apply(host.ctx,{diagLevel:'off'});
+		const request = (path,body) => call(host.routes[0],body?'POST':'GET','/ai-team/api/'+path,body);
+		try {
+			assert.equal((await request('health')).body.heapPressure,true);
+			const {body:state} = await request('bootstrap');
+			assert.equal(state.heapPressure,true);
+			for (const type of ['member.activate','member.reseat','project.team.renew']) {
+				const result = await request('projects/'+state.project.id+'/commands',{type,payload:{memberId:state.agents[0].id,force:true}});
+				assert.equal(result.status,409,type);
+				assert.equal(result.body.error.code,'E_PROJECT_PAUSED',type);
+			}
+			assert.deepEqual((await request('session-next-input?session=s&trigger=open&sync=1')).body,{text:null});
+		} finally { await host.dispose(); }
+	});
+});
+
+test('团队提示词分配置保存，保留已有建议，防止并发覆盖，重启后恢复官方默认', async () => {
+	await withHome(async root => {
+		const open = () => {
+			const host = makeCtx();
+			apply(host.ctx, {diagLevel:'off',predictionPrompt:'已有设置'});
+			return {close:host.dispose, request:body=>call(host.routes[0],body?'POST':'GET','/ai-team/api/prompts',body)};
+		};
+		let host = open();
+		try {
+			const {body:first} = await host.request();
+			assert.deepEqual(first.defaults,DEFAULT_PROMPTS);
+			assert.equal(first.values.prediction,'已有设置');
+			const request = changes=>host.request({revision:first.revision,changes});
+			for(const changes of [{bogus:'x'},{report:' '},{qa:1},{executor:'x'.repeat(first.maxLength+1)},['one']]){
+				assert.equal((await request(changes)).status,400);
+			}
+			const updated = await request({report:'只写三句话。',lead:'先核对目标。',prediction:null});
+			assert.equal(updated.status,200);
+			assert.equal(updated.body.values.prediction,DEFAULT_PROMPTS.prediction);
+			assert.equal((await request({report:'旧窗口'})).status,409);
+			const file = join(root,'ai-team','test','prompts.json');
+			assert.deepEqual(JSON.parse(readFileSync(file,'utf8')),{report:'只写三句话。',lead:'先核对目标。',prediction:null});
+			await host.close();
+			host = open();
+			assert.deepEqual((await host.request()).body,updated.body);
+			const reset = await host.request({revision:updated.body.revision,changes:{lead:null,report:null}});
+			assert.deepEqual(reset.body.values,DEFAULT_PROMPTS);
+			await host.close();
+			await writeFile(file,'{broken','utf8');
+			host = open();
+			assert.equal((await host.request()).status,503);
+			assert.equal((await host.request({changes:{lead:null}})).status,503);
+			assert.equal(readFileSync(file,'utf8'),'{broken');
+		} finally { await host.close(); }
+	});
+});
+
+test('没有输入框订阅的会话不预读日志，订阅和手动打开仍按需刷新', async () => {
+	await withHome(async () => {
+		const host = makeCtx();
+		const get = host.ctx.get;
+		const reads = [];
+		let event;
+		host.ctx.on = (name, listener) => {
+			if (name === 'session/event') event = listener;
+			return () => {};
+		};
+		host.ctx.get = name => name === 'sessionPersistence'
+			? { stat: async id => { reads.push(id); return null; } } : get(name);
+		apply(host.ctx, { diagLevel: 'off' });
+		try {
+			const route = host.routes[0];
+			await call(route, 'GET', '/ai-team/api/bootstrap');
+			reads.length = 0;
+			let disconnect;
+			const watch = { writeHead() {}, write() {}, on(name, fn) { if (name === 'close') disconnect = fn; }, end() {} };
+			await route.handler({ method: 'GET', url: '/ai-team/api/session-next-input?session=visible&watch=1', headers: { host: 'localhost' } }, watch);
+			const end = { type: 'turn/end', data: { reason: { kind: 'completed' } } };
+			for (const id of ['background', 'visible', 'ordinary']) {
+				await event({ id, header: id === 'ordinary' ? {} : { origin: 'subagent' } }, end);
+			}
+			await delay(350);
+			assert.deepEqual(reads, ['visible']);
+			disconnect();
+			await event({ id: 'visible', header: { origin: 'subagent' } }, end);
+			await call(route, 'GET', '/ai-team/api/session-next-input?session=background&trigger=open');
+			await delay(350);
+			assert.deepEqual(reads, ['visible', 'background']);
+		} finally {
+			await host.dispose();
+		}
+	});
+});
 
 test('a native user command confirms one team in its own workspace without starting PMO', async () => {
 	await withHome(async (root) => {
@@ -261,9 +357,11 @@ test('a session kickoff previews one verifiable sample and retries a failed proj
 			assert.deepEqual((await state()).projects, original.projects);
 			const file = join(root, 'ai-team', 'test', 'projects', projectId, 'ledger-000001.jsonl');
 			const created = () => readFileSync(file, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
-				.filter(({ type }) => type === 'task/created');
+				.filter(({ type }) => type === 'project/goals-planned' || type === 'task/created');
 			const seeded = created();
 			assert.equal(seeded.length, 1);
+			assert.equal(seeded[0].type, 'project/goals-planned');
+			assert.deepEqual(seeded[0].payload.changes.map(c => c.type), ['task/created']);
 			assert.equal(seeded[0].correlationId, projectId);
 
 			const [confirmed, repeated] = await Promise.all([invoke(`确认 ${projectId}`), invoke(`确认 ${projectId}`)]);
@@ -295,6 +393,16 @@ test('a session kickoff previews one verifiable sample and retries a failed proj
 			const persisted = await state(jsonDraft.draftId);
 			assert.deepEqual(receipt, { projectId: persisted.project.id, taskId: persisted.tasks[0].id });
 			assert.equal(persisted.tasks.length, 1);
+			assert.equal(persisted.goalProgress.goals[0].title, goal);
+			const list = await invoke('开工 --team docs 1. 核对接口\n2. 整理示例');
+			assert.match(list.text, /按编号推进/);
+			const listId = /确认 (prj_[0-9A-Z]+)/.exec(list.text)[1];
+			const approved = await invoke('确认 ' + listId);
+			assert.equal(approved.kind, 'success', approved.text);
+			const planned = await state(listId);
+			assert.deepEqual(planned.goalProgress.goals.map(goal => goal.title), ['核对接口', '整理示例']);
+			assert.equal(planned.goalProgress.focus, planned.tasks[0].id);
+			assert.deepEqual(planned.tasks[1].blockedBy, [planned.tasks[0].id]);
 		} finally {
 			await host.dispose();
 		}

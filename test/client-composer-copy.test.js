@@ -63,6 +63,35 @@ test('the discussion composer sends on Enter without interrupting multiline inpu
 /** 模拟 textarea：height=auto 时 offsetHeight 回到内容高度。 */
 const area = (contentHeight) => ({ style: {}, dataset: {}, scrollHeight: contentHeight, offsetHeight: contentHeight });
 
+test('changing the split pane refits long drafts and leaves room for controls', () => {
+	const panel = {clientHeight:600,classList:{contains:()=>false}};
+	const el = {...area(800),clientWidth:310,closest:()=>panel};
+	let resize, disconnect, limit = '230px';
+	const code = source.slice(source.indexOf('function useFitTextarea('),source.indexOf('// <member-copy>'));
+	const useFit = vm.runInNewContext(code+'\nuseFitTextarea',{
+		fitTextarea:fit.fitTextarea,
+		React:{useLayoutEffect(fn){disconnect=fn();}},
+		getComputedStyle:()=>({maxHeight:limit}),
+		ResizeObserver:class {
+			constructor(fn){resize=fn;}
+			observe(node){assert.equal(node,panel);}
+			disconnect(){resize=null;}
+		},
+	});
+	useFit({current:el},'long draft');
+	assert.equal(el.style.height,'230px');
+	panel.clientHeight=320;
+	limit='76px';
+	resize();
+	assert.deepEqual([el.style.height,el.style.overflowY],['76px','auto']);
+	panel.classList.contains=()=>true;
+	limit='250px';
+	resize();
+	assert.equal(el.style.height,'96px');
+	disconnect();
+	assert.equal(resize,null);
+});
+
 test('the composer grows with what is typed and scrolls only past the cap (#65)', () => {
 	const el = area(38);
 	assert.equal(fit.fitTextarea(el, 400), 38);
@@ -107,8 +136,8 @@ test('duplicating a member keeps role, personality, recipe, model, limit and ski
 });
 
 test('client wiring: both reply boxes auto-fit, the profile dialog offers duplicate, and creation writes personality, config and skills', () => {
-	assert.match(source, /\.at-box textarea \{[^}]*max-height: 60vh; resize: vertical;/);
-	assert.match(source, /useFitTextarea\(boxRef, draft\);/);
+	assert.match(source, /\.at-box textarea \{[^}]*max-height: 60cqb; resize: vertical;/);
+	assert.match(source, /useFitTextarea\(boxRef, draft, !discuss \|\| !!pending.length\);/);
 	assert.match(source, /useFitTextarea\(replyRef, reply\);/);
 	assert.equal(source.match(/onMouseUp: \(event\) => rememberTextareaDrag\(event\.currentTarget\)/g)?.length, 2);
 	assert.match(source, /openCopyAgent\(source\); \}, disabled: pBusy \}, withIco\('copy', t\('memberCopy'\), 12\)\)/);

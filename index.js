@@ -59,8 +59,9 @@ const REVIEW_JOB_TTL_MS = 30 * 60 * 1000;
 import { reconcileJobs } from './lib/skillopt/job-runner.js';
 import { awaitActivationText } from './lib/skillopt/subagent-text.js';
 import { taskHistory } from './lib/host/task-history.js';
-import { predictInput, predictionAnchor } from './lib/host/next-input.js';
+import { pmoNextStep, predictInput, predictionAnchor } from './lib/host/next-input.js';
 import { createSessionSuggester, isPublicSessionReport } from './lib/host/session-next-input.js';
+import { createSessionReader } from './lib/host/session-reader.js';
 import { HANDOFF_DIR, stepHandoff } from './lib/skillopt/handoff-answerer.js';
 import { execFile } from 'node:child_process';
 import { collectReview, startReview } from './lib/skillopt/review-runner.js';
@@ -74,11 +75,13 @@ import { canDeliverWake, describeTaskContext, describeWake, planWakes } from './
 import { describeCauseChain } from './lib/runtime/error-chain.js';
 import { classifyWakeFailure, deferredWakeKind, isCapacityError, isMalformedTurnError, observeTreeCapacity } from './lib/runtime/wake-failure.js';
 import { createDeferredWakes, isMessageWake } from './lib/runtime/deferred-wakes.js';
+import { watchHeap } from './lib/runtime/heap-guard.js';
 import { collectDueWork, memoryContext } from './lib/host/always-on.js';
 import { deferredWakeStore } from './lib/runtime/deferred-wake-store.js';
 import { registerShellGuard } from './lib/runtime/shell-guard.js';
 import { registerOneShotToolGuard, registerStopGuard } from './lib/runtime/stop-guard.js';
-import { registerTeamDiscipline } from './lib/runtime/deferral-guard.js';
+import { registerTeamDiscipline, teamDisciplineText } from './lib/runtime/deferral-guard.js';
+import { createPromptSettings } from './lib/host/prompt-settings.js';
 import { registerHostSessionGate } from './lib/runtime/host-session-gate.js';
 import { createActivationBudget } from './lib/runtime/activation-budget.js';
 import { blocksActivation, probeProviderRegistration } from './lib/runtime/subagent-probe.js';
@@ -483,7 +486,7 @@ export function apply(ctx, config = {}) {
 					|| Object.values(state.members ?? {}).some((member) => member?.sessionId === sessionId);
 				if (!inTeam) continue;
 				const project = state.projects?.[runtime.id];
-				return { projectId: runtime.id, projectName: project?.name ?? '', stopped: project?.runState === 'stopped', blueprint: Boolean(project?.blueprint) };
+				return { projectId: runtime.id, projectName: project?.name ?? '', stopped: project?.runState === 'stopped', heapPressure: heap.active, blueprint: Boolean(project?.blueprint) };
 			}
 			return null;
 		};
@@ -590,8 +593,14 @@ export function apply(ctx, config = {}) {
 			permissionPresets: serviceOf(ctx, 'permissionPresets'),
 			sandboxPolicy: serviceOf(ctx, 'sandboxPolicy'),
 		});
+		const sessionReader = createSessionReader({
+			diag,
+			sessions: () => serviceOf(ctx, 'sessions'),
+			persistence: () => serviceOf(ctx, 'sessionPersistence'),
+			isMember: id => teamProjectOf(id) !== null,
+		});
 		const ready = access.ok
-			? Promise.resolve().then(() => boot(diag, config, () => serviceOf(ctx, 'sessionPersistence')))
+			? Promise.resolve().then(() => boot(diag, config, () => sessionReader))
 				.then(async (value) => {
 					// 卸载先于 boot 落定：teardown 当时看不到 booted，账本没人关；同进程下一次
 					// 组合会读到 pid=本进程的锁而永久 E_LOCKED。这里补关，且不再接线。
@@ -756,44 +765,69 @@ export function apply(ctx, config = {}) {
 		// 成员投影一旦 session-bound 就永远是 running；补派若拿它判忙，就永远不派（#18：
 		// il2c 2997 次唤醒里 pmo_dispatch 为 0）。进程内状态，重启即清空——重启时本就没有回合在跑。
 		const turnsInFlight = new Map();
-		const predictionStop = new AbortController();
+		const heap = watchHeap({ diag, onChange(active) {
+			if (active) {
+				suggestForSession.clearCache();
+				for (const timer of intentTimers.values()) clearTimeout(timer);
+				intentTimers.clear();
+			} else {
+				for (const id of intentListeners.keys()) notifyComposer(id, null);
+			}
+			for (const runtime of booted?.runtimes.values() ?? []) {
+				syncDispatch(runtime);
+				if (sseClients.size) broadcast(undefined, runtime);
+			}
+		} });
+		const prompts = createPromptSettings({
+			file: join(dshHome(),'ai-team',profileName(),'prompts.json'), predictionPrompt: config.predictionPrompt, diag,
+		});
 		const suggestForSession = createSessionSuggester({
+			advicePrompt:prompts.values.advice,
 			prediction:config.predictionMode==='off'?null:{
 				model:config.predictionModel?.trim(),effort:config.predictionEffort==='auto'?undefined:config.predictionEffort,
-				prompt:config.predictionPrompt,liveRate:config.predictionLiveRate,catchUpRate:config.predictionCatchUpRate,
+				prompt:prompts.values.prediction,liveRate:config.predictionLiveRate,catchUpRate:config.predictionCatchUpRate,
 				minConfidence:config.predictionMinConfidence,
 			},
 			cacheDir:join(dshHome(),'ai-team',profileName(),'cache','session-intent-v1'),
-			persistence:()=>serviceOf(ctx,'sessionPersistence'),llm:()=>serviceOf(ctx,'llm'),
+			persistence:()=>sessionReader,llm:()=>serviceOf(ctx,'llm'),
 			defaultModel:()=>serviceOf(ctx,'agentDefaultModel')?.currentSelection?.(),
-			stop:predictionStop.signal,log:row=>diag.append(row),
+			getSignal:()=>heap.signal,log:row=>diag.append(row),
 		});
 		const predicted = new WeakMap();
 		// The JSONL writer buffers live events. Let the event finish, then flush
 		// once before updating the same durable pairs used by the composer.
 		const intentTimers=new Map();
 		const intentListeners=new Map();
+		function notifyComposer(id, seq) {
+			for (const res of intentListeners.get(id) ?? []) {
+				if (!res.destroyed && !res.writableEnded) res.write('data: '+JSON.stringify(seq)+'\n\n');
+			}
+		}
 		function onIntentEvent(session,event){
-			if(!session?.id)return;
+			if(!session?.id || heap.signal.aborted)return;
 			const human=event.type==='user/message' && event.data?.source?.kind==='user';
 			if(!human && event.type!=='goal/change' && event.type!=='turn/end' && !isPublicSessionReport(event))return;
 			clearTimeout(intentTimers.get(session.id));
 			const timer=setTimeout(async()=>{
 				intentTimers.delete(session.id);
+				// 没有输入框订阅的会话不做预测。再次打开时由客户端主动取最新一段。
+				if (!intentListeners.has(session.id)) {
+					diag.append({ ev: 'next.refresh.background.skip', sessionId: session.id });
+					return;
+				}
 				try{
 					await serviceOf(ctx,'sessions')?.flush?.(session);
 				}catch{ /* A closed writer can already have committed the turn. */ }
-				if(predictionStop.signal.aborted)return;
-				for(const res of intentListeners.get(session.id)??[]){
-					if(!res.destroyed && !res.writableEnded)res.write('data: '+JSON.stringify(event.seq??null)+'\n\n');
-				}
+				if(heap.signal.aborted)return;
+				notifyComposer(session.id, event.seq??null);
 				await suggestForSession.refresh(session.id).catch(error=>{
-					if(!predictionStop.signal.aborted)diag.append({ev:'next.cache.refresh.fail',sessionId:session.id,error:error.message});
+					if(!heap.signal.aborted)diag.append({ev:'next.cache.refresh.fail',sessionId:session.id,error:error.message});
 				});
 			},250);
 			intentTimers.set(session.id,timer);
 		}
 		async function suggestAfterTurn(runtime, member) {
+			if (heap.signal.aborted) return;
 			const state = runtime.service.state;
 			const anchor = predictionAnchor(state);
 			if (!anchor || anchor.authorId !== member.id || predicted.get(runtime) === anchor.id) return;
@@ -801,7 +835,7 @@ export function apply(ctx, config = {}) {
 			const selection = member.config?.provider && member.config?.model ? member.config : serviceOf(ctx, 'agentDefaultModel')?.currentSelection?.();
 			if (!llm?.stream || !selection?.provider || !selection.model) return;
 			predicted.set(runtime, anchor.id);
-			const signal = AbortSignal.any([predictionStop.signal, AbortSignal.timeout(30000)]);
+			const signal = AbortSignal.any([heap.signal, AbortSignal.timeout(30000)]);
 			const revisions = Object.fromEntries((anchor.taskIds ?? []).map(id => [id, state.tasks[id]?.revision]));
 			const ruleKeys = [];
 			const text = await predictInput({runtime, anchor, llm, selection:{provider:selection.provider, model:selection.model}, signal, ruleKeys});
@@ -821,6 +855,18 @@ export function apply(ctx, config = {}) {
 				systemPrompt: serviceOf(ctx, 'systemPrompt'),
 				on: typeof ctx.on === 'function' ? (name, listener) => ctx.on(name, listener) : undefined,
 				teamProjectOf,
+				promptFor({projectId},agent,label) {
+					const state = projectRuntime(projectId).service.state;
+					if (state.hostSessionId === agent.id) return teamDisciplineText(prompts.values,'lead');
+					const members = Object.values(state.members).filter(m => m.kind === 'agent');
+					let member = members.find(m => m.sessionId === agent.id);
+					if (!member && label && agent.session?.header?.parentSession === state.hostSessionId) {
+						const matches = members.filter(m => m.name === label && m.status !== 'retired');
+						if (matches.length === 1) member = matches[0];
+					}
+					const ownerId = state.projects[projectId]?.ownerMemberId;
+					return teamDisciplineText(prompts.values, member && skillKindForMember(member,{ownerId}));
+				},
 				// 受限宿主（boot.refused：无会话/子代理服务、非 full-access）本就不跑团队，
 				// 缺 systemPrompt 段是同一原因的派生，不再各记一行 .fail（il2c 11-16：42 次）。
 				diag: access.ok ? diag : undefined,
@@ -867,6 +913,11 @@ export function apply(ctx, config = {}) {
 				return { name: member.name, avatarUrl };
 			},
 			diag,
+		});
+		const offMemberDispose = typeof ctx.on === 'function' && ctx.on('session/disposed', async session => {
+			if (disposed || heap.active || !session?.id || !(session.header?.origin === 'subagent' || teamProjectOf(session.id))) return;
+			try { await suggestForSession.rememberMember(session); }
+			catch (error) { diag.append({ ev:'next.window.fail', sessionId:session.id, error:error.message }); }
 		});
 		const offSessionEvent = typeof ctx.on === 'function'
 			? ctx.on('session/event', async (session, event) => {
@@ -963,9 +1014,9 @@ export function apply(ctx, config = {}) {
 		const hosts = new Map();
 		const hostPromises = new Map();
 		const needsRouteRepair = new Set();
-		const paused = runtime => runtime.service.state.projects?.[runtime.id]?.runState === 'stopped';
-		function requireRunning(runtime) {
-			if (paused(runtime)) throw Object.assign(new Error('项目已暂停自动派发'), { code: 'E_PROJECT_PAUSED' });
+		const paused = runtime => heap.active || runtime.service.state.projects?.[runtime.id]?.runState === 'stopped';
+		function requireRunning(runtime, human = false) {
+			if (heap.active || (!human && paused(runtime))) throw Object.assign(new Error('项目已暂停自动派发'), { code: 'E_PROJECT_PAUSED' });
 		}
 		// 路由过期对账：账本重新折叠时，凡是「上次失败的路由 ≠ 当前配置」的成员
 		// 都会带上 routeStale（老数据无需迁移脚本），但那条标记只有**新配置事件**
@@ -1058,6 +1109,7 @@ export function apply(ctx, config = {}) {
 		// 造成 autoAnswerDecisions/reconcileJobs 并发执行同一条账本。按 Project 去重。
 		const backgroundBusy = new Map();
 		function tickBackgroundWork(runtime, resumed = false) {
+			if (heap.active) return;
 			const { state } = runtime.service;
 			if (disposed || (!state.timers && !state.outbox && !Object.keys(state.pendingDecisionReplies ?? {}).length)) return;
 			if (state.projects?.[runtime.id]?.blueprint && !blueprintGuardReady) return;
@@ -1137,7 +1189,7 @@ export function apply(ctx, config = {}) {
 		const retryMalformedTurn = async (projectRuntime, member) => {
 			try {
 				const project = projectRuntime?.service?.state?.projects?.[projectRuntime.id];
-				if (project !== undefined && project.runState === 'stopped') return;
+				if (heap.active || project?.runState === 'stopped') return;
 				const budget = malformedRetries.take(member.id);
 				if (budget.allowed !== true) {
 					diag.append({
@@ -1201,7 +1253,7 @@ export function apply(ctx, config = {}) {
 			const whilePaused = paused(projectRuntime);
 			const human = (result?.event?.actor?.kind ?? actor.kind) === 'human'
 				&& ['member/message', 'stream/posted'].includes(result?.event?.type);
-			if (whilePaused && (result?.event?.type === 'team/startup' || result?.event?.type?.startsWith('pmo/'))) return;
+			if (gateProject?.runState === 'stopped' && (result?.event?.type === 'team/startup' || result?.event?.type?.startsWith('pmo/'))) return;
 			const plans = planWakes(projectRuntime.service.state, result, actor, { projectId: projectRuntime.id });
 			if (plans.length === 0) return;
 			// Window eviction: a key older than this horizon can no longer dedupe
@@ -1227,7 +1279,7 @@ export function apply(ctx, config = {}) {
 						unblockedBy: plan.reason === 'pmo_dispatch' ? result?.event?.payload?.completedId ?? null : null,
 					};
 				}
-				if (whilePaused ? !human : isMessageWake(plan)) {
+				if (heap.active || (whilePaused ? !human : isMessageWake(plan))) {
 					if (whilePaused && plan.taskId) plan.queueByTask = true;
 					if (!wakeKeys.has(plan.key)) deferredWakes.defer({ kind: 'inbox', projectId: projectRuntime.id, memberId: plan.memberId, plan });
 				} else immediate.push(plan);
@@ -1239,7 +1291,7 @@ export function apply(ctx, config = {}) {
 		 * @param {{ seq?: number|null, retry?: boolean, human?: boolean }} options human：Human 主动发出的消息
 		 */
 		const deliverWakePlans = async (projectRuntime, plans, { seq = null, retry = false, human = false } = {}) => {
-			const beforeDelivery = human ? undefined : () => requireRunning(projectRuntime);
+			const beforeDelivery = () => requireRunning(projectRuntime, human);
 			const readyPlans = plans.filter((plan) => canDeliverWake(projectRuntime.service.state, plan));
 			if (readyPlans.length === 0) return;
 			const subagents = serviceOf(ctx, 'subagents');
@@ -1264,11 +1316,26 @@ export function apply(ctx, config = {}) {
 			// A live member already carries the activation context (identity,
 			// personality, skills). A wake is only the Task delta; re-sending the
 			// whole activation prompt caused the duplicated blocks users saw.
-			const wakePrompt = async (plan, member, options = {}) => describeWake({ ...plan, projectId: projectRuntime.id }, projectRuntime.service.state, options);
+			const wakePrompt = async (plan, member, options = {}) => {
+				const state = projectRuntime.service.state;
+				const owner = state.members[state.projects[projectRuntime.id]?.ownerMemberId];
+				const route = owner?.config?.provider && owner.config.model ? owner.config : serviceOf(ctx, 'agentDefaultModel')?.currentSelection?.();
+				const suggestion = await pmoNextStep({
+					runtime: projectRuntime, plan, llm: serviceOf(ctx, 'llm'),
+					pmoPrompt: prompts.values.lead, advicePrompt: prompts.values.advice,
+					selection: route && { provider: route.provider, model: route.model },
+					signal: heap.signal, log: row => diag.append(row),
+				});
+				const task = state.tasks[plan.taskId];
+				if (task?.goalPath && ['task_assigned','pmo_dispatch'].includes(plan.reason)) {
+					plan.pmoAdvice = suggestion && { ...suggestion, revision: task.revision, basedOn: state.lastSeq };
+				}
+				return describeWake({ ...plan, projectId: projectRuntime.id }, projectRuntime.service.state, { ...options, suggestion });
+			};
 			// #65：Human 消息里的图片/文件随唤醒一起交给成员会话（文字块 + 附件块）。
 			const wakeContent = async (plan, member, options = {}) => messageContent(await wakePrompt(plan, member, options), plan.attachments);
 			for (const plan of readyPlans) {
-				if (!human && paused(projectRuntime)) {
+				if (heap.active || (!human && paused(projectRuntime))) {
 					if (retry) return false;
 					deferredWakes.defer({ kind: 'inbox', projectId: projectRuntime.id, memberId: plan.memberId, plan: { ...plan, queueByTask: true } });
 					continue;
@@ -1354,6 +1421,7 @@ export function apply(ctx, config = {}) {
 					try {
 						await projectRuntime.service.recordWake(plan.memberId, {
 							ok: true, planKey: plan.key, taskId: plan.taskId, reason: plan.reason, nudgeRevision: plan.nudgeRevision, messageId,
+							...(plan.pmoAdvice ? { pmoAdvice: plan.pmoAdvice } : {}),
 							...(plan.notice ? { notice: { ...plan.notice, sessionId: member.sessionId ?? null } } : {}),
 							...(plan.decisionId ? { decisionId: plan.decisionId } : {}),
 						}, projectRuntime.id);
@@ -1533,7 +1601,7 @@ export function apply(ctx, config = {}) {
 		};
 
 		const advanceBlueprint = async (runtime) => {
-			if (disposed || !blueprintGuardReady || !runtime.service.state.projects?.[runtime.id]?.blueprint) return;
+			if (disposed || heap.active || !blueprintGuardReady || !runtime.service.state.projects?.[runtime.id]?.blueprint) return;
 			try {
 				await runtime.service.autoAdvanceBlueprint(runtime.id);
 			} catch (error) {
@@ -1587,7 +1655,7 @@ export function apply(ctx, config = {}) {
 			for (const { id } of tasks) {
 				const state = projectRuntime.service.state;
 				const project = state.projects?.[projectRuntime.id];
-				if (!project || project.runState === 'stopped' || project.status === 'archived' || project.pmoAuto === false) return;
+				if (!project || paused(projectRuntime) || project.status === 'archived' || project.pmoAuto === false) return;
 				const task = state.tasks?.[id];
 				if (task?.status !== 'pending') continue;
 				if (completedId !== null && (!task.blockedBy?.includes(completedId) || notified.has(task.assigneeId ?? task.ownerId))) continue;
@@ -1604,7 +1672,7 @@ export function apply(ctx, config = {}) {
 			}
 		};
 		const pmoTick = async (projectRuntime) => {
-			if (projectRuntime === null || projectRuntime === undefined) return;
+			if (!projectRuntime || heap.active) return;
 			// 归档修复重试点：boot 时 workspaceRegistry 往往还没 active，等 tick
 			// （60s 后）再试一次；修好即置位，之后每个 tick 直接返回。
 			await repairArchivedHosts();
@@ -1645,6 +1713,7 @@ export function apply(ctx, config = {}) {
 				diag.append({ ev: 'skillopt.job.tick.fail', message: error?.message ?? String(error) });
 			}
 			if (reconciled === false) diag.append({ ev: 'skillopt.reconcile.skip', projectId: projectRuntime.id, reason: 'in-flight' });
+			if (heap.active) return;
 			answerHandoff(projectRuntime);
 			// 门禁必须在 await 之后重新取：reconcileJobs 可能耗时数秒，期间 Human
 			// 可能已经停用 PMO / 归档 / 停止项目，用 await 之前的快照会继续写账本。
@@ -2449,7 +2518,11 @@ export function apply(ctx, config = {}) {
 			}
 			return pending;
 		};
+		// DSH 会为每个新会话同步通知工作区。错开首次建会话，已有会话收信和模型执行仍并发。
+		let nextMemberStart = 0;
+		const heapBusy = { code: 'E_PROJECT_PAUSED', message: 'DSH 内存紧张，已暂停创建成员会话。请等内存恢复后重试。' };
 		const activateMember = async (body, projectRuntime, beforeDelivery) => {
+			if (heap.active) return { error: heapBusy, status: 409 };
 			beforeDelivery?.(projectRuntime);
 			const project = projectRuntime.service.state.projects?.[projectRuntime.id];
 			if (project?.blueprint && !blueprintGuardReady) return { error: { code: 'E_RUNTIME_UNAVAILABLE', message: '宿主未注册首发试跑工具门禁' }, status: 503 };
@@ -2555,6 +2628,14 @@ export function apply(ctx, config = {}) {
 						ownerId: project?.ownerMemberId ?? project?.ownerId,
 					});
 				}
+				const now = performance.now();
+				const wait = Math.max(0, nextMemberStart - now);
+				nextMemberStart = now + wait + 50;
+				if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+				if (disposed) return { error: { code: 'E_RUNTIME', message: 'plugin is shutting down' }, status: 503 };
+				if (heap.active) return { error: heapBusy, status: 409 };
+				const current = projectRuntime.service.state.members?.[member.id];
+				if (!current || current.status === 'retired') return { error: { code: 'E_INVALID_STATE', message: 'member is retired' }, status: 409 };
 				const result = await runtime.activate(activationMember, {
 					beforeDelivery: beforeDelivery && (() => beforeDelivery(projectRuntime)),
 					// #65：激活时若带着 Human 消息的图片/文件，一并放进首条消息。
@@ -2620,26 +2701,23 @@ export function apply(ctx, config = {}) {
 			board: runtime?.service?.board(runtime.id),
 			quadrants: runtime?.service?.quadrants(runtime.id),
 		});
+		function syncDispatch(runtime) {
+			const held = paused(runtime);
+			if (!deferredWakes.setPaused(runtime.id, held) || held) return;
+			if (needsRouteRepair.has(runtime.id)) reconcileRoutes(runtime);
+			tickBackgroundWork(runtime, true);
+		}
 		attachRuntime = (runtime) => {
 			runtime.service.attachmentStore = () => serviceOf(ctx,'attachments');
 			deferredWakes.setPaused(runtime.id, paused(runtime));
 			deferredWakes.attach(runtime.id, deferredWakeStore(runtime.dir), () => runtime.ledger.events);
-			let lastRunState = runtime.service.state.projects?.[runtime.id]?.runState;
 			runtime.ledger.onEvent = (event) => {
 				broadcast(event, runtime);
 				if (BLUEPRINT_ADVANCE_EVENTS.has(event?.type)) void advanceBlueprint(runtime);
-				if (event?.type === 'project/run-state') {
-					const previous = lastRunState;
-					lastRunState = event.payload?.runState;
-					deferredWakes.setPaused(runtime.id, lastRunState === 'stopped');
-					if (previous === 'stopped' && lastRunState === 'running') {
-						if (needsRouteRepair.has(runtime.id)) reconcileRoutes(runtime);
-						tickBackgroundWork(runtime, true);
-					}
-				}
+				if (event?.type === 'project/run-state') syncDispatch(runtime);
 				const decision = event?.type === 'inbox/item-created' ? event.payload?.ref : null;
-				if ((decision?.blueprintDecision === true && decision.humanOnly === false)
-					|| (event?.type === 'project/pmo-updated' && event.payload.pmoAuto === true && runtime.service.state.projects?.[runtime.id]?.blueprint)) {
+				if (!heap.active && ((decision?.blueprintDecision === true && decision.humanOnly === false)
+					|| (event?.type === 'project/pmo-updated' && event.payload.pmoAuto === true && runtime.service.state.projects?.[runtime.id]?.blueprint))) {
 					void runtime.service.autoAnswerDecisions(runtime.id).catch((error) => {
 						diag.append({ ev: 'blueprint.decision.fail', projectId: runtime.id, message: error?.message ?? String(error) });
 					});
@@ -2740,14 +2818,14 @@ export function apply(ctx, config = {}) {
 		function activateProject(projectId, input) {
 			return trackProjectOperation(activateProjectRuntime(projectId, input));
 		}
-		async function activateProjectRuntime(nextProjectId, { name, goal, workspacePath = '', teamPreset = null, blueprint = null, pmoAuto = true, firstTask }) {
+		async function activateProjectRuntime(nextProjectId, { name, goal, workspacePath = '', teamPreset = null, blueprint = null, pmoAuto = true, firstTask, kickoffGoals }) {
 			await ready;
 			if (disposed || booted === null) throw new Error('team ledger is unavailable');
 			let next = projectRuntime(nextProjectId);
 			if (next === null) {
 				const resumeInitialRoster = !booted.registry.list().some(({ id }) => id === nextProjectId);
 				next = await ProjectRuntime.open({
-					persistence: () => serviceOf(ctx, 'sessionPersistence'),
+					persistence: () => sessionReader,
 					rootDir: booted.dataDir,
 					projectId: nextProjectId,
 					projectName: name,
@@ -2762,7 +2840,7 @@ export function apply(ctx, config = {}) {
 				});
 				// 登记后工作台和启动恢复才可见。先落地确认过的成员和首发任务。
 				try {
-					if (firstTask) await next.seedFirstTask(firstTask);
+					if (firstTask) await next.seedFirstTask(kickoffGoals);
 					booted.registry.add({ id: nextProjectId, name, goal, workspacePath });
 				} catch (error) {
 					await next.close();
@@ -2893,6 +2971,20 @@ export function apply(ctx, config = {}) {
 						}, 503);
 					}
 
+					if (url.pathname === '/ai-team/api/prompts') {
+						res.setHeader('cache-control','no-store');
+						if (req.method === 'GET') return send(res,prompts.snapshot());
+						if (req.method === 'POST') {
+							const body = await readJson(req,160_000);
+							const previous = prompts.values;
+							const saved = prompts.save(body);
+							if (previous.prediction !== saved.values.prediction || previous.advice !== saved.values.advice) {
+								suggestForSession.setPrompts(saved.values);
+								for (const id of intentListeners.keys()) notifyComposer(id,null);
+							}
+							return send(res,saved);
+						}
+					}
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/skills-debug') {
 						// Developer diagnostic; gated like the test.* hooks so production
 						// does not expose the installed skill inventory.
@@ -3355,7 +3447,7 @@ export function apply(ctx, config = {}) {
 						const now = Date.now();
 						const events = runtime.ledger.events.slice();
 						const tasks = runtime.service.state.tasks;
-						const usage = await readDeliveryUsage(serviceOf(ctx, 'sessionPersistence'), events);
+						const usage = await readDeliveryUsage(sessionReader, events);
 						return send(res, deliveryQuality(tasks, events, usage, now));
 					}
 					// 项目周报（R-11）：同一投影的正向/负向双解读数据面。
@@ -3381,7 +3473,7 @@ export function apply(ctx, config = {}) {
 						if (runtime === null || runtime === undefined) return send(res, { error: { code: 'NOT_FOUND', message: 'project not found' } }, 404);
 						const events = taskHistory(runtime.ledger.events, runtime.service.state, taskId);
 						if (!events) return send(res, {error:{code:'NOT_FOUND', message:'task not found'}}, 404);
-						const usage = await readDeliveryUsage(serviceOf(ctx, 'sessionPersistence'), runtime.ledger.events);
+						const usage = await readDeliveryUsage(sessionReader, runtime.ledger.events);
 						const runs = usage.turns.filter(turn=>turn.taskId===taskId || turn.taskIds?.includes(taskId));
 						const actions = [...(usage.actionsBySession ?? [])].flatMap(([sessionId,items]) =>
 							items.filter(item=>item.taskId===taskId).map(item=>({...item,sessionId})));
@@ -3393,6 +3485,7 @@ export function apply(ctx, config = {}) {
 							ok: true,
 							plugin: name,
 							version: VERSION,
+							heapPressure: heap.active,
 							projectId: booted.activeProjectId,
 							activeProjectId: booted.activeProjectId,
 							ledger: { events: booted.ledger.headSeq, head },
@@ -3477,14 +3570,16 @@ export function apply(ctx, config = {}) {
 							});
 							return;
 						}
+						if (heap.active) return send(res, { text: null });
 						const opening=url.searchParams.get('trigger')==='open';
 						if(opening && url.searchParams.get('sync')==='1'){
 							const sessions=serviceOf(ctx,'sessions');
 							const live=sessions?.get?.(sessionId);
 							if(live)await sessions.flush(live);
 						}
+						const full = opening && url.searchParams.get('history') === 'full';
 						return send(res,opening && url.searchParams.get('phase')==='first'
-							? await suggestForSession.preview(sessionId) : await suggestForSession(sessionId,opening));
+							? await suggestForSession.preview(sessionId,full) : await suggestForSession(sessionId,opening,full));
 					}
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/session-project') {
 						const sessionId = url.searchParams.get('session');
@@ -3534,6 +3629,7 @@ export function apply(ctx, config = {}) {
 						inbox.sort((left, right) => (right.createdAt ?? 0) - (left.createdAt ?? 0));
 						return send(res, {
 							...bootstrap,
+							heapPressure: heap.active,
 							// 新建项目对话框的默认「工作目录」：初装默认项目也用它，避免
 							// 建出一个没有工作目录的项目（成员只能在插件数据目录里跑）。
 							defaultWorkspace: booted.defaultWorkspace ?? '',
@@ -3759,6 +3855,10 @@ export function apply(ctx, config = {}) {
 							const next = await activateProject(target, record);
 							return send(res, { ok: true, project: next.service.state.projects[target] ?? record });
 						}
+						// 重建会先释放旧句柄。内存保护期间在任何释放、解绑动作之前返回。
+						if (heap.active && ['project.team.renew','member.reseat'].includes(body.type)) {
+							return send(res, { error: heapBusy }, 409);
+						}
 						if (body.type === 'member.activate') {
 							const activated = await activateMember(body, runtime);
 							if (activated.error !== undefined) return send(res, { error: activated.error }, activated.status ?? 409);
@@ -3934,6 +4034,7 @@ export function apply(ctx, config = {}) {
 			},
 		});
 
+		heap.sample();
 		return () => {
 			// Teardown must fully settle before the loader activates the next
 			// composition: a racing parent-agent dispose left the previous
@@ -3947,7 +4048,7 @@ export function apply(ctx, config = {}) {
 			try { teamDiscipline.dispose(); } catch { /* already disposed */ }
 			try { deferredWakes.dispose(); } catch { /* already disposed */ }
 			hostSessionGate.dispose();
-			predictionStop.abort();
+			heap.dispose();
 			for(const timer of intentTimers.values())clearTimeout(timer);
 			intentTimers.clear();
 			for(const listeners of intentListeners.values())for(const res of listeners)res.end();
@@ -3982,6 +4083,7 @@ export function apply(ctx, config = {}) {
 			try { disposeSkillProvider(); } catch { /* already disposed */ }
 			try { disposeSkillOpt(); } catch { /* already disposed */ }
 			offRequestError();
+			if (typeof offMemberDispose === 'function') offMemberDispose();
 			offSessionEvent();
 			offAgentCreated();
 			offSubagentEnd();

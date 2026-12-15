@@ -28,13 +28,51 @@
 
 **点证据数，就能回看当轮提交。** 宽窗口在清单右侧展开详情，窄窗口从下方展开。按 Esc 回到原行，保留搜索词和阅读位置。在某条记录下提问时，回复会带上引用。
 
-**在普通会话里接着聊。** 打开有历史汇报的 DSH 会话，插件会根据上次的结果，在空输入框里给出可接着问的一步。遇到待验收的提交，会建议先核对该任务的当前状态和验收证据。留在同一会话等 Agent 回复时，已答完的问题可以保持安静。把指针停在 ↳ 图标上可看全文，按 Tab 或点图标可以填入草稿，改好后由你发送。
-
-插件先从会话里核对已完成的部分和仍缺的证据，再查当前仓库的做法。比如用户还没提供待测程序的路径，草稿可以请 Agent 区分构建目标和独立程序，说明两种情况各要查什么。README 中的示例路径只作参考。只问一个文件名且已经得到答案时，输入框可以保持安静。
-
 ![任务详情展开在清单旁，可按轮次查看提交的证据](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/task-center-20261207/task-detail.png)
 
 两张图均在 DSH 中实拍，使用虚构的编辑部任务和演示数据。
+
+## DSH 会话里的下一步建议
+
+打开已有会话，或等助手回复后，看一下空输入框。文渊阁会结合你之前的要求、`/goal` 目标和最新汇报，预测你可能想说的下一句。按 **Tab** 或点击 **↳** 可填入草稿，改好后由你发送。直接输入自己的话也可以，迟到的建议不会覆盖正在编辑的内容。
+
+例如，排期表有 24 篇，发布清单有 22 篇。有些文章改过标题，只看总数还不能确定具体漏了哪几篇。输入框会提示你按文章编号逐篇核对。
+
+![DSH 普通会话的空输入框里显示比对文章编号的建议和 Tab 采纳入口](./media/next-input-20261215/composer.png)
+
+点输入框上方的**星光图标**打开「工程建议」。它会对照用户原话、历史取舍、最新证据和项目规则，给出最多三条可选行动及理由。比如能拿到两张表时，按编号查差集。如果清单本身可能漏登记，就从实际发布记录反查。点一条即可填入草稿。
+
+![工程建议列出按文章编号核对和从发布记录反查两种方法及适用理由](./media/next-input-20261215/choices.png)
+
+工具栏的**文档图标**打开「会话阶段复盘」，可核对目标变化和来源消息编号。**刷新图标**重新读取最新会话。证据不足时可能没有可用建议。以上两图来自 DSH 0.3.0-rc.2 的普通会话，示例使用本地演示模型和虚构数据。
+
+## 团队怎样按目标推进
+
+把工作交给主理人后，点击项目标题下的**目标清单**。每项目标都列出关键步骤、执行人和验收进度。当前步骤下方会显示实际交给执行人的建议和理由。点步骤可看原任务卡、证据和退回原因。用 `/ai-team 开工` 时，也可以把多个目标从 `1.` 开始逐行编号，确认前逐项预览首发样稿。
+
+![DSH 目标清单中第一步已验收，第二步进行中，后续目标等待前置任务](./media/next-input-20261215/goals.png)
+
+主理人（PMO）用同一套工程建议来安排工作。开工时先列清目标和顺序。前一步通过 QA 后，PMO 结合交付证据、验收意见和下一步的验收标准选择行动，把首选行动和理由交给执行人。QA 独立验收，退回时在原卡补证，复盘时核对还缺什么。最后一项完成后，PMO 汇报成果和遗留问题，等待你的新指令。输入框预测的用户措辞不会被当作授权。
+
+## 调整团队提示词
+
+打开 **团队管理 → 团队提示词**，选一项直接编辑。可以连改几项再一起保存，也可以只把当前一项**恢复默认**后保存。设置对当前 DSH 配置下的所有项目生效，从下一轮开始使用。没有改过的内容随插件升级。
+
+- **汇报方式、工程习惯**由全队共用。默认先说结果，用日常语言解释证据、影响和下一步。写分析脚本前先手工核对已知样本，连续两轮没有新证据就换方向找反例，收尾时清理临时文件。
+- **PMO、执行、验收**分别调整主理人怎样推动目标、执行成员怎样交付、验收成员怎样独立复核。
+- **下一步建议**同时影响会话的工程建议和 PMO 的行动选择。**输入预测**只调整输入框里的下一句草稿。
+
+![DSH 团队提示词编辑器，选中汇报方式，可查看默认内容、修改并保存](./media/next-input-20261215/prompts.png)
+
+窄屏下，工作目录、运行开关、PMO 和常驻任务都在**项目操作**里。点任务中心的成员名可以查看分工，按 Esc 逐层返回，原来的搜索条件会保留。
+
+### 长时间运行时的内存保护
+
+六个成员同时工作时，只打开其中一个会话，插件就只为这个输入框生成建议。在线成员默认读取最近 128 条事件，一条消息可能对应多个事件。成员空闲、DSH 释放会话时，插件只留一份精简记录，最多保留 32 份，每份不超过 64 KiB，不保留工具定义。
+
+需要核对更早的要求时，点输入框上方的**刷新图标**，插件会分批读取完整历史。离线记录没有可用缓存、宿主也未提供事件总数时，插件会按需从头读取。普通会话继续保留原始指令和目标。成员执行任务时的上下文和原始记录不受影响。
+
+DSH 内存紧张时，工作台会提示暂停派发。已经开始的回合可以继续，新消息排队等待。内存回落后只恢复运行中的项目，手动停止的项目仍由你启动。这项保护无法限制宿主或其他插件自身的内存使用。
 
 ## 文渊阁能做什么
 
@@ -114,6 +152,7 @@ dsh --profile web --no-open --port 33271
 <a href="https://github.com/TardisBooo"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/TardisBooo.svg" width="28" height="28" alt="" /> TardisBooo</a>
 <a href="https://github.com/Arnoldnuo"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/Arnoldnuo.svg" width="28" height="28" alt="" /> Arnoldnuo</a>
 <a href="https://github.com/buger-gif"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/buger-gif.svg" width="28" height="28" alt="" /> buger-gif</a>
+<a href="https://github.com/ckskys"><img src="media/contributors/ckskys.svg" width="28" height="28" alt="" /> ckskys</a>
 <a href="https://github.com/Estelle00"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/Estelle00.svg" width="28" height="28" alt="" /> Estelle00</a>
 <a href="https://github.com/godfay-g"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/godfay-g.svg" width="28" height="28" alt="" /> godfay-g</a>
 <a href="https://github.com/idontlikefruit"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/idontlikefruit.svg" width="28" height="28" alt="" /> idontlikefruit</a>
@@ -126,6 +165,8 @@ dsh --profile web --no-open --port 33271
 <!-- readme: contributors -end -->
 
 ## 最近更新
+
+**0.4.194**　后台会话按需加载，成员建议优先读取最近记录，内存紧张时自动暂缓派发。PMO 按目标清单逐步派发和验收，与会话共用下一步建议。团队提示词支持直接编辑和恢复默认，工作台、弹窗和任务记录适配小窗口。
 
 **0.4.193**　下一步建议会过滤执行报告里的行动邀约。用户质疑覆盖范围时，工程建议优先核对原始清单，区分进度和覆盖率。
 

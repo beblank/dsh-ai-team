@@ -7,6 +7,8 @@ import { openLedger } from '../lib/ledger/writer.js';
 import { TeamService } from '../lib/host/service.js';
 import { createTeamTool } from '../lib/host/member-tools.js';
 import { describeWake, planWakes } from '../lib/host/waker.js';
+import { planIdleStaffing } from '../lib/host/pmo.js';
+import { fold } from '../lib/ledger/fold.js';
 
 // Core model: the PMO is the team's single voice to Human in the Main stream —
 // it answers chat directly, announces the tasks it opens, and reports results
@@ -52,6 +54,84 @@ test('only the PMO speaks in the Main stream, as a milestone that never reads as
 		// A PMO post must not wake the PMO as if Human had spoken.
 		const plans = planWakes(service.state, { event: { type: 'stream/posted', payload: entry, seq: entry.seq } }, { agentId: 'lead' });
 		assert.deepEqual(plans, []);
+	});
+});
+
+test('开工整批列目标，验收前不越过焦点，返工与重放按原卡保留进度', async () => {
+	await withTeam(async ({ service, tool, as }) => {
+		const projectId = 'prj_v';
+		const command = (type, payload) => service.dispatch({ type, projectId, actor: human, payload });
+		const lead = args => tool.execute(args, as('s-lead'));
+		const worker = args => tool.execute(args, as('s-coder'));
+		const step = title => ({ title, assigneeId: 'coder', resultDefinition: '可核实的' + title });
+		const plan = { action: 'plan', goals: [
+			{ title: '抽样', steps: [step('列出处'), step('核数量')] },
+			{ title: '复核', steps: [step('交报告')] },
+		] };
+		await command('project.pmo.update', { pmoAuto: false });
+		await command('stream.post', { body: '先抽样再复核' });
+		assert.equal((await lead({ action: 'create', ...step('绕过计划') })).error.code, 'E_INVALID_STATE');
+		assert.equal((await worker(plan)).error.code, 'E_UNAUTHORIZED');
+		const bad = structuredClone(plan);
+		bad.goals[1].steps[0].assigneeId = 'missing';
+		assert.equal((await lead(bad)).error.code, 'E_INVALID_ARGUMENT');
+		assert.deepEqual(service.state.tasks, {});
+		const before = service.ledger.events.length;
+		const [result, retry] = await Promise.all([lead(plan), lead(plan)]);
+		assert.equal(result.ok, true, JSON.stringify(result));
+		assert.equal(retry.error.code, 'E_CONFLICT');
+		assert.equal(service.ledger.events.length, before + 1);
+		const [one, two, three] = result.tasks;
+		assert.deepEqual(result.tasks.map(task => task.blockedBy), [[], [one.id], [two.id]]);
+		const wakes = planWakes(service.state, { event: service.ledger.events.at(-1) });
+		assert.ok(wakes.length && wakes.every(wake => wake.taskId === one.id));
+		const progress = () => service.bootstrap(projectId).goalProgress;
+		assert.equal(progress().focus, one.id);
+		const pmoAdvice = { text: '核对原始样本。', why: '清单缺少出处。', revision: 1, basedOn: service.state.lastSeq };
+		await service.recordWake('coder', { ok: false, taskId: one.id, reason: 'task_assigned', pmoAdvice });
+		assert.equal(progress().goals[0].advice, undefined);
+		await service.recordWake('coder', { ok: true, taskId: one.id, reason: 'task_assigned', pmoAdvice });
+		assert.equal(fold(service.ledger.events).pmoAdvice.text, pmoAdvice.text);
+		assert.equal(progress().goals[0].advice.why, pmoAdvice.why);
+		assert.equal(progress().goals[1].blocker.detail, 2);
+		assert.equal((await lead({ action: 'create', ...step('旁支') })).error.code, 'E_TASK_BLOCKED');
+		assert.equal((await worker({ action: 'claim', taskId: two.id, expectedRevision: 1 })).error.code, 'E_TASK_BLOCKED');
+		const idleTeam = { ...service.state, members: { ...service.state.members, spare: { id: 'spare', kind: 'agent', role: '开发' } } };
+		assert.equal(planIdleStaffing(idleTeam, { now: Date.now(), inTurn: () => false }), null);
+		for (const task of [one, two, three]) {
+			const taskId = task.id;
+			const claimed = await worker({ action: 'claim', taskId, expectedRevision: 1 });
+			if (task === one) assert.equal(progress().goals[0].advice.text, pmoAdvice.text);
+			const submit = expectedRevision => worker({ action: 'submit', taskId, expectedRevision, summary: '完成', evidence: ['proof.txt'] });
+			let submitted = await submit(claimed.task.revision);
+			assert.equal(progress().focus, taskId);
+			if (task === one) {
+				const changes = await command('task.request_changes', { taskId, expectedRevision: submitted.task.revision, note: '缺第一条出处' });
+				assert.equal(progress().goals[0].blocker.detail, '缺第一条出处');
+				assert.equal(progress().goals[0].advice, undefined);
+				submitted = await submit(changes.task.revision);
+			}
+			await command('task.accept', { taskId, expectedRevision: submitted.task.revision });
+			const event = { type: 'task/accepted', payload: { taskId }, seq: service.state.lastSeq };
+			const next = planWakes(service.state, { event }).filter(wake => wake.reason === 'task_assigned');
+			assert.deepEqual(next.map(wake => wake.taskId), progress().focus ? [progress().focus] : []);
+			if (task === two) assert.equal(progress().completed, 1);
+		}
+		assert.equal(progress().focus, null);
+		assert.equal(progress().completed, 2);
+		assert.deepEqual(fold(service.ledger.events).tasks, service.state.tasks);
+		assert.equal(fold(service.ledger.events).goalPlanLocked, true);
+		await command('project.pmo.update', { pmoAuto: true });
+		const event = { type: 'task/accepted', payload: { taskId: three.id }, seq: service.state.lastSeq };
+		const report = planWakes(service.state, { event }).find(wake => wake.reason === 'wave_done');
+		assert.match(report.prompt, /逐项汇报.*不要续开/);
+		assert.equal((await service.pmoGate(projectId)).admitted, false);
+		assert.equal((await lead(plan)).error.code, 'E_TASK_BLOCKED');
+		assert.equal((await lead({ action: 'create', ...step('自发续开') })).error.code, 'E_TASK_BLOCKED');
+		await command('stream.post', { body: '再抽一组' });
+		assert.equal((await lead({ action: 'create', ...step('跳过第二轮清单') })).error.code, 'E_INVALID_STATE');
+		assert.equal((await lead(plan)).ok, true);
+		assert.equal(progress().goals.length, 4);
 	});
 });
 

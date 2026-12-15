@@ -35,7 +35,7 @@ const BOOTSTRAP = {
 		] },
 	],
 	tasks: [
-		{ id: 't1', number: 1, title: '实现登录页', status: 'in_progress', ownerId: 'a1', assigneeId: 'a1', revision: 3, blockedBy: [], irreversible: false, createdAt: now - 3600000, updatedAt: now - 60000, replies: 2, summary: '登录页初稿' },
+		{ id: 't1', number: 1, title: '实现登录页', status: 'in_progress', ownerId: 'a1', assigneeId: 'a1', assignee: '青岚', revision: 3, blockedBy: [], irreversible: false, createdAt: now - 3600000, updatedAt: now - 60000, replies: 2, summary: '登录页初稿' },
 		{ id: 't2', number: 2, title: '数据迁移脚本', status: 'pending_acceptance', ownerId: 'h1', assigneeId: 'a2', revision: 5, blockedBy: [], qaRequired: true, needsHumanQa: true, irreversible: true, createdAt: now - 7200000, updatedAt: now - 120000, replies: 4, summary: '迁移脚本待验收' },
 		{ id: 't3', number: 3, title: '评审文档', status: 'done', ownerId: 'a2', assigneeId: 'a2', revision: 8, blockedBy: ['t1'], blocked: false, irreversible: false, createdAt: now - 86400000, updatedAt: now - 3600000, replies: 1 },
 		{ id: 't4', number: 4, title: '等待迁移验收', status: 'pending', blockedBy: ['t2'], blocked: true },
@@ -273,7 +273,7 @@ test('a mounted composer reads the flushed turn, including a late report, and le
 	const refresh=render().children[1].children[3];
 	assert.equal(refresh.props['aria-label'],'refreshNextInput');
 	refresh.props.onClick();render();
-	assert.match(requests[4].url,/trigger=open&phase=first&sync=1$/);
+	assert.match(requests[4].url,/trigger=open&phase=first&sync=1&history=full$/);
 	const pending=render().children[1].children[3];
 	assert.equal(pending.props['aria-busy'],true);
 	pending.props.onClick();render();
@@ -352,7 +352,13 @@ test('session header keeps the board shortcut scoped to the current session', as
 test('headless render: workbench main path evaluates every component without reference errors', async () => {
 	const source = await readFile(new URL('../client.js', import.meta.url), 'utf8');
 	const bootstrap = structuredClone(BOOTSTRAP);
+	bootstrap.heapPressure = true;
 	bootstrap.agents[0].sessionId = 'session-a1';
+	bootstrap.goalProgress = { focus: 't1', updatedAt: now, completed: 0, goals: [
+		{ title: '核验登录', taskIds: ['t1'], currentId: 't1', done: 0, advice: { text: '核对请求', why: '确认来源' } },
+		{ title: '迁移验收', taskIds: ['t4'], currentId: 't4', done: 0, blocker: { kind: 'dependency', detail: 2 } },
+	] };
+	const promptWrites = [];
 	const openedSessions = [];
 	const React = makeReact();
 	const sandboxBox = { captured: null };
@@ -371,7 +377,7 @@ test('headless render: workbench main path evaluates every component without ref
 		EventSource: class { addEventListener() {} close() {} },
 		location: { href: 'http://127.0.0.1:28862/', pathname: '/', search: '' },
 		URL, URLSearchParams,
-		requestAnimationFrame: () => 0,
+		requestAnimationFrame: callback => setTimeout(callback, 0),
 		setTimeout: () => 0, clearTimeout() {},
 		console: { log() {}, error() {}, warn() {} },
 		fetch: async (url, options) => {
@@ -380,6 +386,10 @@ test('headless render: workbench main path evaluates every component without ref
 			if (path === '/ai-team/api/bootstrap') {
 				if (String(url).endsWith('prj_other')) return ok({ ...BOOTSTRAP, project: BOOTSTRAP.projects[1], agents: [{ id: 'a3', name: '新成员', status: 'idle' }] });
 				return ok(bootstrap);
+			}
+			if (path === '/ai-team/api/prompts') {
+				if (options?.body) promptWrites.push(JSON.parse(options.body));
+				return ok({revision:'r1',maxLength:4000,defaults:{report:'报告',lead:'主理人',advice:'核查依据'},values:{report:'现有报告',lead:'主理人',advice:'核查依据'}});
 			}
 			if (path === '/ai-team/api/projects/prj_t/commands') {
 				const command = JSON.parse(options.body);
@@ -405,7 +415,11 @@ test('headless render: workbench main path evaluates every component without ref
 	const definition = sandboxBox.captured;
 	assert.equal(definition.id, '@suifei/dsh-ai-team');
 
-	const mod = definition.factory(() => React);
+	const mod = definition.factory(name => {
+		if (name === 'react') return React;
+		assert.equal(name, '@deepseek-ai/dsh-client-ui-primitives/client');
+		return { Button: 'button', Modal: 'dsh-modal', StateDot: 'dsh-state-dot', Tag: 'dsh-tag', useModalLayer() {} };
+	});
 	let mainRender = null;
 	const ctx = {
 		effect(fn) { fn(); },
@@ -464,6 +478,7 @@ test('headless render: workbench main path evaluates every component without ref
 		return value;
 	});
 	assert.ok(flattened.includes('Task #'), 'task cards must render');
+	assert.ok(flattened.includes('heapPressure'), 'show the reason dispatch is on hold');
 
 	const byClass = (tree, className) => {
 		const found = [];
@@ -482,6 +497,18 @@ test('headless render: workbench main path evaluates every component without ref
 		assert.ok(cancel);
 		cancel.props.onClick();
 	};
+	byClass(tree3, 'at-goalbutton')[0].props.onClick();
+	const goals = byClass(mainRender(), 'at-goal-dialog')[0];
+	assert.equal(goals.type, 'dsh-modal');
+	assert.equal(goals.props.open, true);
+	assert.equal(goals.props.closeLabel, 'agentTeam.close');
+	assert.deepEqual(byClass(goals, 'at-goalcard').map(card => card.props['data-focus']), [true, false]);
+	assert.equal(byClass(goals, 'at-goalstep')[0].props['aria-current'], 'step');
+	assert.equal(byClass(goals, 'at-goalstep')[0].children[0].type, 'dsh-state-dot');
+	assert.equal(byClass(goals, 'at-goalstep')[0].children.at(-1).type, 'dsh-tag');
+	assert.equal(byClass(goals, 'at-goaladvice')[0].children[2].children[0], '确认来源');
+	assert.match(byClass(goals, 'at-goalblock')[0].children.join(''), /goal_dependency.*2/);
+	goals.props.onClose();
 	const memberRow = byClass(tree3, 'at-agent')[0];
 	assert.equal(memberRow.props.role, 'listitem');
 	assert.equal(byClass(memberRow, 'at-agentchat').length, 0, 'the member row has no separate chat icon');
@@ -523,6 +550,26 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.equal(byClass(releasedGroup, 'at-blocked').length, 0);
 	assert.equal(byClass(releasedGroup, 'at-dep').length, 3);
 	waiting.blocked = true;
+
+	// 来源页保持挂载，返回后继续之前的搜索，键盘换页与点击使用同一条路径。
+	const tabButton = key => byClass(mainRender(),'at-tab').find(node=>node.props['data-tab']===key);
+	tabButton('center').props.onClick();
+	const search = () => byClass(mainRender(),'at-centerinput')[0].children[0];
+	search().props.onChange({target:{value:'登录'}});
+	const taskTable = byClass(mainRender(),'at-centertable')[0];
+	const assignee = byClass(taskTable,'at-tasklink').find(link=>byClass(link,'at-avatar').length);
+	let restored = 0;
+	assignee.props.onClick({currentTarget:{isConnected:true,focus(){restored++;}}});
+	assert.equal(byClass(mainRender(),'at-memberview').length,1);
+	assert.equal(search().props.value,'登录');
+	byClass(mainRender(),'at-memberviewhead')[0].children[0].props.onClick();
+	assert.equal(byClass(mainRender(),'at-memberview').length,0);
+	assert.equal(search().props.value,'登录');
+	await new Promise(resolve => setTimeout(resolve, 0));
+	assert.equal(restored,1);
+	assert.equal(tabButton('center').props['aria-selected'],true);
+	byClass(mainRender(),'at-tabs')[0].props.onKeyDown({key:'Home',preventDefault(){},currentTarget:{querySelectorAll:()=>[]}});
+	assert.equal(tabButton('main').props['aria-selected'],true);
 
 	// R-04 防刷屏回归：管理视图的 UI children 不得携带超长技术原文
 	// （失败 message 等调试串只允许出现在 hover title 属性里）。
@@ -654,6 +701,27 @@ test('headless render: workbench main path evaluates every component without ref
 	const teamTree = mainRender();
 	const teamPage = find(teamTree, (node) => node.type === 'TeamManagementPage');
 	assert.ok(teamPage, 'management page opens');
+	const promptButton = (tree,key) => find(tree,node=>node.type==='button' && node.children?.includes('agentTeam.'+key));
+	promptButton(teamPage,'teamPrompts').props.onClick();
+	const editor = () => find(mainRender(),node=>node.type==='dsh-modal' && node.props.title==='agentTeam.teamPrompts');
+	assert.ok(editor());
+	await new Promise(resolve=>setTimeout(resolve,10));
+	const promptText=()=>find(editor(),node=>node.type==='textarea').props;
+	assert.equal(promptText().value,'现有报告');
+	promptButton(editor(),'promptReset').props.onClick();
+	assert.equal(promptText().value,'报告');
+	find(editor(),node=>node.type==='select').props.onChange({target:{value:'advice'}});
+	assert.equal(promptText().value,'核查依据');
+	promptText().onChange({target:{value:'核查凭证。'}});
+	promptButton(editor(),'prompt_lead').props.onClick();
+	promptText().onChange({target:{value:' '}});
+	assert.equal(promptButton(editor().props.footer,'save').props.disabled,true);
+	promptText().onChange({target:{value:'先核对证据。'}});
+	promptButton(editor(),'prompt_report').props.onClick();
+	assert.equal(promptText().value,'报告');
+	await promptButton(editor().props.footer,'save').props.onClick();
+	assert.deepEqual(promptWrites,[{revision:'r1',changes:{report:null,lead:'先核对证据。',advice:'核查凭证。'}}]);
+	assert.equal(editor(),null);
 	assert.equal(teamPage.props.project.id, 'prj_t');
 	assert.deepEqual(Array.from(teamPage.props.projects, (project) => project.id), ['prj_t', 'prj_other'], 'archived projects cannot be selected here');
 	const teamMemberRow = byClass(teamPage, 'at-agent')[0];

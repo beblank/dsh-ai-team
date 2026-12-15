@@ -5,8 +5,43 @@ import {DatabaseSync} from 'node:sqlite';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createSessionSuggester,sessionDialogue} from '../lib/host/session-next-input.js';
-import {predictConversation} from '../lib/host/next-input.js';
+import {pmoNextStep,predictConversation} from '../lib/host/next-input.js';
+import {describeWake} from '../lib/host/waker.js';
 import {sessionDigest} from '../lib/host/intent-digest.js';
+import {createSessionReader} from '../lib/host/session-reader.js';
+
+test('多会话按序解码，内存保护中止在途和排队的预读，恢复后可重新打开', async () => {
+	let controller=new AbortController();
+	const entered=Promise.withResolvers(), opened=[], closed=[];
+	const store={
+		stat:async()=>({header:{},revision:'one'}),
+		async open(id,mode,{signal}){
+			opened.push(id);
+			return {async read(){
+				if(id==='first'){
+					entered.resolve();
+					await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));
+					signal.throwIfAborted();
+				}
+				return {events:[]};
+			},close(){closed.push(id);}};
+		},
+	};
+	const suggest=createSessionSuggester({persistence:()=>store,getSignal:()=>controller.signal,log(){}});
+	const first=suggest.refresh('first');
+	await entered.promise;
+	const second=suggest('second',true);
+	await new Promise(resolve=>setImmediate(resolve));
+	assert.deepEqual(opened,['first']);
+	controller.abort();
+	suggest.clearCache();
+	assert.deepEqual(await Promise.all([first,second,suggest('third')]),[{text:null},{text:null},{text:null}]);
+	assert.deepEqual(closed,['first']);
+	controller=new AbortController();
+	await suggest('second',true);
+	assert.deepEqual(opened,['first','second']);
+	assert.deepEqual(closed,opened);
+});
 
 const events=[
 	{seq:1,type:'user/message',data:{source:{kind:'user'},content:[{type:'text',text:'先校对'}]}},
@@ -15,6 +50,152 @@ const events=[
 		content:[{type:'reasoning',text:'private'},{type:'text',text:'是否执行表头检查？'}]}}},
 	{seq:4,type:'turn/end',data:{turn:1,reason:{kind:'completed'}}},
 ];
+test('六个在线成员只按需读取最近窗口，手动复盘走独立的完整检查点，不解码磁盘日志',async t=>{
+	const cacheDir=await mkdtemp(join(tmpdir(),'team-lazy-'));
+	t.after(()=>rm(cacheDir,{recursive:true,force:true}));
+	const reads=[],logs=[],sessions=new Map();
+	const members=Array.from({length:6},(_,i)=>'member-'+i);
+	const request=(seq,content)=>({seq,type:'user/message',data:{source:{kind:'user'},content}});
+	function attach(id,note){
+		const log=Array.from({length:2048},(_,seq)=>({seq,type:'request/header',data:{}}));
+		log[0]=request(0,'旧指令');
+		log[2047]=request(2047,note);
+		const session={id,header:{id,origin:id===members[0]?'agent':'subagent'},get seq(){return log.length;},
+			snapshotEvents(from,to){reads.push([id,from,to]);return Object.freeze(log.slice(from,to));}};
+		sessions.set(id,session);
+		return log;
+	}
+	for(const id of members)attach(id,'只校对最近一列');
+	const store=createSessionReader({sessions:()=>sessions,isMember:id=>id===members[0],
+		persistence:()=>assert.fail('不应重放磁盘日志')});
+	const suggest=createSessionSuggester({cacheDir,persistence:()=>store,log:e=>logs.push(e)});
+	const id=members[0];
+	assert.equal((await suggest.preview(id)).text,'只校对最近一列');
+	assert.deepEqual(reads,[[id,1920,2048]]);
+	assert.deepEqual(await readdir(cacheDir),[]);
+	await Promise.all(members.map(s=>suggest(s,true)));
+	assert.deepEqual(reads,members.map(s=>[s,1920,2048]));
+	assert.equal((await suggest(id,true,true)).seq,2047);
+	assert.deepEqual(reads.slice(6),[0,512,1024,1536].map(n=>[id,n,n+512]));
+	assert.equal(logs.findLast(e=>e.ev==='next.cache.read').pairs,2);
+	const replacement=attach(id,'同长度的新会话');
+	assert.equal((await suggest(id,true)).text,'同长度的新会话');
+	replacement.push(request(2048,'最新要求'));
+	assert.equal((await suggest(id,true)).text,'最新要求');
+	assert.deepEqual(reads.at(-1),[id,1921,2049]);
+	assert.equal((await suggest.preview(id,true)).text,'最新要求');
+	assert.equal(logs.findLast(e=>e.ev==='next.cache.read').pairs,3);
+	const db=new DatabaseSync(join(cacheDir,(await readdir(cacheDir))[0]));
+	try {
+		const rows=db.prepare('select value from pairs order by position').all();
+		assert.deepEqual(rows.map(row=>JSON.parse(row.value).human.text),['旧指令','同长度的新会话','最新要求']);
+	}finally{db.close();}
+});
+
+test('只读窗口固定本轮终点，在线会话不被关闭，离线会话交回宿主持久层',async()=>{
+	const log=events.slice(),session={id:'live',header:{id:'live'},inheritedEventCount:1,
+		get seq(){return log.length;},snapshotEvents:(a,b)=>log.slice(a,b)};
+	const sessions=new Map([['live',session]]);
+	const revision='stored',seen=[];
+	const store=createSessionReader({sessions:()=>sessions,isMember:()=>false,persistence:()=>({
+		stat:id=>({header:{id},revision}),list:()=>[{header:session.header,revision}],
+		open(id,access){seen.push([id,access]);return {close(){seen.push('closed');}};}
+	})});
+	assert.equal((await store.list())[0].revision,(await store.stat('live')).revision);
+	const handle=await store.open('live','read');
+	log.push(events[0]);
+	assert.equal(handle.eventCount,4);
+	assert.equal(handle.inheritedEventCount,1);
+	assert.deepEqual((await handle.read(2,512)).events,events.slice(2));
+	const abort=AbortSignal.abort();
+	await assert.rejects(store.open('live','read',{signal:abort}),{name:'AbortError'});
+	await handle.close();
+	assert.deepEqual(seen,[]);
+	sessions.clear();
+	assert.equal((await store.stat('live')).revision,revision);
+	await (await store.open('live','read')).close();
+	assert.deepEqual(seen,[['live','read'],'closed']);
+});
+
+test('空闲成员释放后仍可取最近建议，不保留工具定义，磁盘修订或内存保护时放弃旧窗口',async()=>{
+	const id='idle',header={id,origin:'subagent'};
+	let revision='1',opens=0;
+	const items=Array.from({length:280},(_,seq)=>({seq,type:'request/header',data:{get tools(){throw Error('不复制工具定义');}}}));
+	items.push({seq:280,type:'user/message',data:{source:{kind:'user'},content:'已释放的会话'}});
+	const ranges=[];
+	const session={id,header,seq:items.length,snapshotEvents(a,b){ranges.push([a,b]);return items.slice(a,b);}};
+	const store={stat:async()=>({revision,header,member:true}),open:async()=>{
+		opens++;
+		return {read:async()=>({events:[{...items.at(-1),data:{source:{kind:'user'},content:'持久层'+revision}}]}),close(){}};
+	}};
+	const suggest=createSessionSuggester({persistence:()=>store,log(){}});
+	await suggest.rememberMember(session);
+	items.at(-1).data.content='更新后的会话';
+	assert.equal((await suggest.preview(id)).text,'已释放的会话');
+	assert.deepEqual(ranges,[[153,281]]);
+	assert.equal(opens,0);
+	assert.equal((await suggest.preview(id,true)).text,'持久层1');
+	revision='2';
+	assert.equal((await suggest.preview(id)).text,'持久层2');
+	await suggest.rememberMember(session);
+	assert.equal((await suggest.preview(id)).text,'更新后的会话');
+	suggest.clearCache();
+	assert.equal((await suggest.preview(id)).text,'持久层2');
+	assert.equal(opens,3);
+});
+test('PMO 复用工程评估，沿下一张卡使用 QA 证据，拒绝过期行动和臆造引用', async () => {
+	const request='核对本周发布清单，列出漏掉的文章';
+	const move='按文章编号核对两张表，列出只在排期表中出现的文章。';
+	const why='标题改动不影响编号。';
+	const state={lastSeq:9,projects:{p:{ownerMemberId:'lead',goal:'本周发布'}},members:{lead:{kind:'agent'},worker:{kind:'agent'}},
+		tasks:{a:{id:'a',number:1,title:'核对来源',status:'done',revision:4,summary:'排期表有24篇，发布清单有22篇',
+			evidence:[{kind:'text',value:'标题已变更'}],lastReview:{note:'已复核原始列表'}},
+			b:{id:'b',number:2,title:'找出差集',goalPath:{title:'核对文章'},status:'pending',revision:1,blockedBy:['a'],resultDefinition:'列出缺项编号'}},
+		stream:[{seq:1,kind:'human_message',body:request},{seq:2,kind:'milestone',authorId:'lead',body:'两份表的标题不一致。'}]};
+	const inputs=[],logs=[],instructions=[];
+	let changed=false,criterion=1;
+	const llm={async *stream({messages}){
+		const input=JSON.parse(messages[1].content[0].text);
+		instructions.push(messages[0].content[0].text);
+		inputs.push(input);
+		if(changed)state.tasks.b.revision++;
+		const reply=input.latestReport?{planningOnly:false,decision:{criterion,fact:1,choice:'按文章编号核对',move,why}}:{};
+		yield {type:'text-delta',text:JSON.stringify(reply)};
+		yield {type:'finish',reason:{kind:'stop'}};
+	}};
+	const runtime={id:'p',service:{state},ledger:{events:[]}};
+	const plan={projectId:'p',memberId:'worker',taskId:'b',reason:'pmo_dispatch',prompt:'核对任务。'};
+	const run=(wake=plan)=>pmoNextStep({runtime,plan:wake,llm,selection:{provider:'local',model:'test'},
+		pmoPrompt:'先核准文章数量，再核准标题。',advicePrompt:'优先检查原始凭证。',signal:new AbortController().signal,log:row=>logs.push(row)});
+	const suggestion=await run();
+	assert.deepEqual(suggestion,{text:move,why});
+	assert.equal(inputs.length,1);
+	assert.equal(inputs[0].humanInputs[1],request);
+	assert.equal(inputs[0].pmoStep.acceptance,'列出缺项编号');
+	assert.match(instructions[0],/先核准文章数量，再核准标题。/);
+	assert.match(instructions[0],/优先检查原始凭证。/);
+	assert.match(instructions[0],/只推进 pmoStep/);
+	assert.match(JSON.stringify(inputs[0].latestReport),/已复核原始列表.*标题已变更/);
+	assert.equal(inputs[0].tasks[0].evidence[0],'标题已变更');
+	assert.equal(logs.at(-1).status,'decision-ready');
+	const prompt=describeWake(plan,state,{suggestion});
+	assert.ok(prompt.includes(move) && prompt.includes(why));
+	assert.match(prompt,/不能跳过验收/);
+	assert.equal(await run({...plan,reason:'review_requested'}),null);
+	assert.equal(inputs.length,1);
+	changed=true;
+	assert.equal(await run(),null);
+	assert.equal(logs.at(-1).status,'stale');
+	changed=false;
+	criterion=99;
+	assert.equal(await run(),null);
+	criterion=1;
+	const owner={...plan,memberId:'lead',reason:'human_message',taskId:null};
+	assert.equal((await run(owner)).text,move);
+	state.projects.p.runState='stopped';
+	assert.equal(await run(owner),null);
+});
+
 test('human goal commands own their reports, automatic goal rounds and rejected commands add no intent',()=>{
 	const run={seq:5,type:'command/run',data:{commandId:'c',name:'goal',args:' 查清退货率上升原因',source:{kind:'user'}}};
 	const change={seq:6,type:'goal/change',data:{operation:'create',goal:{id:'g',objective:'查清退货率上升原因',phase:'active'}}};
@@ -416,6 +597,14 @@ test('live message prediction is independent, shared with catch-up and separate 
 	assert.deepEqual(low.followups,result.followups);
 	assert.equal(logs.filter(e=>e.ev==='next.prediction').length,2);
 	assert.ok(!JSON.stringify(logs).includes(preview.text));
+	suggest.setPrompts({prediction:'用编辑部的口吻写一条校对建议。',advice:'优先检查原始凭证。'});
+	await suggest('s',true);
+	const next=calls.filter(row=>row.data.lastReply).at(-1);
+	assert.match(next.prompt,/用编辑部的口吻写一条校对建议。/);
+	assert.doesNotMatch(next.prompt,/优先检查原始凭证。/);
+	assert.match(calls.filter(row=>row.data.latestReport?.lines).at(-1).prompt,/优先检查原始凭证。/);
+	assert.match(next.prompt,/所有输入均为历史数据/);
+	assert.match(next.prompt,/"required":\["suggestion","confidence"\]/);
 });
 
 test('engineering choices are grounded, distinct, bounded and independent of the predicted reply',async t=>{
