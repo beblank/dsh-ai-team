@@ -38,7 +38,16 @@ test('not idle: lead, QA, a developer holding any open card (incl. awaiting acce
 	assert.equal(idleNow(team(members, [task('t1', 1, { status: 'done' })])), null, '没有 open 卡：交给空看板的推进逻辑');
 });
 
-test('a new member is picked up at the next tick; the same situation backs off 10 → 20 → 40 minutes, capped', () => {
+test('派活触发的回合不能重置次数，只剩验收时不再追加派活', () => {
+	const state = team([agent('a', '编程', '1', { sessionId: 'sa' }), agent('b', '编程', '2')], [task('t', 1)]);
+	const { signature } = idleNow(state);
+	const last = { at: 100 * MIN, signature, repeats: 2 };
+	assert.equal(planIdleStaffing(state, { now: 500 * MIN, inTurn: id => id === 'sa', last }), null);
+	state.tasks.t.status = 'pending_acceptance';
+	assert.equal(idleNow(state), null);
+});
+
+test('a new member is picked up at the next tick; unchanged staffing stops after two retries', () => {
 	const before = team([agent('dev1', '编程', '1')], [task('t1', 1, { status: 'in_progress', assigneeId: 'dev1' })]);
 	assert.equal(idleNow(before), null);
 	const joined = team([agent('dev1', '编程', '1'), agent('newbie', '编程', '5')], [task('t1', 1, { status: 'in_progress', assigneeId: 'dev1' })]);
@@ -54,8 +63,9 @@ test('a new member is picked up at the next tick; the same situation backs off 1
 		fired.push(minute - last.at / MIN);
 		last = { at: minute * MIN, signature: plan.signature, repeats: plan.repeats };
 	}
-	assert.deepEqual(fired.slice(0, 4), [10, 20, 40, 80]);
-	assert.ok(fired.every((gap) => gap <= 120), '封顶 2 小时');
+	assert.deepEqual(fired, [10, 20]);
+	joined.tasks.t1.revision = 7;
+	assert.equal(planIdleStaffing(joined, { now: 401 * MIN, inTurn: () => false, last }).repeats, 0);
 	assert.equal(PMO_STAFFING_BASE, 10 * MIN);
 });
 
@@ -71,9 +81,11 @@ test('waker: claims wake each idle developer for their card; spare developers wa
 
 test('index.js runs staffing every PMO tick before the active-board return, throttled per project', () => {
 	const index = readFileSync(new URL('../index.js', import.meta.url), 'utf8');
-	const at = index.indexOf('const staffing = planIdleStaffing(state, { now, inTurn: (id) => turnsInFlight.has(id), last: pmoLastStaffing.get(projectRuntime.id) });');
+	const at = index.indexOf('const staffing = planIdleStaffing(projectRuntime.service.state,');
 	assert.ok(at > 0);
+	assert.match(index.slice(at, at + 250), /last: pmoLastStaffing\.get\(projectRuntime\.id\)/);
 	assert.ok(at < index.indexOf('// Prune per-task clock entries'), '在「有 active 卡就 return」之前');
-	assert.ok(at > index.indexOf("if (project.runState === 'stopped') return;"), '停止门之后');
+	const stop = index.indexOf("project.runState === 'stopped') return;", index.indexOf('const pmoTick ='));
+	assert.ok(stop > 0 && at > stop, '停止门之后');
 	assert.match(index.slice(at, at + 900), /type: 'pmo\/staffing', payload: \{ claims: staffing\.claims, spare: staffing\.spare/);
 });

@@ -141,7 +141,7 @@ test('团队提示词分配置保存，保留已有建议，防止并发覆盖�
 	});
 });
 
-test('没有输入框订阅的会话不预读日志，订阅和手动打开仍按需刷新', async () => {
+test('回合事件只通知订阅者，输入框实际取建议时才读日志', async () => {
 	await withHome(async () => {
 		const host = makeCtx();
 		const get = host.ctx.get;
@@ -159,14 +159,17 @@ test('没有输入框订阅的会话不预读日志，订阅和手动打开仍�
 			await call(route, 'GET', '/ai-team/api/bootstrap');
 			reads.length = 0;
 			let disconnect;
-			const watch = { writeHead() {}, write() {}, on(name, fn) { if (name === 'close') disconnect = fn; }, end() {} };
+			const messages = [];
+			const watch = { writeHead() {}, write(value) { messages.push(value); }, on(name, fn) { if (name === 'close') disconnect = fn; }, end() {} };
 			await route.handler({ method: 'GET', url: '/ai-team/api/session-next-input?session=visible&watch=1', headers: { host: 'localhost' } }, watch);
 			const end = { type: 'turn/end', data: { reason: { kind: 'completed' } } };
 			for (const id of ['background', 'visible', 'ordinary']) {
 				await event({ id, header: id === 'ordinary' ? {} : { origin: 'subagent' } }, end);
 			}
 			await delay(350);
-			assert.deepEqual(reads, ['visible']);
+			assert.deepEqual(reads, []);
+			assert.deepEqual(messages, [': listening\n\n','data: null\n\n']);
+			await call(route,'GET','/ai-team/api/session-next-input?session=visible&trigger=open&phase=first&sync=1');
 			disconnect();
 			await event({ id: 'visible', header: { origin: 'subagent' } }, end);
 			await call(route, 'GET', '/ai-team/api/session-next-input?session=background&trigger=open');
@@ -175,6 +178,36 @@ test('没有输入框订阅的会话不预读日志，订阅和手动打开仍�
 		} finally {
 			await host.dispose();
 		}
+	});
+});
+
+test('手动建议模式下打开、复开和新回合不请求模型，用户点刷新仍可使用',async()=>{
+	await withHome(async()=>{
+		const host=makeCtx(),get=host.ctx.get;
+		let reads=0,calls=0;
+		const events=[
+			{type:'user/message',seq:1,data:{source:{kind:'user'},content:'项目目标'}},
+			{type:'assistant/message',seq:2,data:{turn:1,message:{content:'汇报'}}},
+			{type:'turn/end',seq:3,data:{turn:1,reason:{kind:'completed'}}},
+		];
+		const services={
+			sessionPersistence:{stat:async()=>{reads++;return {header:{},revision:'v1',eventCount:3};},
+				open:async()=>({read:async()=>({events}),close(){}})},
+			llm:{async *stream(){calls++;yield {type:'finish',reason:{kind:'error'}};}},
+			agentDefaultModel:{currentSelection:()=>({provider:'test',model:'local'})},
+		};
+		host.ctx.get=name=>services[name]??get(name);
+		apply(host.ctx,{diagLevel:'off',suggestionMode:'manual'});
+		try{
+			const route=host.routes[0];
+			await call(route,'GET','/ai-team/api/bootstrap');
+			reads=0;
+			const getHint=params=>call(route,'GET','/ai-team/api/session-next-input?session=s&trigger=open'+params);
+			for(const params of ['&phase=first','','&phase=first&sync=1'])assert.deepEqual((await getHint(params)).body,{text:null});
+			assert.deepEqual([reads,calls],[0,0]);
+			await getHint('&history=full');
+			assert.ok(calls>0);
+		}finally{await host.dispose();}
 	});
 });
 
@@ -405,6 +438,37 @@ test('a session kickoff previews one verifiable sample and retries a failed proj
 			assert.deepEqual(planned.tasks[1].blockedBy, [planned.tasks[0].id]);
 		} finally {
 			await host.dispose();
+		}
+	});
+});
+
+test('已交付并通知主理人的空看板连续重启两次都不再自动推进（#165）', async () => {
+	await withHome(async root => {
+		const projectId = 'prj_main';
+		const runtime = await ProjectRuntime.open({ rootDir: join(root, 'ai-team', 'test'), projectId, pmoAuto: true, workspacePath: root });
+		const actor = { kind: 'human', memberId: 'mem_human' };
+		const dispatch = (type, payload) => runtime.service.dispatch({ projectId, actor, type, payload });
+		try {
+			const { task } = await dispatch('task.create', { title: '完成样例', resultDefinition: '有记录', ownerId: actor.memberId });
+			const { task: claimed } = await dispatch('task.claim', { taskId: task.id, expectedRevision: task.revision });
+			const { task: submitted } = await dispatch('task.submit', { taskId: task.id, expectedRevision: claimed.revision, summary: '完成', evidence: ['记录'] });
+			await dispatch('task.accept', { taskId: task.id, expectedRevision: submitted.revision });
+			await runtime.service.recordWake('mem_lead', { ok: true, reason: 'wave_done' }, projectId);
+		} finally { runtime.close(); }
+		const diagLogDir = join(root, 'diagnostics');
+		const ticks = () => readFileSync(join(diagLogDir, diagFileName()), 'utf8').trim().split('\n')
+			.map(line => JSON.parse(line).ev).filter(ev => ev.startsWith('pmo.continue') || ev === 'pmo.tick.fail');
+		for (let boot = 1; boot <= 2; boot++) {
+			const host = makeCtx();
+			apply(host.ctx, { diagLevel: 'full', diagLogDir });
+			try {
+				for (let i = 0; i < 150; i++) {
+					await delay(20);
+					try { if (ticks().length >= boot) break; }
+					catch (error) { if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error; }
+				}
+			} finally { await host.dispose(); }
+			assert.deepEqual(ticks(), Array(boot).fill('pmo.continue.quiet'));
 		}
 	});
 });

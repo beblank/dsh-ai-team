@@ -238,10 +238,12 @@ test('a mounted composer reads the flushed turn, including a late report, and le
 	const source=await readFile(new URL('../client.js',import.meta.url),'utf8');
 	const React=makeReact(),requests=[];
 	React.useCallback=fn=>fn;
-	let definition,overlay,stream,busy=false,draft='',revision=1;
+	let definition,overlay,stream,busy=false,draft='',revision=1,visibility;
+	const document={hidden:true,createElement:()=>({dataset:{}}),head:{append(){}},
+		addEventListener(type,fn){if(type==='visibilitychange')visibility=fn;}};
 	vm.runInNewContext(source,{
 		window:{__ModuleLoader__:{load:v=>{definition=v;}}},
-		document:{createElement:()=>({dataset:{}}),head:{append(){}}},AbortController,clearTimeout,
+		document,AbortController,clearTimeout,
 		EventSource:class {constructor(url){assert.match(url,/session=s&watch=1/);stream=this;} close(){}},
 		fetch:(url,{signal})=>new Promise(resolve=>requests.push({url,signal,reply:data=>resolve({ok:true,json:async()=>data})})),
 	});
@@ -255,6 +257,9 @@ test('a mounted composer reads the flushed turn, including a late report, and le
 		useSession:sel=>sel({openState:'open',blank:false,running:busy,pendingSubmissions:[]}),
 		useInput:sel=>sel({draft,draftRev:revision,phase:'plain',attachmentIds:[],occurrences:[]})}).children[0];
 	render();
+	assert.equal(requests.length,0);
+	assert.equal(stream,undefined);
+	document.hidden=false;visibility();render();
 	busy=true;render();
 	assert.ok(requests[0].signal.aborted);
 	busy=false;render();

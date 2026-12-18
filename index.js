@@ -8,7 +8,7 @@
  * The member runtime (real Agent sessions) lands in M2. Until then the
  * ledger/domain service is the only writer and the Host never fakes work.
  */
-import { ACCEPTANCE_ACTIVITY, HOST_SUBAGENT_LIMIT, planDispatch, planIdleRetry, planIdleStaffing, planStaffingAdvice, planTaskNudges, staffingReview } from './lib/host/pmo.js';
+import { ACCEPTANCE_ACTIVITY, HOST_SUBAGENT_LIMIT, planDispatch, planIdleStaffing, planStaffingAdvice, planTaskNudges, staffingReview } from './lib/host/pmo.js';
 import { pmoHasNews } from './lib/ledger/fold.js';
 import { homedir, tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
@@ -129,6 +129,8 @@ const SKILLOPT_BACKENDS = ['mock', 'claude', 'codex', 'copilot', 'cursor', 'pi',
 export const Config = z.object({
 	// diaglog level: 'off' silent, 'errors' crash/fail rows only, 'full' all rows
 	diagLevel: z.union(['off', 'errors', 'full']).default('errors'),
+	// Manual mode keeps the composer's refresh button available without passive model calls.
+	suggestionMode: z.union(['auto','manual']).default('auto'),
 	predictionMode: z.union(['on','off']).default('on'),
 	predictionModel: z.string().default(''),
 	predictionEffort: z.union(['auto','off','minimal','low','medium','high']).default('auto'),
@@ -794,8 +796,8 @@ export function apply(ctx, config = {}) {
 			getSignal:()=>heap.signal,log:row=>diag.append(row),
 		});
 		const predicted = new WeakMap();
-		// The JSONL writer buffers live events. Let the event finish, then flush
-		// once before updating the same durable pairs used by the composer.
+		// Only the visible composer knows whether the user is editing a draft.
+		// Flush and notify here. Its GET is the sole trigger for inference.
 		const intentTimers=new Map();
 		const intentListeners=new Map();
 		function notifyComposer(id, seq) {
@@ -820,14 +822,15 @@ export function apply(ctx, config = {}) {
 				}catch{ /* A closed writer can already have committed the turn. */ }
 				if(heap.signal.aborted)return;
 				notifyComposer(session.id, event.seq??null);
-				await suggestForSession.refresh(session.id).catch(error=>{
-					if(!heap.signal.aborted)diag.append({ev:'next.cache.refresh.fail',sessionId:session.id,error:error.message});
-				});
 			},250);
 			intentTimers.set(session.id,timer);
 		}
 		async function suggestAfterTurn(runtime, member) {
-			if (heap.signal.aborted) return;
+			if (heap.signal.aborted || config.suggestionMode === 'manual') return;
+			if (![...sseClients].some(client => client.projectId === runtime.id && !client.res.destroyed && !client.res.writableEnded)) {
+				diag.append({ev:'next.board.background.skip',projectId:runtime.id});
+				return;
+			}
 			const state = runtime.service.state;
 			const anchor = predictionAnchor(state);
 			if (!anchor || anchor.authorId !== member.id || predicted.get(runtime) === anchor.id) return;
@@ -1148,8 +1151,7 @@ export function apply(ctx, config = {}) {
 		const requestAttempts = new Map();
 		const activationTasks = new Map();
 		const pmoLastKick = new Map();
-		/** 空看板静默的项目：projectId → { since, lastAt, retries }（planIdleRetry 用）。 */
-		const pmoQuiet = new Map();
+		const pmoQuiet = new Set();
 		const pmoLastStall = new Map();
 		const pmoLastHeartbeat = new Map();
 		const pmoLastDispatch = new Map();
@@ -1676,7 +1678,6 @@ export function apply(ctx, config = {}) {
 			// 归档修复重试点：boot 时 workspaceRegistry 往往还没 active，等 tick
 			// （60s 后）再试一次；修好即置位，之后每个 tick 直接返回。
 			await repairArchivedHosts();
-			const state = projectRuntime.service.state;
 			// job 收割先于 pmoAuto 门：Human 启动的优化 job 与 PMO 派发无关，
 			// PMO 自动关闭时也必须收敛（否则 job 永远停在 generating）。
 			// 两阶段异步优化 job 收割：与任务派发无关，放在停止门之前——
@@ -1725,7 +1726,7 @@ export function apply(ctx, config = {}) {
 				inspectStaffing(projectRuntime);
 				return;
 			}
-			for (const member of Object.values(state.members ?? {})) {
+			for (const member of Object.values(projectRuntime.service.state.members ?? {})) {
 				if (member.kind === 'agent' && typeof member.sessionId === 'string') {
 					await titleMemberSession(projectRuntime, member);
 				}
@@ -1741,6 +1742,7 @@ export function apply(ctx, config = {}) {
 					}, { agentId: 'mem_pmo' });
 				}
 			}
+			const state = projectRuntime.service.state;
 			const active = Object.values(state.tasks ?? {}).filter((task) =>
 				task.tombstone !== true && ['pending', 'in_progress', 'pending_acceptance'].includes(task.status)
 				&& (!project.blueprint || !blocksBlueprintTask(state, task.id)));
@@ -1763,8 +1765,8 @@ export function apply(ctx, config = {}) {
 				}
 			}
 			if (project.blueprint) return;
-			// 空闲必派：看板上还有活时，空闲开发一个都不能闲着（判定在 planIdleStaffing，lib/host/pmo.js）。
-			const staffing = planIdleStaffing(state, { now, inTurn: (id) => turnsInFlight.has(id), last: pmoLastStaffing.get(projectRuntime.id) });
+			// 上面的异步投递期间可能已经收尾，用最新看板判断是否仍需派活。
+			const staffing = planIdleStaffing(projectRuntime.service.state, { now, inTurn: (id) => turnsInFlight.has(id), last: pmoLastStaffing.get(projectRuntime.id) });
 			if (staffing !== null) {
 				pmoLastStaffing.set(projectRuntime.id, { at: now, signature: staffing.signature, repeats: staffing.repeats });
 				diag.append({ ev: 'pmo.staffing', projectId: projectRuntime.id, claims: staffing.claims, spare: staffing.spare, repeats: staffing.repeats });
@@ -1792,23 +1794,17 @@ export function apply(ctx, config = {}) {
 			// （project.runState=running）即视为指令，解除等待。
 			const hasAnyTaskHistory = Object.keys(state.tasks ?? {}).length > 0;
 			if (!hasAnyTaskHistory && project.explicitStart !== true) return;
-			// PMO 已看过当前局面（汇报 / 推进 / 回复 Human）且之后没有新进展：不再推进，
-			// 否则目标完成后每 10 分钟空转一次会议（见 fold.js pmoNews）。每段静默只记一次。
-			if (!pmoHasNews(state)) {
-				let quiet = pmoQuiet.get(projectRuntime.id);
-				if (quiet === undefined) {
-					quiet = { since: now, lastAt: now, retries: 0 };
-					pmoQuiet.set(projectRuntime.id, quiet);
-					diag.append({ ev: 'pmo.continue.quiet', projectId: projectRuntime.id, seq: state.lastSeq });
+			// 成功送达的回执已持久化。单纯经过一段时间或重启都不会产生新工作。
+			const latest = projectRuntime.service.state;
+			if (!pmoHasNews(latest)) {
+				if (!pmoQuiet.has(projectRuntime.id)) {
+					pmoQuiet.add(projectRuntime.id);
+					diag.append({ ev: 'pmo.continue.quiet', projectId: projectRuntime.id, seq: latest.lastSeq });
 				}
-				// 静默不是永久的：没人在跑就推进（首次立即，之后退避；规则见 planIdleRetry）。
-				if (!planIdleRetry(state, { ...quiet, now, inTurn: (id) => turnsInFlight.has(id) })) return;
-				quiet.lastAt = now;
-				quiet.retries += 1;
-				diag.append({ ev: 'pmo.continue.idle', projectId: projectRuntime.id, retries: quiet.retries, quietMs: now - quiet.since });
-			} else {
-				pmoQuiet.delete(projectRuntime.id);
+				return;
 			}
+			pmoQuiet.delete(projectRuntime.id);
+			if (Object.values(latest.members).some(member => turnsInFlight.has(member.sessionId))) return;
 			const last = pmoLastKick.get(projectRuntime.id) ?? 0;
 			if (now - last < 10 * 60_000) return;
 			pmoLastKick.set(projectRuntime.id, now);
@@ -3572,14 +3568,16 @@ export function apply(ctx, config = {}) {
 						}
 						if (heap.active) return send(res, { text: null });
 						const opening=url.searchParams.get('trigger')==='open';
-						if(opening && url.searchParams.get('sync')==='1'){
+						const full = opening && url.searchParams.get('history') === 'full';
+						if (!full && config.suggestionMode === 'manual') return send(res, { text: null });
+						const liveTurn = opening && url.searchParams.get('sync')==='1';
+						if(liveTurn){
 							const sessions=serviceOf(ctx,'sessions');
 							const live=sessions?.get?.(sessionId);
 							if(live)await sessions.flush(live);
 						}
-						const full = opening && url.searchParams.get('history') === 'full';
 						return send(res,opening && url.searchParams.get('phase')==='first'
-							? await suggestForSession.preview(sessionId,full) : await suggestForSession(sessionId,opening,full));
+							? await suggestForSession.preview(sessionId,full,liveTurn && !full) : await suggestForSession(sessionId,opening,full));
 					}
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/session-project') {
 						const sessionId = url.searchParams.get('session');

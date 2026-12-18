@@ -7602,9 +7602,15 @@ window.__ModuleLoader__.load({
 			const reviewPanel=React.useRef(null);
 			const choicesPanel=React.useRef(null);
 			const [committed,setCommitted]=React.useState(0);
+			const [visible,setVisible]=React.useState(()=>!document.hidden);
+			React.useEffect(()=>{
+				const changed=()=>setVisible(!document.hidden);
+				document.addEventListener?.('visibilitychange',changed);
+				return ()=>document.removeEventListener?.('visibilitychange',changed);
+			},[]);
 			const manualRefresh=React.useRef(false);
 			React.useEffect(()=>{
-				if(!loaded || typeof EventSource==='undefined')return;
+				if(!visible || !loaded || typeof EventSource==='undefined')return;
 				const stream=new EventSource('/ai-team/api/session-next-input?session='+encodeURIComponent(sessionId)+'&watch=1');
 				// On reconnect, also catch a turn that finished while the stream was down.
 				let connected=false;
@@ -7614,14 +7620,14 @@ window.__ModuleLoader__.load({
 				};
 				stream.onmessage=()=>setCommitted(n=>n+1);
 				return ()=>stream.close();
-			},[sessionId,loaded]);
+			},[sessionId,loaded,visible]);
 			React.useEffect(()=>{
 				setHint(null);
 				setPending(false);
 				const historical=opening.current;
 				const manual=manualRefresh.current;
 				manualRefresh.current=false;
-				if (!loaded || !hasContent || (!empty && !compact) || (busy && !historical && !manual)) return;
+				if (!visible || !loaded || !hasContent || (!empty && !compact) || (busy && !historical && !manual)) return;
 				if (initialRevision.current===null) initialRevision.current=revision;
 				const controller = new AbortController();
 				const span = inputActions.captureInsertion();
@@ -7655,7 +7661,7 @@ window.__ModuleLoader__.load({
 				}
 				load(0);
 				return ()=>{controller.abort();clearTimeout(timer);};
-			},[sessionId,loaded,hasContent,busy,empty,compact,revision,inputActions,committed]);
+			},[sessionId,loaded,hasContent,busy,empty,compact,revision,inputActions,committed,visible]);
 			const shown = loaded && hasContent && (empty || compact) && hint?.busy===busy && hint.revision===revision ? hint : null;
 			const accept = React.useCallback((text=shown?.text)=>{
 				if (!shown || !text) return false;
