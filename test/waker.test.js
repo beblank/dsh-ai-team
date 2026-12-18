@@ -137,9 +137,25 @@ test('escalation also convenes the Project owner when the handoff sits elsewhere
 });
 
 test('PMO heartbeat wakes the assignee to post visible progress', () => {
-	const plans = planWakes(state, { event: { type: 'pmo/heartbeat', payload: { taskId: 't2', memberId: 'a2', bucket: 42 } } }, {});
+	const working = { ...state, tasks: { t2: { ...state.tasks.t2, status: 'in_progress' } } };
+	const plans = planWakes(working, { event: { type: 'pmo/heartbeat', payload: { taskId: 't2', memberId: 'a2', bucket: 42 } } }, {});
 	assert.deepEqual(plans.map((item) => [item.memberId, item.reason]), [['a2', 'pmo_heartbeat']]);
 	assert.match(plans[0].prompt, /简短进度/);
+	assert.equal(canDeliverWake(state, plans[0]), false, '已交验，不再催执行人');
+});
+
+test('排队期间收尾、停用 PMO 或只剩验收时，旧派活与进度提醒失效（#165）', () => {
+	const staffing = { memberId: 'a1', reason: 'pmo_staffing' };
+	const heartbeat = { memberId: 'a1', taskId: 't1', reason: 'pmo_heartbeat' };
+	const resume = { ...heartbeat, reason: 'startup_resume' };
+	const done = { ...state, tasks: { t1: { ...state.tasks.t1, status: 'done' } } };
+	const disabled = { ...state, projects: { p1: { ...state.projects.p1, pmoAuto: false } } };
+	for (const plan of [staffing, heartbeat, resume]) {
+		assert.ok(canDeliverWake(state, plan));
+		assert.equal(canDeliverWake(done, plan), false);
+	}
+	for (const plan of [staffing, heartbeat]) assert.equal(canDeliverWake(disabled, plan), false);
+	assert.equal(canDeliverWake({ ...state, tasks: { t2: state.tasks.t2 } }, staffing), false);
 });
 
 test('PMO stall detection wakes the task owner and assignee', () => {

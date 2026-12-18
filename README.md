@@ -162,12 +162,12 @@ dsh --profile web --no-open --port 33271
 <a href="https://github.com/qq958691165"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/qq958691165.svg" width="28" height="28" alt="" /> qq958691165</a>
 <a href="https://github.com/xiuchuan666"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/xiuchuan666.svg" width="28" height="28" alt="" /> xiuchuan666</a>
 <a href="https://github.com/yuwanbushiwanzi"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/yuwanbushiwanzi.svg" width="28" height="28" alt="" /> yuwanbushiwanzi</a>
-<a href="https://github.com/reY2ox"><img src="./media/contributors/reY2ox.svg" width="28" height="28" alt="" /> reY2ox</a>
+<a href="https://github.com/reY2ox"><img src="https://cdn.jsdelivr.net/npm/@suifei/dsh-ai-team@0.4.195/media/contributors/reY2ox.svg" width="28" height="28" alt="" /> reY2ox</a>
 <!-- readme: contributors -end -->
 
 ## 最近更新
 
-**待发布**　主理人收到收尾通知后，空看板会保持安静，重启也不会重复召集全队。普通会话默认在输入框可见时自动获取建议。想节省模型额度，可在插件配置中将 `suggestionMode` 设为 `manual`，需要时点击输入框的「刷新建议」。这也会关闭工作台成员汇报后的自动建议，正在执行的任务和 PMO 调度仍会使用模型。
+**0.4.195**　主理人收到收尾通知后，空看板会保持安静，重启也不会重复召集全队。普通会话默认在输入框可见时自动获取建议。想节省模型额度，可在插件配置中将 `suggestionMode` 设为 `manual`，需要时点击输入框的「结合完整会话历史刷新建议」。这也会关闭工作台成员汇报后的自动建议，正在执行的任务和 PMO 调度仍会使用模型。
 
 **0.4.194**　后台会话按需加载，成员建议优先读取最近记录，内存紧张时自动暂缓派发。PMO 按目标清单逐步派发和验收，与会话共用下一步建议。团队提示词支持直接编辑和恢复默认，工作台、弹窗和任务记录适配小窗口。
 
