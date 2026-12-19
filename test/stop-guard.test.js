@@ -120,3 +120,22 @@ test('SkillOpt one-shot children return their result to the caller only, so the 
 	assert.match(handoff, /delivery: 'caller'/, 'handoff answers');
 	assert.match(read('lib/runtime/member-runtime.js'), /delivery: 'caller'/, 'members return to the plugin too (il2c 11-17)');
 });
+test('ordinary root sessions omit the unusable team schema without affecting members, hosts or newly created children', () => {
+	const hidden = new Set();
+	const make = (id,header={}) => ({ id, session:{header}, ctx:{tools:{restrict(filter) {
+		assert.deepEqual(filter,{deny:['team']});
+		hidden.add(id);
+		return () => hidden.delete(id);
+	}}} });
+	const listeners = new Map();
+	const dispose = registerOneShotToolGuard({
+		tools:{guard:()=>()=>{}}, isOneShot:()=>false,
+		needsTeamTool:id=>['member','host'].includes(id),
+		agents:{list:()=>[make('ordinary'),make('member'),make('host'),make('new',{origin:'subagent'}),make('child',{parentSession:'p'})]},
+		on:(name,fn)=>{ listeners.set(name,fn); return ()=>listeners.delete(name); },
+	});
+	listeners.get('agent/created')({agent:make('another')});
+	assert.deepEqual([...hidden],['ordinary','another']);
+	dispose();
+	assert.equal(hidden.size,0);
+});

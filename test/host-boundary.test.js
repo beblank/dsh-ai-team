@@ -181,7 +181,7 @@ test('回合事件只通知订阅者，输入框实际取建议时才读日志',
 	});
 });
 
-test('手动建议模式下打开、复开和新回合不请求模型，用户点刷新仍可使用',async()=>{
+for (const mode of [undefined,'manual','auto']) test('普通会话打开、复开、回合更新和显式刷新按模式计量 #165 ' + (mode ?? 'default'),async()=>{
 	await withHome(async()=>{
 		const host=makeCtx(),get=host.ctx.get;
 		let reads=0,calls=0;
@@ -193,20 +193,38 @@ test('手动建议模式下打开、复开和新回合不请求模型，用户�
 		const services={
 			sessionPersistence:{stat:async()=>{reads++;return {header:{},revision:'v1',eventCount:3};},
 				open:async()=>({read:async()=>({events}),close(){}})},
-			llm:{async *stream(){calls++;yield {type:'finish',reason:{kind:'error'}};}},
+			llm:{async *stream(){
+				calls++;
+				yield {type:'usage',usage:{inputTokens:11, outputTokens:7, cacheReadTokens:5, totalTokens:23}};
+				yield {type:'finish',reason:{kind:'error'}};
+			}},
 			agentDefaultModel:{currentSelection:()=>({provider:'test',model:'local'})},
 		};
 		host.ctx.get=name=>services[name]??get(name);
-		apply(host.ctx,{diagLevel:'off',suggestionMode:'manual'});
+		apply(host.ctx,{diagLevel:'off',suggestionMode:mode});
 		try{
 			const route=host.routes[0];
 			await call(route,'GET','/ai-team/api/bootstrap');
 			reads=0;
 			const getHint=params=>call(route,'GET','/ai-team/api/session-next-input?session=s&trigger=open'+params);
-			for(const params of ['&phase=first','','&phase=first&sync=1'])assert.deepEqual((await getHint(params)).body,{text:null});
-			assert.deepEqual([reads,calls],[0,0]);
+			for(const params of ['&phase=first','','&phase=first&sync=1']){
+				const reply=(await getHint(params)).body;
+				if(mode==='manual')assert.deepEqual(reply,{text:null});
+				if(!mode)assert.ok(reply.source==='local' && reply.text && !reply.refining);
+			}
+			if(mode==='manual')assert.equal(reads,0);
+			if(mode==='auto')assert.ok(calls>0);
+			else assert.equal(calls,0);
 			await getHint('&history=full');
 			assert.ok(calls>0);
+			const {body}=await call(route,'GET','/ai-team/api/projects/prj_main/delivery-quality');
+			assert.equal(body.directUsage.recent.length,calls);
+			for(const row of body.directUsage.recent){
+				assert.equal(row.session,'s');
+				assert.equal(row.total,23);
+				if(mode!=='auto')assert.equal(row.source,'manual');
+			}
+			assert.equal(body.week.usage,null, '没有可计量回合时，插件用量仍须单独可见');
 		}finally{await host.dispose();}
 	});
 });

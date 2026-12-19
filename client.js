@@ -37,7 +37,15 @@ window.__ModuleLoader__.load({
 			engineeringFailed: '工程评估未完成，点击刷新重试',
 			preferredAction: '优先建议',
 			chooseAction: '选择一条填入草稿，可继续编辑',
-			refreshNextInput: '结合完整会话历史刷新建议',
+			refreshNextInput: '使用模型刷新建议（可能产生多次请求并消耗 Token）',
+			directUsage: '插件额外模型用量 · 当前配置下所有会话和项目 · 近 7 天',
+			directScope: '单独统计插件直接发起的模型调用，不计入项目回合。下方列出最近 100 次，缺少用量回执时显示 —。缓存已包含在供应商返回的总量中。',
+			directSummary: '{calls} 次调用 · 已知 {tokens} Token · {missing} 次缺用量',
+			directEmpty: '近 7 天没有直接调用记录。', directUnavailable: '无法读取插件用量记录。',
+			directSource: '来源', directWhen: '时间', directStatus: '结果', directModel: '模型', directMs: '耗时 (ms)', directCache: '缓存读取',
+			directInput: '未缓存输入', directWrite: '缓存写入',
+			direct_catch_up:'打开会话',direct_live:'回合更新',direct_manual:'手动刷新',direct_pmo:'PMO 评估',direct_board:'成员汇报建议',direct_distill:'个性蒸馏',
+			direct_prediction:'输入预测',direct_goal:'目标提取',direct_decision:'行动选择',direct_digest:'摘要',direct_review:'复核',direct_draft:'草稿',direct_assessment:'评估',direct_rule:'项目规则',
 			preparingNextInput: '正在生成下一步建议…',
 			humanIntentReview:'会话阶段复盘', intentChanges:'调整', intentLimits:'约束', intentOpen:'待确认', intentExtract:'用户原文摘录',
 			panel: '文渊阁',
@@ -634,7 +642,15 @@ window.__ModuleLoader__.load({
 			engineeringFailed: 'Evaluation did not finish. Refresh to retry',
 			preferredAction: 'Recommended',
 			chooseAction: 'Choose a suggestion to edit in the composer',
-			refreshNextInput: 'Refresh suggestion with full conversation history',
+			refreshNextInput: 'Refresh with the model (may use tokens across multiple requests)',
+			directUsage: 'Additional model usage · All sessions and projects in this profile · Last 7 days',
+			directScope: 'Direct plugin calls are separate from project turns. The latest 100 calls are listed below. Missing usage is shown as —. Totals use the provider’s cache accounting.',
+			directSummary: '{calls} calls · {tokens} known tokens · {missing} missing usage',
+			directEmpty: 'No direct calls recorded in the last 7 days.', directUnavailable: 'Plugin usage records unavailable.',
+			directSource: 'Source', directWhen: 'Time', directStatus: 'Result', directModel: 'Model', directMs: 'Time (ms)', directCache: 'Cache read',
+			directInput: 'Uncached input', directWrite: 'Cache write',
+			direct_catch_up:'Session open',direct_live:'Turn update',direct_manual:'Manual refresh',direct_pmo:'PMO advice',direct_board:'Member update',direct_distill:'Distillation',
+			direct_prediction:'Prediction',direct_goal:'Goal',direct_decision:'Decision',direct_digest:'Digest',direct_review:'Review',direct_draft:'Draft',direct_assessment:'Assessment',direct_rule:'Project rules',
 			preparingNextInput: 'Preparing a suggestion…',
 			humanIntentReview:'Session review', intentChanges:'Revisions', intentLimits:'Constraints', intentOpen:'Unresolved', intentExtract:'Source excerpt',
 			panel: 'Wenyuan Pavilion',
@@ -1740,6 +1756,14 @@ window.__ModuleLoader__.load({
 			.at-quality-scroll td, .at-quality-scroll th { text-align: end; padding: 6px; border-bottom: 1px solid var(--dsw-alias-border-l2); }
 			.at-quality-scroll th:first-child { text-align: start; }
 			.at-quality-scroll small { display: block; color: var(--dsw-alias-label-caption); }
+			.at-direct-usage { overflow-wrap: anywhere; }
+			@container at-center (max-width: 60rem) {
+				.at-direct-usage table, .at-direct-usage tbody { display: block; }
+				.at-direct-usage thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+				.at-direct-usage tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); padding: 6px 0; border-bottom: 1px solid var(--dsw-alias-border-l2); }
+				.at-direct-usage td { min-width: 0; text-align: start; border-bottom: 0; }
+				.at-direct-usage td::before { content: attr(data-label); display: block; color: var(--dsw-alias-label-caption); font-size: .9em; }
+			}
 			.at-project-usage { margin-bottom: 12px; }
 			.at-project-usage caption { text-align: start; font-weight: 600; padding: 4px 6px; }
 			.at-project-usage .at-usage-reason th { padding-inline-start: 1.5em; font-weight: normal; }
@@ -3994,6 +4018,33 @@ window.__ModuleLoader__.load({
 					h('td', null, value(label, group, 'input')), h('td', null, value(label, group, 'output')))))));
 		}
 
+		function DirectUsage({ t, usage, numeric }) {
+			if (usage === undefined) return null;
+			if (!usage) return h('p', { className:'at-overview-caption' }, t('directUnavailable'));
+			const label = key => t('direct_' + key);
+			const columns = ['directWhen','directSource','directModel','directInput','qualityOutput','directCache','directWrite','Token','directMs','directStatus'];
+			const header = key => key === 'Token' ? key : t(key);
+			const cell = (key, value, title) => h('td', { key, title, 'data-label':header(key) }, value);
+			const summary = group => tf(t, 'directSummary', { ...group, tokens:numeric(group.tokens) });
+			const total = usage.groups.reduce((sum, row) => ({
+				calls:sum.calls + row.calls, tokens:row.tokens == null ? sum.tokens : (sum.tokens ?? 0) + row.tokens, missing:sum.missing + row.missing,
+			}), { calls:0, tokens:null, missing:0 });
+			return h('details', { className:'at-quality-details' },
+				h('summary', null, t('directUsage'), ' · ', total.calls ? summary(total) : t('directEmpty')),
+				h('p', { className:'at-overview-caption' }, t('directScope')),
+				...usage.groups.map(group => h('p', { key:group.source }, label(group.source), ' · ', summary(group))),
+				usage.recent.length ? h('div', { className:'at-quality-scroll at-direct-usage' }, h('table', null,
+					h('thead', null, h('tr', null, ...columns.map(key => h('th', { key, scope:'col' }, header(key))))),
+					h('tbody', null, usage.recent.map(row => h('tr', { key:row.id },
+						cell('directWhen', new Date(row.at).toLocaleString()),
+						cell('directSource', row.source === row.stage ? label(row.source) : label(row.source) + ' · ' + label(row.stage),
+							[row.project,row.task,row.session].filter(Boolean).join(' / ')),
+						cell('directModel', row.model, row.provider),
+						cell('directInput', numeric(row.input)), cell('qualityOutput', numeric(row.output)),
+						cell('directCache', numeric(row.cacheRead)), cell('directWrite', numeric(row.cacheWrite)),
+						cell('Token', numeric(row.total)), cell('directMs', numeric(row.ms)), cell('directStatus', row.status)))))) : null);
+		}
+
 		function DeliveryQuality({ t, projectId, onSample, onTask }) {
 			const [data, setData] = React.useState(null);
 			const [revision, setRevision] = React.useState(0);
@@ -4034,6 +4085,7 @@ window.__ModuleLoader__.load({
 					h('p', { className: 'at-overview-caption' }, tf(t, 'qualityRange', { date: new Date(stats.end).toLocaleString() }), ' · ',
 						data.sessions.available ? tf(t, 'qualitySources', { ...data.sessions, missingSteps: numeric(stats.missingUsageSteps) }) : t('qualityOffline')),
 					data.sessions.available && stats.usage !== undefined ? h(ProjectUsage, { t, usage: stats.usage, numeric }) : null,
+					h(DirectUsage, { t, usage:data.directUsage, numeric }),
 					stats.notices?.total ? h('details', { className: 'at-quality-details' },
 						h('summary', null, t('noticesTitle')),
 						h('p', { className: 'at-overview-caption' }, tf(t, 'noticesCoverage', stats.notices), ' ', t('noticeReadRule')),

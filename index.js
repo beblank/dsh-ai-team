@@ -19,6 +19,7 @@ import { realpath, stat } from 'node:fs/promises';
 import z from '@deepseek-ai/schemastery';
 import { ProjectRuntime } from './lib/host/project-runtime.js';
 import { createDeliveryUsageCache, teamCallArguments } from './lib/host/delivery-usage.js';
+import { createModelUsage } from './lib/host/model-usage.js';
 import { dependenciesDone, memberHasInProgress } from './lib/domain/policy.js';
 import { isTaskNotice } from './lib/host/task-notices.js';
 import { deliveryQuality } from './lib/host/delivery-quality.js';
@@ -129,8 +130,8 @@ const SKILLOPT_BACKENDS = ['mock', 'claude', 'codex', 'copilot', 'cursor', 'pi',
 export const Config = z.object({
 	// diaglog level: 'off' silent, 'errors' crash/fail rows only, 'full' all rows
 	diagLevel: z.union(['off', 'errors', 'full']).default('errors'),
-	// Manual mode keeps the composer's refresh button available without passive model calls.
-	suggestionMode: z.union(['auto','manual']).default('auto'),
+	// Passive display is local unless the operator explicitly enables model calls.
+	suggestionMode: z.union(['local','auto','manual']).default('local'),
 	predictionMode: z.union(['on','off']).default('on'),
 	predictionModel: z.string().default(''),
 	predictionEffort: z.union(['auto','off','minimal','low','medium','high']).default('auto'),
@@ -783,7 +784,13 @@ export function apply(ctx, config = {}) {
 		const prompts = createPromptSettings({
 			file: join(dshHome(),'ai-team',profileName(),'prompts.json'), predictionPrompt: config.predictionPrompt, diag,
 		});
+		const modelUsage = createModelUsage({
+			directory: join(dshHome(), 'ai-team', profileName()), log: row => diag.append(row),
+		});
+		const automaticAdvice = config.suggestionMode === 'auto';
+		const adviceModel = scope => modelUsage.meter(serviceOf(ctx, 'llm'), scope);
 		const suggestForSession = createSessionSuggester({
+			localOnly: !automaticAdvice,
 			advicePrompt:prompts.values.advice,
 			prediction:config.predictionMode==='off'?null:{
 				model:config.predictionModel?.trim(),effort:config.predictionEffort==='auto'?undefined:config.predictionEffort,
@@ -791,7 +798,7 @@ export function apply(ctx, config = {}) {
 				minConfidence:config.predictionMinConfidence,
 			},
 			cacheDir:join(dshHome(),'ai-team',profileName(),'cache','session-intent-v1'),
-			persistence:()=>sessionReader,llm:()=>serviceOf(ctx,'llm'),
+			persistence:()=>sessionReader,llm:(sessionId,trigger)=>adviceModel({source:trigger,sessionId}),
 			defaultModel:()=>serviceOf(ctx,'agentDefaultModel')?.currentSelection?.(),
 			getSignal:()=>heap.signal,log:row=>diag.append(row),
 		});
@@ -826,7 +833,7 @@ export function apply(ctx, config = {}) {
 			intentTimers.set(session.id,timer);
 		}
 		async function suggestAfterTurn(runtime, member) {
-			if (heap.signal.aborted || config.suggestionMode === 'manual') return;
+			if (heap.signal.aborted || !automaticAdvice) return;
 			if (![...sseClients].some(client => client.projectId === runtime.id && !client.res.destroyed && !client.res.writableEnded)) {
 				diag.append({ev:'next.board.background.skip',projectId:runtime.id});
 				return;
@@ -834,7 +841,7 @@ export function apply(ctx, config = {}) {
 			const state = runtime.service.state;
 			const anchor = predictionAnchor(state);
 			if (!anchor || anchor.authorId !== member.id || predicted.get(runtime) === anchor.id) return;
-			const llm = serviceOf(ctx, 'llm');
+			const llm = adviceModel({ source: 'board', projectId: runtime.id, sessionId: member.sessionId });
 			const selection = member.config?.provider && member.config?.model ? member.config : serviceOf(ctx, 'agentDefaultModel')?.currentSelection?.();
 			if (!llm?.stream || !selection?.provider || !selection.model) return;
 			predicted.set(runtime, anchor.id);
@@ -1322,12 +1329,12 @@ export function apply(ctx, config = {}) {
 				const state = projectRuntime.service.state;
 				const owner = state.members[state.projects[projectRuntime.id]?.ownerMemberId];
 				const route = owner?.config?.provider && owner.config.model ? owner.config : serviceOf(ctx, 'agentDefaultModel')?.currentSelection?.();
-				const suggestion = await pmoNextStep({
-					runtime: projectRuntime, plan, llm: serviceOf(ctx, 'llm'),
+				const suggestion = automaticAdvice ? await pmoNextStep({
+					runtime: projectRuntime, plan, llm: adviceModel({ source: 'pmo', projectId: projectRuntime.id, taskId: plan.taskId }),
 					pmoPrompt: prompts.values.lead, advicePrompt: prompts.values.advice,
 					selection: route && { provider: route.provider, model: route.model },
 					signal: heap.signal, log: row => diag.append(row),
-				});
+				}) : null;
 				const task = state.tasks[plan.taskId];
 				if (task?.goalPath && ['task_assigned','pmo_dispatch'].includes(plan.reason)) {
 					plan.pmoAdvice = suggestion && { ...suggestion, revision: task.revision, basedOn: state.lastSeq };
@@ -1821,7 +1828,7 @@ export function apply(ctx, config = {}) {
 			if (member === undefined || member.kind !== 'agent') {
 				return { error: { code: 'E_NOT_FOUND', message: 'agent not found' }, status: 404 };
 			}
-			const llm = serviceOf(ctx, 'llm');
+			const llm = adviceModel({ source: 'distill', projectId: projectRuntime.id, sessionId: member.sessionId });
 			if (llm?.stream === undefined) {
 				return { error: { code: 'E_RUNTIME_UNAVAILABLE', message: 'llm service is unavailable' }, status: 503 };
 			}
@@ -2385,6 +2392,7 @@ export function apply(ctx, config = {}) {
 			blueprintGuardReady = teamToolReady && typeof toolService?.guard === 'function';
 			disposeOneShotToolGuard = registerOneShotToolGuard({
 				tools: tools ?? serviceOf(ctx, 'tools'), agents: serviceOf(ctx, 'agents'),
+				needsTeamTool: teamToolReady ? id => id?.startsWith('session-team-host-') || teamProjectOf(id) !== null : undefined,
 				on: typeof ctx.on === 'function' ? (name, listener) => ctx.on(name, listener) : undefined,
 				isOneShot: teamDiscipline.isOneShot, exempt: teamDiscipline.exempt, diag,
 			});
@@ -3444,7 +3452,7 @@ export function apply(ctx, config = {}) {
 						const events = runtime.ledger.events.slice();
 						const tasks = runtime.service.state.tasks;
 						const usage = await readDeliveryUsage(sessionReader, events);
-						return send(res, deliveryQuality(tasks, events, usage, now));
+						return send(res, { ...deliveryQuality(tasks, events, usage, now), directUsage: await modelUsage.report() });
 					}
 					// 项目周报（R-11）：同一投影的正向/负向双解读数据面。
 					const weekly = url.pathname.match(/^\/ai-team\/api\/projects\/([^/]+)\/weekly$/);
