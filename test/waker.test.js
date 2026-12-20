@@ -229,6 +229,7 @@ test('a Human Main-stream message wakes the Agent Project owner', () => {
 	assert.equal(plans.length, 1);
 	assert.equal(plans[0].memberId, 'a1');
 	assert.equal(plans[0].reason, 'human_message');
+	assert.equal(plans[0].streamSeq, 9);
 	assert.match(plans[0].prompt, /把回归清干净/);
 	assert.match(plans[0].prompt, /action=plan.*goals.*steps.*验收后才解锁/);
 });

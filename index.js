@@ -1162,7 +1162,12 @@ export function apply(ctx, config = {}) {
 				const project = runtime.service.state.projects?.[projectId];
 				if (!project || project.status === 'archived' || (project.blueprint && !blueprintGuardReady)) return 'discard';
 				if (paused(runtime)) return false;
-				if (!canDeliverWake(runtime.service.state, plan)) return 'discard';
+				if (!canDeliverWake(runtime.service.state, plan)) {
+					if (plan.streamSeq) await runtime.service.recordWake(plan.memberId, {
+						ok: false, reason: plan.reason, streamSeq: plan.streamSeq, error: 'E_LEAD_UNAVAILABLE',
+					}, projectId);
+					return 'discard';
+				}
 				if (plan.reason.startsWith('pmo_') && project.pmoAuto === false) return 'discard';
 				const outcome = await deliverWakePlans(runtime, [plan], { retry: true });
 				return outcome === false ? false : 'discard';
@@ -1330,6 +1335,11 @@ export function apply(ctx, config = {}) {
 			const plans = planWakes(projectRuntime.service.state, result, actor, {
 				projectId: projectRuntime.id, reflect: reflect === 'on' ? true : reflect === 'off' ? false : undefined,
 			});
+			if (human && result.event.type === 'stream/posted' && !plans.some(plan => plan.reason === 'human_message')) {
+				await projectRuntime.service.recordWake(gateProject?.ownerMemberId ?? null, {
+					ok: false, reason: 'human_message', streamSeq: result.event.seq, error: 'E_LEAD_UNAVAILABLE',
+				}, projectRuntime.id);
+			}
 			if (plans.length === 0) return;
 			// Window eviction: a key older than this horizon can no longer dedupe
 			// a relevant event, so drop it instead of growing the Map forever.
@@ -1361,7 +1371,8 @@ export function apply(ctx, config = {}) {
 						unblockedBy: plan.reason === 'pmo_dispatch' ? result?.event?.payload?.completedId ?? null : null,
 					};
 				}
-				if (heap.active || (whilePaused ? !human : isMessageWake(plan))) {
+				const queueMessage = isMessageWake(plan) && (!whilePaused || !gateProject?.workspacePath);
+				if (heap.active || (whilePaused && !human) || queueMessage) {
 					if (whilePaused && plan.taskId) plan.queueByTask = true;
 					if (!wakeKeys.has(plan.key)) deferredWakes.defer({ kind: 'inbox', projectId: projectRuntime.id, memberId: plan.memberId, plan });
 				} else immediate.push(plan);
@@ -1502,7 +1513,7 @@ export function apply(ctx, config = {}) {
 					}
 					try {
 						await projectRuntime.service.recordWake(plan.memberId, {
-							ok: true, planKey: plan.key, taskId: plan.taskId, reason: plan.reason, nudgeRevision: plan.nudgeRevision, messageId,
+							ok: true, planKey: plan.key, taskId: plan.taskId, reason: plan.reason, streamSeq: plan.streamSeq, nudgeRevision: plan.nudgeRevision, messageId,
 							...(plan.pmoAdvice ? { pmoAdvice: plan.pmoAdvice } : {}),
 							...(plan.notice ? { notice: { ...plan.notice, sessionId: member.sessionId ?? null } } : {}),
 							...(plan.decisionId ? { decisionId: plan.decisionId } : {}),
@@ -1618,7 +1629,7 @@ export function apply(ctx, config = {}) {
 					}
 					try {
 						await projectRuntime.service.recordWake(plan.memberId, {
-							ok: false, taskId: plan.taskId, reason: plan.reason, error: error?.code ?? error?.message ?? String(error),
+							ok: false, taskId: plan.taskId, reason: plan.reason, streamSeq: plan.streamSeq, error: error?.code ?? error?.message ?? String(error),
 						}, projectRuntime.id);
 					} catch { /* ledger may be closed */ }
 				}
@@ -2786,20 +2797,24 @@ export function apply(ctx, config = {}) {
 			board: runtime?.service?.board(runtime.id),
 			quadrants: runtime?.service?.quadrants(runtime.id),
 		});
+		// #166: a fresh project accepts chat before it has a cwd. Park the existing
+		// durable queue until setup completes instead of waiting for a 10-minute retry.
+		const holdQueue = runtime => paused(runtime) || !projectWorkspace(runtime);
 		function syncDispatch(runtime) {
-			const held = paused(runtime);
+			const held = holdQueue(runtime);
 			if (!deferredWakes.setPaused(runtime.id, held) || held) return;
 			if (needsRouteRepair.has(runtime.id)) reconcileRoutes(runtime);
 			tickBackgroundWork(runtime, true);
 		}
 		attachRuntime = (runtime) => {
 			runtime.service.attachmentStore = () => serviceOf(ctx,'attachments');
-			deferredWakes.setPaused(runtime.id, paused(runtime));
+			deferredWakes.setPaused(runtime.id, holdQueue(runtime));
 			deferredWakes.attach(runtime.id, deferredWakeStore(runtime.dir), () => runtime.ledger.events);
 			runtime.ledger.onEvent = (event) => {
 				broadcast(event, runtime);
 				if (BLUEPRINT_ADVANCE_EVENTS.has(event?.type)) void advanceBlueprint(runtime);
 				if (event?.type === 'project/run-state') syncDispatch(runtime);
+				if (event?.type === 'project/workspace-changed') deferredWakes.setPaused(runtime.id, holdQueue(runtime));
 				const decision = event?.type === 'inbox/item-created' ? event.payload?.ref : null;
 				if (!heap.active && ((decision?.blueprintDecision === true && decision.humanOnly === false)
 					|| (event?.type === 'project/pmo-updated' && event.payload.pmoAuto === true && runtime.service.state.projects?.[runtime.id]?.blueprint))) {
@@ -3695,6 +3710,12 @@ export function apply(ctx, config = {}) {
 						// service 的严格校验报错（保留审计修复，不再静默返回空壳）。
 						const servedProjectId = servedProjects(bootstrapRuntime)[0] ?? bootstrapRuntime.id;
 						const bootstrap = bootstrapRuntime.service.bootstrap(requested === null ? servedProjectId : bootstrapRuntime.id);
+						const queue = deferredWakes.streamQueue(bootstrapRuntime.id);
+						for (const entry of bootstrap.stream) {
+							if (entry.delivery || !queue.has(entry.seq)) continue;
+							entry.delivery = !bootstrap.project?.workspacePath ? 'workspace'
+								: heap.active ? 'memory' : bootstrap.project.runState === 'stopped' ? 'paused' : queue.get(entry.seq);
+						}
 						// 跨项目收件箱聚合：其它项目只读 state.inbox 过滤（此前对每个
 						// 项目整调 bootstrap——board+quadrants+threads 全算，O(项目数×
 						// 全视图)/请求）。

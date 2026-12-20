@@ -120,17 +120,56 @@ test('message inbox keeps different source events, deduplicates a repeated event
 	await h.flush();
 });
 
+test('#166 restore receipt linkage for a pre-upgrade lead message only in its original project', async () => {
+	const h = harness();
+	const rows = ['prj_1','prj_other'].map((project, i) => ({
+		memberId: 'mem_9', kind: 'inbox', queuedAt: 900, dueAt: 1100, tries: 0, attempts: 0,
+		plan: { memberId:'mem_9', reason:'human_message', key:`human_message:${5+i}:mem_9:${project}` },
+	}));
+	h.wakes.attach('prj_1', { read: () => rows, write() {} });
+	assert.deepEqual([...h.wakes.streamQueue('prj_1')], [[5,'queued']]);
+	await h.fire(h.live()[0]);
+	assert.equal(h.delivered[0].plan.streamSeq, 5);
+	assert.equal(h.delivered[0].plan.key, 'human_message:5:mem_9:prj_1');
+	h.wakes.dispose();
+});
+
+test('#166 workspace setup releases each queued lead message once across restart', async t => {
+	const dir = mkdtempSync(join(tmpdir(), 'ai-team-stream-'));
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+	const store = deferredWakeStore(dir);
+	const h = harness();
+	h.wakes.setPaused('prj_1', true);
+	h.wakes.attach('prj_1', store);
+	for (const seq of [5, 6, 5]) h.wakes.defer(queued('mem_9', { kind: 'inbox', plan: {
+		...plan('human_message', 'mem_9'), taskId: null, key: 'msg-' + seq, streamSeq: seq,
+	} }));
+	assert.equal(h.live().length, 0);
+	h.wakes.dispose();
+	const next = harness();
+	next.wakes.setPaused('prj_1', true);
+	next.wakes.attach('prj_1', store);
+	assert.deepEqual([...next.wakes.streamQueue('prj_1')], [[5,'queued'], [6,'queued']]);
+	assert.equal(next.wakes.streamQueue('other').size, 0);
+	next.wakes.setPaused('prj_1', false);
+	for (const timer of next.live()) await next.fire(timer);
+	assert.deepEqual(next.delivered.map(entry => entry.plan.streamSeq), [5,6]);
+	assert.equal(next.wakes.streamQueue('prj_1').size, 0);
+	next.wakes.dispose();
+});
+
 test('a failed transport keeps the inbox wait and retry backoff for its member', async () => {
 	let finish;
 	const h = harness({ redeliver: () => new Promise(resolve => { finish = resolve; }) });
 	for (const key of ['event1', 'event2']) {
-		h.wakes.defer(queued('mem_9', { kind: 'inbox', plan: { ...plan('member_message', 'mem_9'), key } }));
+		h.wakes.defer(queued('mem_9', { kind: 'inbox', plan: { ...plan('human_message', 'mem_9'), key, streamSeq: Number(key.at(-1)) } }));
 	}
 	const [first, second] = h.live();
 	await h.fire(first);
 	await h.fire(second);
 	finish(false);
 	await h.flush();
+	assert.deepEqual([...h.wakes.streamQueue('prj_1')].sort(), [[1,'retrying'], [2,'queued']]);
 	assert.deepEqual(h.live().map(timer => timer.ms), [5, 120]);
 	assert.deepEqual(h.delivered.map(entry => entry.plan.key), ['event1']);
 	h.wakes.dispose();

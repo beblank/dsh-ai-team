@@ -110,6 +110,22 @@ test('a worker waits for every prerequisite while owners, reviewers and direct d
 	}
 });
 
+test('#166 main chat receipts belong to the exact message and project, never to a mention', () => {
+	let state = initialState();
+	function send(type, payload, projectId = 'p') {
+		state = applyEvent(state, { seq: state.lastSeq + 1, type, projectId, payload, at: Date.now() });
+	}
+	for (const body of ['a','b']) send('stream/posted', { kind: 'human_message', body });
+	const lead = { reason:'human_message', memberId:'lead', streamSeq:1 };
+	send('wake/delivered', { ...lead, reason:'human_mention' });
+	send('wake/delivered', lead, 'another');
+	assert.equal(state.stream[0].delivery, undefined);
+	send('wake/failed', { ...lead, streamSeq:2 });
+	send('wake/delivered', lead);
+	send('wake/failed', lead);
+	assert.deepEqual(state.stream.map(row => row.delivery), ['delivered','failed']);
+});
+
 test('reminders back off on delivered receipts per task revision and recipient; handoff paths stay live', () => {
 	const minute = 60_000;
 	const at = Date.now() - 7 * 3600000;

@@ -358,6 +358,8 @@ test('headless render: workbench main path evaluates every component without ref
 	const source = await readFile(new URL('../client.js', import.meta.url), 'utf8');
 	const bootstrap = structuredClone(BOOTSTRAP);
 	bootstrap.heapPressure = true;
+	bootstrap.stream.find(entry => entry.id === 's2').delivery = 'workspace';
+	bootstrap.stream.find(entry => entry.id === 's3').delivery = 'delivered';
 	bootstrap.agents[0].sessionId = 'session-a1';
 	bootstrap.goalProgress = { focus: 't1', updatedAt: now, completed: 0, goals: [
 		{ title: '核验登录', taskIds: ['t1'], currentId: 't1', done: 0, advice: { text: '核对请求', why: '确认来源' } },
@@ -484,6 +486,7 @@ test('headless render: workbench main path evaluates every component without ref
 	});
 	assert.ok(flattened.includes('Task #'), 'task cards must render');
 	assert.ok(flattened.includes('heapPressure'), 'show the reason dispatch is on hold');
+	assert.ok(flattened.includes('delivery_workspace') && flattened.includes('delivery_delivered'), 'show per-message delivery receipts');
 
 	const byClass = (tree, className) => {
 		const found = [];

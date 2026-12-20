@@ -60,7 +60,7 @@ window.__ModuleLoader__.load({
 			centerTab:'任务中心', centerInput:'搜索任务，或告诉团队你想做什么', centerFind:'查找', centerAgent:'执行者', centerProgress:'进度', centerReview:'审查', centerEvidence:'证据', centerPassed:'一次通过', centerRepassed:'复验通过', centerFirst:'首次待审', centerRecheck:'返工后待复验', centerChanges:'要求修改', centerDispatchHint:'未匹配现有任务。发送后由团队处理。', centerSource:'来源指令', centerRelated:'关联任务', centerHistoryError:'任务记录加载失败，请重试。',
 			tabSituation: '总览',
 			tabsAria: '项目视图',
-			composer: '写一条消息… @ 点名成员，可粘贴或拖入图片与文件',
+			composer: '直接告诉负责人要做什么，@ 可同时通知成员。可粘贴或拖入图片与文件',
 			attachAdd: '添加图片或文件',
 			attachRemove: '移除 {name}',
 			attachUploading: '附件还在上传，稍等再发送。',
@@ -524,7 +524,15 @@ window.__ModuleLoader__.load({
 			recruit: '重新招募',
 			profileSaved: '成员资料已保存，下一次唤醒生效。',
 			profileDistilled: '已重新蒸馏并记录新版本。',
-			discussSent: '已发送给 Project owner。',
+			discussSent: '消息已保存，投递状态见消息旁。',
+			delivery_workspace: '等待设置工作目录，保存后自动送达',
+			delivery_queued: '正在投递给负责人',
+			delivery_delivered: '已送达负责人',
+			delivery_memory: '内存紧张，恢复后自动投递',
+			delivery_paused: '项目已停止，启动后自动投递',
+			delivery_capacity: '正在等待空闲执行名额',
+			delivery_retrying: '暂未送达，将自动重试。请检查 DSH 默认模型和子智能体服务',
+			delivery_failed: '未送达负责人，请检查负责人状态和模型配置后重发',
 			taskSent: '已创建 Task。',
 			sendFailed: '发送失败：{message}',
 			duplicateTask: '相同 Task 已存在（#{number}），已为你打开它。',
@@ -668,7 +676,7 @@ window.__ModuleLoader__.load({
 			centerTab:'Task center', centerInput:'Find a task or tell the team what you need', centerFind:'Find', centerAgent:'Assignee', centerProgress:'Progress', centerReview:'Review', centerEvidence:'Evidence', centerPassed:'Passed first review', centerRepassed:'Passed re-review', centerFirst:'First review', centerRecheck:'Awaiting re-review', centerChanges:'Changes requested', centerDispatchHint:'No matching task. Send this request to the team.', centerSource:'Source instruction', centerRelated:'Related tasks', centerHistoryError:'Could not load the task history. Retry.',
 			tabSituation: 'Overview',
 			tabsAria: 'Project views',
-			composer: 'Write a message… @ a member; paste or drop images and files',
+			composer: 'Message the project lead, @ others to notify them too. Paste or drop images and files',
 			attachAdd: 'Add images or files',
 			attachRemove: 'Remove {name}',
 			attachUploading: 'Attachments are still uploading; send again in a moment.',
@@ -1133,7 +1141,15 @@ window.__ModuleLoader__.load({
 			recruit: 'Recruit',
 			profileSaved: 'Profile saved; effective on the next wake.',
 			profileDistilled: 'Re-distilled and recorded as a new version.',
-			discussSent: 'Sent to the Project owner.',
+			discussSent: 'Message saved. See its delivery status in the conversation.',
+			delivery_workspace: 'Waiting for a workspace. Delivery resumes when you save it.',
+			delivery_queued: 'Sending to the project lead',
+			delivery_delivered: 'Delivered to the project lead',
+			delivery_memory: 'Delivery resumes when memory is available',
+			delivery_paused: 'Delivery resumes when the project starts',
+			delivery_capacity: 'Waiting for an available agent slot',
+			delivery_retrying: 'Retrying automatically. Check the DSH default model and subagent service.',
+			delivery_failed: 'Delivery failed. Check the lead and model settings before resending.',
 			taskSent: 'Task created.',
 			duplicateTask: 'An identical Task already exists (#{number}); opened it instead.',
 			qaNeedsChecklist: 'A QA Task needs at least one checklist item.',
@@ -2362,7 +2378,7 @@ window.__ModuleLoader__.load({
 			);
 		}
 
-		function StreamMessage({ t, item, data, tasks, selected, follows, highlight, onOpenProfile, onChat, onOpen, onToggleFollow }) {
+		function StreamMessage({ t, item, data, tasks, selected, follows, highlight, onOpenProfile, onChat, onOpen, onToggleFollow, onWorkspace }) {
 			const author = item.author ?? {};
 			// 结构化判定：kind 是权威字段；显示名回退只兼容旧账本流。
 			const human = author.kind === 'human' || (author.kind === undefined && agentFor(data, author.name) === null && author.name === t('you'));
@@ -2377,6 +2393,8 @@ window.__ModuleLoader__.load({
 							: h('b', null, author.name ?? '—'),
 						agent ? h('span', { className: 'at-role' }, agent.role) : null,
 						h('time', { dateTime: iso(item.at) }, fmtTime(item.at)),
+						human && item.delivery ? h('span', { role: 'status' }, t('delivery_' + item.delivery)) : null,
+						human && item.delivery === 'workspace' ? h('button', { className: 'at-workspacebtn', type: 'button', onClick: onWorkspace }, t('workspaceChoose')) : null,
 						// 私信直达：Human 的话经同一通道写入该成员会话（原生会话只读）。
 						agent && onChat ? h('button', { className: 'at-workspacebtn', type: 'button', title: t('routingHint'), onClick: () => onChat(agent) }, t('agentChat')) : null,
 					),
@@ -6714,8 +6732,7 @@ window.__ModuleLoader__.load({
 				}
 			}
 			async function sendOnce(text) {
-				// 目录门槛只拦"要动手"的任务：讨论与建卡无需工作目录（11-管理视角
-				// §3）；激活/认领由 Host fail-closed，并把用户引导到目录设置。
+				// 讨论可以先入队，保存目录后由宿主补投原消息。
 				if (!project?.workspacePath && mode === 'task') {
 					say(t('workspaceRequired'));
 					openWorkspaceEditor();
@@ -7148,6 +7165,7 @@ window.__ModuleLoader__.load({
 								data.stream.length
 									? data.stream.map((item) => h(StreamMessage, {
 										key: item.id,
+										onWorkspace: openWorkspaceEditor,
 										t,
 										item,
 										data,

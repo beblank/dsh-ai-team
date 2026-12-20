@@ -252,6 +252,19 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		assert.deepEqual(await sessionProject(), { projectId: null });
 		assert.deepEqual(await sessionProject('【我的项目】文渊阁·PMO'), { projectId: null });
 
+		// #166: a fresh project accepts main-chat messages before workspace setup.
+		// Let the first delivery attempt pass, then set the directory without re-posting.
+		const stream = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ type: 'stream.post', payload: { body: '先做第一件事' } }),
+		});
+		assert.equal(stream.status, 200);
+		await new Promise(resolve => setTimeout(resolve, 40));
+		const waiting = await (await fetch(`${base}/ai-team/api/bootstrap`)).json();
+		assert.equal(waiting.stream.at(-1).body, '先做第一件事');
+		assert.equal(activationCounter, 0);
+
 		// P5b：目录必须真实存在——测试用真实临时目录（假路径会被校验拒绝）。
 		const realWorkspace = await mkdtemp(join(tmpdir(), 'ai-team-ws-'));
 		const workspace = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
@@ -286,16 +299,18 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		});
 		assert.equal(lastArchive.status, 409, 'the last active project cannot be archived');
 
-		const stream = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ type: 'stream.post', payload: { body: '先做第一件事' } }),
-		});
-		assert.equal(stream.status, 200);
-		await new Promise((resolve) => setTimeout(resolve, 40));
-		const afterStream = await (await fetch(`${base}/ai-team/api/bootstrap`)).json();
+		let afterStream;
+		for (let n=0; n<50; n++) {
+			afterStream = await (await fetch(`${base}/ai-team/api/bootstrap`)).json();
+			if (afterStream.stream.at(-1).delivery === 'delivered') break;
+			await new Promise(resolve => setTimeout(resolve, 20));
+		}
 		assert.equal(afterStream.stream.at(-1).body, '先做第一件事');
 		assert.equal(afterStream.agents.find((agent) => agent.id === 'mem_lead').sessionId !== null, true);
+		assert.equal(waiting.stream.at(-1).delivery, 'workspace');
+		assert.equal(afterStream.stream.at(-1).delivery, 'delivered');
+		assert.equal(activationCounter, 1);
+		assert.match(activationSpecs[0].prompt[0].text, /先做第一件事/);
 
 		// 项目开关只停新派发，已取得的成员回合和 activation 均可继续。
 		const leadSession = afterStream.agents.find((agent) => agent.id === 'mem_lead').sessionId;
