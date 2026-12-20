@@ -78,6 +78,7 @@ test('the pilot uses task and inbox events from dispatch through measurement, ex
 	const taskOperations = (task) => ({ taskId: task.id, expectedRevision: task.revision });
 
 	assert.deepEqual(view().agents.map((member) => member.id), [lead, executor]);
+	assert.equal(view().planOptions, null, '首发试跑走专用流程，不提供手动编排');
 	assert.equal(view().project.pmoAuto, true);
 	assert.equal(view().blueprint.stage, 'sample');
 	await assert.rejects(send('member.add', { name: '绕过扩编', duty: 'qa' }), { code: 'E_INVALID_STATE' });

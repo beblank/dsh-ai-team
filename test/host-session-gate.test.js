@@ -148,9 +148,49 @@ test('images and files Human pastes into the DSH standard session reach the main
 	assert.deepEqual(human, [['prj_1', '@玄策 看下这张图', [image, file]], ['prj_1', '', [image]]]);
 });
 
-test('the gate leaves member sessions and later steps alone', async () => {
+test('并发收工落入同回合的下一步时仍在本地呈现，只读命中通知所需的事件页', async () => {
+	const { g, rows, run } = gate();
+	const agent = agentOf(HOST);
+	const prior = notice('mem-a','旧汇报');
+	const current = notice('mem-b','新汇报');
+	const reads = [];
+	agent.session.seq = 500;
+	agent.session.snapshotEvents = (from,to) => {
+		reads.push([from,to]);
+		return to === 500 ? [{type:'user/message',data:prior}] : [];
+	};
+	const payload = {agent,turn:3,step:2,messages:[prior,current,context]};
+	assert.deepEqual((await run(payload)).messages,[current,context]);
+	assert.equal(rows.at(-1).step,2);
+	assert.equal(rows.at(-1).replays,1);
+	const text = (await collect(g.llmStream({sessionId:HOST},()=>MODEL))).find(c=>c.type==='text-delta').text;
+	assert.match(text,/新汇报/);
+	assert.doesNotMatch(text,/旧汇报/);
+	assert.equal((await run({...payload,step:3,messages:[prior]})).kind,'reject');
+	assert.deepEqual(reads,[[372,500],[244,372],[116,244],[0,116],[372,500]]);
+	const ctrl = new AbortController();
+	await run({...payload,signal:ctrl.signal});
+	ctrl.abort();
+	assert.equal(g.llmStream({sessionId:HOST},()=>MODEL),MODEL,'中断时释放未消费的收工汇报');
+});
+
+test('收工呈现期间单独抵达的成员消息只转发一次，不再请求宿主模型', async () => {
+	const { g, rows, members, run } = gate();
+	const agent = agentOf(HOST);
+	await run({ agent, turn: 3, step: 1, messages: [notice('mem-a')] });
+	await collect(g.llmStream({ sessionId: HOST }, () => MODEL));
+	const payload = { agent, turn: 3, step: 2, messages: [fromMember('mem-b', '复验通过')] };
+	const decision = await g.preStep(payload, () => assert.fail('成员转发不应进入宿主模型步骤'));
+	assert.equal(decision.kind, 'reject');
+	assert.deepEqual(members, [['prj_1', 'mem-b', '复验通过']]);
+	assert.equal(rows.at(-1).step, 2);
+	assert.equal(rows.at(-1).ev, 'host.turn.blocked');
+});
+
+test('the gate leaves member sessions and unrelated later steps alone', async () => {
 	const { rows, human, members, run } = gate();
 	assert.equal((await run({ agent: agentOf('member-1'), messages: [say('你好'), notice('x'), fromMember('y', 'hi')], turn: 1, step: 1 })).kind, 'enter');
+	assert.equal((await run({ agent: agentOf('member-1'), messages: [fromMember('y', 'hi')], turn: 1, step: 2 })).kind, 'enter');
 	assert.equal((await run({ agent: agentOf(HOST), messages: [say('补一句')], turn: 1, step: 2 })).kind, 'enter');
 	assert.deepEqual([human, members, rows], [[], [], []]);
 });

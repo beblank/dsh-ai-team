@@ -358,6 +358,7 @@ test('headless render: workbench main path evaluates every component without ref
 	const source = await readFile(new URL('../client.js', import.meta.url), 'utf8');
 	const bootstrap = structuredClone(BOOTSTRAP);
 	bootstrap.heapPressure = true;
+	bootstrap.planOptions = {limits:{title:200, steps:3, result:20, bytes:4096},assignees:['a1','a2']};
 	bootstrap.stream.find(entry => entry.id === 's2').delivery = 'workspace';
 	bootstrap.stream.find(entry => entry.id === 's3').delivery = 'delivered';
 	bootstrap.agents[0].sessionId = 'session-a1';
@@ -366,6 +367,8 @@ test('headless render: workbench main path evaluates every component without ref
 		{ title: '迁移验收', taskIds: ['t4'], currentId: 't4', done: 0, blocker: { kind: 'dependency', detail: 2 } },
 	] };
 	const promptWrites = [];
+	const plans = [];
+	const verdicts = [];
 	const openedSessions = [];
 	const React = makeReact();
 	const sandboxBox = { captured: null };
@@ -394,12 +397,28 @@ test('headless render: workbench main path evaluates every component without ref
 				if (String(url).endsWith('prj_other')) return ok({ ...BOOTSTRAP, project: BOOTSTRAP.projects[1], agents: [{ id: 'a3', name: '新成员', status: 'idle' }] });
 				return ok(bootstrap);
 			}
+			if (path === '/ai-team/api/projects/prj_t/tasks/t1/events') return ok({events:[
+				{id:'batch',seq:1,type:'task/created',taskId:'t3',text:'另一张卡'},
+				{id:'batch',seq:1,type:'task/created',taskId:'t1',text:'原始需求'},
+				{id:'post',seq:2,type:'thread/posted',taskId:'t1',text:'讨论'},
+				{id:'sub',seq:3,type:'task/submitted',activity:'submitted',taskId:'t1',text:'首次提交'},
+				{id:'qa',seq:4,type:'review/changes-requested',activity:'returned',taskId:'t1',text:'补充证据'},
+				{id:'other',seq:5,type:'task/accepted',activity:'accepted',taskId:'t3',text:'验收的是另一张卡'},
+			]});
 			if (path === '/ai-team/api/prompts') {
 				if (options?.body) promptWrites.push(JSON.parse(options.body));
 				return ok({revision:'r1',maxLength:4000,defaults:{report:'报告',lead:'主理人',advice:'核查依据'},values:{report:'现有报告',lead:'主理人',advice:'核查依据'}});
 			}
 			if (path === '/ai-team/api/projects/prj_t/commands') {
 				const command = JSON.parse(options.body);
+				if (['task.accept','task.request_changes'].includes(command.type)) {
+					verdicts.push([command.type,command.payload.taskId]);
+					return ok({});
+				}
+				if (command.type === 'project.plan') {
+					plans.push(command.payload.goals);
+					return ok({});
+				}
 				if (command.type === 'member.activate') {
 					assert.equal(command.payload.memberId, 'a2');
 					return ok({ sessionId: 'session-a2' });
@@ -505,6 +524,20 @@ test('headless render: workbench main path evaluates every component without ref
 		assert.ok(cancel);
 		cancel.props.onClick();
 	};
+	const actions = byClass(tree3, 'at-project-action');
+	assert.equal(actions.length, 7);
+	assert.deepEqual(actions.map(b=>b.props['aria-pressed']), [undefined,true,false,undefined,true,undefined,undefined]);
+	for (const action of actions) {
+		assert.equal(action.type, 'button');
+		assert.equal(action.children.flat()[0].type, 'Ico');
+		assert.equal(action.props['aria-description'], action.props.title);
+	}
+	assert.deepEqual(actions.map(b=>b.props.title), ['workspaceChangeHint','pmoHint','compactEnable','backgroundWorkHint',
+		'runStateHint','handoffHint','archiveHint'].map(k=>'agentTeam.'+k));
+	byClass(tree3, 'at-project-controls')[0].props.onClick();
+	const guide = byClass(mainRender(), 'at-project-dialog')[0];
+	assert.deepEqual(byClass(guide, 'at-action-hint').map(n=>n.children[0]), actions.map(b=>b.props.title));
+	guide.props.onClose();
 	byClass(tree3, 'at-goalbutton')[0].props.onClick();
 	const goals = byClass(mainRender(), 'at-goal-dialog')[0];
 	assert.equal(goals.type, 'dsh-modal');
@@ -516,7 +549,53 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.equal(byClass(goals, 'at-goalstep')[0].children.at(-1).type, 'dsh-tag');
 	assert.equal(byClass(goals, 'at-goaladvice')[0].children[2].children[0], '确认来源');
 	assert.match(byClass(goals, 'at-goalblock')[0].children.join(''), /goal_dependency.*2/);
+	const originalGroups = bootstrap.goalProgress.goals;
+	const originalCount = bootstrap.tasks.length;
+	const earlier = Array.from({length:534}, (_,i)=>({id:'older-'+i,number:i+10,title:'历史任务',status:'done'}));
+	bootstrap.tasks.push(...earlier);
+	bootstrap.goalProgress.goals = [{title:'历史',taskIds:earlier.map(t=>t.id),done:earlier.length}, ...originalGroups];
+	const pageOfGoals = () => byClass(mainRender(), 'at-goal-dialog')[0];
+	const goalPageControls = () => byClass(pageOfGoals(), 'at-goal-pages')[0].children;
+	assert.equal(byClass(pageOfGoals(), 'at-goalstep').length,3);
+	assert.equal(byClass(pageOfGoals(), 'at-goalstep')[1].props['aria-current'],'step');
+	goalPageControls()[1].props.onClick();
+	assert.equal(byClass(pageOfGoals(), 'at-goalstep').length,24);
+	goalPageControls()[2].props.onClick();
+	assert.equal(byClass(pageOfGoals(), 'at-goalstep')[1].props['aria-current'],'step');
+	bootstrap.tasks.length = originalCount;
+	bootstrap.goalProgress.goals = originalGroups;
 	goals.props.onClose();
+	byClass(mainRender(), 'at-flow-trigger')[0].props.onClick();
+	const flow = () => byClass(mainRender(), 'at-flow-editor')[0];
+	const next = () => byClass(flow(), 'at-flow-footer')[0].children.at(-1);
+	const tools = i => byClass(flow(), 'at-flow-tools')[i].children;
+	for (const [value, hint] of [['仅有标题','flowCheck'],['目标\n重复\n重复','flowDuplicate'],['目标\n1\n2\n3\n4','flowLimit']]) {
+		flow().children[1].props.onChange({target:{value}});
+		next().props.onClick();
+		assert.equal(flow().children.find(node=>node?.props?.role==='alert').children[0], 'agentTeam.'+hint);
+		assert.equal(byClass(flow(), 'at-flow-node').length, 0);
+	}
+	flow().children[1].props.onChange({target:{value:'注册\n定位原因\n验证注册\n修复问题'}});
+	next().props.onClick();
+	for (const [i,id] of ['a1','a2','a1'].entries()) tools(i)[1].props.onChange({target:{value:id}});
+	tools(2)[2].props.onClick();
+	assert.equal(next().props.disabled, true);
+	await next().props.onClick();
+	assert.equal(plans.length, 0, 'preview and active work cannot trigger dispatch');
+	bootstrap.goalProgress.focus = null;
+	bootstrap.planOptions.assignees = ['a1'];
+	assert.equal(next().props.disabled, true, 'a member became unavailable during preview');
+	bootstrap.planOptions.assignees.push('a2');
+	assert.equal(next().props.disabled, false);
+	const start = next().props.onClick;
+	await Promise.all([start(), start()]);
+	assert.equal(plans.length, 1, 'double click creates one atomic plan');
+	assert.deepEqual(plans[0], [{title:'注册',steps:[
+		{title:'定位原因',resultDefinition:'定位原因',assigneeId:'a1'},
+		{title:'修复问题',resultDefinition:'修复问题',assigneeId:'a1'},
+		{title:'验证注册',resultDefinition:'验证注册',assigneeId:'a2'},
+	]}]);
+	bootstrap.goalProgress.focus = 't1';
 	const memberRow = byClass(tree3, 'at-agent')[0];
 	assert.equal(memberRow.props.role, 'listitem');
 	assert.equal(byClass(memberRow, 'at-agentchat').length, 0, 'the member row has no separate chat icon');
@@ -576,6 +655,87 @@ test('headless render: workbench main path evaluates every component without ref
 	await new Promise(resolve => setTimeout(resolve, 0));
 	assert.equal(restored,1);
 	assert.equal(tabButton('center').props['aria-selected'],true);
+	const changeView = index=>byClass(byClass(mainRender(),'at-taskcenter')[0],'at-mode')[0].children[index].props.onClick();
+	changeView(1);
+	const mapGrid = ()=>byClass(mainRender(),'at-mapgrid')[0];
+	const lanes = ()=>byClass(mapGrid(),'at-maplane');
+	const nodes = ()=>byClass(mapGrid(),'at-mapnode');
+	const nodeButton = (i,idx)=>byClass(nodes()[i],'at-nodefoot')[0].children[idx].props.onClick();
+	assert.equal(nodes().length,1);
+	search().props.onChange({target:{value:'#5'}});
+	assert.equal(lanes()[0].props['data-layer'],3,'search keeps the full dependency depth');
+	search().props.onChange({target:{value:''}});
+	assert.deepEqual(lanes().map(l=>byClass(l,'at-num').map(n=>n.children[0])),[['#1','#2'],['#3','#4'],['#5']]);
+	assert.deepEqual(nodes().map(n=>n.props['data-wait']),[false,false,false,true,false]);
+	// 真正的分支、跨层汇合与连线方向。模拟 SVG 所在容器的几何信息，窄屏重排后仍须保留同一组边。
+	const wires = ()=>byClass(mapGrid(),'at-mapwires')[0];
+	const grid = {clientWidth:1040,dataset:{},querySelectorAll:()=>['t1','t2','t3','t4','t5'].map((id,i)=>({
+		dataset:{taskId:id},getBoundingClientRect:()=>({width:240,height:124,
+			left:grid.dataset.flow==='across'?20+Math.floor(i/2)*304:36,
+			top:grid.dataset.flow==='across'?42+(i%2)*150:42+i*164}),
+	}))};
+	const wireRef = wires().props.ref;
+	wireRef.current = {parentElement:grid,getBoundingClientRect:()=>({left:0,top:0,height:360})};
+	const lastCard=bootstrap.tasks.find(row=>row.id==='t5');
+	lastCard.blockedBy.push('t1','t4');
+	lastCard.blocked=true;
+	wires();
+	const pairs=()=>wires().children.flat().map(edge=>[edge.props['data-from'],edge.props['data-to'],edge.props['data-wait']]);
+	const expectedEdges=[['t1','t3',false],['t2','t4',true],['t3','t5',false],['t1','t5',true],['t4','t5',true]];
+	assert.equal(grid.dataset.flow,'across');
+	assert.deepEqual(pairs(),expectedEdges);
+	assert.ok(wires().children.flat().every(edge=>edge.children[2].props.transform.endsWith('rotate(0)')));
+	grid.clientWidth=360;
+	wires();
+	assert.equal(grid.dataset.flow,'down');
+	assert.deepEqual(pairs(),expectedEdges);
+	assert.ok(wires().children.flat().some(edge=>edge.children[2].props.transform.endsWith('rotate(90)')));
+	wireRef.current=null;
+	lastCard.blockedBy.splice(1);
+	lastCard.blocked=false;
+	nodeButton(0,1);
+	nodeButton(1,1);
+	assert.equal(byClass(byClass(mainRender(),'at-comparison')[0],'at-mapnode').length,2);
+	byClass(mainRender(),'at-workbench-dialog')[0].props.onClose();
+	nodeButton(0,1);
+	bootstrap.tasks.push({id:'loop',number:6,status:'pending',blockedBy:['loop']},{id:'lost',number:7,status:'pending',blockedBy:['missing']});
+	assert.equal(byClass(lanes().at(-1),'at-mapnode').length,2,'cycles and missing references stay out of the starting layer');
+	bootstrap.tasks.push(...earlier);
+	assert.equal(nodes().length,24,'the map renders at most one page even for a large project');
+	bootstrap.tasks.length=originalCount;
+	nodeButton(0,2);
+	mainRender();
+	await new Promise(resolve=>setTimeout(resolve,0));
+	const replay = ()=>byClass(mainRender(),'at-replay')[0];
+	assert.match(JSON.stringify(replay()),/补充证据/);
+	assert.doesNotMatch(JSON.stringify(replay()),/另一张卡|讨论/);
+	assert.equal(byClass(replay(),'at-replaysteps')[0].children.flat().length,3);
+	byClass(replay(),'at-btn')[0].props.onClick();
+	assert.match(JSON.stringify(replay()),/首次提交/);
+	const replyBox = ()=>byClass(mainRender(),'at-rbox')[0].children[0];
+	const [original,related]=['t1','t3'].map(id=>bootstrap.tasks.find(row=>row.id===id));
+	const beforeReview=[original.status,related.status];
+	original.status=related.status='pending_acceptance';
+	const sendCenter=()=>byClass(mainRender(),'at-centerinput')[0].props.onSubmit({preventDefault(){}});
+	search().props.onChange({target:{value:'退回修改，补测空输入'}});
+	replyBox().props.onChange({target:{value:'登录草稿'}});
+	byClass(mainRender(),'at-relations')[0].children[1].children[0].children.flat().at(-1).props.onClick({});
+	mainRender();
+	assert.equal(replyBox().props.value,'');
+	assert.match(JSON.stringify(byClass(mainRender(),'at-filternote')[0]),/#3/);
+	await sendCenter();
+	await sendCenter();
+	assert.deepEqual(verdicts,[],'a context switch cannot redirect a review, even on repeated Enter');
+	assert.match(JSON.stringify(byClass(mainRender(),'at-taskcenter')[0]),/centerDraftMoved/);
+	assert.equal(search().props.value,'退回修改，补测空输入');
+	byClass(mainRender(),'at-relations')[0].children[0].children[0].children.flat().at(-1).props.onClick({});
+	mainRender();
+	assert.equal(replyBox().props.value,'登录草稿');
+	await sendCenter();
+	assert.deepEqual(verdicts,[['task.request_changes','t1']],'the original task can still receive its draft');
+	[original.status,related.status]=beforeReview;
+	replyBox().props.onChange({target:{value:''}});
+	changeView(0);
 	byClass(mainRender(),'at-tabs')[0].props.onKeyDown({key:'Home',preventDefault(){},currentTarget:{querySelectorAll:()=>[]}});
 	assert.equal(tabButton('main').props['aria-selected'],true);
 

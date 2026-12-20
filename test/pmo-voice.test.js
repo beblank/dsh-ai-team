@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { openLedger } from '../lib/ledger/writer.js';
 import { TeamService } from '../lib/host/service.js';
 import { createTeamTool } from '../lib/host/member-tools.js';
-import { describeWake, planWakes } from '../lib/host/waker.js';
-import { planIdleStaffing } from '../lib/host/pmo.js';
+import { canDeliverWake, describeWake, planWakes } from '../lib/host/waker.js';
+import { planDispatch, planIdleStaffing } from '../lib/host/pmo.js';
 import { fold } from '../lib/ledger/fold.js';
 
 // Core model: the PMO is the team's single voice to Human in the Main stream —
@@ -132,6 +132,106 @@ test('开工整批列目标，验收前不越过焦点，返工与重放按原�
 		assert.equal((await lead({ action: 'create', ...step('跳过第二轮清单') })).error.code, 'E_INVALID_STATE');
 		assert.equal((await lead(plan)).ok, true);
 		assert.equal(progress().goals.length, 4);
+	});
+});
+
+test('编排先检查规模与在岗状态，提交过大的流程或失效预览不留半条路径', async t => {
+	await withTeam(async ({service})=>{
+		const command = (type,payload) => service.dispatch({type,projectId:'prj_v',actor:human,payload});
+		const options = () => service.bootstrap('prj_v').planOptions;
+		const plan = steps => command('project.plan',{goals:[{title:'可验收的目标',steps}]});
+		const step = {title:'记录复现步骤',assigneeId:'coder',resultDefinition:'给出操作和预期结果'};
+		const { limits, assignees } = options();
+		assert.deepEqual(assignees,['lead','coder']);
+		const seq = service.state.lastSeq;
+		await assert.rejects(plan(Array(limits.steps+1).fill(step)), /拆分流程/);
+		await assert.rejects(plan(Array.from({length:8},(_,i)=>({...step,title:'步骤'+i,resultDefinition:'验'.repeat(limits.result)}))), /拆分流程/);
+		// 来源引用在请求里只出现一次，但会随每张卡落盘。整批超限时不应进入逐卡暂存。
+		const create = t.mock.method(TeamService.prototype, 'createTask');
+		const goals = [{ title:'复验', steps:[step,{...step,title:'验证修复'}] }];
+		const originRefs = ['evt_' + 'a'.repeat(limits.bytes / 2)];
+		await assert.rejects(command('project.plan',{goals,originRefs}), /拆分流程/);
+		assert.equal(create.mock.callCount(),0);
+		assert.deepEqual(service.state.tasks,{});
+		assert.equal(service.state.lastSeq,seq);
+		await command('member.fail',{memberId:'coder',reason:'模型不可用'});
+		assert.deepEqual(options().assignees,['lead']);
+		await assert.rejects(plan([{...step,assigneeId:'lead'},step]), /暂不可用/);
+		assert.equal(service.state.lastSeq,seq+1);
+		assert.deepEqual(service.state.tasks,{});
+	});
+});
+
+test('工作台手动编排只唤醒当前执行人，跨成员返工复验后再交接，重放保持收尾', async () => {
+	await withTeam(async ({ service, tool, as }) => {
+		const projectId = 'prj_v';
+		const command = (type, payload) => service.dispatch({ type, projectId, actor: human, payload });
+		await command('member.add', { id: 'qa', name: '白砚', role: '验收', kind: 'agent' });
+		await command('member.bind', { memberId: 'qa', sessionId: 's-qa' });
+		const steps = ['复现注册失败', '修复并测试', '汇总结果'].map((title, i) => ({
+			title, resultDefinition: title, assigneeId: i === 1 ? 'coder' : 'lead',
+		}));
+		const plan = () => command('project.plan', { goals: [{ title: '注册', steps }] });
+		const { tasks } = await plan();
+		const seq = service.state.lastSeq;
+		await assert.rejects(plan, { code: 'E_CONFLICT' });
+		assert.equal(service.state.lastSeq, seq);
+		const progress = () => service.bootstrap(projectId).goalProgress;
+		const wakes = (options, event = service.ledger.events.at(-1)) => planWakes(service.state, { event }, {}, options)
+			.map(wake => [wake.reason, wake.memberId, wake.taskId]);
+		const startup = () => wakes({}, { type: 'team/startup' });
+		const dispatchable = () => Object.values(service.state.tasks).flatMap(task => {
+			const member = planDispatch(task, service.state, { now: Date.now(), inTurn: () => false });
+			return member ? [[task.id, member]] : [];
+		});
+		assert.deepEqual(wakes(), [['task_assigned', 'lead', tasks[0].id]]);
+		for (const [i, { id: taskId, assigneeId }] of tasks.entries()) {
+			assert.deepEqual(dispatchable(), [[taskId, assigneeId]]);
+			const queued = (reason, memberId = assigneeId) => canDeliverWake(service.state, { reason, memberId, taskId });
+			assert.equal(queued('task_created', 'lead'), false, 'discard duplicate pre-upgrade owner notices');
+			if (i > 0) {
+				const dispatch = { type: 'pmo/dispatch', payload: { taskId, completedId: tasks[i - 1].id } };
+				assert.deepEqual(wakes({}, dispatch), [['pmo_dispatch', assigneeId, taskId]]);
+			}
+			const act = async (member, action, payload) => {
+				const result = await tool.execute({
+					action, taskId, expectedRevision: service.state.tasks[taskId].revision, ...payload,
+				}, as('s-' + member));
+				assert.equal(result.ok, true, result.error?.message);
+			};
+			const submit = async () => {
+				await act(assigneeId, 'submit', { summary: steps[i].title, evidence: ['result.md'] });
+				assert.deepEqual(dispatchable(), []);
+				assert.equal(queued('startup_resume'), false);
+				assert.deepEqual(wakes(), [['review_requested', 'qa', taskId]]);
+				assert.deepEqual(startup(), wakes());
+			};
+			assert.deepEqual(startup(), [['startup_resume', assigneeId, taskId]]);
+			await act(assigneeId, 'claim');
+			assert.equal(queued('task_assigned'), false);
+			assert.equal(queued('pmo_dispatch'), false);
+			await submit();
+			if (assigneeId === 'coder') {
+				await act('qa', 'requestChanges', { note: '补回归用例' });
+				assert.equal(queued('review_requested', 'qa'), false);
+				assert.deepEqual(wakes(), [['changes_requested', 'coder', taskId]]);
+				assert.deepEqual(dispatchable(), []);
+				assert.equal(progress().focus, taskId);
+				await submit();
+				assert.equal(queued('changes_requested'), false);
+			}
+			await act('qa', 'accept', { note: '复核通过' });
+			assert.equal(progress().focus, tasks[i + 1]?.id ?? null);
+			const expected = i === tasks.length - 1 ? [['wave_done', 'lead', taskId]] : [];
+			assert.deepEqual(wakes(), expected);
+			assert.deepEqual(wakes({ reflect: true }), [['reflection_requested', assigneeId, taskId], ...expected]);
+		}
+		assert.deepEqual(dispatchable(), []);
+		assert.equal(progress().completed, 1);
+		assert.deepEqual(progress().goals[0].taskIds, tasks.map(task => task.id));
+		const restored = fold(service.ledger.events);
+		assert.equal(restored.tasks[tasks[1].id].reviewRound, 2);
+		assert.deepEqual(planWakes(restored, { event: { type: 'team/startup' } }), []);
 	});
 });
 

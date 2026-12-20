@@ -39,6 +39,7 @@ test('source, batch-created task, immutable submissions, their reviewers and sha
 	const history=taskHistory(events,state,'a');
 	assert.deepEqual(history.map(e=>e.type),['stream/posted','task/created','task/submitted','task/changes-requested','task/submitted']);
 	assert.equal(history[0].source,true);
+	assert.equal(history[0].taskId,null);
 	assert.deepEqual(history[0].relatedTasks,['b']);
 	assert.equal(history[3].submissionId,'v1');
 	const oldEvents=events.map(event=>event.type==='task/changes-requested'?{...event,payload:{taskId:'a'}}:event);
@@ -49,6 +50,45 @@ test('source, batch-created task, immutable submissions, their reviewers and sha
 		assert.equal((await readAttachment({store,state,events,url})).bytes.toString(),expected);
 		url.searchParams.set('task','unrelated');
 		assert.equal((await readAttachment({store,state,events,url})).status,404);
+	}
+});
+
+test('history keeps the owner of each batch change and never assigns shared messages to one task',()=>{
+	const state={tasks:{a:{},b:{},c:{}}};
+	const events=[
+		{id:'batch',seq:1,type:'project/tasks-confirmed',actor:{kind:'human'},payload:{changes:[
+			{type:'task/created',payload:{task:{taskId:'a'}}},
+			{type:'task/assigned',payload:{taskId:'a'}},
+			{type:'task/created',payload:{taskId:'b',blockedBy:['a']}},
+			{type:'task/created',payload:{taskId:'c'}},
+		]}},
+		{id:'shared',seq:2,type:'stream/posted',payload:{taskIds:['a','b']}},
+	];
+	const rows=taskHistory(events,state,'a');
+	assert.deepEqual(rows.map(row=>[row.id,row.type,row.taskId]),[
+		['batch','task/created','a'],['batch','task/assigned','a'],
+		['batch','task/created','b'],['shared','stream/posted',null],
+	]);
+	assert.deepEqual(rows[2].relatedTasks,['b']);
+	assert.ok(rows.every(row=>!row.activity));
+});
+
+test('historical reviews follow the latest submission of their own task even with a linked delivery in between',()=>{
+	const state={tasks:{a:{},b:{}}};
+	for (const accepted of ['task/accepted','review/accepted','review/human_self_accept']) {
+		const events=[
+			['v1','task/submitted',{taskId:'a'}],
+			['back','review/changes-requested',{id:'a'}],
+			['v2','task/submitted',{taskId:'a'}],
+			['other','task/submitted',{taskId:'b',evidence:[{ref:'a'}]}],
+			['pass',accepted,{taskId:'a'}],
+		].map(([id,type,payload],i)=>({id,type,payload,seq:i+1}));
+		const rows=taskHistory(events,state,'a');
+		assert.deepEqual(rows.map(row=>[row.taskId,row.activity,row.submissionId]),[
+			['a','submitted',null],['a','returned','v1'],['a','submitted',null],
+			['b','submitted',null],['a','accepted','v2'],
+		]);
+		assert.equal(rows[4].submissionInferred,true);
 	}
 });
 

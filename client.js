@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
 		let primitives;
 		try { primitives = require('@deepseek-ai/dsh-client-ui-primitives/client'); }
 		catch { primitives = require('@deepseek-ai/dsh-client-ui-primitives'); }
-		const { Button, Modal, StateDot, Tag, useModalLayer, modalSelector } = primitives;
+		const { Button, Modal, StateDot, Tag, Tooltip, useModalLayer, modalSelector } = primitives;
 		const h = React.createElement;
 		const NS = 'agentTeam';
 		const PKG = '@suifei/dsh-ai-team';
@@ -99,6 +99,13 @@ window.__ModuleLoader__.load({
 			unassigned: '未指派',
 			blocked: '受阻',
 			dependsOn: '依赖',
+			centerList:'任务清单', centerMap:'依赖图', mapRoot:'起点', mapLayer:'第 {n} 层', mapLoose:'独立任务', mapUnknown:'依赖待核对',
+			mapHint:'箭头指向后续任务，橙色连线表示仍在等待。点编号可查看前置任务。', mapWaiting:'正在等', mapNext:'后续任务',
+			mapMissing:'找不到前置任务', mapCount:'共 {n} 项', mapReplay:'协作回放', replayBack:'上一步', replayNext:'下一步',
+			mapCompare:'对照', mapPick:'再选一项任务对照', mapClear:'结束对照', mapSummary:'最近提交', mapRemove:'移出对照',
+			replayNote:'仅回看本任务的关键记录，不会重新执行。', replayEmpty:'暂无可回放的关键记录', replayOriginal:'查看原始记录',
+			replayReassigned:'已改派', replayReopened:'已重新打开',
+			replayCreated:'创建', replayClaimed:'认领', replaySubmitted:'提交', replayAccepted:'通过', replayReturned:'退回', replayAll:'全部记录',
 			replyCount: '{n} 条回复',
 			stPending: '待处理',
 			stInProgress: '进行中',
@@ -124,6 +131,7 @@ window.__ModuleLoader__.load({
 			heapPressure: '宿主内存紧张，已暂缓派发和生成建议。消息已排队，内存回落后会继续处理运行中的项目。',
 			teamPrompts: '团队提示词', promptScope: '适用于当前 DSH 配置下的所有项目，保存后从下一轮生效。',
 			projectControls: '项目操作',
+			projectHelp: '操作说明',
 			prompt_report: '汇报方式', prompt_engineering: '工程习惯', prompt_lead: 'PMO', prompt_executor: '执行', prompt_qa: '验收', prompt_advice: '下一步建议', prompt_prediction: '输入预测',
 			promptDefault: '默认', promptCustom: '自定义', promptReset: '恢复默认', promptDirty: '未保存',
 			promptHint_report: '全队如何向你解释进展和结果', promptHint_engineering: '全队如何排查问题和整理工作区',
@@ -280,7 +288,8 @@ window.__ModuleLoader__.load({
 			blueprintReviewGap: '这次由人工完成验收。请调整流程并复跑，验证负责验收的岗位能独立交付。',
 			blueprintAdjustment: '这次要验证哪项调整？', blueprintComplete: '独立验收试跑已完成，人工耗时低于双人试跑。',
 			blueprintPaused: '项目已停止。恢复项目后可继续派发。', blueprintDecision: '查看待确认决策',
-			blueprintPmoHint: '按样本、验收和实测证据自动推进试跑，可逆决策也可代答。对外审批由你确认。',
+			blueprintPmoHint: '试跑时，项目负责人会根据样本和验收结果自动推进。对外审批仍由你确认。关闭后你可在收件箱处理决策。',
+			blueprintPmoEnable: '想让项目负责人根据样本和验收结果推进试跑时开启。对外审批仍由你确认。',
 			blueprintLeadContact: '请在项目主对话联系团队负责人。',
 			blueprintProcessTitle: '试跑流程', blueprintPhaseSample: '样本', blueprintPhaseWork: '执行', blueprintPhaseReview: '验收', blueprintPhaseMeasure: '复盘', blueprintPhaseExpand: '扩编复跑',
 			blueprintSaveSample: '保存样本与基线', blueprintSaveAdjustment: '登记流程调整', blueprintSaveTime: '登记实际耗时', blueprintViewRecord: '查看试跑记录',
@@ -293,15 +302,27 @@ window.__ModuleLoader__.load({
 			projectName: '项目名',
 			projectGoal: '目标',
 			goalList: '目标清单', goalFocus: '焦点', goalQueue: '排队', goalAwait: '等待负责人分解目标',
+			flowPlan: '流程编排', flowPreview: '预览流程', flowEdit: '修改内容', flowStart: '创建并启动',
+			flowGuide: '第一行写目标，下面每行写一步要交付的结果。预览后可以调整顺序和执行人。',
+			flowExample: '改进新用户注册\n列出注册失败的原因和复现步骤\n修复问题并补充回归测试\n用新账号验证注册，附测试记录',
+			flowCheck: '第一行写目标（最多 {title} 字），至少再写一步。', flowAssign: '选择执行人',
+			flowLimit: '请拆分流程，每次最多 {steps} 步，每步最多 {result} 字。', flowDuplicate: '有两个相同的步骤，请写清各自要交付的结果。',
+			flowReview: '启动后会创建任务。第一步立即进入队列，后续步骤在上一步通过验收后依次放行。',
+			flowBusy: '当前还有任务未收尾，可以先预览。请等任务完成或取消后再启动新流程。',
+			flowPaused: '请先恢复「项目运行」再启动流程。', flowNoAgent: '请先添加或恢复可接单的团队成员。', flowReady: '流程已创建',
+			flowUp: '上移', flowDown: '下移', flowSteps: '步骤', flowRemove: '移除步骤',
+			flowPrevious: '前一页', flowNext: '后一页', flowCurrent: '定位当前步骤',
 			goalAdvice: 'PMO 下一步建议',
 			goalBlocked: '阻塞', goal_decision: '等你决定', goal_dependency: '等待前置任务 #', goal_failure: '成员运行失败',
 			goal_changes: '退回修改', goal_humanQa: '等你验收', goalUpdated: '目标更新',
 			workspace: '工作目录',
 			workspaceUnset: '这个项目还没有工作目录',
-			workspaceHint: '先选择代码目录再开工；每个 Project 使用独立目录。',
+			workspaceHint: '第一次交办前，选好团队要读写文件的项目文件夹。',
+			workspaceChangeHint: '换代码库或移动项目后，在这里指定新目录。后续任务会使用新目录，原文件不会搬走。',
 			workspaceChoose: '选择目录',
 			workspaceChange: '更换目录',
 			backgroundWork: '常驻任务',
+			backgroundWorkHint: '需要定时跟进时，在这里设置执行人和时间，也能查看长期记忆和待发通知。',
 			followups: '定时跟进',
 			projectMemory: '长期记忆',
 			notificationOutbox: '通知发件箱',
@@ -323,26 +344,28 @@ window.__ModuleLoader__.load({
 			nextDue: '下次跟进',
 			removeRecord: '移除',
 			editRecord: '编辑',
-			compactOn: '精简交接 · 开', compactOff: '精简交接 · 关',
-			compactHint: '仅本项目。领取依赖任务时先看前卡验收结论和证据索引，可按需读取原件。',
-			pmoOn: 'PMO 自动 · 开',
-			pmoOff: 'PMO 自动 · 关',
-			pmoHint: 'PMO 自动处理 Human 决策并续派下一批 Task；默认开启',
+			stateOn: '开', stateOff: '关', statePaused: '已暂停',
+			compactLabel: '精简交接',
+			compactHint: '接手任务时，成员先看上一步的验收结论和证据索引，按需查原文。关闭后恢复常规交接。',
+			compactEnable: '多人接力、资料较多时开启。成员先看上一步的验收结论和证据索引，需要时再查原文。',
+			pmoLabel: 'PMO 自动',
+			pmoHint: '项目负责人会代做常规决策并继续派活。想自己决定时关闭，待决事项会送到收件箱。',
+			pmoEnable: '不想每一步都手动确认时开启，让项目负责人代做常规决策并继续派活。',
 			routingHint: '成员由 DSH 作为子智能体管理：在 DSH「管理的子智能体」面板中进入该成员会话可直接对话（保留上下文）；此处私信写入同一会话，成员下一轮回复。',
-			runOn: '项目运行 · 开',
-			runOff: '项目运行 · 停止中',
-			runStateHint: '暂停自动派发后，当前回合可继续执行和交单。恢复时补投仍有效的任务通知。',
+			runLabel: '项目运行',
+			runStateHint: '想暂停派发新任务时点这里。正在执行的回合仍能完成并提交结果。',
+			runResumeHint: '准备继续工作时点这里，恢复自动派发并补发仍有效的任务通知。',
 			runStarted: '项目已启动：PMO 将在下一个巡检周期开工。',
 			runStopped: '已暂停自动派发，正在运行的回合可继续交单。',
 			handoffBtn: '生成交接文档',
-			handoffHint: '按时序生成项目交接文档（Human 指令 + 任务全量），写入工作目录 docs/ 下',
+			handoffHint: '换人接手或复盘时，点击将你的指令和任务记录按时间整理成 Markdown 文档，保存到工作目录的 docs/ 下。',
 			handoffDone: '交接文档已生成：{path}',
 			cancelAllPending: '取消全部待处理（{n}）',
 			cancelAllHint: '批量取消当前全部待处理任务（逐卡取消并汇总结果）',
 			cancelAllDone: '批量取消完成：成功 {done} 个，失败 {failed} 个。',
 			working: '处理中…',
 			archiveProject: '归档项目',
-			archiveHint: '归档当前项目（从工作台移除；账本保留，DSH 会话不受影响）',
+			archiveHint: '项目结束后，确认归档可将它移出工作台，保留记录和会话。至少要留一个未归档项目。',
 			archiveConfirmTitle: '归档项目',
 			archiveConfirmBody: '将「{name}」从工作台归档移除？账本保留、成员 DSH 会话不受影响。',
 			pmoEnabled: 'PMO 自动已开启。',
@@ -565,6 +588,7 @@ window.__ModuleLoader__.load({
 			centerReviewHint:'可输入「退回修改，」并说明原因，或输入「复验通过」。',
 			centerRuns:'执行会话',centerSharedRun:'多任务共同使用',centerSessionGap:'部分会话原始记录不可用。',
 			centerReviewChanged:'写这句话时任务版本变了。请先核对最新提交，再发送结论。',
+			centerDraftMoved:'任务已切换，草稿未发送。请回到原任务，或在指令开头写明目标编号（如 #2）。',
 			centerAnswer:'直接输入选项，或用「答：」写自己的答案。',
 			eventHistoryEmpty: '该任务暂无关联事件。',
 			aliasTitle: '同人绑定',
@@ -715,6 +739,13 @@ window.__ModuleLoader__.load({
 			unassigned: 'Unassigned',
 			blocked: 'Blocked',
 			dependsOn: 'depends on',
+			centerList:'List', centerMap:'Dependencies', mapRoot:'Start', mapLayer:'Layer {n}', mapLoose:'Independent', mapUnknown:'Check dependencies',
+			mapHint:'Arrows point to downstream tasks. Amber means still waiting. Select a number to inspect a prerequisite.', mapWaiting:'Waiting on', mapNext:'Downstream',
+			mapMissing:'Missing prerequisite', mapCount:'{n} tasks', mapReplay:'Replay', replayBack:'Previous', replayNext:'Next',
+			mapCompare:'Compare', mapPick:'Choose one more task to compare', mapClear:'End comparison', mapSummary:'Last submission', mapRemove:'Remove from comparison',
+			replayNote:'Read-only milestones for this task. No tasks are run.', replayEmpty:'No recorded milestones yet', replayOriginal:'Open original record',
+			replayReassigned:'Reassigned', replayReopened:'Reopened',
+			replayCreated:'Created', replayClaimed:'Claimed', replaySubmitted:'Submitted', replayAccepted:'Accepted', replayReturned:'Returned', replayAll:'All records',
 			replyCount: '{n} replies',
 			stPending: 'To do',
 			stInProgress: 'In progress',
@@ -745,6 +776,7 @@ window.__ModuleLoader__.load({
 		heapPressure: 'Host memory is low. Dispatch and suggestions are on hold. Queued messages for running projects will resume when memory recovers.',
 		teamPrompts: 'Team prompts', promptScope: 'Applies to all projects in this DSH profile starting next turn.',
 		projectControls: 'Project actions',
+		projectHelp: 'Action guide',
 		prompt_report: 'Reports', prompt_engineering: 'Engineering', prompt_lead: 'PMO', prompt_executor: 'Execution', prompt_qa: 'Review', prompt_advice: 'Next steps', prompt_prediction: 'Next message',
 		promptDefault: 'Default', promptCustom: 'Custom', promptReset: 'Restore default', promptDirty: 'Unsaved',
 		promptHint_report: 'How the team explains progress and results', promptHint_engineering: 'How the team investigates problems and keeps the workspace clean',
@@ -897,7 +929,8 @@ window.__ModuleLoader__.load({
 			blueprintReviewGap: 'A person reviewed this run. Adjust the workflow and rerun the sample so the assigned reviewer can complete it.',
 			blueprintAdjustment: 'What change will this run test?', blueprintComplete: 'Independent QA is working and took less human time than the two-agent pilot.',
 			blueprintPaused: 'The project is stopped. Resume it to dispatch work.', blueprintDecision: 'View pending decisions',
-			blueprintPmoHint: 'Automatically advance the pilot based on samples, QA and measured evidence. You confirm external actions.',
+			blueprintPmoHint: 'The project lead advances the pilot using samples and acceptance results. You approve external actions. Turn off to review decisions in your inbox.',
+			blueprintPmoEnable: 'Turn on to let the lead advance the pilot using samples and acceptance results. You still approve external actions.',
 			blueprintLeadContact: 'Contact the team lead in the project conversation.',
 			blueprintProcessTitle: 'Pilot progress', blueprintPhaseSample: 'Sample', blueprintPhaseWork: 'Work', blueprintPhaseReview: 'Review', blueprintPhaseMeasure: 'Measure', blueprintPhaseExpand: 'QA rerun',
 			blueprintSaveSample: 'Save sample and baseline', blueprintSaveAdjustment: 'Record change', blueprintSaveTime: 'Record actual time', blueprintViewRecord: 'View pilot record',
@@ -910,15 +943,27 @@ window.__ModuleLoader__.load({
 			projectName: 'Project name',
 			projectGoal: 'Goal',
 			goalList: 'Goals', goalFocus: 'Focus', goalQueue: 'Queued', goalAwait: 'Waiting for the lead to plan the work',
+			flowPlan: 'Workflow', flowPreview: 'Preview steps', flowEdit: 'Edit text', flowStart: 'Create and start',
+			flowGuide: 'Write the goal on the first line, then one deliverable per line. Preview to reorder steps and assign members.',
+			flowExample: 'Improve registration\nDocument the failure and reproduction steps\nFix it and add regression tests\nVerify with a new account and attach the results',
+			flowCheck: 'Add a goal of up to {title} characters and at least one step.', flowAssign: 'Choose a member',
+			flowLimit: 'Split this workflow into at most {steps} steps of up to {result} characters each.', flowDuplicate: 'Two steps are identical. Give each one a distinct deliverable.',
+			flowReview: 'Starting creates tasks and queues the first step. Each later step waits for the previous one to pass review.',
+			flowBusy: 'Preview now. Finish or cancel outstanding tasks before starting a new workflow.',
+			flowPaused: 'Resume project dispatch before starting a workflow.', flowNoAgent: 'Add or restore an available team member first.', flowReady: 'Workflow created',
+			flowUp: 'Move up', flowDown: 'Move down', flowSteps: 'Steps', flowRemove: 'Remove step',
+			flowPrevious: 'Previous', flowNext: 'Next', flowCurrent: 'Current step',
 			goalAdvice: 'PMO recommendation',
 			goalBlocked: 'Blocked', goal_decision: 'Decision needed', goal_dependency: 'Waiting for task #', goal_failure: 'Member failed',
 			goal_changes: 'Changes requested', goal_humanQa: 'Your review needed', goalUpdated: 'Goals updated',
 			workspace: 'Workspace',
 			workspaceUnset: 'This Project has no workspace yet',
-			workspaceHint: 'Choose a code directory before starting; each Project uses its own directory.',
+			workspaceHint: 'Before assigning work, choose the project folder where the team will read and write files.',
+			workspaceChangeHint: 'After moving the project or switching repositories, choose the folder for future tasks. Existing files stay in place.',
 			workspaceChoose: 'Choose directory',
 			workspaceChange: 'Change directory',
 			backgroundWork: 'Background work',
+			backgroundWorkHint: 'Schedule follow-ups, choose who handles them, or review long-term memory and pending notifications.',
 			followups: 'Follow-ups',
 			projectMemory: 'Project memory',
 			notificationOutbox: 'Notification outbox',
@@ -940,26 +985,28 @@ window.__ModuleLoader__.load({
 			nextDue: 'Next due',
 			removeRecord: 'Remove',
 			editRecord: 'Edit',
-			compactOn: 'Compact handoff · on', compactOff: 'Compact handoff · off',
-			compactHint: 'For this project, start dependent tasks with acceptance notes and evidence pointers. Full records remain available.',
-			pmoOn: 'PMO auto · on',
-			pmoOff: 'PMO auto · off',
-			pmoHint: 'PMO answers Human decisions and dispatches the next Tasks; on by default',
+			stateOn: 'On', stateOff: 'Off', statePaused: 'Paused',
+			compactLabel: 'Compact handoff',
+			compactHint: 'Members start with acceptance notes and evidence links, then consult the originals as needed. Turn off for standard handoffs.',
+			compactEnable: 'Turn on for long task chains. Members start with acceptance notes and evidence links and can still read the originals.',
+			pmoLabel: 'PMO auto',
+			pmoHint: 'The project lead makes routine decisions and assigns follow-up work. Turn off to review decisions in your inbox.',
+			pmoEnable: 'Turn on to let the project lead make routine decisions and assign follow-up work without waiting for you at each step.',
 			routingHint: 'Members are managed by DSH as subagents: open the subagent from the DSH managed-subagents panel to chat in that session directly (context preserved); a DM here is written into the same session and answered next round.',
-			runOn: 'Project run · on',
-			runOff: 'Project run · stopping',
-			runStateHint: 'Pause automatic dispatch and let active turns finish and submit. Resume to deliver outstanding task notifications.',
+			runLabel: 'Project run',
+			runStateHint: 'Click to pause automatic dispatch. Active turns can still finish and submit their results.',
+			runResumeHint: 'Click to resume automatic dispatch and deliver outstanding task notifications that still apply.',
 			runStarted: 'Project started: PMO begins at the next tick.',
 			runStopped: 'Automatic dispatch paused. Active turns can finish and submit.',
 			handoffBtn: 'Generate handoff doc',
-			handoffHint: 'Generate a chronological handoff document (Human instructions + all task info) into the workspace docs/ folder',
+			handoffHint: 'For handover or review, click to save a Markdown timeline of your instructions and tasks in the workspace docs/ folder.',
 			handoffDone: 'Handoff document written: {path}',
 			cancelAllPending: 'Cancel all pending ({n})',
 			cancelAllHint: 'Batch-cancel every pending task (one by one, with a summary)',
 			cancelAllDone: 'Batch cancel done: {done} ok, {failed} failed.',
 			working: 'Working…',
 			archiveProject: 'Archive project',
-			archiveHint: 'Archive this project (removed from the workbench; ledger kept, DSH sessions unaffected)',
+			archiveHint: 'When work is complete, confirm to remove this project from the workbench. Records and sessions remain. Keep at least one active project.',
 			archiveConfirmTitle: 'Archive project',
 			archiveConfirmBody: 'Archive "{name}" and remove it from the workbench? The ledger is kept and member DSH sessions are unaffected.',
 			pmoEnabled: 'PMO auto enabled.',
@@ -1182,6 +1229,7 @@ window.__ModuleLoader__.load({
 			centerReviewHint:'Enter “request changes,” followed by a reason, or “review passed”.',
 			centerRuns:'Execution sessions',centerSharedRun:'Shared by multiple tasks',centerSessionGap:'Some original session records are unavailable.',
 			centerReviewChanged:'The task changed while you were writing. Check the latest submission before sending your verdict.',
+			centerDraftMoved:'Task changed. Your draft was not sent. Return to the original task or start with the intended task number (e.g. #2).',
 			centerAnswer:'Enter an option, or start your own answer with “answer:”.',
 			eventHistoryEmpty: 'No events linked to this task yet.',
 			aliasTitle: 'Same-person binding',
@@ -1437,6 +1485,57 @@ window.__ModuleLoader__.load({
 			.at-centertable { width:100%; border-collapse:collapse; font:inherit; }
 			.at-centertable th,.at-centertable td { padding:8px; text-align:start; border-bottom:1px solid var(--dsw-alias-border-l1); overflow-wrap:anywhere; }
 			.at-tasklink { font:inherit; padding:0; color:var(--dsw-alias-link); border:0; background:transparent; text-align:start; cursor:pointer; }
+			.at-mapbar,.at-nodehead,.at-nodefoot,.at-recordnav { display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:12px; line-height:1.5; color:var(--dsw-alias-label-secondary); }
+			.at-mapbar { margin-block:8px; gap:10px; }
+			.at-mapbar .at-mode button { min-height:30px; padding-inline:10px; font-size:12px; }
+			.at-mapbar .at-mode button[aria-pressed=true],.at-recordnav button[aria-pressed=true] { color:var(--dsw-alias-link); background:var(--dsw-alias-state-business-tertiary); }
+			.at-comparison,.at-mapgrid[data-flow=flat] .at-maplane { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); align-items:start; }
+			.at-mapgrid { position:relative; display:grid; grid-template-columns:minmax(0,1fr); gap:22px; margin-block:12px; padding:16px 12px 20px 36px; border:1px solid var(--dsw-alias-border-l1); border-radius:var(--dsw-radius-md); background:radial-gradient(var(--dsw-alias-border-l2) .7px,transparent .9px) 0 0 / 16px 16px,var(--dsw-alias-bg-module-platform); }
+			.at-mapgrid[data-flow=across] { padding:18px 20px 44px; gap:64px; grid-template-columns:repeat(var(--at-lanes),minmax(0,1fr)); }
+			.at-mapgrid[data-flow=flat] { padding:16px; }
+			.at-mapgrid[data-flow=down] .at-maplane > h3 { max-width:65%; overflow-wrap:anywhere; }
+			.at-maplane { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; min-width:0; gap:14px; }
+			.at-mapwires { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; color:var(--dsw-alias-state-business-primary); }
+			.at-mapwires g[data-wait=true] { color:var(--dsw-alias-state-warn-primary); }
+			.at-mapwires g[data-muted=true] { opacity:.18; }
+			.at-mapgrid .at-mapnode { box-shadow:0 2px 4px var(--dsw-alias-border-l1); }
+			.at-mapgrid .at-mapnode[data-linked=true] { border-color:var(--dsw-alias-state-business-primary); }
+			.at-maplane > h3 { grid-column:1/-1; margin:0 0 2px; font-size:12px; font-weight:500; color:var(--dsw-alias-label-secondary); display:flex; gap:6px; align-items:center; }
+			.at-maplane > h3 svg { color:var(--dsw-alias-link); }
+			.at-mapnode,.at-replay { display:grid; gap:8px; min-width:0; align-content:start; padding:12px; border-radius:var(--dsw-radius-sm); border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-base); overflow-wrap:anywhere; }
+			.at-mapnode[data-wait=true] { border-inline-start:3px solid var(--dsw-alias-state-warn-primary); }
+			.at-mapnode:is(:hover,:focus-within,[data-current=true]) { border-color:var(--dsw-alias-state-business-primary); }
+			.at-mapnode[data-current=true],.at-comparison { background:var(--dsw-alias-state-business-tertiary); }
+			.at-mapnode .at-ct { text-align:start; padding:0; background:none; border:none; cursor:pointer; }
+			.at-mapnode button:hover,.at-tasklink:hover { text-decoration:underline; text-underline-offset:2px; }
+			.at-nodehead > :last-child,.at-nodefoot > :last-child,.at-mapbar > .at-tasklink { margin-inline-start:auto; }
+			.at-nodefoot button { display:inline-flex; align-items:center; gap:4px; min-height:24px; min-width:0; overflow-wrap:anywhere; }
+			.at-nodefoot .at-avatar { flex-shrink:0; }
+			.at-mapnode .at-nodefoot { padding-top:6px; border-top:1px solid var(--dsw-alias-border-l1); gap:12px; }
+			.at-mapnode .at-nodefoot > :first-child { margin-inline-end:auto; }
+			.at-mapnode .at-nodefoot > :last-child { margin-inline-start:0; }
+			.at-comparison { padding:10px; margin-block:8px; border-radius:var(--dsw-radius-md); }
+			.at-comparison .at-kvbody { display:grid; gap:4px; line-height:1.5; font-size:12px; white-space:pre-wrap; }
+			.at-comparison .at-kvlabel { color:var(--dsw-alias-label-secondary); }
+			.at-comparison .at-kvbody > div { margin-bottom:6px; }
+			.at-comparison .at-ct { display:block; }
+			.at-comparison .at-tasklink { justify-self:start; }
+			.at-relations { display:grid; gap:6px; margin-block:10px; }
+			.at-relations .at-flow-link,.at-mapnode .at-flow-link { margin:0; font-size:12px; overflow-wrap:anywhere; }
+			.at-flow-link button[data-wait=true] { padding-inline:5px; border-radius:var(--dsw-radius-xs); background:var(--dsw-alias-state-warn-tertiary); color:var(--dsw-alias-state-warn-label); font-weight:600; }
+			.at-recordnav { margin-block:8px; }
+			.at-recordnav button { font:inherit; cursor:pointer; color:inherit; background:none; border:0; border-radius:var(--dsw-radius-sm); padding:5px 7px; }
+			.at-recordnav button:last-child { margin-inline-start:auto; color:var(--dsw-alias-link); }
+			.at-replaysteps { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,4.25rem),1fr)); gap:4px; }
+			.at-replaysteps button { padding:5px 2px; background:none; border:none; border-top:3px solid var(--dsw-alias-border-l2); cursor:pointer; font:inherit; font-size:11px; color:var(--dsw-alias-label-secondary); }
+			.at-replaysteps button[data-past=true] { border-color:var(--dsw-alias-state-business-primary); }
+			.at-replaysteps button:is([aria-current=step],:hover) { color:var(--dsw-alias-link); background:var(--dsw-alias-state-business-tertiary); border-color:currentColor; }
+			.at-replaysteps button[aria-current=step][data-kind=returned] { background:var(--dsw-alias-state-warn-tertiary); color:var(--dsw-alias-state-warn-label); }
+			.at-replaysteps button[aria-current=step][data-kind=accepted] { background:var(--dsw-alias-state-success-tertiary); color:var(--dsw-alias-state-success-primary); }
+			.at-replay .at-goal-pages { padding:0; border:none; }
+			.at-replay p { margin:6px 0; line-height:1.6; white-space:pre-wrap; }
+			.at-replay [data-activity=returned] { color:var(--dsw-alias-state-warn-label); }
+			.at-replay [data-activity=accepted] { color:var(--dsw-alias-state-success-primary); }
 			.at-historyitem { padding:6px 0; overflow-wrap:anywhere; }
 			.at-historyitem summary { cursor:pointer; }
 			.at-historyitem summary .at-avatar,.at-centertable .at-avatar,.at-overview-cardtitle .at-avatar { display:inline-flex; vertical-align:middle; margin-inline-end:4px; }
@@ -1603,17 +1702,27 @@ window.__ModuleLoader__.load({
 			.at-chead { flex: 0 0 auto; padding: 14px 18px 0; min-width: 0; }
 			.at-project-title { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
 			.at-project-title .at-title { display:block; }
-			.at-project-title .at-project-controls { display:none; flex:none; }
-			.at-project-dialog .at-workspacebar { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr)); gap:10px; }
-			.at-project-dialog .at-workspacebar button { min-height:36px; white-space:normal; }
-			.at-project-dialog .at-workspacepath { grid-column:1/-1; white-space:normal; overflow-wrap:anywhere; }
+			.at-project-title .at-workspacepath { flex:1 1 35%; border-inline-start:1px solid var(--dsw-alias-border-l2); padding-inline-start:12px; margin-inline-start:4px; }
+			.at-project-title .at-project-controls { flex:none; gap:5px; }
+			.at-project-controls .at-compact-label { display:none; }
+			.at-project-dialog .at-workspacepath { white-space:normal; overflow-wrap:anywhere; padding-block-end:10px; }
+			.at-action-row { display:flex; align-items:center; flex-wrap:wrap; gap:6px 16px; padding-block:12px; border-top:1px solid var(--dsw-alias-border-l1); }
+			.at-action-row .at-project-action { flex:0 1 10rem; min-height:36px; white-space:normal; }
+			.at-action-hint { flex:1 1 15rem; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:1.6; }
 			.at-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; color: var(--dsw-alias-label-primary); font-size: 16px; font-weight: 600; line-height: 22px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 			.at-goal { min-width: 0; margin-top: 2px; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-			.at-goalbutton { max-width: 100%; min-width: 0; white-space: nowrap; }
+			.at-goalstrip { display:flex; align-items:center; gap:8px; min-width:0; margin-block:8px; }
+			.at-goalstrip .at-goalbutton { flex:1; justify-content:flex-start; min-width:0; min-height:32px; gap:8px; overflow:hidden; white-space:nowrap; background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 6%,transparent); }
+			.at-goalstrip .at-goalbutton:hover { background:var(--dsw-alias-state-business-tertiary); }
+			.at-goalstrip .at-goalbutton > svg { color:var(--dsw-alias-state-business-primary); }
+			.at-goalstrip .at-flow-trigger { min-height:32px; flex:none; color:var(--dsw-alias-state-business-primary); }
+			.at-progress { display:block; height:5px; width:clamp(3rem,8cqi,6rem); border-radius:5px; background:var(--dsw-alias-border-l2); overflow:hidden; }
+			.at-progress > span { display:block; height:100%; border-radius:inherit; background:var(--dsw-alias-state-business-primary); }
+			@container at-center (max-width:32rem) { .at-goalstrip .at-progress, .at-goalstrip .at-goalpreview { display:none; } }
 			.at-goalbutton > :not(.at-goalpreview) { flex: none; white-space: nowrap; }
 			.at-goalbutton .at-goalpreview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-secondary); }
 			[role=dialog].at-workbench-dialog { width: min(42rem, 100%); max-height: 100%; overflow-wrap: anywhere; }
-			[role=dialog].at-project-dialog { width: min(28rem,100%); }
+			[role=dialog].at-project-dialog { width: min(38rem,100%); }
 			.at-workbench-dialog .at-dialog-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 			.at-prompt-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
 			.at-prompt-editor { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
@@ -1631,20 +1740,49 @@ window.__ModuleLoader__.load({
 			.at-goalmeta, .at-goalcard h3, .at-goalblock { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 			.at-goalmeta, .at-goalblock, .at-goalperson { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
 			.at-goalmeta { justify-content: space-between; }
+			.at-goal-pages { display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding-block:8px; border-bottom:1px solid var(--dsw-alias-border-l1); }
+			.at-goal-pages > span { margin-inline-end:auto; font-size:12px; color:var(--dsw-alias-label-secondary); font-variant-numeric:tabular-nums; }
+			.at-goal-pages .at-btn { padding-inline:8px; }
 			.at-goalcard { padding-top: 16px; }
 			.at-goalcard + .at-goalcard { margin-top: 12px; border-top: 1px solid var(--dsw-alias-border-l1); }
 			.at-goalcard h3 { color: var(--dsw-alias-label-primary); margin: 0 0 6px; font-size: 14px; line-height: 22px; font-weight: 500; }
-			.at-goalcard .at-goalstep { width: 100%; height: auto; min-height: 36px; gap: 8px; padding-block: 6px; text-align: start; }
+			.at-goalcard .at-goalstep { width:100%; height:auto; min-height:42px; gap:8px; padding:8px; text-align:start; white-space:normal; }
+			.at-goalstep[aria-current=step] { background:var(--dsw-alias-state-business-tertiary); }
+			.at-goalstep .at-goalperson { display:inline-flex; vertical-align:middle; align-items:center; gap:4px; margin-inline-start:8px; }
+			.at-flow-link { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-inline-start:8px; color:var(--dsw-alias-label-secondary); font:inherit; font-size:11px; line-height:20px; }
+			.at-flow-link svg { color:var(--dsw-alias-state-business-primary); }
+			.at-flow-heading { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:4px; }
+			.at-flow-link button { background:none; border:none; padding:0; color:var(--dsw-alias-link); font:inherit; cursor:pointer; }
+			.at-flow-editor { display:grid; gap:12px; min-width:0; color:var(--dsw-alias-label-primary); font-size:13px; line-height:1.6; }
+			.at-flow-editor p { margin:0; color:var(--dsw-alias-label-secondary); }
+			.at-flow-editor :is(textarea,select) { box-sizing:border-box; padding:8px; border:1px solid var(--dsw-alias-border-l2); border-radius:var(--dsw-radius-sm); background:var(--dsw-alias-bg-base); color:inherit; font:inherit; min-width:0; max-width:100%; }
+			.at-flow-editor textarea { width:100%; resize:vertical; line-height:1.9; }
+			.at-flow-node { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px; border:1px solid var(--dsw-alias-border-l2); border-radius:var(--dsw-radius-sm); }
+			.at-flow-node > strong { display:grid; place-items:center; min-width:26px; height:26px; border-radius:50%; font-variant-numeric:tabular-nums; background:var(--dsw-alias-state-business-tertiary); color:var(--dsw-alias-state-business-primary); }
+			.at-flow-editor .at-flow-link { margin-inline-start:16px; height:24px; }
+			.at-flow-node > span { flex:1 1 12rem; min-width:0; overflow-wrap:anywhere; }
+			.at-flow-tools, .at-flow-footer { display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-width:0; }
+			.at-flow-tools { margin-inline-start:auto; }
+			.at-flow-tools select { max-width:min(10rem,100%); padding:5px; }
+			.at-flow-tools .at-btn { min-width:32px; padding:4px; }
+			.at-flow-footer { justify-content:flex-end; }
+			.at-flow-editor [role=alert] { color:var(--dsw-alias-state-error-primary); }
+			.at-flow-editor button:disabled { opacity:.48; cursor:default; }
 			.at-goalstep .at-goaltitle { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-			.at-goalblock { margin-top: 6px; }
+			.at-goalblock { margin-block:6px; padding:8px; background:var(--dsw-alias-bg-layer-2); border-inline-start:3px solid var(--dsw-alias-state-warning-primary); }
 			.at-goaladvice { margin: 8px 10px; display: grid; justify-items: start; gap: 4px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary); }
 			.at-workspacebar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-width: 0; margin-top: 4px; }
 			.at-workspacepath { flex: 1 1 100%; min-width: 0; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-			.at-workspacebar .at-btn, .at-workspacebar .at-pmobtn, .at-workspacebar .at-workspacebtn { padding-inline: 8px; font-size: 11px; line-height: 16px; white-space: nowrap; }
+			.at-btn.at-project-action { padding-inline:9px; font-weight:500; box-shadow:0 1px 2px var(--dsw-alias-border-l1); }
+			.at-project-action svg { flex:none; color:var(--dsw-alias-label-secondary); }
+			.at-project-action[aria-pressed=true] svg { color:var(--dsw-alias-state-business-primary); }
+			.at-action-state { padding-inline:5px; border-radius:var(--dsw-radius-sm); font-size:11px; font-weight:600; color:var(--dsw-alias-label-secondary); background:var(--dsw-alias-interactive-bg-hover); }
+			.at-project-action[aria-pressed=true] .at-action-state { background:var(--dsw-alias-state-success-tertiary); color:var(--dsw-alias-label-primary); }
+			.at-btn.at-project-action:is(:hover,:focus-visible) { border-color:var(--dsw-alias-state-business-primary); background:var(--dsw-alias-state-business-tertiary); }
+			.at-btn.at-project-action:active { box-shadow:none; transform:translateY(1px); }
 			.at-workspacebtn { flex: 0 0 auto; padding: 2px 7px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; }
 			.at-workspacebtn:hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-label-tertiary); }
-			.at-pmobtn { flex: 0 0 auto; padding: 2px 7px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; white-space: nowrap; }
-			.at-pmobtn.at-pmo-on { color: var(--dsw-alias-state-success-primary); border-color: var(--dsw-alias-state-success-primary); }
+			.at-workspacebar .at-project-action:last-child { color:var(--dsw-alias-label-secondary); }
 			.at-tabs { display: flex; flex-wrap:wrap; gap: 4px; margin-top: 8px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
 			.at-tab { min-height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
 			.at-tab:hover { color: var(--dsw-alias-label-primary); }
@@ -2086,8 +2224,9 @@ window.__ModuleLoader__.load({
 				.at-teamrow > * { min-width: 0; }
 			}
 			@container at-center (max-width: 44rem) or (max-height: 34rem) {
-				.at-project-title .at-project-controls { display: inline-flex; }
-				.at-chead > .at-workspacebar { display: none; }
+				.at-project-controls .at-compact-label { display:inline-flex; align-items:center; gap:4px; }
+				.at-project-controls .at-help-label { display:none; }
+				.at-chead > .at-workspacebar, .at-project-title .at-workspacepath { display:none; }
 				.at-tab { padding-inline: clamp(4px, 2cqi, 10px); }
 				.at-peoplehead { margin-inline: 0; }
 				.at-peoplesum { flex-wrap: wrap; }
@@ -2162,6 +2301,13 @@ window.__ModuleLoader__.load({
 				focusable: 'false',
 			};
 			if (name === 'back') return h('svg', common, h('path', { d: 'M10 3 5 8l5 5' }));
+			if (name === 'folder') return h('svg', common, h('path', { d: 'M1.5 4a1 1 0 0 1 1-1h4l1.5 2h5.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1Z' }));
+			if (name === 'clock') return h('svg', common, h('circle', { cx:8, cy:8, r:6 }), h('path', { d:'M8 4.5V8l2.5 1.5' }));
+			if (name === 'power') return h('svg', common, h('path', { d:'M8 1.5V8M4.5 3.5a6 6 0 1 0 7 0' }));
+			if (name === 'archive') return h('svg', common, h('path', { d:'M1.5 2.5h13v3h-13ZM3 5.5v8h10v-8M6.5 8.5h3' }));
+			if (name === 'help') return h('svg', common, h('circle', { cx:8, cy:8, r:6.5 }), h('path', { d:'M6 6a2 2 0 1 1 3 1.7Q8 8.3 8 9M8 11.5v.1' }));
+			if (name === 'flow') return h('svg', common, h('path', { d:'M1.5 2h5v4h-5ZM9.5 10h5v4h-5ZM4 6v4a2 2 0 0 0 2 2h3.5M6.5 4H12v3' }));
+			if (name === 'up') return h('svg', common, h('path', { d:'M8 13V3M3.5 7.5 8 3l4.5 4.5' }));
 			if (name === 'inbox') return h('svg', common, h('path', { d: 'M2.5 9.5h3l1 1.5h3l1-1.5h3' }), h('path', { d: 'M2.5 9.5V4.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v5' }));
 			if (name === 'board') return h('svg', common, h('rect', { x: 2.5, y: 3.5, width: 11, height: 9, rx: 1.5 }), h('path', { d: 'M6 3.5v9M10 3.5v9' }));
 			if (name === 'plus') return h('svg', common, h('path', { d: 'M8 3v10M3 8h10' }));
@@ -2568,66 +2714,207 @@ window.__ModuleLoader__.load({
 				}, t('blueprintAddOption')) : null);
 		}
 
-		function ProjectHeader({ t, title, project, goal, children }) {
-			const [open,setOpen] = React.useState(false);
+		function ProjectHeader({ t, title, project, goal, actions }) {
+			const [open, setOpen] = React.useState(false);
+			const [mutedTip, setMutedTip] = React.useState(null);
 			const close = () => setOpen(false);
-			const actions = project && h('div', {className:'at-workspacebar', onClick:event=>{
-				if (open && event.target.closest('button')) close();
-			}}, children);
-			return h(React.Fragment,null,
-				h('div',{className:'at-project-title'},
-					h('div',{className:'at-title',title},title),
-					project ? h(Button,{className:'at-project-controls',size:'sm',variant:'outline','aria-haspopup':'dialog',onClick:()=>setOpen(true)},
-						t('projectControls'), project.runState==='stopped' ? h(Tag,{tone:'warning'},t('runOff')) : null) : null),
+			// 宿主的悬停和键盘提示独立触发，切换输入方式时只保留当前按钮的提示。
+			const muteOther = (event, selector) => {
+				const other = event.currentTarget.parentElement.querySelector(selector);
+				setMutedTip(other && other !== event.currentTarget ? other.dataset.action : null);
+			};
+			const renderAction = ({ icon, label, hint, pressed, off = 'stateOff', onClick }, detailed) => {
+				const button = h('button', {
+					key: icon, type: 'button', className: 'at-btn at-project-action',
+					...(!detailed && Tooltip ? {
+						'data-action':icon, onFocus:e=>muteOther(e,'button:hover'), onBlur:()=>setMutedTip(null),
+						onPointerEnter:e=>muteOther(e,'button:focus-visible'), onPointerLeave:()=>setMutedTip(null),
+					} : {}),
+					'aria-pressed': pressed, 'aria-description': hint, title: !Tooltip && !detailed ? hint : undefined,
+					onClick: () => { if (detailed) close(); onClick(); },
+				}, withIco(icon, label, 15), pressed !== undefined ? h('span', { className:'at-action-state' }, t(pressed ? 'stateOn' : off)) : null);
+				if (detailed) return h('div', { key:icon, className:'at-action-row' }, button, h('span', { className:'at-action-hint' }, hint));
+				return Tooltip ? h(Tooltip, { key:icon, label:hint, disabled:mutedTip === icon, portal:true, side:'bottom', maxWidth:300, delayMs:250 }, button) : button;
+			};
+			const path = project && h('div', { className:'at-workspacepath', title:project.workspacePath || t('workspaceHint') },
+				project.workspacePath ? t('workspace') + '：' + project.workspacePath : t('workspaceUnset'));
+			return h(React.Fragment, null,
+				h('div', { className:'at-project-title' },
+					h('div', { className:'at-title', title }, title), path,
+					project ? h(Button, { className:'at-project-controls', size:'sm', variant:'outline', 'aria-haspopup':'dialog', onClick:()=>setOpen(true) },
+						h(Ico, {name:'help'}), h('span', {className:'at-help-label'}, t('projectHelp')),
+						h('span', {className:'at-compact-label'}, t('projectControls'), project.runState==='stopped' ? h(Tag,{tone:'warning'},t('statePaused')) : null)) : null),
 				goal,
-				open && project ? h(Modal,{open,onClose:close,title:t('projectControls'),closeLabel:t('close'),
-					className:'at-workbench-dialog at-project-dialog',contentClassName:'at-dialog-content'},actions) : actions);
+				project && h('div', {className:'at-workspacebar'}, actions.map(action => renderAction(action, false))),
+				open && project ? h(Modal, {open, onClose:close, title:t('projectControls'), closeLabel:t('close'),
+					className:'at-workbench-dialog at-project-dialog', contentClassName:'at-dialog-content'},
+					path, actions.map(action => renderAction(action, true))) : null);
 		}
 
-		function GoalList({ t, progress, tasks, project, onTask }) {
-			const [open, setOpen] = React.useState(false);
+		function FlowEditor({ t, project, agents, options, active, onPlan, onClose }) {
+			const [text, setText] = React.useState('');
+			const [title, setTitle] = React.useState('');
+			const [steps, setSteps] = React.useState([]);
+			const [preview, setPreview] = React.useState(false);
+			const [error, setError] = React.useState('');
+			const [busy, setBusy] = React.useState(false);
+			const sending = React.useRef(false);
+			const { limits, assignees } = options;
+			const eligible = new Set(assignees);
+			const members = agents.filter(a => eligible.has(a.id));
+			const reason = active ? 'flowBusy' : project.runState === 'stopped' ? 'flowPaused'
+				: !project.workspacePath ? 'workspaceRequired' : !members.length ? 'flowNoAgent' : null;
+			const assigned = steps.every(step => eligible.has(step.assigneeId));
+			function review() {
+				if (text.length > limits.bytes) { setError(tf(t,'flowLimit',limits)); return; }
+				const [goal, ...lines] = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+				if (!goal || goal.length > limits.title || !lines.length) { setError(tf(t,'flowCheck',limits)); return; }
+				if (lines.length > limits.steps || lines.some(line=>line.length > limits.result)) { setError(tf(t,'flowLimit',limits)); return; }
+				if (new Set(lines).size !== lines.length) { setError(t('flowDuplicate')); return; }
+				setTitle(goal);
+				const lead = members.find(m => m.id === project.owner || m.name === project.owner);
+				const fallback = lead?.id ?? (members.length === 1 ? members[0].id : '');
+				const previous = new Map(steps.map(s=>[s.resultDefinition,s.assigneeId]));
+				setSteps(lines.map(resultDefinition => ({
+					title: resultDefinition.length > 80 ? resultDefinition.slice(0, 79) + '…' : resultDefinition,
+					resultDefinition, assigneeId: previous.get(resultDefinition) ?? fallback,
+				})));
+				setError('');
+				setPreview(true);
+			}
+			function move(index, delta) {
+				const next = steps.slice();
+				const [step] = next.splice(index, 1);
+				if (delta) next.splice(index + delta, 0, step);
+				setSteps(next);
+			}
+			async function start() {
+				if (sending.current || reason || !assigned || !steps.length) return;
+				sending.current = true;
+				setBusy(true);
+				try {
+					await onPlan({ goals:[{title, steps}] });
+					onClose();
+				} catch (err) {
+					setError(err.message);
+				} finally {
+					sending.current = false;
+					setBusy(false);
+				}
+			}
+			return h(Modal, { open:true, onClose:()=>{ if (!sending.current) onClose(); }, title:t('flowPlan'), closeLabel:t('close'),
+				className:'at-workbench-dialog at-flow-dialog', contentClassName:'at-dialog-content' },
+				h('div', {className:'at-flow-editor'},
+					h('p', null, t(preview ? 'flowReview' : 'flowGuide')),
+					!preview ? h('textarea', {rows:6, value:text, 'aria-label':t('flowGuide'), placeholder:t('flowExample'),
+						onChange:e=>{ setText(e.target.value); setError(''); }})
+					: h('div', null,
+						h('div', {className:'at-flow-heading'}, h('strong', null, title), h(Tag, {tone:'info'}, t('flowSteps') + ' · ' + steps.length)),
+						steps.map((step, i) => {
+							const member = members.find(m => m.id === step.assigneeId);
+							const tool = (icon, label, delta, disabled) => h('button', {
+								type:'button', className:'at-btn', title:t(label), 'aria-label':t(label) + ' ' + (i+1),
+								disabled:busy || disabled, onClick:()=>move(i, delta),
+							}, h(Ico, {name:icon}));
+							return h('div', {key:i},
+								h('div', {className:'at-flow-link'}, h(Ico, {name:'down'})),
+								h('div', {className:'at-flow-node'}, h('strong', null, String(i+1).padStart(2,'0')), h('span', null, step.resultDefinition),
+									h('div', {className:'at-flow-tools'},
+										member ? h(Avatar, {name:member.name, avatar:member.avatar, size:20}) : null,
+										h('select', {value:member?.id ?? '', 'aria-label':t('taskAssignee') + ' ' + (i+1), disabled:busy,
+											onChange:e=>setSteps(steps.map(s => s === step ? {...s, assigneeId:e.target.value} : s))},
+											h('option', {value:'', disabled:true}, t('flowAssign')),
+											members.map(m=>h('option', {key:m.id, value:m.id}, m.name))),
+										tool('up','flowUp',-1,i===0), tool('down','flowDown',1,i===steps.length-1),
+										tool('close','flowRemove',0,steps.length===1))));
+						})),
+					reason ? h('p', {role:'status'}, t(reason)) : null,
+					error ? h('p', {role:'alert'}, error) : null,
+					h('div', {className:'at-flow-footer'},
+						preview ? h('button', {type:'button', className:'at-btn', disabled:busy, onClick:()=>{
+							setText([title, ...steps.map(s=>s.resultDefinition)].join('\n'));
+							setPreview(false);
+							setError('');
+						}}, t('flowEdit')) : null,
+						h('button', {type:'button', className:'at-btn at-btn-primary', disabled:busy || (preview && (!!reason || !assigned)),
+							onClick:preview ? start : review}, withIco('flow', t(busy ? 'working' : preview ? 'flowStart' : 'flowPreview'))))));
+		}
+
+		function GoalList({ t, progress, tasks, project, agents, planOptions, onTask, onPlan }) {
+			const [offset, setOffset] = React.useState(null);
+			const open = offset !== null;
+			const [planning, setPlanning] = React.useState(false);
 			const trigger = React.useRef(null);
-			const close = () => setOpen(false);
+			const close = () => setOffset(null);
 			const { goals, completed, focus, updatedAt } = progress;
 			const current = tasks.find(task => task.id === focus);
 			const count = completed + '/' + goals.length;
 			const byId = open ? new Map(tasks.map(task => [task.id, task])) : null;
+			// 全项目只挂载一页步骤及头像。初次展开保留当前步骤的上一项供核对。
+			const pageSize = 24;
+			const ids = open ? goals.flatMap(goal=>goal.taskIds) : [];
+			const focusStart = focus ? Math.max(0,ids.indexOf(focus)-1) : Math.max(0,ids.length-pageSize);
+			const first = ids.length <= pageSize ? 0 : offset === 'focus' || offset >= ids.length ? focusStart : offset;
+			const end = Math.min(first + pageSize, ids.length);
+			let groupEnd = 0;
+			const meter = (done, total) => h('span', {className:'at-progress', 'aria-hidden':true},
+				h('span', {style:{width:100 * done / total + '%'}}));
+			const currentGoal = goals.find(g=>g.currentId && g.currentId===focus);
+			const blockerLabel = blocker => t('goal_' + blocker.kind)
+				+ (blocker.kind === 'dependency' ? blocker.detail : '');
 			return h(React.Fragment, null,
-				h(Button, { size: 'sm', className: 'at-goalbutton', onClick: event => { trigger.current = event?.currentTarget; setOpen(true); }, 'aria-haspopup': 'dialog' },
-					h('span', null, t('goalList')), goals.length ? h(Tag, { tone: 'info' }, count) : null,
-					h('span', { className: 'at-goalpreview' }, current ? t('goalFocus') + ' #' + taskNo(current) + ' · ' + current.title : project.goal || project.name)),
+				h('div', {className:'at-goalstrip'},
+					h(Button, { size: 'sm', className: 'at-goalbutton', onClick: event => { trigger.current = event?.currentTarget; setOffset('focus'); }, 'aria-haspopup': 'dialog' },
+						h(Ico, {name:'layers'}), h('span', null, t('goalList')), goals.length ? h(Tag, { tone: 'info' }, count) : null,
+						currentGoal ? meter(currentGoal.done, currentGoal.taskIds.length) : goals.length ? meter(completed, goals.length) : null,
+						currentGoal ? h('span', {className:'at-goalpreview'}, t('flowSteps') + ' ' + currentGoal.done + '/' + currentGoal.taskIds.length) : null,
+						h('span', { className: 'at-goalpreview' }, current ? t('goalFocus') + ' #' + taskNo(current) + ' · ' + current.title : project.goal || project.name),
+						currentGoal?.blocker ? h(Tag, {tone:'warning'}, blockerLabel(currentGoal.blocker)) : null),
+					planOptions ? h(Button, {size:'sm', variant:'outline', className:'at-flow-trigger', 'aria-haspopup':'dialog', onClick:()=>setPlanning(true)},
+						withIco('flow',t('flowPlan'),15)) : null),
+				planning && planOptions ? h(FlowEditor, {t, project, agents, options:planOptions, active:!!focus, onPlan, onClose:()=>setPlanning(false)}) : null,
 				open ? h(Modal, { open, onClose: close, closeLabel: t('close'), title: t('goalList') + (goals.length ? '  ' + count : ''),
 					className: 'at-workbench-dialog at-goal-dialog', contentClassName: 'at-dialog-content' },
 						h('div', { className: 'at-goalmeta' },
 							h('span', null, project.goal || project.name),
 							h('span', null, goals.length ? t('goalUpdated') + ' ' + fmtDateTime(updatedAt) : t('goalAwait'))),
+						ids.length > pageSize ? h('div', {className:'at-goal-pages'},
+							h('span', null, t('flowSteps') + ' ' + (first+1) + '–' + end + ' / ' + ids.length),
+							h('button', {type:'button', className:'at-btn', disabled:!first, onClick:()=>setOffset(Math.max(0,first-pageSize))}, t('flowPrevious')),
+							focus ? h('button', {type:'button', className:'at-btn', onClick:()=>setOffset('focus')}, t('flowCurrent')) : null,
+							h('button', {type:'button', className:'at-btn', disabled:end===ids.length, onClick:()=>setOffset(end)}, t('flowNext'))) : null,
 						goals.map((goal, index) => {
-							const active = goal.currentId === focus;
+							const start = groupEnd;
+							groupEnd += goal.taskIds.length;
+							if (groupEnd <= first || start >= end) return null;
+							const active = !!focus && goal.currentId === focus;
 							const blocker = goal.blocker;
 							const status = goal.currentId ? (active ? 'goalFocus' : 'goalQueue') : (goal.cancelled ? 'stCancelled' : 'stDone');
 							return h('section', { key: goal.taskIds[0], className: 'at-goalcard', 'data-focus': active },
 								h('h3', null, '#' + (index + 1) + ' ' + goal.title,
 									h(Tag, { tone: active ? 'info' : status === 'stDone' ? 'success' : 'neutral' }, t(status)),
-									h(Tag, { tone: 'quiet' }, goal.done + '/' + goal.taskIds.length)),
-								goal.taskIds.map(id => {
+									meter(goal.done, goal.taskIds.length), h(Tag, { tone: 'quiet' }, goal.done + '/' + goal.taskIds.length)),
+								blocker ? h('div', { className: 'at-goalblock' },
+									h(Tag, { tone: blocker.kind === 'failure' ? 'danger' : 'warning' }, t('goalBlocked')),
+									blockerLabel(blocker) + (blocker.detail && blocker.kind !== 'dependency' ? ' · ' + blocker.detail : '')) : null,
+								goal.taskIds.slice(Math.max(0,first-start),end-start).map(id => {
 									const task = byId.get(id);
 									if (!task) return null;
 									const dot = task.status === 'done' ? 'done' : task.status === 'in_progress' ? 'ongoing' : task.needsHumanQa ? 'warning' : 'idle';
-									return h(Button, { key: id, size: 'sm', variant: focus === id ? 'outline' : 'ghost', className: 'at-goalstep',
+									return h('div', {key:id},
+										h(TaskLinks, { t, task, byId, onOpen:dep=>{ close(); onTask(dep.id, {currentTarget:trigger.current}); } }),
+										h(Button, { size: 'sm', variant: focus === id ? 'outline' : 'ghost', className: 'at-goalstep',
 										'aria-current': focus === id ? 'step' : undefined, title: task.resultDefinition,
 										onClick: () => { close(); onTask(id, { currentTarget: trigger.current }); } },
 										h(StateDot, { state: dot, appearance: 'step', size: 14 }),
 										h('span', { className: 'at-goaltitle' }, '#' + taskNo(task) + ' ' + task.title,
-											task.assignee ? h('span', { className: 'at-goalperson' }, ' · ' + task.assignee) : null),
+											task.assignee ? h('span', { className: 'at-goalperson' }, h(Avatar, {name:task.assignee, size:18}), task.assignee) : null),
 										h(Tag, { tone: dot === 'done' ? 'success' : dot === 'warning' ? 'warning' : focus === id ? 'info' : 'quiet' },
-											task.status === 'done' ? fmtTime(task.completedAt ?? task.updatedAt) : t(task.blocked ? 'goalQueue' : statusMeta(task.status).label)));
+											task.status === 'done' ? fmtTime(task.completedAt ?? task.updatedAt) : t(task.blocked ? 'goalQueue' : statusMeta(task.status).label))));
 								}),
 								active && goal.advice ? h('div', { className: 'at-goaladvice' },
 									h(Tag, { tone: 'info' }, t('goalAdvice')), h('span', null, goal.advice.text),
-									goal.advice.why ? h('span', { className: 'at-goalperson' }, goal.advice.why) : null) : null,
-								blocker ? h('div', { className: 'at-goalblock' },
-									blocker.kind === 'dependency' ? null : h(Tag, { tone: blocker.kind === 'failure' ? 'danger' : 'warning' }, t('goalBlocked')),
-									t('goal_' + blocker.kind) + (blocker.detail ? (blocker.kind === 'dependency' ? '' : ' · ') + blocker.detail : '')) : null);
+									goal.advice.why ? h('span', { className: 'at-goalperson' }, goal.advice.why) : null) : null);
 						})) : null);
 		}
 
@@ -2890,17 +3177,200 @@ window.__ModuleLoader__.load({
 				action ? h('button', { className: 'at-btn', type: 'button', onClick: action.onClick }, action.label) : null);
 		}
 
-		function TaskCenter({ t, tasks, stream, decisions, onAnswer, selectedId, onOpen, onSend, onMember, initialIds, onClear }) {
+		const waitingOnDeps = task => isBlocked(task) && task.status !== 'cancelled' && task.status !== 'done';
+		function TaskLinks({ t, task, byId, downstream, onOpen }) {
+			const ids = downstream ?? task.blockedBy;
+			if (!ids?.length) return null;
+			const waiting = !downstream && waitingOnDeps(task);
+			const pending = id => waiting && byId.get(id)?.status !== 'done';
+			return h('div', {className:'at-flow-link'}, h(Ico, {name:downstream?'up':'down'}),
+				t(downstream?'mapNext':waiting && ids.every(pending)?'mapWaiting':'dependsOn'),
+				ids.map(id=>{
+					const dep = byId.get(id);
+					if (!dep) return h('span',{key:id},t('mapMissing')+' · '+id);
+					const label = (pending(id) ? t('mapWaiting')+' ' : '') + '#' + taskNo(dep) + ' ' + dep.title;
+					return h('button',{key:id,type:'button','data-wait':pending(id),title:label,'aria-label':label,
+						onClick:event=>onOpen(dep,event)},'#'+taskNo(dep));
+				}));
+		}
+
+		// 先在完整项目上分层，再筛选、分页。缺失前置或成环的分支留在待核对区，不推断可开工。
+		function dependencyLayout(tasks) {
+			const byId = new Map(tasks.map(task=>[task.id,task]));
+			const outgoing = new Map(), degree = new Map(), level = new Map(), queue = [];
+			for (const task of tasks) {
+				const deps = task.blockedBy ?? [];
+				degree.set(task.id,deps.length);
+				if (!deps.length) queue.push(task.id);
+				for (const id of deps) {
+					if (!outgoing.has(id)) outgoing.set(id,[]);
+					outgoing.get(id).push(task.id);
+				}
+			}
+			// FIFO 使最后解除的那条边来自最深的前置层，无须递归遍历长链。
+			for (const id of queue) {
+				const depth = level.get(id) ?? 1;
+				level.set(id,depth);
+				for (const next of outgoing.get(id) ?? []) {
+					degree.set(next,degree.get(next)-1);
+					if (!degree.get(next)) { level.set(next,depth+1); queue.push(next); }
+				}
+			}
+			return {byId,outgoing,level};
+		}
+
+		// 只量当前页。箭头和卡片共用一个滚动容器，滚动无需重新计算。
+		function MapWires({cards,columns,highlight}) {
+			const root = React.useRef(null);
+			const [layout,setLayout] = React.useState(null);
+			const ids = JSON.stringify(cards.map(card=>card.id));
+			React.useLayoutEffect(()=>{
+				const svg = root.current, grid = svg?.parentElement;
+				if (!grid) return;
+				const nodes = [...grid.querySelectorAll('[data-task-id]')];
+				function measure() {
+					if (!grid.clientWidth) return;
+					const across = grid.clientWidth >= 40+columns*210+(columns-1)*64;
+					grid.dataset.flow = columns===1 ? 'flat' : across ? 'across' : 'down';
+					const box = svg.getBoundingClientRect();
+					const positions = new Map(nodes.map((node,index)=>{
+						const r=node.getBoundingClientRect();
+						return [node.dataset.taskId,{index,x:r.left-box.left,y:r.top-box.top,w:r.width,h:r.height}];
+					}));
+					setLayout({across,positions,height:box.height});
+				}
+				measure();
+				if (typeof ResizeObserver!=='function') return;
+				const observer=new ResizeObserver(measure);
+				observer.observe(grid);
+				for(const node of nodes) observer.observe(node);
+				return ()=>observer.disconnect();
+			},[ids,columns]);
+			const paths=[];
+			if (layout && columns>1) {
+				const {across,positions,height}=layout;
+				const visible = new Map(cards.map(task=>[task.id,task]));
+				for(const task of cards) {
+					const b=positions.get(task.id);
+					if (!b) continue;
+					const deps=[...new Set(task.blockedBy)].filter(id=>positions.has(id) && visible.has(id));
+					deps.forEach((id,i)=>{
+						const a=positions.get(id);
+						if (a.index>=b.index) return;
+						const waiting=waitingOnDeps(task) && visible.get(id).status!=='done';
+						const port=(i+1)/(deps.length+1);
+						let x=a.x+a.w, y=a.y+a.h/2, end=b.x, to=b.y+b.h*port, d, angle=0;
+						if (across) {
+							if (end<=x) return;
+							// 跨层依赖经画布底部绕行，不穿过中间层的卡片。
+							if (end-x>100) {
+								const rail=height-14-(paths.length%4)*6;
+								d='H'+(x+12)+'q8 0 8 8V'+(rail-8)+'q0 8 8 8H'+(end-28)+'q8 0 8 -8V'+(to+8)+'q0 -8 8 -8H'+end;
+							} else {
+								const mid=(x+end)/2;
+								d='C'+mid+' '+y+' '+mid+' '+to+' '+(end-8)+' '+to+'H'+end;
+							}
+						} else if (b.index===a.index+1 && b.y>a.y+a.h) {
+							x=end=a.x+a.w*.75;
+							y=a.y+a.h; to=b.y; angle=90;
+							d='V'+to;
+						} else {
+							// 窄屏把跨卡连线收在左侧，给长标题和键盘操作留出完整宽度。
+							x=a.x; y=a.y+a.h*.7; to=b.y+b.h*port*.75;
+							// 同一前置的多条边共用一条主线，在各个后续任务处分支。
+							const rail=6+(a.index%5)*5;
+							d='H'+(rail+6)+'q-6 0 -6 6V'+(to-6)+'q0 6 6 6H'+end;
+						}
+						const muted=!!highlight && highlight!==id && highlight!==task.id;
+						paths.push(h('g',{key:JSON.stringify([id,task.id]),'data-from':id,'data-to':task.id,'data-wait':waiting,'data-muted':muted},
+							h('path',{d:'M'+x+' '+y+d,fill:'none',stroke:'currentColor',strokeWidth:highlight && !muted?2.5:1.7}),
+							h('circle',{cx:x,cy:y,r:3,fill:'currentColor'}),
+							h('path',{d:'M0 0 -9 -4.5 -9 4.5Z',fill:'currentColor',transform:'translate('+end+' '+to+') rotate('+angle+')'})));
+					});
+				}
+			}
+			return h('svg',{ref:root,className:'at-mapwires','aria-hidden':true,focusable:false},paths);
+		}
+
+		function DependencyMap({ t, tasks, rows, selectedId, decisions, onOpen, onMember, anchor, onAnchor }) {
+			const {byId,level,outgoing} = React.useMemo(()=>dependencyLayout(tasks),[tasks]);
+			const [offset,setOffset] = React.useState(0);
+			const [second,setSecond] = React.useState(null);
+			const [highlight,setHighlight] = React.useState(null);
+			const picks = [byId.get(anchor),byId.get(second)].filter(Boolean);
+			const close = ()=>setSecond(null);
+			const layer = task => level.has(task.id) ? !task.blockedBy?.length && !outgoing.has(task.id) ? Infinity : level.get(task.id) : tasks.length+1;
+			const sorted = React.useMemo(()=>rows.slice().sort((a,b)=>layer(a)-layer(b) || a.number-b.number),[rows,level]);
+			const current = sorted.findIndex(card=>card.status==='in_progress' || card.status==='pending_acceptance');
+			const start = offset < rows.length ? offset : 0, end = Math.min(start+24,rows.length);
+			const page = sorted.slice(start,end);
+			const lanes = new Map();
+			for (const task of page) {
+				const k = layer(task);
+				if (!lanes.has(k)) lanes.set(k,[]);
+				lanes.get(k).push(task);
+			}
+			function node(task,compare=false) {
+				const pinned = task.id===anchor;
+				const decision = decisions.find(item=>item.ref?.taskId===task.id);
+				const note = decision ? 'goal_decision' : task.status==='in_progress' && task.changesRequested ? 'goal_changes' : null;
+				const open = (target,event,focus)=>{ if(compare) close(); onOpen(target,event,focus); };
+				const linked = highlight && (highlight===task.id || task.blockedBy?.includes(highlight) || byId.get(highlight)?.blockedBy?.includes(task.id));
+				return h('article',{key:task.id,className:'at-mapnode','data-current':!compare && (pinned || selectedId===task.id),
+					'data-wait':waitingOnDeps(task),'data-task-id':compare?undefined:task.id,'data-linked':!compare && !!linked,
+					onMouseEnter:()=>!compare && setHighlight(task.id),onMouseLeave:()=>setHighlight(null),
+					onFocus:()=>!compare && setHighlight(task.id),onBlur:()=>setHighlight(null)},
+					h('div',{className:'at-nodehead'},h('span',{className:'at-num'},'#'+taskNo(task)),
+						note ? h(Tag,{tone:'warning'},t(note)) : null, h(StatusPill,{t,status:task.status,needsHumanQa:task.needsHumanQa})),
+					h('button',{type:'button',className:'at-ct',title:task.title,onClick:e=>open(task,e)},task.title),
+					h(TaskLinks,{t,task,byId,onOpen:open}),
+					compare ? h('div',{className:'at-kvbody'},h('span',{className:'at-kvlabel'},t('resultDefinition')),h('div',null,task.resultDefinition || '—'),
+						h('span',{className:'at-kvlabel'},t('mapSummary')),h('div',null,task.submission?.summary || t('noSummary')),
+						h('button',{type:'button',className:'at-tasklink',onClick:e=>open(task,e,'evidence')},t('centerEvidence')+' · '+(task.evidenceCount??0)),
+						task.submission?.evidence?.length ? h('span',null,task.submission.evidence[0].label) : null) : null,
+					h('div',{className:'at-nodefoot'},
+						task.assignee ? h('button',{className:'at-tasklink',type:'button',onClick:e=>{close();onMember(task.assigneeId,e);}},
+							h(Avatar,{name:task.assignee,human:task.assigneeId==='mem_human',size:18}),task.assignee) : h('span',null,t('unassigned')),
+						!compare ? h('button',{type:'button',className:'at-tasklink','aria-pressed':pinned,
+							onClick:()=>anchor && !pinned ? setSecond(task.id) : onAnchor(pinned?null:task.id)},withIco('board',t(pinned?'mapRemove':'mapCompare'))) : null,
+						h('button',{type:'button',className:'at-tasklink',onClick:e=>open(task,e,'replay')},withIco('clock',t('mapReplay')))));
+			}
+			return h(React.Fragment,null,
+				picks.length===2 ? h(Modal,{open:true,onClose:close,title:t('mapCompare')+'  #'+taskNo(picks[0])+' / #'+taskNo(picks[1]),
+					closeLabel:t('close'),className:'at-workbench-dialog',contentClassName:'at-dialog-content'},
+					h('div',{className:'at-comparison'},picks.map(task=>node(task,true)))) : null,
+				picks.length || lanes.size>1 ? h('div',{className:'at-mapbar'},picks.length ? [h('span',{key:'pin'},'#'+taskNo(picks[0])+' · '+t('mapPick')),
+					h('button',{key:'clear',className:'at-tasklink',type:'button',onClick:()=>onAnchor(null)},t('mapClear'))] : t('mapHint')) : null,
+				rows.length>24 ? h('div',{className:'at-goal-pages'},h('span',null,(start+1)+'–'+end+' / '+rows.length),
+					h('button',{type:'button',className:'at-btn',disabled:!start,onClick:()=>setOffset(start-24)},t('flowPrevious')),
+					current>=0 ? h('button',{type:'button',className:'at-btn',onClick:()=>setOffset(Math.floor(current/24)*24)},t('flowCurrent')) : null,
+					h('button',{type:'button',className:'at-btn',disabled:end===rows.length,onClick:()=>setOffset(end)},t('flowNext'))) : null,
+				rows.length ? h('div',{className:'at-mapgrid',style:{'--at-lanes':lanes.size}},h(MapWires,{cards:page,columns:lanes.size,highlight}),[...lanes].map(([k,cards])=>h('section',{key:k,className:'at-maplane','data-layer':k},
+					h('h3',null,h(Ico,{name:k===1 || k===Infinity?'layers':'flow'}),k===Infinity?t('mapLoose'):k>tasks.length?t('mapUnknown'):k===1?t('mapRoot'):tf(t,'mapLayer',{n:k}),
+						h(Tag,{tone:'quiet'},cards.length)),cards.map(task=>node(task))))) : null);
+		}
+
+		function TaskCenter({ t, tasks, stream, decisions, onAnswer, selectedId, onOpen:open, onSend, onMember, initialIds, onClear }) {
 			const [query, setQuery] = React.useState('');
+			const [map,setMap] = React.useState(false);
+			const [anchor,setAnchor] = React.useState(null);
 			const [context, setContext] = React.useState(null);
 			const [receipt, setReceipt] = React.useState('');
 			const [answers, setAnswers] = React.useState(null);
 			const [busy, setBusy] = React.useState(false);
 			const sending = React.useRef(false);
 			const draftRevisions = React.useRef(null);
-			const draftDecision = React.useRef(null);
+			const draftTarget = React.useRef(null);
+			// 从详情沿依赖跳转时，无编号的追问、验收也应跟随当前任务。
+			React.useEffect(()=>{
+				if (!selectedId) return;
+				setContext({ids:[selectedId],seq:0});
+				setReceipt('');
+				setAnswers(null);
+			},[selectedId]);
 			const text = query.trim().toLowerCase();
 			const scoped = context ? tasks.filter(task => context.ids.includes(task.id) || task.originRefs?.includes(context.event)) : [];
+			const scopeKey = JSON.stringify(scoped.length ? scoped.map(task=>task.id).sort() : context?.event ?? null);
 			const numbered = [...text.matchAll(/[#＃](\d+)\b/g)].map(match => Number(match[1]));
 			const newRequest = /^(?:新任务|另起交办|new task)\s*[:：]/i.test(text);
 			const named = tasks.filter(task => numbered.length ? numbered.includes(Number(taskNo(task))) : task.title && text.includes(task.title.toLowerCase()));
@@ -2914,11 +3384,6 @@ window.__ModuleLoader__.load({
 			const latest = context && [...(stream ?? [])].reverse().find(entry =>
 				entry.kind === 'milestone' && entry.seq > context.seq && ((context.event && entry.parentEventId===context.event)
 					|| entry.taskIds?.some(id => scoped.some(task => task.id === id))));
-			function open(task,event,history) {
-				setContext({ids:[task.id],seq:0});
-				setReceipt('');
-				onOpen(task,event,history);
-			}
 			function reviewLabel(task) {
 				if (task.status === 'done') return task.reviewRound > 1 ? 'centerRepassed' : 'centerPassed';
 				if (task.status === 'pending_acceptance') return task.reviewRound ? 'centerRecheck' : 'centerFirst';
@@ -2932,12 +3397,17 @@ window.__ModuleLoader__.load({
 				if (sending.current || !text) return;
 				if (!answer && rows.length === 1) { open(rows[0], event); return; }
 				if (!answer && rows.length > 1) return;
+				// 版本校验只能检查卡片内容。沿依赖换卡后，旧草稿不能自动改投新任务。
+				if (!newRequest && (answer || !numbered.length) && draftTarget.current?.scope!==scopeKey) {
+					setReceipt(t('centerDraftMoved'));
+					return;
+				}
 				sending.current = true;
 				setBusy(true);
 				try {
 					if (answer) {
 						const values = [...prior,{id:question.id,value:answer}];
-						if (draftDecision.current!==decision.id) throw new Error(t('centerAnswer')+' '+question.text);
+						if (draftTarget.current?.decision!==decision.id) throw new Error(t('centerAnswer')+' '+question.text);
 						if (values.length===questions.length) {
 							await onAnswer(decision.id,values);
 							setAnswers(null);
@@ -2957,7 +3427,6 @@ window.__ModuleLoader__.load({
 					}
 				} catch (error) {
 					setReceipt(error.message);
-					draftDecision.current=decision?.id;
 					draftRevisions.current = new Map(tasks.map(task=>[task.id,task.revision]));
 				}
 				finally { sending.current = false; setBusy(false); }
@@ -2965,10 +3434,11 @@ window.__ModuleLoader__.load({
 			return h('div', { className:'at-boardwrap at-taskcenter', role:'tabpanel', id:'at-panel-center', 'aria-labelledby':'at-tab-center' },
 				h('form', { className:'at-centerinput', onSubmit:submit },
 					h('input', { value:query, disabled:busy, 'aria-label':t('centerInput'), placeholder:t('centerInput'), onChange:e=>{
-						if (!e.target.value) draftRevisions.current=null;
+						if (receipt===t('centerDraftMoved')) setReceipt('');
+						if (!e.target.value.trim()) draftRevisions.current=null;
 						else if (!draftRevisions.current) {
 							draftRevisions.current=new Map(tasks.map(task=>[task.id,task.revision]));
-							draftDecision.current=decision?.id;
+							draftTarget.current={scope:scopeKey,decision:decision?.id};
 						}
 						setQuery(e.target.value);
 					} }),
@@ -2980,6 +3450,12 @@ window.__ModuleLoader__.load({
 					scoped.length === 1 && scoped[0].status === 'pending_acceptance' ? h('p',null,t('centerReviewHint'),' ',(scoped[0].qaChecklist??[]).join(' · ')) : null,
 					context ? h('button',{type:'button',className:'at-btn at-btn-quiet',onClick:()=>{setContext(null);setReceipt('');}},t('centerNew')) : null) : null,
 				initialIds ? h('button',{type:'button',className:'at-tasklink',onClick:onClear},t('filterClear')) : null,
+				h('div',{className:'at-mapbar'},
+					h('div',{className:'at-mode',role:'group','aria-label':t('centerTab')},
+						h('button',{type:'button','aria-pressed':!map,onClick:()=>setMap(false)},withIco('menu',t('centerList'))),
+						h('button',{type:'button','aria-pressed':map,onClick:()=>setMap(true)},withIco('flow',t('centerMap')))),
+					tf(t,'mapCount',{n:rows.length})),
+				map ? h(DependencyMap,{key:text,t,tasks,rows,selectedId,decisions,onOpen:open,onMember,anchor:tasks.some(task=>task.id===anchor)?anchor:null,onAnchor:setAnchor}) :
 				h('table', { className:'at-centertable' },
 					h('thead', null, h('tr', null, ['taskDetail','centerAgent','centerProgress','centerReview','centerEvidence'].map(k=>h('th',{key:k,scope:'col'},t(k))))),
 					h('tbody', null, rows.map(task => {
@@ -2988,8 +3464,8 @@ window.__ModuleLoader__.load({
 						return h('tr',{key:task.id,'data-current':current || undefined},h('td',null,h('button',{type:'button',className:'at-tasklink','aria-expanded':current,'aria-controls':current ? 'at-task-inspector' : undefined,onClick:e=>open(task,e)},'#'+taskNo(task)+' '+task.title)),
 							h('td',{'data-label':t('centerAgent')},task.assignee ? h('button',{type:'button',className:'at-tasklink',onClick:event=>onMember(task.assigneeId,event)},h(Avatar,{name:task.assignee,size:20,human:task.assigneeId==='mem_human'}),' ',task.assignee) : '—'),
 							h('td',{'data-label':t('centerProgress')},h(StatusPill,{t,status:task.status})),
-							h('td',{'data-label':t('centerReview')},review ? t(review) : '—'),
-							h('td',{'data-label':t('centerEvidence')},h('button',{type:'button',className:'at-tasklink',onClick:e=>open(task,e,true)},String(task.evidenceCount ?? 0))));
+							h('td',{'data-label':t('centerReview')},review ? h('button',{type:'button',className:'at-tasklink',onClick:e=>open(task,e,'reviews')},t(review)) : '—'),
+							h('td',{'data-label':t('centerEvidence')},h('button',{type:'button',className:'at-tasklink',onClick:e=>open(task,e,'evidence')},String(task.evidenceCount ?? 0))));
 					}))),!rows.length ? h('p',{className:'at-filternote'},t(text?'centerDispatchHint':'emptyBoardTitle')) : null);
 		}
 		function BoardColumn({ t, status, items, tasks, selected, follows, doneOpen, onToggleDone, onOpen, onToggleFollow }) {
@@ -3679,58 +4155,97 @@ window.__ModuleLoader__.load({
 						h('div', { className: 'at-kvbody' }, task.updatedAt ? fmtDateTime(task.updatedAt) : '—'))));
 		}
 
-		function TaskRecords({t, task, history}) {
+		function TaskRelations({ t, task, tasks, onOpen }) {
+			const downstream = tasks.filter(row=>row.blockedBy?.includes(task.id)).map(row=>row.id);
+			if (!task.blockedBy?.length && !downstream.length) return null;
+			const byId = new Map(tasks.map(row=>[row.id,row]));
+			return h('div',{className:'at-relations'},
+				h(TaskLinks,{t,task,byId,onOpen}),h(TaskLinks,{t,task,byId,onOpen,downstream}));
+		}
+
+		function TaskReplay({t, steps, label, onLocate, renderEvidence}) {
+			const [cursor,setCursor] = React.useState(null);
+			if (!steps.length) return h('p',null,t('replayEmpty'));
+			const pos = Math.min(cursor ?? steps.length-1,steps.length-1);
+			const event = steps[pos];
+			const start = Math.max(0,Math.min(pos-3,steps.length-6));
+			return h('section',{className:'at-replay','aria-label':t('mapReplay')},
+				h('div',{className:'at-goal-pages'},
+					h('span',null,t('mapReplay')+' · '+(pos+1)+' / '+steps.length),
+					h('button',{type:'button',className:'at-btn',disabled:pos===0,onClick:()=>setCursor(pos-1)},t('replayBack')),
+					h('button',{type:'button',className:'at-btn',disabled:pos===steps.length-1,onClick:()=>setCursor(pos+1)},t('replayNext'))),
+				h('div',{className:'at-replaysteps'},steps.slice(start,start+6).map((row,i)=>h('button',{
+					key:start+i,type:'button','aria-current':start+i===pos?'step':undefined,'data-past':start+i<pos,'data-kind':row.activity,
+					onClick:()=>setCursor(start+i),title:label(row)+' · #'+row.seq+' · '+fmtDateTime(row.at),
+				},(start+i+1)+' '+label(row)))),
+				h('div',{'aria-live':'polite','aria-atomic':true},
+					h('div',{className:'at-nodehead'},
+						event.author ? h(Avatar,{name:event.author,size:20,human:event.actor?.kind==='human'}) : null,
+						event.author,h('strong',{'data-activity':event.activity},label(event)),h('time',null,fmtDateTime(event.at))),
+					event.text ? h('p',null,event.text) : null,(event.evidence??[]).map(renderEvidence)),
+				h('div',{className:'at-nodefoot'},t('replayNote'),
+					h('button',{type:'button',className:'at-tasklink',onClick:()=>onLocate(event)},t('replayOriginal')+' #'+event.seq)));
+		}
+
+		function TaskRecords({t, task, history, onLoadEvents}) {
 			const [filter,setFilter] = React.useState(history.focus ?? 'timeline');
 			const [target,setTarget] = React.useState(null);
 			const root = React.useRef(null);
+			React.useEffect(()=>{
+				if (history.focus && history.focus!=='timeline') root.current?.querySelector('.at-recordnav')?.scrollIntoView({block:'nearest'});
+			},[history.focus]);
 			React.useEffect(() => {
-				if (!target || !root.current) return;
-				const record=Array.from(root.current.querySelectorAll('[data-event-id]')).find(node=>node.dataset.eventId===target);
+				if (target===null || !root.current) return;
+				const record=root.current.querySelectorAll('[data-event-id]')[target];
 				if (record) { record.open=true; record.querySelector('summary')?.focus(); }
 				setTarget(null);
 			},[target]);
-			const labels = {'task/created':'notifyTaskCreated','task/claimed':'notifyTaskClaimed','task/submitted':'notifyTaskSubmitted',
-				'task/accepted':'notifyTaskAccepted','review/human_self_accept':'notifyTaskAccepted','task/changes-requested':'notifyTaskChanges','thread/posted':'notifyThread'};
+			// 批量变更可共享同一个账本 ID。回放定位原始行，普通引用仍按事件 ID 查找。
+			const locate = row=>{setFilter('timeline');setTarget(history.events.indexOf(row));};
+			const labels = {'task/created':'replayCreated','task/claimed':'replayClaimed','task/reassigned':'replayReassigned',
+				'task/reopened':'replayReopened','task/cancelled':'stCancelled',submitted:'replaySubmitted',accepted:'replayAccepted',returned:'replayReturned'};
+			const label = row => t(labels[row.activity ?? row.type]);
 			const relation = id => h('button',{key:id,type:'button',className:'at-tasklink',onClick:e=>history.openRelated(id,e)},
 				t('centerRelated')+' #'+(history.numbers[id]??id));
 			const renderEvidence = (item,index) => h('div',{key:index,className:'at-kv'},
 				item.url ? h('a',{href:item.url,target:'_blank',rel:'noopener noreferrer'},item.label) : h('span',null,item.label),
 				/^https?:\/\//i.test(item.ref) ? h('a',{href:item.ref,target:'_blank',rel:'noopener noreferrer'},item.ref) :
 					history.numbers[item.ref] ? relation(item.ref) :
-					history.events.some(row=>row.id===item.ref) ? h('button',{type:'button',className:'at-tasklink',onClick:()=>{setFilter('timeline');setTarget(item.ref);}},t('centerReference')) : h('code',null,item.ref),
+					history.events.some(row=>row.id===item.ref) ? h('button',{type:'button',className:'at-tasklink',onClick:()=>locate(history.events.find(row=>row.id===item.ref))},t('centerReference')) : h('code',null,item.ref),
 				(item.taskIds??[]).filter(id=>id!==task.id).map(relation));
 			const shown = history.events.filter(event=>filter==='timeline' || (filter==='evidence' ? event.evidence?.length :
-				event.type.startsWith('review/') || ['task/changes-requested','task/accepted'].includes(event.type)));
+				event.taskId===task.id && (filter==='replay' ? labels[event.activity ?? event.type] : event.activity || event.type.startsWith('review/'))));
 			const sessions = new Set([...(history.runs??[]),...(history.actions??[])].map(row=>row.sessionId));
 			return h('details', {className:'at-events',open:true,ref:root},
 				h('summary',{className:'at-actiontitle'},t('eventHistoryTitle')+' · '+history.events.length),
+				h('div',{className:'at-recordnav'},[['timeline','replayAll'],['replay','mapReplay'],['evidence','centerEvidence'],['reviews','centerReview']].map(([key,name])=>
+					h('button',{key,type:'button','aria-pressed':key===filter,onClick:()=>{if(key!==filter){history.onRecord(null,false);setFilter(key);}}},t(name))),
+					h('button',{type:'button',onClick:()=>onLoadEvents(task.id,filter)},t('refresh'))),
 				filter==='timeline' && sessions.size ? h('details',null,h('summary',null,t('centerRuns')+' · '+sessions.size),
 					[...sessions].map(id=>h('div',{key:id},
 						h('button',{type:'button',className:'at-tasklink',onClick:()=>history.openSession(id)},t('centerRuns')+' '+id),
 						(history.actions??[]).filter(row=>row.sessionId===id).map((row,i)=>h('p',{key:i},fmtTime(row.at)+' · '+row.action)),
 						(history.runs??[]).filter(row=>row.sessionId===id && row.taskRefCount>1).map((row,i)=>h('p',{key:i},fmtTime(row.at)+' · '+t('centerSharedRun')))))) : null,
 				filter==='timeline' && history.incompleteSessions ? h('p',null,t('centerSessionGap')) : null,
-				h('div',{className:'at-actionrow'},[['timeline','eventHistoryTitle'],['evidence','centerEvidence'],['reviews','centerReview']].map(([key,label])=>
-					h('button',{key,type:'button',className:'at-btn at-btn-quiet','aria-pressed':key===filter,onClick:()=>setFilter(key)},t(label)))),
-				shown.length===0 ? h('p',null,'—') : null,
-				shown.map((event,i)=>{
-					const submitted = event.submissionId && history.events.find(row=>row.id===event.submissionId);
-					return h('details',{key:event.seq+'-'+i,className:'at-historyitem','data-event-id':event.id,
+				filter==='replay' ? h(TaskReplay,{t,steps:shown,label,onLocate:locate,renderEvidence}) :
+				!shown.length ? h('p',null,'—') : shown.map((event,i)=>{
+					const submitted = event.submissionId && history.events.find(row=>row.id===event.submissionId && row.activity==='submitted' && row.taskId===event.taskId);
+					return h('details',{key:filter+'-'+event.seq+'-'+i,className:'at-historyitem','data-event-id':event.id,
 						onToggle:e=>{ if(e.currentTarget===e.target) history.onRecord(event,e.currentTarget.open); }},
 						h('summary', null, event.author ? h(Avatar,{name:event.author,size:20,human:event.actor?.kind==='human'}) : null,
-							(event.author??'')+' · #'+event.seq+' '+(event.source?t('centerSource'):labels[event.type]?t(labels[event.type]):event.type)+' · '+fmtTime(event.at)),
+							(event.author??'')+' · #'+event.seq+' '+(event.source?t('centerSource'):labels[event.activity ?? event.type]?label(event):event.type==='thread/posted'?t('notifyThread'):event.type)+' · '+fmtTime(event.at)),
 						h('p',null,event.text), (event.relatedTasks??[]).map(relation),
 						(event.refs ?? []).map(id => {
 							const record = history.events.find(row => row.id === id);
-							return record ? h('button',{key:id,type:'button',className:'at-tasklink',onClick:()=>{setFilter('timeline');setTarget(id);}},t('centerReference')+' #'+record.seq) : null;
+							return record ? h('button',{key:id,type:'button',className:'at-tasklink',onClick:()=>locate(record)},t('centerReference')+' #'+record.seq) : null;
 						}),
 						event.verification || event.questions || event.decision || event.qaChecks ? h('details', null,
 							h('summary',null,t('centerRecordDetail')), h('pre',null,JSON.stringify({verification:event.verification,questions:event.questions,decision:event.decision,qaChecks:event.qaChecks},null,2))) : null,
-						submitted ? h('button',{type:'button',className:'at-tasklink',onClick:()=>{setFilter('timeline');setTarget(submitted.id);}},t(event.submissionInferred?'centerPreviousSubmission':'notifyTaskSubmitted')+' #'+submitted.seq) : null,
+						submitted ? h('button',{type:'button',className:'at-tasklink',onClick:()=>locate(submitted)},t(event.submissionInferred?'centerPreviousSubmission':'notifyTaskSubmitted')+' #'+submitted.seq) : null,
 						(event.evidence??[]).map(renderEvidence));
 				}));
 		}
-		function ThreadPanel({ t, task, thread, project, following, onToggleFollow, onClose, onChat, converting, convert, reply, onReplyChange, onReplySend, replyBase, onContinue, note, onDismissNote, acceptChecked, onAcceptChecked, qaChecks, onQaCheck, onAccept, onChanges, actions, panelRef, replyRef, taskEventsData, onLoadEvents }) {
+		function ThreadPanel({ t, task, tasks, onOpen, thread, project, following, onToggleFollow, onClose, onChat, converting, convert, reply, onReplyChange, onReplySend, replyBase, onContinue, note, onDismissNote, acceptChecked, onAcceptChecked, qaChecks, onQaCheck, onAccept, onChanges, actions, panelRef, replyRef, taskEventsData, onLoadEvents }) {
 			const headSeq = thread?.headSeq ?? thread?.entries?.length ?? 0;
 			const stale = replyBase !== null && replyBase !== undefined && headSeq > replyBase;
 			const entries = Array.isArray(thread?.entries) ? thread.entries : [];
@@ -3760,6 +4275,7 @@ window.__ModuleLoader__.load({
 						stale ? h(ConflictBanner, { t, thread, baseSeq: replyBase, headSeq, onContinue }) : null,
 						task.status === 'done' ? h(DoneSummary, { t, task }) : null,
 						h(TaskDetail, { t, task }),
+						h(TaskRelations,{t,task,tasks,onOpen}),
 						entries.length
 							? h('div', { className: 'at-tmsgs' }, entries.map((message, index) => h('div', { key: message.seq ?? index, className: 'at-tmsg' },
 								h('div', { className: 'at-tmh' },
@@ -3788,19 +4304,15 @@ window.__ModuleLoader__.load({
 								type: 'button',
 								onClick: action.onClick,
 							}, action.label)))) : null,
-						// R-18：按需拉取这条任务的账本事件（端点原本无人调用）。独立于
-						// actions——没有可用 action 的任务同样要有这条可追溯入口。
-						onLoadEvents ? h('div', { className: 'at-actionrow at-eventsopen' },
+						// 看板按需加载，任务中心直接定位所选记录。加载后由记录栏刷新。
+						onLoadEvents && (taskEventsData?.taskId!==task.id || taskEventsData.error) ? h('div', { className: 'at-actionrow at-eventsopen' },
 							h('button', {
 								className: 'at-btn at-btn-quiet',
 								type: 'button',
 								onClick: () => onLoadEvents(task.id),
 							}, t('eventHistoryTitle'))) : null,
-						// R-18 可追溯入口：这条任务的账本事件时间序。
-						// `openTaskEvents` 此前只有定义、没有任何调用点，端点从未被请求过；
-						// 这里补一个显式按钮（按需加载，避免每次选中都拉全量事件）。
 						taskEventsData?.error && taskEventsData.taskId === task.id ? h('div',{role:'status'},t('centerHistoryError')) : null,
-						taskEventsData && !taskEventsData.error && taskEventsData.taskId === task.id ? h(TaskRecords,{key:task.id+':'+taskEventsData.focus,t,task,history:taskEventsData}) : null),
+						taskEventsData && !taskEventsData.error && taskEventsData.taskId === task.id ? h(TaskRecords,{key:task.id+':'+taskEventsData.request,t,task,history:taskEventsData,onLoadEvents}) : null),
 				!converting ? h(JumpToLatest, { t, unseen: threadFollow.unseen, onJump: threadFollow.jump }) : null,
 				!converting ? h('div', { className: 'at-rfoot' },
 					h('div', { className: 'at-box at-rbox' },
@@ -4168,7 +4680,7 @@ window.__ModuleLoader__.load({
 						const agent = members.get(row.memberId);
 						if (!agent) return null;
 						const skills = (agent.skills ?? []).join('、');
-						return h('button', { key: agent.id, type: 'button', className: 'at-overview-tile', onClick: () => onAgent(agent) },
+						return h('button', { key: agent.id, type: 'button', className: 'at-overview-tile', onClick: event => onAgent(agent,event) },
 							h('span', { className: 'at-overview-cardtitle' }, h(Avatar,{name:agent.name,size:20}), ' ', agent.name),
 							agent.role && agent.role !== agent.name ? h('span', { className: 'at-overview-caption' }, agent.role) : null,
 							h('span', { className: 'at-overview-caption at-overview-memberstats' },
@@ -5157,7 +5669,17 @@ window.__ModuleLoader__.load({
 			const [note, setNote] = React.useState('');
 			const [toasts, setToasts] = React.useState([]);
 			const [rightNote, setRightNote] = React.useState('');
-			const [reply, setReply] = React.useState('');
+			const [replies,setReplies] = React.useState({});
+			const replyKey = JSON.stringify([projectId,selected]);
+			const reply = replies[replyKey]?.text ?? '';
+			function setReply(text,base=replyBase) {
+				setReplies(prev=>{
+					const next = {...prev};
+					if (text) next[replyKey] = {text,base};
+					else delete next[replyKey];
+					return next;
+				});
+			}
 			const [follows, setFollows] = React.useState({});
 			const [doneOpen, setDoneOpen] = React.useState(true);
 			const [boardFilter, setBoardFilter] = React.useState('all');
@@ -5252,7 +5774,7 @@ window.__ModuleLoader__.load({
 					.then(async (response) => {
 						const payload = await response.json().catch(() => null);
 						if (!response.ok) throw new Error(payload?.error?.message ?? ('HTTP ' + response.status));
-						if(seq===historyRequest.current) setTaskEventsData({ projectId,taskId,focus, events:payload.events??[],
+						if(seq===historyRequest.current) setTaskEventsData({ projectId,taskId,focus,request:seq, events:payload.events??[],
 							runs:payload.runs??[],actions:payload.actions??[],incompleteSessions:payload.incompleteSessions });
 					})
 					.catch(() => { if(seq===historyRequest.current) setTaskEventsData({projectId,taskId,error:true}); });
@@ -5517,7 +6039,7 @@ window.__ModuleLoader__.load({
 				const current = dataRef.current;
 				const thread = threadFor(current, selected);
 				// 宿主投影里没有 baseSeq：读 headSeq。否则 ConflictBanner 永不出现。
-				setReplyBase(thread?.headSeq ?? null);
+				setReplyBase(replies[replyKey]?.base ?? thread?.headSeq ?? null);
 				setAcceptChecked(false);
 				const nextTask = current?.tasks?.find((task) => task.id === selected) ?? current?.tasks?.[0];
 				setQaChecks((nextTask?.qaChecklist ?? []).map((item) => ({ item, passed: false })));
@@ -5527,8 +6049,8 @@ window.__ModuleLoader__.load({
 				setRightNote('');
 				// 换任务时清掉上一个任务的事件历史，避免张冠李戴（R-18）。放在既有
 				// effect 里而不是新增一个：hook 顺序变化会让 headless 渲染夹具错位。
-				setTaskEventsData(null);
-			}, [selected]);
+				setTaskEventsData(prev=>prev?.projectId===projectId && prev.taskId===selected ? prev : null);
+			}, [selected,projectId]);
 
 			React.useEffect(() => {
 				if (!threadOpen) return;
@@ -5914,7 +6436,7 @@ window.__ModuleLoader__.load({
 					setMemberView(null);
 					setBoardFilter('all');
 					setThreadOpen(false);
-					setReply('');
+					setReplies({});
 					await reloadData(next.id);
 					setProjectId(next.id);
 					say(next.archived ? t('archivedNote') : t('projectSwitched'));
@@ -6937,6 +7459,7 @@ window.__ModuleLoader__.load({
 			}
 			function continueFromLatest() {
 				const latest = threadHead;
+				if (reply) setReply(reply,latest);
 				setReplyBase(latest);
 				sayRight(tf(t, 'conflictContinued', { head: latest }));
 			}
@@ -7109,7 +7632,7 @@ window.__ModuleLoader__.load({
 								body: t('inboxEmptyBody'),
 								action: { label: t('inboxEmptyAction'), onClick: switchBoard },
 							})))
-				: tab === 'center' ? h(TaskCenter, { key:projectId, t, tasks, stream:data.stream, selectedId:threadOpen ? selected : null, onOpen:(task,event,history)=>{ openTask(task,event); openTaskEvents(task.id,history?'evidence':'timeline'); },
+				: tab === 'center' ? h(TaskCenter, { key:projectId, t, tasks, stream:data.stream, selectedId:threadOpen ? selected : null, onOpen:(task,event,focus)=>{ openTask(task,event); openTaskEvents(task.id,focus); },
 					decisions:inboxItems.filter(item=>item.requiresDecision && ['read','unread'].includes(item.state) && (!item.projectId || item.projectId===projectId)),
 					onAnswer:async (itemId,answers)=>{await runCommand('decision.answer',{itemId,answers});await reloadData();},
 					initialIds:centerFilter?.projectId === projectId ? centerFilter.ids : null, onClear:()=>setCenterFilter(null),
@@ -7158,7 +7681,7 @@ window.__ModuleLoader__.load({
 					})
 					: tab === 'situation'
 						? h(Situation, { t, projectId: project?.id, quadrants, tasks, overview: data.overview, counts: data.board?.counts, agents: data.agents,
-							onItem: openQuadrantItem, onViewAll: viewQuadrant, onTask: openTask, onAgent: openProfile })
+							onItem: openQuadrantItem, onViewAll: viewQuadrant, onTask: openTask, onAgent: openMemberView })
 						: h(React.Fragment, null, h('div', { className: 'at-stream', role: 'tabpanel', id: 'at-panel-main', 'aria-labelledby': 'at-tab-main', ref: streamRef, onScroll: onStreamScroll },
 							h('div', { className: 'at-streaminner', role: 'log', 'aria-live': 'polite', 'aria-label': t('streamAria') },
 								blueprintProgress ? null : h(TeamPulse, { t, agents: data.agents, tasks, onOpen: openTask, onCancelAllPending: cancelAllPending, cancelBusy: cancelAllBusy }),
@@ -7211,44 +7734,28 @@ window.__ModuleLoader__.load({
 							h(ProjectHeader, {
 								key:project?.id, t, title:headerTitle, project:inInbox || inPeople || inTeam ? null : project,
 								goal:teamProject && data.goalProgress && !inInbox && !inPeople && !inTeam
-									? h(GoalList, { key: teamProject.id, t, progress: data.goalProgress, tasks, project: teamProject, onTask: openTaskById })
+									? h(GoalList, { key: teamProject.id, t, progress: data.goalProgress, tasks, project: teamProject, agents:data.agents, planOptions:data.planOptions, onTask: openTaskById,
+										onPlan:async payload=>{
+											await runCommand('project.plan', payload, teamProject.id);
+											say(t('flowReady'));
+											void reloadData().catch(error=>say(error.message));
+										} })
 									: headerGoal ? h('div', { className: 'at-goal', title: headerGoal }, headerGoal) : null,
-							}, !inInbox && !inPeople && !inTeam && project ? h(React.Fragment,null,
-								h('span', { className: 'at-workspacepath', title: project.workspacePath || t('workspaceHint') },
-									project.workspacePath ? t('workspace') + '：' + project.workspacePath : t('workspaceUnset')),
-								h('button', { className: 'at-workspacebtn', type: 'button', onClick: openWorkspaceEditor }, project.workspacePath ? t('workspaceChange') : t('workspaceChoose')),
-								h('button', {
-									className: cx('at-pmobtn', project.pmoAuto !== false && 'at-pmo-on'),
-									type: 'button',
-									title: t(blueprintProgress ? 'blueprintPmoHint' : 'pmoHint'),
-									'aria-pressed': project.pmoAuto !== false,
-									onClick: togglePmo,
-								}, project.pmoAuto !== false ? t('pmoOn') : t('pmoOff')),
-								h('button', {
-									className: cx('at-pmobtn', project.compactHandoff && 'at-pmo-on'), type: 'button',
-									title: t('compactHint'), 'aria-pressed': project.compactHandoff === true,
-									onClick: toggleCompactHandoff,
-								}, t(project.compactHandoff ? 'compactOn' : 'compactOff')),
-								h('button', { type: 'button', className: 'at-workspacebtn', onClick: () => setBackgroundProject(project.id) }, t('backgroundWork')),
-								h('button', {
-									className: cx('at-pmobtn', !runStopped && 'at-pmo-on'),
-									type: 'button',
-									title: t('runStateHint'),
-									'aria-pressed': !runStopped,
-									onClick: () => { void toggleRunState(); },
-								}, !runStopped ? t('runOn') : t('runOff')),
-								h('button', {
-									className: 'at-workspacebtn',
-									type: 'button',
-									title: t('handoffHint'),
-									onClick: () => { void makeHandoff(); },
-								}, t('handoffBtn')),
-								h('button', {
-									className: 'at-workspacebtn',
-									type: 'button',
-									title: t('archiveHint'),
-									onClick: () => { void archiveCurrentProject(); },
-								}, t('archiveProject'))) : null),
+								actions: project && [
+									{ icon:'folder', label:t(project.workspacePath ? 'workspaceChange' : 'workspaceChoose'),
+										hint:t(project.workspacePath ? 'workspaceChangeHint' : 'workspaceHint'), onClick:openWorkspaceEditor },
+									{ icon:'spark', label:t('pmoLabel'), pressed:project.pmoAuto !== false, onClick:togglePmo,
+										hint:t(blueprintProgress ? (project.pmoAuto === false ? 'blueprintPmoEnable' : 'blueprintPmoHint')
+											: (project.pmoAuto === false ? 'pmoEnable' : 'pmoHint')) },
+									{ icon:'layers', label:t('compactLabel'), pressed:project.compactHandoff === true,
+										hint:t(project.compactHandoff ? 'compactHint' : 'compactEnable'), onClick:toggleCompactHandoff },
+									{ icon:'clock', label:t('backgroundWork'), hint:t('backgroundWorkHint'), onClick:()=>setBackgroundProject(project.id) },
+									{ icon:'power', label:t('runLabel'), pressed:!runStopped, off:'statePaused',
+										hint:t(runStopped ? 'runResumeHint' : 'runStateHint'), onClick:toggleRunState },
+									{ icon:'file', label:t('handoffBtn'), hint:t(project.workspacePath ? 'handoffHint' : 'workspaceRequired'), onClick:makeHandoff },
+									{ icon:'archive', label:t('archiveProject'), hint:t('archiveHint'), onClick:archiveCurrentProject },
+								],
+							}),
 							inInbox || inPeople || inTeam ? null : h('div', { className: 'at-tabs', role: 'tablist', 'aria-label': t('tabsAria'), onKeyDown: tabKeyDown },
 								h('button', {
 									className: cx('at-tab', tab === 'main' && 'at-on'),
@@ -7325,6 +7832,7 @@ window.__ModuleLoader__.load({
 					threadOpen && selectedTask ? h('div', {className:'at-detail-layer'}, h(ThreadPanel, {
 						t,
 						task: selectedTask,
+						tasks, onOpen:openTask,
 						thread,
 						project,
 						following: followingOf(selectedTask),
@@ -7363,7 +7871,9 @@ window.__ModuleLoader__.load({
 								if (service?.openSession) service.openSession(id); else say(t('agentChatUnavailable'));
 							},
 							onRecord:(record,open)=>setTaskEventsData(previous=>{
-								if(previous?.taskId!==selectedTask.id || !previous.events?.includes(record)) return previous;
+								if(previous?.taskId!==selectedTask.id || previous.projectId!==projectId) return previous;
+								if(!record) return {...previous,active:null};
+								if(!previous.events?.includes(record)) return previous;
 								if(!open && previous.active?.id!==record.id) return previous;
 								return {...previous,active:open?{id:record.id,seq:record.seq}:null};
 							})} : null,
