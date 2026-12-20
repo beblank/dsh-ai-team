@@ -4,6 +4,57 @@ import { createTeamTool } from '../lib/host/member-tools.js';
 import { canDeliverWake, planWakes } from '../lib/host/waker.js';
 import { applyEvent, initialState } from '../lib/ledger/fold.js';
 
+test('thirteen parallel submissions fit the host tool budget and QA can still fetch each original proof', async () => {
+	const tasks = Object.fromEntries(Array.from({length:13}, (_,n) => {
+		const id = 'task-' + n;
+		return [id, { id, number:n+1, title:'导出检查 '+n, ownerId:'lead', assigneeId:'worker'+n, revision:3,
+			status:'pending_acceptance', resultDefinition:'核对所有交付项', blockedBy:[],
+			summary:'已完成 '+n, evidence:['report-'+n+' \n'+'中文证据'.repeat(120)] }];
+	}));
+	const state = { projects:{p:{}}, members:{qa:{id:'qa',kind:'agent',sessionId:'s'}}, tasks, threads:{} };
+	const tool = createTeamTool({getState:()=>state});
+	const read = async args => {
+		const request = {action:'tasks',...args};
+		const value = await tool.execute(request,{agent:{id:'s'}});
+		const [{text}] = tool.output.render(request, value);
+		assert.ok(text.length <= 8192);
+		return JSON.parse(text);
+	};
+	const list = await read({});
+	assert.equal(list.tasks.length,13);
+	assert.equal(list.nextOffset,null);
+	assert.match(list.hint,/taskId/);
+	for (const row of list.tasks) {
+		assert.equal(row.status,'pending_acceptance');
+		assert.equal(row.revision,3);
+		assert.equal(row.submission,undefined);
+		const [detail] = (await read({taskId:row.id})).tasks;
+		assert.equal(detail.submission.evidence[0].label,tasks[row.id].evidence[0]);
+		assert.equal(detail.resultDefinition,tasks[row.id].resultDefinition);
+	}
+});
+
+test('dependency-heavy indexes page by complete cards and retain the absolute continuation offset', async () => {
+	const tasks = Object.fromEntries(Array.from({length:20}, (_,n) => {
+		const id = 'task-' + n;
+		return [id, { id, number:n+1, title:id, status:'pending', revision:1, goalPath:{title:'汇总'},
+			blockedBy:Array.from({length:50},(_,k)=>'prerequisite-task-number-'+k) }];
+	}));
+	const state = { projects:{p:{}}, members:{a:{id:'a',kind:'agent',sessionId:'s'}}, tasks, threads:{} };
+	const tool = createTeamTool({getState:()=>state});
+	const seen = [];
+	let offset = 0;
+	do {
+		const page = await tool.execute({action:'tasks',offset},{agent:{id:'s'}});
+		assert.ok(page.tasks.length && page.tasks.length<20);
+		assert.ok(JSON.stringify(page).length<=8192);
+		seen.push(...page.tasks.map(row=>row.id));
+		offset = page.nextOffset;
+		if (offset!==null) assert.equal(offset,seen.length);
+	} while(offset!==null);
+	assert.deepEqual(seen,Object.keys(tasks));
+});
+
 test('large task lists page the active index; lookup and history retain full acceptance evidence', async () => {
 	const tasks = Object.fromEntries(Array.from({ length: 50 }, (_, n) => {
 		const id = 't' + n;
