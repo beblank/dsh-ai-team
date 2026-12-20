@@ -62,6 +62,11 @@ test('a queued rework handoff uses the current verdict, assignee and review roun
 	const list = await tool.execute({ action: 'tasks' }, context);
 	assert.ok(list.tasks.every(card => !Object.hasOwn(card, 'lastReview')));
 	const changed = fields => ({ ...returned, tasks: { t2: { ...returned.tasks.t2, ...fields } } });
+	const code=changed({codeDelivery:true,revision:4});
+	assert.match(describeWake(plan,code),/expectedRevision=4.*无讨论记录/);
+	assert.ok(describeWake(plan,code).includes(note.slice(0,800)));
+	assert.match(describeWake(plan,code),/完整意见见单卡/);
+	assert.doesNotMatch(describeWake(plan,{...code,threads:{t2:{entries:[{body:'新约束'}]}}}),/无讨论记录/);
 	assert.equal(canDeliverWake(changed({ status: 'pending_acceptance' }), plan), false);
 	assert.equal(canDeliverWake(changed({ assigneeId: 'a1' }), plan), false);
 	assert.equal(canDeliverWake(changed({ lastReview: { round: 3, verdict: 'changes_requested', note: 'new' } }), plan), false);

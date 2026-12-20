@@ -20,7 +20,8 @@ import z from '@deepseek-ai/schemastery';
 import { ProjectRuntime } from './lib/host/project-runtime.js';
 import { createDeliveryUsageCache, teamCallArguments } from './lib/host/delivery-usage.js';
 import { createModelUsage } from './lib/host/model-usage.js';
-import { dependenciesDone, memberHasInProgress } from './lib/domain/policy.js';
+import { dependenciesDone, memberHasInProgress, pairedReviewer } from './lib/domain/policy.js';
+import { createProgressTracker } from './lib/host/delivery-progress.js';
 import { isTaskNotice } from './lib/host/task-notices.js';
 import { deliveryQuality } from './lib/host/delivery-quality.js';
 import { ProjectRegistry } from './lib/host/project-registry.js';
@@ -36,7 +37,7 @@ import { MemberRuntime, validatePermissionProfile } from './lib/runtime/member-r
 import { ensureHostAgent } from './lib/runtime/host-agent.js';
 import { activationSpec } from './lib/runtime/activation-spec.js';
 import { repairArchivedHosts as repairHostSessions, repairOnce } from './lib/runtime/host-repair.js';
-import { classifyLlmFailure, nextRequestAttempt, retryDecision } from './lib/runtime/failure-policy.js';
+import { classifyLlmFailure, memberAttemptLimit, nextRequestAttempt, retryDecision } from './lib/runtime/failure-policy.js';
 import { memberIdentity } from './lib/domain/member-profile.js';
 import { blocksBlueprintTask, blueprintFingerprint, blueprintUseCases, buildTeamBlueprint, renderTeamBlueprint } from './lib/domain/team-blueprint.js';
 import { findSkill, findSkillText, loadSkillContext } from './lib/runtime/skill-loader.js';
@@ -47,7 +48,7 @@ import { installFileSkillProvider, pickProjectForCwd } from './lib/runtime/skill
 import { installSkillPack, MAX_SKILL_IMPORT_REQUEST_BYTES } from './lib/host/skill-import.js';
 import { apply as applySkillOpt } from './lib/vendor/skillopt/src/index.js';
 import { createAdoptGate, wrapToolsWithAdoptGate } from './lib/skillopt/adopt-gate.js';
-import { wrapToolsWithSkilloptAccess } from './lib/skillopt/tool-access.js';
+import { createSkillDisclosure, wrapToolsWithSkilloptAccess } from './lib/skillopt/tool-access.js';
 import { applyLiveAtomically, backupLive, sha12 } from './lib/skillopt/proposal-store.js';
 import { formatRubric, scoreSkillRubric } from './lib/skillopt/rubric.js';
 import { makeJudge, makeReadPair } from './lib/skillopt/gate-wiring.js';
@@ -71,7 +72,7 @@ import { judgeRecord } from './lib/skillopt/judge.js';
 import { createMemberPermissionGuard } from './lib/host/permission-guard.js';
 import { installFaultAdapter } from './lib/host/fault-adapter.js';
 import { buildModelCatalog, buildModelEfforts } from './lib/host/model-catalog.js';
-import { createTeamTool } from './lib/host/member-tools.js';
+import { createTeamTool, createDeliveryToolScope } from './lib/host/member-tools.js';
 import { canDeliverWake, describeTaskContext, describeWake, planWakes } from './lib/host/waker.js';
 import { describeCauseChain } from './lib/runtime/error-chain.js';
 import { classifyWakeFailure, deferredWakeKind, isCapacityError, isMalformedTurnError, observeTreeCapacity } from './lib/runtime/wake-failure.js';
@@ -130,6 +131,7 @@ const SKILLOPT_BACKENDS = ['mock', 'claude', 'codex', 'copilot', 'cursor', 'pi',
 export const Config = z.object({
 	// diaglog level: 'off' silent, 'errors' crash/fail rows only, 'full' all rows
 	diagLevel: z.union(['off', 'errors', 'full']).default('errors'),
+	afterDeliveryReflection: z.union(['auto','on','off']).default('auto'),
 	// Passive display is local unless the operator explicitly enables model calls.
 	suggestionMode: z.union(['local','auto','manual']).default('local'),
 	predictionMode: z.union(['on','off']).default('on'),
@@ -613,6 +615,7 @@ export function apply(ctx, config = {}) {
 						return null;
 					}
 					booted = value;
+					for (const runtime of booted.runtimes.values()) runtime.service.inTurn = id => turnsInFlight.has(id);
 					// 决定性探针：真实读一次已知会话。冷恢复失败的两种表现
 					// （`agents.resume` 报 persistence 未配置、`coldResume` 报 notFound）
 					// 都会在这里露出原始错误码——不再靠日志里那句
@@ -687,13 +690,14 @@ export function apply(ctx, config = {}) {
 
 		const sseClients = new Set();
 		const activations = new Map();
-		// DSH exposes a model-request failure waterfall. We classify the failure,
-		// record it, and own the immediate retry only for transient server/network
-		// failures ({ kind: 'retry' } re-dispatches the same request). A fallback
+		// Bound normal provider backoff by the member's per-step budget.
+		// Only legacy calls without a provider policy
+		// may use the member's immediate same-route retries. A fallback
 		// patch rewrites the persisted config, which a live step cannot pick up —
 		// so the turn ends there and the next wake runs on the new route. Rate
 		// limits end the turn too: no backoff clock means an immediate retry just
 		// burns the budget against a throttled route.
+		const requestAttempts = new Map();
 		const offRequestError = typeof ctx.on === 'function'
 			? ctx.on('agent/request-error', async (payload, next) => {
 				if (booted === null) return next();
@@ -702,9 +706,23 @@ export function apply(ctx, config = {}) {
 					.find((candidate) => candidate.sessionId === payload?.agent?.id);
 				if (member === undefined || failureRuntime === null) return next();
 				const failure = classifyLlmFailure(payload.failure);
-				let recorded;
+				const managed = payload.retryPolicy != null;
+				const stepKey = Number.isInteger(payload.turn) && Number.isInteger(payload.step)
+					? payload.turn + '/' + payload.step : undefined;
+				const attempt = nextRequestAttempt(requestAttempts, member.sessionId, Date.now(), undefined, stepKey);
+				if (managed) {
+					// Never extend a shorter provider budget. Keep explicit "always" and
+					// the host's own backoff. Only persist terminal failures.
+					if (payload.retryPolicy.mode === 'normal' && failure.retryable && attempt >= memberAttemptLimit(member.config)) {
+						diag.append({ev:'member.retry.limit',memberId:member.id,code:failure.code,attempt,step:payload.step});
+					} else {
+						const action = await next();
+						if (action != null || payload.signal?.aborted) return action;
+					}
+				}
+				const finish = () => managed ? undefined : next();
 				try {
-					recorded = await failureRuntime.service.recordMemberFailure(member.id, {
+					await failureRuntime.service.recordMemberFailure(member.id, {
 						...failure,
 						provider: payload.provider ?? null,
 						model: member.config?.model ?? null,
@@ -713,16 +731,14 @@ export function apply(ctx, config = {}) {
 					// diag 是唯一持久化通道：只打 console 等于线上不可诊断。
 					diag.append({ ev: 'member.failure.record.fail', memberId: member.id, message: error?.message ?? String(error) });
 					console.warn('[ai-team] member failure record failed:', member.id, error?.message ?? error);
-					return next();
+					return finish();
 				}
 				// 不可重试 ≠ 不可恢复：model_unavailable / context_overflow 声明的是
 				// fallback（换路），此前一律 next() 让它们的 fallback 永远不可达。
 				const fallbackCapable = failure.action === 'fallback' || failure.action === 'compact_or_fallback';
-				if (!failure.retryable && !fallbackCapable) return next();
-				// 用「本次请求」的连续失败数，而不是成员生命周期的 attempts：后者会让换路索引
-				// 被跳过、重试预算被历史失败提前耗尽。
-				const attempt = nextRequestAttempt(requestAttempts, member.sessionId);
-				const decision = retryDecision(failure, member.config ?? {}, attempt);
+				if (!failure.retryable && !fallbackCapable) return finish();
+				// Provider retries all used the original route, not the fallback list.
+				const decision = retryDecision(failure, member.config ?? {}, managed ? 1 : attempt);
 				if (decision.action === 'fallback' && decision.patch !== undefined) {
 					try {
 						await failureRuntime.service.applySystemFallback(member.id, decision.patch, 'llm-fallback', failureRuntime.id);
@@ -731,9 +747,9 @@ export function apply(ctx, config = {}) {
 						console.warn('[ai-team] member fallback failed:', member.id, error?.message ?? error);
 					}
 				}
-				if (decision.action !== 'retry') return next();
+				if (decision.action !== 'retry' || managed || payload.signal?.aborted) return finish();
 				return { kind: 'retry' };
-			})
+			}, { prepend:true })
 			: () => {};
 		// 诊断：记录成员 agent 可见的工具名与 preset。规范签名（cordis_inspect_query
 		// Event/agent/created 实测）：单参 payload = { agent, source, signal }，
@@ -859,12 +875,14 @@ export function apply(ctx, config = {}) {
 			broadcast(undefined, runtime);
 		}
 		// 团队推进纪律：系统提示词段 + 回合收尾时纠偏「把行动挂在钟点上」（il2c：「今夜 03:17 自然相裁决点」）。
+		const progress = createProgressTracker(diag);
 		let teamDiscipline = { observe: () => {}, exempt: () => {}, isOneShot: () => false, dispose: () => {} };
 		try {
 			teamDiscipline = registerTeamDiscipline({
 				systemPrompt: serviceOf(ctx, 'systemPrompt'),
 				on: typeof ctx.on === 'function' ? (name, listener) => ctx.on(name, listener) : undefined,
 				teamProjectOf,
+				reviewCorrection:(id,turn)=>progress.reviewCorrection(id,turn,deliveryScope(id,true)),
 				promptFor({projectId},agent,label) {
 					const state = projectRuntime(projectId).service.state;
 					if (state.hostSessionId === agent.id) return teamDisciplineText(prompts.values,'lead');
@@ -929,12 +947,59 @@ export function apply(ctx, config = {}) {
 			try { await suggestForSession.rememberMember(session); }
 			catch (error) { diag.append({ ev:'next.window.fail', sessionId:session.id, error:error.message }); }
 		});
+		const offReviewRequest = ctx.on?.('agent/request', async (payload,next) => {
+			const config=await next();
+			const id=payload?.agent?.id;
+			if (!id) return config;
+			try { return progress.reviewRequest(payload,config,deliveryScope(id)); }
+			catch (error) { diag.append({ev:'delivery.review.limit.fail',message:error.message}); return config; }
+		});
+		const deferredSkills = createSkillDisclosure(diag);
+		const deliveryTools = createDeliveryToolScope(diag);
+		const offDeliveryAgent = ctx.on?.('agent/disposed', ({agent})=>deliveryTools.forget(agent.id));
+		const offProgress = ctx.on?.('agent/pre-step', async ({agent,turn,step}, next) => {
+			const decision = await next();
+			if (decision?.kind !== 'enter' || step < 2 || !Array.isArray(decision.messages)) return decision;
+			const text = await progress.nextHint(agent?.id, turn);
+			if (!text) return decision;
+			return {...decision,messages:[...decision.messages,{
+				id:randomUUID(),role:'user',source:{kind:'ai-team'},content:[{type:'text',text:'[插件运行反馈] '+text}],
+			}]};
+		});
+		function deliveryScope(id, stopping=false) {
+			const runtime = runtimeForAgent(id);
+			if (!runtime) return;
+			const {state, delivery} = runtime.service;
+			const memberId = Object.values(state.members).find(m=>m.sessionId===id)?.id;
+			if (!memberId) return;
+			const active = Object.values(state.tasks).filter(task=>task.codeDelivery && !task.tombstone &&
+				(((task.status==='in_progress' || (stopping && task.status==='pending')) && task.assigneeId===memberId) ||
+				(task.status==='pending_acceptance' && pairedReviewer(state,task)?.id===memberId)));
+			const task = active.length===1 ? active[0] : active.find(t=>t.id===turnsInFlight.get(id));
+			if (task) return {task,memberId,book:delivery,root:state.projects[runtime.id]?.workspacePath,
+				...(stopping?{state}:{})};
+		}
 		const offSessionEvent = typeof ctx.on === 'function'
 			? ctx.on('session/event', async (session, event) => {
 				if(event)onIntentEvent(session,event);
+				deferredSkills.observe(session,event);
+				try {
+					// A new child can enter step 1 before member/session-bound.
+					// Wait for that batch to finish before narrowing its next step.
+					if (event?.type==='step/end' && event.data?.step===1) {
+						const scope=deliveryScope(session.id,true);
+						if (scope) deliveryTools.begin(serviceOf(ctx,'agents')?.get?.(session.id),scope.state,scope.task,scope.memberId);
+					} else deliveryTools.observe(session?.id,event);
+				} catch (error) { diag.append({ev:'tools.scope.delivery.fail',sessionId:session.id,message:error.message}); }
+				try {
+					if (event && ['turn/start','turn/end','user/message','assistant/message','tool/call','tool/result','job/settled'].includes(event.type)) {
+						progress.observe(session?.id,event,event.type.startsWith('tool/') ? deliveryScope(session?.id) : undefined);
+					}
+				} catch(error) { diag.append({ev:'delivery.observe.fail',message:error.message}); }
 				try { teamDiscipline.observe(session, event); } catch { /* 观察失败不影响事件流 */ }
 				try { deferredWakes.observe(session, event); } catch { /* 观察失败不影响事件流 */ }
 				if (typeof session?.id === 'string') {
+					if (event?.type === 'assistant/message' || event?.type === 'turn/end') requestAttempts.delete(session.id);
 					if (event?.type === 'turn/start') turnsInFlight.set(session.id, null);
 					else if (event?.type === 'turn/end') turnsInFlight.delete(session.id);
 					else if (event?.type === 'tool/call' && turnsInFlight.has(session.id)) {
@@ -1154,8 +1219,6 @@ export function apply(ctx, config = {}) {
 				if (key !== '') reconcileBusy.delete(key);
 			}
 		};
-		// 本次请求的连续失败计数（按成员会话、10 分钟窗口）。
-		const requestAttempts = new Map();
 		const activationTasks = new Map();
 		const pmoLastKick = new Map();
 		const pmoQuiet = new Set();
@@ -1263,7 +1326,10 @@ export function apply(ctx, config = {}) {
 			const human = (result?.event?.actor?.kind ?? actor.kind) === 'human'
 				&& ['member/message', 'stream/posted'].includes(result?.event?.type);
 			if (gateProject?.runState === 'stopped' && (result?.event?.type === 'team/startup' || result?.event?.type?.startsWith('pmo/'))) return;
-			const plans = planWakes(projectRuntime.service.state, result, actor, { projectId: projectRuntime.id });
+			const reflect = config.afterDeliveryReflection;
+			const plans = planWakes(projectRuntime.service.state, result, actor, {
+				projectId: projectRuntime.id, reflect: reflect === 'on' ? true : reflect === 'off' ? false : undefined,
+			});
 			if (plans.length === 0) return;
 			// Window eviction: a key older than this horizon can no longer dedupe
 			// a relevant event, so drop it instead of growing the Map forever.
@@ -1277,6 +1343,13 @@ export function apply(ctx, config = {}) {
 			}
 			const immediate = [];
 			for (const plan of plans) {
+				if (plan.reason==='wave_done' && !automaticAdvice && !whilePaused && !heap.active) {
+					try {
+						if (await projectRuntime.service.reportDelivery(projectRuntime.id,plan.taskId,result.event.payload.revision)) continue;
+					} catch (error) {
+						diag.append({ev:'delivery.report.fail',taskId:plan.taskId,message:error.message});
+					}
+				}
 				if (isTaskNotice(plan)) {
 					const state = projectRuntime.service.state;
 					const sessionId = state.members[plan.memberId]?.sessionId;
@@ -1767,6 +1840,9 @@ export function apply(ctx, config = {}) {
 				const threadAt = state.threads?.[task.id]?.entries?.at(-1)?.at ?? null;
 				const last = Object.fromEntries(Object.entries(nudgeClocks).map(([kind, map]) => [kind, map.get(task.id) ?? 0]));
 				for (const kind of planTaskNudges(task, { state, threadAt, now, last })) {
+					const target = kind==='review' ? pairedReviewer(state,task)?.id : task.assigneeId??task.ownerId;
+					if ((['heartbeat','review'].includes(kind) || (kind==='stall' && task.codeDelivery)) &&
+						turnsInFlight.has(state.members[target]?.sessionId)) continue;
 					nudgeClocks[kind].set(task.id, now);
 					await wakeFromResult(projectRuntime, { event: nudgeEvent[kind](task) }, {});
 				}
@@ -1986,7 +2062,7 @@ export function apply(ctx, config = {}) {
 					if (runtimeForAgent(agentId) !== null) return true;
 					return exec?.agent?.session?.header?.origin !== 'subagent';
 				};
-				const guardedTools = wrapToolsWithSkilloptAccess(tools, skilloptCallerAllowed);
+				const guardedTools = wrapToolsWithSkilloptAccess(tools, skilloptCallerAllowed, deferredSkills.names);
 				// Backend/timeout come from the plugin Config (patch layer), so an
 				// operator can move the skillopt_* tools off the safe mock default.
 				disposeSkillOpt = applySkillOpt({
@@ -2335,6 +2411,10 @@ export function apply(ctx, config = {}) {
 		try {
 			disposeTool = tools?.register
 				? tools.register(createTeamTool({
+					diag,
+					deliveryTools,
+					getDelivery: exec => runtimeForAgent(exec?.agent?.id)?.service.delivery,
+					getTurn: progress.currentTurn,
 					getEvents: (exec) => (runtimeForAgent(exec?.agent?.id) ?? booted?.runtime)?.ledger.events ?? [],
 					getState: (exec) => runtimeForAgent(exec?.agent?.id)?.service.state
 						?? booted?.service.state
@@ -2391,6 +2471,7 @@ export function apply(ctx, config = {}) {
 			disposeStopGuard = registerStopGuard({ tools: toolService, projectOf: teamProjectOf, diag });
 			blueprintGuardReady = teamToolReady && typeof toolService?.guard === 'function';
 			disposeOneShotToolGuard = registerOneShotToolGuard({
+				deferred: deferredSkills,
 				tools: tools ?? serviceOf(ctx, 'tools'), agents: serviceOf(ctx, 'agents'),
 				needsTeamTool: teamToolReady ? id => id?.startsWith('session-team-host-') || teamProjectOf(id) !== null : undefined,
 				on: typeof ctx.on === 'function' ? (name, listener) => ctx.on(name, listener) : undefined,
@@ -2850,6 +2931,7 @@ export function apply(ctx, config = {}) {
 					await next.close();
 					throw error;
 				}
+				next.service.inTurn = id => turnsInFlight.has(id);
 				booted.runtimes.set(nextProjectId, next);
 				if (!disposed) attachRuntime(next);
 				diag.append({ ev: 'project.create', id: nextProjectId, team: teamPreset?.id ?? null });
@@ -4091,6 +4173,10 @@ export function apply(ctx, config = {}) {
 			offRequestError();
 			if (typeof offMemberDispose === 'function') offMemberDispose();
 			offSessionEvent();
+			if (typeof offDeliveryAgent==='function') offDeliveryAgent();
+			deliveryTools.dispose();
+			if (typeof offProgress === 'function') offProgress();
+			if (typeof offReviewRequest === 'function') offReviewRequest();
 			offAgentCreated();
 			offSubagentEnd();
 			disposeTool();

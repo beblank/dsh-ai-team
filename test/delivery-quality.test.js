@@ -13,6 +13,72 @@ const select = taskId => log('tool/call', 34, { name: 'team', arguments: JSON.st
 const cost = { inputTokens: 10, cacheReadTokens: 24, outputTokens: 4 };
 const complete = [start, input('m1', cost), select('tsk_a'), finish];
 
+test('failed attempts use only the last usage snapshot, unknown retries are not free steps',()=>{
+	const reader=sessionUsageReader();
+	const attempt={...log('assistant/attempt',31,{turn:1,stream:[{chunk:{usage:cost}},{chunk:{usage:{...cost,outputTokens:9}}}]}),seq:8};
+	for (const record of [start,attempt,attempt,{...attempt,seq:9,surfaceOp:'replace'},
+		log('assistant/attempt',32,{stream:[{chunk:{type:'finish',reason:{kind:'error'}}}]}),
+		input('retry',cost),select('tsk_a'),finish]) reader.observe(record);
+	assert.deepEqual(reader.turns[0].steps.map(s=>s.total),[43,null,38]);
+});
+
+test('only unmetered provider timeouts trigger the charge warning, including before turn end',()=>{
+	const reader=sessionUsageReader();
+	reader.observe(start);
+	for (const [time,code,usage] of [[31,'TIMEOUT'],[32,'ABORTED'],[33,'TIMEOUT',cost]]) {
+		reader.observe(log('assistant/attempt',time,{turn:1,stream:[{chunk:{usage}},{chunk:{reason:{failure:{code}}}}]}));
+	}
+	reader.flushIncomplete();
+	const stats=at=>deliveryQuality({},[],reader,at).lifetime;
+	assert.equal(stats(30).missingTimeouts,0);
+	assert.equal(stats(31).missingTimeouts,1);
+	assert.equal(stats(31).usage,null);
+	assert.equal(stats(34).missingTimeouts,1);
+	assert.equal(stats(34).missingUsageSteps,2);
+	assert.equal(stats(34).usage.project.total,38);
+});
+
+test('meter settled steps during long or interrupted turns without prematurely assigning them', async () => {
+	const rows=[...complete.slice(0,-1),log('assistant/attempt',35,{turn:1})];
+	const backend={
+		list:async()=>[{header:{id:'s'},revision:rows.length}],
+		open:async()=>({read:async()=>({events:rows}),close:async()=>{}}),
+	};
+	const read=createDeliveryUsageCache();
+	const quality=async()=>deliveryQuality({tsk_a:{}},[event('task/accepted',36,'tsk_a')],await read(backend,[bind('s')]),40).lifetime;
+	const pending=await quality();
+	assert.equal(pending.usage.project.total,38);
+	assert.equal(pending.usage.reasons.incomplete.total,38);
+	assert.equal(pending.missingUsageSteps,1);
+	assert.equal(pending.covered,0);
+	rows.push(finish);
+	const settled=await quality();
+	assert.equal(settled.usage.project.total,38);
+	assert.equal(settled.usage.unassigned.total,0);
+	assert.equal(settled.covered,1);
+	assert.equal(settled.missingUsageSteps,1);
+	const beforeEnd=deliveryQuality({tsk_a:{}},[],await read(backend,[bind('s')]),35).lifetime;
+	assert.equal(beforeEnd.usage.reasons.incomplete.total,38);
+	assert.equal(beforeEnd.missingUsageSteps,1);
+	rows.pop();
+	rows.push(log('turn/start',37,{turn:2}),log('assistant/message',38,{usage:cost}),log('turn/end',39,{turn:2}));
+	const interrupted=await quality();
+	assert.equal(interrupted.usage.project.total,76);
+	assert.equal(interrupted.usage.reasons.incomplete.total,38);
+	assert.equal(interrupted.missingUsageSteps,1);
+});
+
+test('shared steps count once, post-acceptance windows stop at reopen, cached tokens reconcile', () => {
+	const events=[event('task/accepted',10,'a'),event('task/accepted',15,'b'),event('task/reopened',25,'b'),event('task/accepted',33,'b')];
+	const steps=[11,20,30,35].map(at=>({at,input:2,output:1,cached:10,total:13}));
+	const turn={at:36,taskId:null,taskIds:['b','a'],taskRefCount:2,steps};
+	const {usage}=deliveryQuality({a:{},b:{}},events,{turns:[turn]},40).lifetime;
+	assert.deepEqual(usage.shared,[{taskIds:['a','b'],steps:4,input:8,output:4,cached:40,total:52}]);
+	assert.deepEqual(usage.project,usage.unassigned);
+	assert.equal(usage.project.total,52);
+	assert.equal(usage.afterAcceptance.total,26);
+});
+
 test('usage excludes inherited work, display replacements and unfinished turns; overlapping task references stay unassigned', () => {
 	const reader = sessionUsageReader();
 	const boundary = log('user/message', 31, { content: [{ text: '【Task 边界】\nTask id: tsk_b' }] });
@@ -21,8 +87,8 @@ test('usage excludes inherited work, display replacements and unfinished turns; 
 		select('tsk_a'), finish, start, boundary, input('m2', {inputTokens: 0, outputTokens: 0}), input('m3'), finish,
 		start, input('unfinished', cost)]) reader.observe(record);
 	assert.deepEqual(reader.turns, [
-		{ taskId: null, at: 36, taskRefCount: 2, taskIds:['tsk_b','tsk_a'], steps: [{ at: 33, input: 10, output: 4 }] },
-		{ taskId: 'tsk_b', at: 36, taskRefCount: 1, steps: [{ at: 33, input: 0, output: 0 }, { at: 33, input: null, output: null }] },
+		{ taskId: null, at: 36, taskRefCount: 2, taskIds:['tsk_b','tsk_a'], steps: [{ at: 33, input: 10, output: 4, cached:24, total:38 }] },
+		{ taskId: 'tsk_b', at: 36, taskRefCount: 1, steps: [{ at: 33, input: 0, output: 0, cached:0,total:0 }, { at: 33, input: null, output: null,cached:0,total:null }] },
 	]);
 });
 
@@ -64,11 +130,12 @@ test('period usage includes all recorded work and reconciles task coverage indep
 	assert.equal(q.week.inputPerTask, null);
 	assert.equal(q.week.missingUsageSteps, 1);
 	assert.deepEqual(q.week.usage, {
-		project: { steps: 4, input: 15, output: 5 },
-		unassigned: { steps: 3, input: 12, output: 3 },
-		reasons: { noTaskReference: { steps: 1, input: 5, output: 0 }, multipleTasks: { steps: 1, input: 7, output: 3 }, unknownTask: { steps: 1, input: 0, output: 0 } },
+		project: { steps: 4, input: 15, output: 5,cached:0,total:20 },
+		unassigned: { steps: 3, input: 12, output: 3,cached:0,total:15 },
+		reasons: { noTaskReference: { steps: 1, input: 5, output: 0,cached:0,total:5 }, multipleTasks: { steps: 1, input: 7, output: 3,cached:0,total:10 }, unknownTask: { steps: 1, input: 0, output: 0,cached:0,total:0 } },
+		afterAcceptance:{steps:0,input:0,output:0,cached:0,total:0}, shared:[],
 	});
-	assert.deepEqual(q.previous.usage.project, { steps: 1, input: 11, output: 4 });
+	assert.deepEqual(q.previous.usage.project, { steps: 1, input: 11, output: 4,cached:0,total:15 });
 	assert.equal(q.lifetime.usage.unassigned.input, 23);
 	const empty = deliveryQuality({}, [], { turns: [turn(null, 0, null, null)] }, end).week;
 	assert.equal(empty.usage, null);

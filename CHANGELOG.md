@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.197 - 2026-12-21
+
+- 感谢 reY2ox 在 [#165](https://github.com/suifei/dsh-ai-team/issues/165) 反馈交付耗时和 Token 开销。相同催办修复任务单次实测，团队模式从 81.234 秒、757,121 Token 降至 66.641 秒、192,382 Token。新版一次通过外验，交付测试检出 11/11 个注入缺陷。[对照条件与限制](./README.md#single-task-benchmark)
+- 独立单卡按可用成员直接分派，按需加载辅助工具。遇到重复探查、失败测试和无效认领时，在原回合内提示。保留独立 QA、版本校验、退回和复验。
+- 交单或验收入账后停止该回合的多余采样，合并重复进度唤醒。新增 `afterDeliveryReflection`，默认 `auto` 跳过单卡代码交付的自动复盘，`on` 和 `off` 可显式控制。补全交付用量与缺失回执的核对。
+
 ## 0.4.196 - 2026-12-19
 
 - 感谢 reY2ox 在 [#165](https://github.com/suifei/dsh-ai-team/issues/165#issuecomment-7829045433) 补充反馈无任务时仍有模型请求、插件用量不可见。默认 `suggestionMode: local`，打开会话和回合更新只读缓存或生成本地草稿。手动刷新可请求模型，设为 `auto` 可恢复自动预测、成员汇报建议及 PMO 额外评估。

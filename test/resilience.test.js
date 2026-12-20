@@ -32,6 +32,8 @@ test('retryDecision falls back within budget and stops when exhausted', () => {
 	const first = retryDecision(classifyLlmFailure({ status: 429 }), config, 1);
 	assert.equal(first.action, 'fallback');
 	assert.deepEqual(first.patch, { provider: 'p2', model: 'm2' });
+	const onBackup = { ...config, ...first.patch, fallback:[...config.fallback, {provider:'p3',model:'m3'}] };
+	assert.equal(retryDecision(classifyLlmFailure({status:503}), onBackup, 1).patch.provider,'p3');
 	const second = retryDecision(classifyLlmFailure({ status: 429 }), config, 2);
 	assert.equal(second.action, 'fail');
 	const noFallback = retryDecision(classifyLlmFailure({ status: 500 }), { ...config, fallback: [] }, 1);

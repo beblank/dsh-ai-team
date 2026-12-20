@@ -595,7 +595,10 @@ window.__ModuleLoader__.load({
 			qualityAttempts: '退回 {n} / 提交 {total} 轮，待评 {pending} 轮',
 			qualitySources: '已读 {read} 个会话（含子会话），缺失绑定 {missing} 个，读取失败 {failed} 个。本期另有 {missingSteps} 个步骤缺少用量。',
 			usageTitle: '本期项目用量', usageScope: '统计范围', usageSteps: '计量步骤', usageProject: '项目已记录', usageUnassigned: '其中未归属单卡',
-			usageNoRef: '未识别到任务编号', usageMulti: '回合涉及多张任务', usageUnknown: '任务编号不在本项目', usageEmpty: '本期没有可计量的已结束回合。',
+			usageCached:'缓存命中',usageSum:'总 Token',usageAfter:'其中关联任务已验收',usageShared:'跨卡共享用量（已计入项目总量）',
+			usageNoRef: '未识别到任务编号', usageMulti: '回合涉及多张任务', usageUnknown: '任务编号不在本项目', usageEmpty: '本期没有收到有效的用量记录。',
+			usageIncomplete: '回合尚无结束记录，暂未归属',
+			usageTimeouts: '其中 {n} 次请求超时，未计入总量。供应商可能已计费，请核对供应商用量记录。',
 			qualityOffline: '会话存储暂不可用，任务用量未知。', qualityDetails: '逐卡明细 · {n} 张通过',
 			qualityRule: '用量累计至该卡通过时，仅计能归到该卡的已结束回合。破折号表示缺少记录。',
 			noticeReason: '提醒原因', notice_thread_reply: '讨论回复', notice_changes_requested: '验收退回', notice_review_requested: '请求验收', notice_pmo_dispatch: '派工', noticeReleased: '前置卡 #{n} 已通过', noticeBlocked: '前置卡待完成',
@@ -1201,7 +1204,10 @@ window.__ModuleLoader__.load({
 			qualityAttempts: '{n} returned / {total} submitted attempts, {pending} pending',
 			qualitySources: 'Read {read} sessions including descendants, {missing} bindings missing, {failed} read failures. An additional {missingSteps} steps had no usage figures this period.',
 			usageTitle: 'Project usage this period', usageScope: 'Scope', usageSteps: 'Metered steps', usageProject: 'Recorded project total', usageUnassigned: 'Of which unattributed',
-			usageNoRef: 'No task reference found', usageMulti: 'Multiple tasks in the turn', usageUnknown: 'Task reference outside the project', usageEmpty: 'No completed turn with metered usage in this period.',
+			usageCached:'Cache hits',usageSum:'Total tokens',usageAfter:'After linked tasks passed',usageShared:'Shared across tasks (included in project total)',
+			usageNoRef: 'No task reference found', usageMulti: 'Multiple tasks in the turn', usageUnknown: 'Task reference outside the project', usageEmpty: 'No metered usage recorded in this period.',
+			usageIncomplete: 'No turn end recorded yet, pending attribution',
+			usageTimeouts: '{n} timed-out requests are missing from the total. Check provider records for possible charges.',
 			qualityOffline: 'Session storage unavailable. Task usage is unknown.', qualityDetails: 'Accepted task details · {n}',
 			qualityRule: 'Usage through acceptance includes completed turns attributable to one task. A dash means no record.',
 			noticeReason: 'Trigger', notice_thread_reply: 'Thread reply', notice_changes_requested: 'Changes requested', notice_review_requested: 'Review requested', notice_pmo_dispatch: 'Dispatch', noticeReleased: 'Prerequisite #{n} accepted', noticeBlocked: 'Waiting on prerequisites',
@@ -3997,13 +4003,14 @@ window.__ModuleLoader__.load({
 					h('button', { className: 'at-qmore', type: 'button', disabled: count === 0, onClick: () => onViewAll(quadrant.key) }, t('viewAll'))));
 		}
 
-		function ProjectUsage({ t, usage, numeric }) {
+		function ProjectUsage({ t, usage, numeric, onTask }) {
 			if (!usage) return h('p', { className: 'at-overview-caption' }, t('usageEmpty'));
-			const reasonLabels = { noTaskReference: 'usageNoRef', multipleTasks: 'usageMulti', unknownTask: 'usageUnknown' };
+			const reasonLabels = { noTaskReference: 'usageNoRef', multipleTasks: 'usageMulti', unknownTask: 'usageUnknown', incomplete: 'usageIncomplete' };
 			const rows = [
 				['usageProject', usage.project],
 				['usageUnassigned', usage.unassigned],
 				...Object.entries(reasonLabels).filter(([reason]) => usage.reasons[reason]).map(([reason, label]) => [label, usage.reasons[reason]]),
+				...(usage.afterAcceptance ? [['usageAfter',usage.afterAcceptance]] : []),
 			];
 			const value = (label, group, unit) => {
 				const count = numeric(group[unit]);
@@ -4012,10 +4019,14 @@ window.__ModuleLoader__.load({
 			};
 			return h('div', { className: 'at-quality-scroll at-project-usage' }, h('table', null,
 				h('caption', null, t('usageTitle')),
-				h('thead', null, h('tr', null, ['usageScope', 'usageSteps', 'qualityInput', 'qualityOutput'].map(key => h('th', { key, scope: 'col' }, t(key))))),
+				h('thead', null, h('tr', null, ['usageScope', 'usageSteps', 'qualityInput', 'qualityOutput','usageCached','usageSum'].map(key => h('th', { key, scope: 'col' }, t(key))))),
 				h('tbody', null, rows.map(([label, group], i) => h('tr', { key: label, className: i > 1 ? 'at-usage-reason' : undefined },
 					h('th', { scope: 'row' }, t(label)), h('td', null, numeric(group.steps)),
-					h('td', null, value(label, group, 'input')), h('td', null, value(label, group, 'output')))))));
+					h('td', null, value(label, group, 'input')), h('td', null, value(label, group, 'output')),
+					h('td',null,numeric(group.cached)),h('td',null,numeric(group.total)))))),
+				usage.shared?.length ? h('details',{className:'at-quality-details'},h('summary',null,t('usageShared')),
+					usage.shared.map(group=>h('p',{key:group.taskIds.join(',')},numeric(group.total)+' Token · ',
+						group.taskIds.map(id=>h('button',{key:id,className:'at-tasklink',onClick:e=>onTask(id,e)},id))))) : null);
 		}
 
 		function DirectUsage({ t, usage, numeric }) {
@@ -4084,7 +4095,8 @@ window.__ModuleLoader__.load({
 							h('strong', { className: 'at-overview-value' }, value), h('span', { className: 'at-overview-caption' }, caption)))),
 					h('p', { className: 'at-overview-caption' }, tf(t, 'qualityRange', { date: new Date(stats.end).toLocaleString() }), ' · ',
 						data.sessions.available ? tf(t, 'qualitySources', { ...data.sessions, missingSteps: numeric(stats.missingUsageSteps) }) : t('qualityOffline')),
-					data.sessions.available && stats.usage !== undefined ? h(ProjectUsage, { t, usage: stats.usage, numeric }) : null,
+					stats.missingTimeouts > 0 ? h('p', { className: 'at-overview-caption' }, tf(t,'usageTimeouts',{n:numeric(stats.missingTimeouts)})) : null,
+					data.sessions.available && stats.usage !== undefined ? h(ProjectUsage, { t, usage: stats.usage, numeric, onTask }) : null,
 					h(DirectUsage, { t, usage:data.directUsage, numeric }),
 					stats.notices?.total ? h('details', { className: 'at-quality-details' },
 						h('summary', null, t('noticesTitle')),
