@@ -1638,7 +1638,10 @@ export function apply(ctx, config = {}) {
 						}, projectRuntime.id);
 					} catch { /* ledger may be closed */ }
 				}
-			});
+			}, { needsSession: memberId => {
+				const member = projectRuntime.service.state.members[memberId];
+				return member?.sessionId == null || member.routeStale === true;
+			} });
 		};
 		// 夜间 SkillOpt 环（handoff 后端）停在「有待回答的调用」时，由评审官身份的一次性
 		// 子代理逐题作答并重跑计划任务（lib/skillopt/handoff-answerer.js）。与 job 收割

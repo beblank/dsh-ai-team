@@ -292,6 +292,34 @@ test('slow delivery only holds its own member, other members fill free slots in 
 	assert.deepEqual(started,[0,2,3,1]);
 });
 
+test('cold session creation is staggered without waiting for earlier deliveries or delaying warm sessions',async()=>{
+	const plans = ['A','B','C','D','E','F','live'].map(memberId=>({memberId}));
+	const running = Promise.withResolvers(), starts = [], gates = [];
+	const job = deliverByMember(plans, 7, async ({memberId})=>{
+		starts.push(memberId);
+		await running.promise;
+	}, {
+		needsSession: id => id !== 'live',
+		pause: ms => {
+			assert.ok(ms > 0);
+			const gate = Promise.withResolvers();
+			gates.push(gate);
+			return gate.promise;
+		},
+	});
+	await new Promise(resolve=>setImmediate(resolve));
+	assert.deepEqual(starts,['A','B','live']);
+	assert.equal(gates.length,1);
+	gates[0].resolve();
+	await new Promise(resolve=>setImmediate(resolve));
+	assert.deepEqual(starts,['A','B','live','C','D']);
+	gates[1].resolve();
+	await new Promise(resolve=>setImmediate(resolve));
+	assert.deepEqual(starts,['A','B','live','C','D','E','F']);
+	running.resolve();
+	await job;
+});
+
 test('startup and PMO dispatch reach all ready assignees after blocked cards, excluding unfinished joins',()=>{
 	const team={...state,members:{...state.members},tasks:{}};
 	for(let i=0;i<12;i++){
