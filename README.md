@@ -313,6 +313,8 @@ dsh --profile web --no-open --port 33271
 
 ## 最近更新
 
+**0.4.201**　工作区整合团队、收件箱和总览，工作流画布支持拖动缩放，普通任务由多位成员并行验收。新增[官网](https://suifei.github.io/dsh-ai-team/)、[界面导览](https://suifei.github.io/dsh-ai-team/gallery.html#1)与[使用手册](https://suifei.github.io/dsh-ai-team/start.html)。
+
 **0.4.200**　在项目右上角一键派任务，按依赖编排并行步骤。任务中心优先显示最近有更新的卡片，可查看多位 Agent 同时执行和汇合验收的进度。[查看操作截图](#从一句话到一张任务卡)
 
 **0.4.199**　任务中心新增依赖流程图、双任务对照和协作回放。项目操作有了图标和使用说明，在普通项目里可以用一个输入框编排顺序任务。
