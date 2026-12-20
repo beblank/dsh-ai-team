@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import v8 from 'node:v8';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { apply } from '../index.js';
+import { DEFAULT_PROMPTS } from '../lib/domain/team-prompts.js';
 import { diagFileName } from '../lib/diaglog.js';
 import { ProjectRegistry } from '../lib/host/project-registry.js';
 import { ProjectRuntime } from '../lib/host/project-runtime.js';
@@ -81,6 +83,151 @@ async function withHome(fn) {
 		await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
 	}
 }
+
+test('启动时内存紧张，在创建会话或释放旧会话前拒绝激活和重建', async t => {
+	t.mock.method(v8,'getHeapStatistics',()=>({used_heap_size:90,heap_size_limit:100}));
+	await withHome(async () => {
+		const host = makeCtx();
+		apply(host.ctx,{diagLevel:'off'});
+		const request = (path,body) => call(host.routes[0],body?'POST':'GET','/ai-team/api/'+path,body);
+		try {
+			assert.equal((await request('health')).body.heapPressure,true);
+			const {body:state} = await request('bootstrap');
+			assert.equal(state.heapPressure,true);
+			for (const type of ['member.activate','member.reseat','project.team.renew']) {
+				const result = await request('projects/'+state.project.id+'/commands',{type,payload:{memberId:state.agents[0].id,force:true}});
+				assert.equal(result.status,409,type);
+				assert.equal(result.body.error.code,'E_PROJECT_PAUSED',type);
+			}
+			assert.deepEqual((await request('session-next-input?session=s&trigger=open&sync=1')).body,{text:null});
+		} finally { await host.dispose(); }
+	});
+});
+
+test('团队提示词分配置保存，保留已有建议，防止并发覆盖，重启后恢复官方默认', async () => {
+	await withHome(async root => {
+		const open = () => {
+			const host = makeCtx();
+			apply(host.ctx, {diagLevel:'off',predictionPrompt:'已有设置'});
+			return {close:host.dispose, request:body=>call(host.routes[0],body?'POST':'GET','/ai-team/api/prompts',body)};
+		};
+		let host = open();
+		try {
+			const {body:first} = await host.request();
+			assert.deepEqual(first.defaults,DEFAULT_PROMPTS);
+			assert.equal(first.values.prediction,'已有设置');
+			const request = changes=>host.request({revision:first.revision,changes});
+			for(const changes of [{bogus:'x'},{report:' '},{qa:1},{executor:'x'.repeat(first.maxLength+1)},['one']]){
+				assert.equal((await request(changes)).status,400);
+			}
+			const updated = await request({report:'只写三句话。',lead:'先核对目标。',prediction:null});
+			assert.equal(updated.status,200);
+			assert.equal(updated.body.values.prediction,DEFAULT_PROMPTS.prediction);
+			assert.equal((await request({report:'旧窗口'})).status,409);
+			const file = join(root,'ai-team','test','prompts.json');
+			assert.deepEqual(JSON.parse(readFileSync(file,'utf8')),{report:'只写三句话。',lead:'先核对目标。',prediction:null});
+			await host.close();
+			host = open();
+			assert.deepEqual((await host.request()).body,updated.body);
+			const reset = await host.request({revision:updated.body.revision,changes:{lead:null,report:null}});
+			assert.deepEqual(reset.body.values,DEFAULT_PROMPTS);
+			await host.close();
+			await writeFile(file,'{broken','utf8');
+			host = open();
+			assert.equal((await host.request()).status,503);
+			assert.equal((await host.request({changes:{lead:null}})).status,503);
+			assert.equal(readFileSync(file,'utf8'),'{broken');
+		} finally { await host.close(); }
+	});
+});
+
+test('回合事件只通知订阅者，输入框实际取建议时才读日志', async () => {
+	await withHome(async () => {
+		const host = makeCtx();
+		const get = host.ctx.get;
+		const reads = [];
+		let event;
+		host.ctx.on = (name, listener) => {
+			if (name === 'session/event') event = listener;
+			return () => {};
+		};
+		host.ctx.get = name => name === 'sessionPersistence'
+			? { stat: async id => { reads.push(id); return null; } } : get(name);
+		apply(host.ctx, { diagLevel: 'off' });
+		try {
+			const route = host.routes[0];
+			await call(route, 'GET', '/ai-team/api/bootstrap');
+			reads.length = 0;
+			let disconnect;
+			const messages = [];
+			const watch = { writeHead() {}, write(value) { messages.push(value); }, on(name, fn) { if (name === 'close') disconnect = fn; }, end() {} };
+			await route.handler({ method: 'GET', url: '/ai-team/api/session-next-input?session=visible&watch=1', headers: { host: 'localhost' } }, watch);
+			const end = { type: 'turn/end', data: { reason: { kind: 'completed' } } };
+			for (const id of ['background', 'visible', 'ordinary']) {
+				await event({ id, header: id === 'ordinary' ? {} : { origin: 'subagent' } }, end);
+			}
+			await delay(350);
+			assert.deepEqual(reads, []);
+			assert.deepEqual(messages, [': listening\n\n','data: null\n\n']);
+			await call(route,'GET','/ai-team/api/session-next-input?session=visible&trigger=open&phase=first&sync=1');
+			disconnect();
+			await event({ id: 'visible', header: { origin: 'subagent' } }, end);
+			await call(route, 'GET', '/ai-team/api/session-next-input?session=background&trigger=open');
+			await delay(350);
+			assert.deepEqual(reads, ['visible', 'background']);
+		} finally {
+			await host.dispose();
+		}
+	});
+});
+
+for (const mode of [undefined,'manual','auto']) test('普通会话打开、复开、回合更新和显式刷新按模式计量 #165 ' + (mode ?? 'default'),async()=>{
+	await withHome(async()=>{
+		const host=makeCtx(),get=host.ctx.get;
+		let reads=0,calls=0;
+		const events=[
+			{type:'user/message',seq:1,data:{source:{kind:'user'},content:'项目目标'}},
+			{type:'assistant/message',seq:2,data:{turn:1,message:{content:'汇报'}}},
+			{type:'turn/end',seq:3,data:{turn:1,reason:{kind:'completed'}}},
+		];
+		const services={
+			sessionPersistence:{stat:async()=>{reads++;return {header:{},revision:'v1',eventCount:3};},
+				open:async()=>({read:async()=>({events}),close(){}})},
+			llm:{async *stream(){
+				calls++;
+				yield {type:'usage',usage:{inputTokens:11, outputTokens:7, cacheReadTokens:5, totalTokens:23}};
+				yield {type:'finish',reason:{kind:'error'}};
+			}},
+			agentDefaultModel:{currentSelection:()=>({provider:'test',model:'local'})},
+		};
+		host.ctx.get=name=>services[name]??get(name);
+		apply(host.ctx,{diagLevel:'off',suggestionMode:mode});
+		try{
+			const route=host.routes[0];
+			await call(route,'GET','/ai-team/api/bootstrap');
+			reads=0;
+			const getHint=params=>call(route,'GET','/ai-team/api/session-next-input?session=s&trigger=open'+params);
+			for(const params of ['&phase=first','','&phase=first&sync=1']){
+				const reply=(await getHint(params)).body;
+				if(mode==='manual')assert.deepEqual(reply,{text:null});
+				if(!mode)assert.ok(reply.source==='local' && reply.text && !reply.refining);
+			}
+			if(mode==='manual')assert.equal(reads,0);
+			if(mode==='auto')assert.ok(calls>0);
+			else assert.equal(calls,0);
+			await getHint('&history=full');
+			assert.ok(calls>0);
+			const {body}=await call(route,'GET','/ai-team/api/projects/prj_main/delivery-quality');
+			assert.equal(body.directUsage.recent.length,calls);
+			for(const row of body.directUsage.recent){
+				assert.equal(row.session,'s');
+				assert.equal(row.total,23);
+				if(mode!=='auto')assert.equal(row.source,'manual');
+			}
+			assert.equal(body.week.usage,null, '没有可计量回合时，插件用量仍须单独可见');
+		}finally{await host.dispose();}
+	});
+});
 
 test('a native user command confirms one team in its own workspace without starting PMO', async () => {
 	await withHome(async (root) => {
@@ -261,9 +408,11 @@ test('a session kickoff previews one verifiable sample and retries a failed proj
 			assert.deepEqual((await state()).projects, original.projects);
 			const file = join(root, 'ai-team', 'test', 'projects', projectId, 'ledger-000001.jsonl');
 			const created = () => readFileSync(file, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
-				.filter(({ type }) => type === 'task/created');
+				.filter(({ type }) => type === 'project/goals-planned' || type === 'task/created');
 			const seeded = created();
 			assert.equal(seeded.length, 1);
+			assert.equal(seeded[0].type, 'project/goals-planned');
+			assert.deepEqual(seeded[0].payload.changes.map(c => c.type), ['task/created']);
 			assert.equal(seeded[0].correlationId, projectId);
 
 			const [confirmed, repeated] = await Promise.all([invoke(`确认 ${projectId}`), invoke(`确认 ${projectId}`)]);
@@ -295,8 +444,49 @@ test('a session kickoff previews one verifiable sample and retries a failed proj
 			const persisted = await state(jsonDraft.draftId);
 			assert.deepEqual(receipt, { projectId: persisted.project.id, taskId: persisted.tasks[0].id });
 			assert.equal(persisted.tasks.length, 1);
+			assert.equal(persisted.goalProgress.goals[0].title, goal);
+			const list = await invoke('开工 --team docs 1. 核对接口\n2. 整理示例');
+			assert.match(list.text, /按编号推进/);
+			const listId = /确认 (prj_[0-9A-Z]+)/.exec(list.text)[1];
+			const approved = await invoke('确认 ' + listId);
+			assert.equal(approved.kind, 'success', approved.text);
+			const planned = await state(listId);
+			assert.deepEqual(planned.goalProgress.goals.map(goal => goal.title), ['核对接口', '整理示例']);
+			assert.equal(planned.goalProgress.focus, planned.tasks[0].id);
+			assert.deepEqual(planned.tasks[1].blockedBy, [planned.tasks[0].id]);
 		} finally {
 			await host.dispose();
+		}
+	});
+});
+
+test('已交付并通知主理人的空看板连续重启两次都不再自动推进（#165）', async () => {
+	await withHome(async root => {
+		const projectId = 'prj_main';
+		const runtime = await ProjectRuntime.open({ rootDir: join(root, 'ai-team', 'test'), projectId, pmoAuto: true, workspacePath: root });
+		const actor = { kind: 'human', memberId: 'mem_human' };
+		const dispatch = (type, payload) => runtime.service.dispatch({ projectId, actor, type, payload });
+		try {
+			const { task } = await dispatch('task.create', { title: '完成样例', resultDefinition: '有记录', ownerId: actor.memberId });
+			const { task: claimed } = await dispatch('task.claim', { taskId: task.id, expectedRevision: task.revision });
+			const { task: submitted } = await dispatch('task.submit', { taskId: task.id, expectedRevision: claimed.revision, summary: '完成', evidence: ['记录'] });
+			await dispatch('task.accept', { taskId: task.id, expectedRevision: submitted.revision });
+			await runtime.service.recordWake('mem_lead', { ok: true, reason: 'wave_done' }, projectId);
+		} finally { runtime.close(); }
+		const diagLogDir = join(root, 'diagnostics');
+		const ticks = () => readFileSync(join(diagLogDir, diagFileName()), 'utf8').trim().split('\n')
+			.map(line => JSON.parse(line).ev).filter(ev => ev.startsWith('pmo.continue') || ev === 'pmo.tick.fail');
+		for (let boot = 1; boot <= 2; boot++) {
+			const host = makeCtx();
+			apply(host.ctx, { diagLevel: 'full', diagLogDir });
+			try {
+				for (let i = 0; i < 150; i++) {
+					await delay(20);
+					try { if (ticks().length >= boot) break; }
+					catch (error) { if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error; }
+				}
+			} finally { await host.dispose(); }
+			assert.deepEqual(ticks(), Array(boot).fill('pmo.continue.quiet'));
 		}
 	});
 });

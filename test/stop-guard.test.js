@@ -1,6 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AGENT_WAKE_TOOLS, oneShotToolDenial, registerOneShotToolGuard, registerStopGuard, stoppedTeamDenial } from '../lib/runtime/stop-guard.js';
+
+import { createSkillDisclosure } from '../lib/skillopt/tool-access.js';
+test('ordinary sessions enable deferred skills locally while keeping team hidden', () => {
+	const deferred=createSkillDisclosure();
+	deferred.names.add('skillopt_run');
+	const masks=new Set(),listeners=new Map();
+	const make=id=>({id,session:{header:{}},ctx:{tools:{restrict:({deny})=>{
+		const key=id+deny[0]; masks.add(key); return ()=>masks.delete(key);
+	}}}});
+	const dispose=registerOneShotToolGuard({tools:{guard:()=>()=>{}},needsTeamTool:id=>id==='team',isOneShot:()=>false,
+		deferred,agents:{list:()=>['a','b','team'].map(make)},on:(name,fn)=>{listeners.set(name,fn);return ()=>listeners.delete(name);}});
+	assert.deepEqual([...masks],['ateam','askillopt_run','bteam','bskillopt_run','teamskillopt_run']);
+	const event=deferred.observe;
+	event({id:'team',header:{parentSession:'parent'}},{type:'agent/inbox/spliced',data:{inserted:[{role:'user',content:[{text:'默认技能'}]}]}});
+	assert.ok(masks.has('teamskillopt_run'));
+	event({id:'team'},{type:'tool/call',data:{name:'skillopt_status'}});
+	event({id:'a'},{type:'agent/inbox/spliced',data:{inserted:[{role:'user',content:[{text:'优化技能'}]}]}});
+	assert.deepEqual([...masks],['ateam','bteam','bskillopt_run']);
+	event({id:'b'},{type:'tool/call',data:{name:'skillopt_status'}});
+	assert.deepEqual([...masks],['ateam','bteam']);
+	dispose();
+	assert.equal(masks.size,0);
+});
+
+test('内存紧张时禁止团队绕过队列继续派生成员，允许收尾交单', () => {
+	const projectOf = id => id === 'member' ? {projectId:'p',heapPressure:true} : null;
+	const run = (name,id='member')=>stoppedTeamDenial({name,agent:{id}},projectOf);
+	for(const tool of AGENT_WAKE_TOOLS)assert.match(run(tool).reason,/内存/);
+	assert.equal(run('team'),null);
+	assert.equal(run('send_message','other'),null);
+});
 import { registerTeamDiscipline } from '../lib/runtime/deferral-guard.js';
 import { isErrorEvent } from '../lib/diaglog.js';
 
@@ -111,4 +142,23 @@ test('SkillOpt one-shot children return their result to the caller only, so the 
 	const handoff = index.slice(index.indexOf('const answerHandoff'), index.indexOf('const pmoTick'));
 	assert.match(handoff, /delivery: 'caller'/, 'handoff answers');
 	assert.match(read('lib/runtime/member-runtime.js'), /delivery: 'caller'/, 'members return to the plugin too (il2c 11-17)');
+});
+test('ordinary root sessions omit the unusable team schema without affecting members, hosts or newly created children', () => {
+	const hidden = new Set();
+	const make = (id,header={}) => ({ id, session:{header}, ctx:{tools:{restrict(filter) {
+		assert.deepEqual(filter,{deny:['team']});
+		hidden.add(id);
+		return () => hidden.delete(id);
+	}}} });
+	const listeners = new Map();
+	const dispose = registerOneShotToolGuard({
+		tools:{guard:()=>()=>{}}, isOneShot:()=>false,
+		needsTeamTool:id=>['member','host'].includes(id),
+		agents:{list:()=>[make('ordinary'),make('member'),make('host'),make('new',{origin:'subagent'}),make('child',{parentSession:'p'})]},
+		on:(name,fn)=>{ listeners.set(name,fn); return ()=>listeners.delete(name); },
+	});
+	listeners.get('agent/created')({agent:make('another')});
+	assert.deepEqual([...hidden],['ordinary','another']);
+	dispose();
+	assert.equal(hidden.size,0);
 });

@@ -131,15 +131,25 @@ test('reminders back off on delivered receipts per task revision and recipient; 
 	send('wake/delivered', { ...receipt, reason: 'pmo_escalate' }, at + 90 * minute);
 	assert.equal(canDeliverWake(state, plan, at + 90 * minute), false);
 	assert.ok(canDeliverWake(state, { ...plan, memberId: 'b' }, at + 90 * minute));
+	send('wake/delivered', receipt, at + 91 * minute);
+	assert.equal(canDeliverWake(state, plan, at + 48 * 60 * minute), false);
 	for (const reason of ['human_message', 'thread_reply']) assert.ok(canDeliverWake(state, { ...plan, reason }, at + 90 * minute));
 	const review = { ...plan, reason: 'review_requested' };
 	assert.equal(canDeliverWake(state, review), false);
 	send('task/submitted', { taskId: 't', revision: 5, summary: 'ready', evidence: ['test'] }, at + 91 * minute);
 	assert.ok(canDeliverWake(state, review));
-	assert.equal(canDeliverWake(state, { ...review, memberId: 'b' }), false);
 	assert.equal(state.nudgeReceipts.t, undefined);
 	send('wake/delivered', receipt, at + 92 * minute);
 	assert.equal(state.nudgeReceipts.t, undefined);
+	const reminder = { ...review, reason:'pmo_review', nudgeRevision:5 };
+	for(let i=0;i<3;i++){
+		const time=at+(100+i*60)*minute;
+		assert.ok(canDeliverWake(state,reminder,time));
+		send('wake/delivered',reminder,time);
+	}
+	assert.equal(canDeliverWake(state,reminder,at+48*60*minute),false);
+	assert.equal(canDeliverWake(state,review),true);
+	assert.equal(canDeliverWake(state, { ...review, memberId: 'b' }), false);
 	assert.equal(canDeliverWake(state, plan, at + 92 * minute), false);
 	const closed = { ...state, tasks: { t: { ...state.tasks.t, status: 'done' } } };
 	assert.equal(canDeliverWake(closed, review), false);

@@ -5,6 +5,14 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { auditSubmission, claimsFromEvidence, requiredGateIssues, validateClaims } from '../lib/host/submission-audit.js';
+
+test('malformed delivery claims explain the exact correction without accepting weaker evidence',()=>{
+	for(const base of [undefined,'none (not a git repo)']) {
+		assert.throws(()=>validateClaims({base,files:['src.js'],exitCode:0}),/artifacts.*省略整个 verification/);
+	}
+	assert.throws(()=>validateClaims({exitCode:0}),/命名 gates/);
+	assert.throws(()=>validateClaims({gates:[{name:'node --test',result:'PASS'}],exitCode:0}),/含空格/);
+});
 import { openLedger } from '../lib/ledger/writer.js';
 import { TeamService } from '../lib/host/service.js';
 import { createTeamTool } from '../lib/host/member-tools.js';
@@ -19,6 +27,14 @@ function workspace(t) {
 	git('-c', 'user.name=test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'base');
 	return { dir, base: git('rev-parse', 'HEAD') };
 }
+
+test('a report named like the summary cannot borrow its test receipt',async t=>{
+	const {dir}=workspace(t);
+	writeFileSync(join(dir,'交单摘要'),'node --test exit=0');
+	const result=await auditSubmission({reports:['交单摘要']},{workspace:dir,nodeTest:{exitCode:0}});
+	assert.equal(result.reports.length,1);
+	assert.match(result.issues[0],/未能确认/);
+});
 
 function shellRun(cwd, at, id = 'call', stdout = 'CLASS-CHECK class 三谓词机判=FAIL（残红）\nDENOM-CHECK=PASS\nEXIT=1') {
 	return [

@@ -516,6 +516,32 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		assert.equal(afterRecovery.agents.find((agent) => agent.name === '临时成员').status, 'running');
 		assert.ok(afterRecovery.agents.find((agent) => agent.name === '临时成员').lastRecoveredAt !== undefined);
 
+		const timeout = { agent: {id: reseatedSessionId}, provider:'p1', failure:{code:'TIMEOUT'} };
+		const requestError = requestErrorListeners[0];
+		const recover = async () => ({kind:'retry'});
+		const managed = {...timeout,turn:5,step:1,retryPolicy:{mode:'normal',maxRetries:5}};
+		let backoffs=0;
+		const backoff=async()=>{backoffs++;return recover();};
+		for (const expected of ['retry','retry',undefined]) {
+			assert.equal((await requestError(managed,backoff))?.kind,expected);
+		}
+		assert.equal(backoffs,2);
+		assert.equal((await requestError({...managed,step:2},backoff)).kind,'retry');
+		assert.equal((await requestError({...managed,turn:6},backoff)).kind,'retry');
+		for(let i=0;i<4;i++) assert.equal((await requestError({...managed,retryPolicy:{mode:'always'}},backoff)).kind,'retry');
+		for(let i=0;i<4;i++) assert.equal((await requestError({...managed,agent:{id:'ordinary'}},backoff)).kind,'retry');
+		await sessionEventListeners[0](timeout.agent,{type:'turn/end',data:{reason:{kind:'completed'}}});
+		for (const retryPolicy of [{mode:'normal',maxRetries:0},{mode:'normal',maxRetries:5},{mode:'always'}]) {
+			assert.equal(await requestError({...timeout, retryPolicy},async()=>undefined),undefined);
+			await sessionEventListeners[0](timeout.agent,{type:'turn/end',data:{reason:{kind:'completed'}}});
+		}
+		assert.deepEqual(await requestError({...timeout,retryPolicy:{mode:'normal'}},recover),{kind:'retry'});
+		await sessionEventListeners[0](timeout.agent,{type:'assistant/message',data:{message:{content:[]}}});
+		for(const expected of ['retry','retry',undefined]) {
+			assert.equal((await requestError(timeout,async()=>undefined))?.kind,expected);
+		}
+		await sessionEventListeners[0](timeout.agent,{type:'turn/end',data:{reason:{kind:'completed'}}});
+
 		const terminal = await requestErrorListeners[0](
 			{ agent: { id: reseatedSessionId }, provider: 'p1', failure: { status: 401, code: 'INVALID_API_KEY', message: 'bad key' } },
 			async () => { nextCalls += 1; return undefined; },
@@ -543,7 +569,9 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		assert.equal(quadrantBody.q4.count, 0);
 
 		const controller = new AbortController();
-		const events = await fetch(`${base}/ai-team/api/projects/prj_main/events`, { signal: controller.signal });
+		const events = await fetch(`${base}/ai-team/api/projects/prj_main/events`, {
+			signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]),
+		});
 		assert.equal(events.status, 200);
 		assert.match(events.headers.get('content-type') ?? '', /text\/event-stream/);
 		const reader = events.body.getReader();
@@ -574,10 +602,16 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			}),
 		});
 		assert.equal(createSecond.status, 200);
-		const changed = await nextFrame();
-		assert.equal(changed.type, 'change');
+		const createdSecond = (await createSecond.json()).task;
+		// A queued member update can arrive between ready and the task write.
+		let changed;
+		do {
+			changed = await nextFrame();
+			assert.equal(changed.type, 'change');
+			assert.equal(changed.quadrants.rev, changed.rev);
+		} while (!changed.board.columns.todo.some(task => task.id === createdSecond.id));
+		assert.ok(changed.rev > initial.rev);
 		assert.equal(changed.board.counts.todo, 3);
-		assert.equal(changed.quadrants.rev, changed.rev);
 		controller.abort();
 
 		// project.create 现在要求工作目录真实存在（与 project.workspace.update 一致）。

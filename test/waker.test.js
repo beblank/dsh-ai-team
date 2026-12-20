@@ -62,6 +62,11 @@ test('a queued rework handoff uses the current verdict, assignee and review roun
 	const list = await tool.execute({ action: 'tasks' }, context);
 	assert.ok(list.tasks.every(card => !Object.hasOwn(card, 'lastReview')));
 	const changed = fields => ({ ...returned, tasks: { t2: { ...returned.tasks.t2, ...fields } } });
+	const code=changed({codeDelivery:true,revision:4});
+	assert.match(describeWake(plan,code),/expectedRevision=4.*无讨论记录/);
+	assert.ok(describeWake(plan,code).includes(note.slice(0,800)));
+	assert.match(describeWake(plan,code),/完整意见见单卡/);
+	assert.doesNotMatch(describeWake(plan,{...code,threads:{t2:{entries:[{body:'新约束'}]}}}),/无讨论记录/);
 	assert.equal(canDeliverWake(changed({ status: 'pending_acceptance' }), plan), false);
 	assert.equal(canDeliverWake(changed({ assigneeId: 'a1' }), plan), false);
 	assert.equal(canDeliverWake(changed({ lastReview: { round: 3, verdict: 'changes_requested', note: 'new' } }), plan), false);
@@ -137,9 +142,25 @@ test('escalation also convenes the Project owner when the handoff sits elsewhere
 });
 
 test('PMO heartbeat wakes the assignee to post visible progress', () => {
-	const plans = planWakes(state, { event: { type: 'pmo/heartbeat', payload: { taskId: 't2', memberId: 'a2', bucket: 42 } } }, {});
+	const working = { ...state, tasks: { t2: { ...state.tasks.t2, status: 'in_progress' } } };
+	const plans = planWakes(working, { event: { type: 'pmo/heartbeat', payload: { taskId: 't2', memberId: 'a2', bucket: 42 } } }, {});
 	assert.deepEqual(plans.map((item) => [item.memberId, item.reason]), [['a2', 'pmo_heartbeat']]);
 	assert.match(plans[0].prompt, /简短进度/);
+	assert.equal(canDeliverWake(state, plans[0]), false, '已交验，不再催执行人');
+});
+
+test('排队期间收尾、停用 PMO 或只剩验收时，旧派活与进度提醒失效（#165）', () => {
+	const staffing = { memberId: 'a1', reason: 'pmo_staffing' };
+	const heartbeat = { memberId: 'a1', taskId: 't1', reason: 'pmo_heartbeat' };
+	const resume = { ...heartbeat, reason: 'startup_resume' };
+	const done = { ...state, tasks: { t1: { ...state.tasks.t1, status: 'done' } } };
+	const disabled = { ...state, projects: { p1: { ...state.projects.p1, pmoAuto: false } } };
+	for (const plan of [staffing, heartbeat, resume]) {
+		assert.ok(canDeliverWake(state, plan));
+		assert.equal(canDeliverWake(done, plan), false);
+	}
+	for (const plan of [staffing, heartbeat]) assert.equal(canDeliverWake(disabled, plan), false);
+	assert.equal(canDeliverWake({ ...state, tasks: { t2: state.tasks.t2 } }, staffing), false);
 });
 
 test('PMO stall detection wakes the task owner and assignee', () => {
@@ -148,28 +169,18 @@ test('PMO stall detection wakes the task owner and assignee', () => {
 	assert.match(plans[0].prompt, /长时间没有新进展/);
 });
 
-test('PMO continuation wakes the owner and convenes every member', () => {
-	const meetingState = {
-		...state,
-		members: {
-			...state.members,
-			a4: { id: 'a4', name: '知微', kind: 'agent', status: 'idle', role: 'UX 设计' },
-		},
-	};
-	const plans = planWakes(meetingState, { event: { type: 'pmo/continue', payload: { bucket: 42 } } }, {});
-	assert.deepEqual(plans.map((item) => [item.memberId, item.reason]).sort(), [
-		['a1', 'pmo_continue'],
-		['a2', 'pmo_meeting'],
-		['a4', 'pmo_meeting'],
-	]);
-	const lead = plans.find((item) => item.reason === 'pmo_continue');
-	assert.match(lead.prompt, /没有 active Task/);
-	assert.match(lead.prompt, /下一批 Task/);
-	const attendee = plans.find((item) => item.reason === 'pmo_meeting');
-	assert.match(attendee.prompt, /PMO 会议/);
-	assert.match(attendee.prompt, /专业视角/);
-	// Retired members are never convened.
-	assert.equal(plans.some((item) => item.memberId === 'a3'), false);
+test('空看板只为尚未处理的新进展唤醒主理人，迟到的会议和重复投递失效', () => {
+	const idle = { ...state, tasks: {}, pmoNews: true };
+	const result = { event: { type: 'pmo/continue', payload: { bucket: 42 } } };
+	const plans = planWakes(idle, result);
+	assert.deepEqual(plans.map(item => [item.memberId, item.reason]), [['a1', 'pmo_continue']]);
+	assert.match(plans[0].prompt, /下一批 Task/);
+	assert.equal(canDeliverWake(idle, { ...plans[0], memberId:'a2', reason:'pmo_meeting' }), false);
+	for (const updated of [state, { ...idle, pmoNews:false }, { ...idle, goalPlanLocked:true },
+		{ ...idle, projects:{ p1:{ ...idle.projects.p1, pmoAuto:false } } }]) {
+		assert.deepEqual(planWakes(updated, result), []);
+		assert.equal(canDeliverWake(updated, plans[0]), false);
+	}
 });
 
 test('acceptance schedules a reflection wake for the executor', () => {
@@ -219,7 +230,7 @@ test('a Human Main-stream message wakes the Agent Project owner', () => {
 	assert.equal(plans[0].memberId, 'a1');
 	assert.equal(plans[0].reason, 'human_message');
 	assert.match(plans[0].prompt, /把回归清干净/);
-	assert.match(plans[0].prompt, /create/);
+	assert.match(plans[0].prompt, /action=plan.*goals.*steps.*验收后才解锁/);
 });
 
 test('wake prompt is a Task delta, not a repeated identity block', () => {

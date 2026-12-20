@@ -81,6 +81,7 @@ test('client factory registers the sidebar, workbench and session header entries
 		useEffect: () => {},
 	};
 	const mod = captured.factory((specifier) => {
+		if (specifier === '@deepseek-ai/dsh-client-ui-primitives/client') return {};
 		assert.equal(specifier, 'react');
 		return React;
 	});

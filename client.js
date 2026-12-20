@@ -19,12 +19,33 @@ window.__ModuleLoader__.load({
 	id: '@suifei/dsh-ai-team',
 	factory(require) {
 		const React = require('react');
+		// 0.2 的共享组件由宿主直接导出，0.3 拆到了 /client 入口。
+		let primitives;
+		try { primitives = require('@deepseek-ai/dsh-client-ui-primitives/client'); }
+		catch { primitives = require('@deepseek-ai/dsh-client-ui-primitives'); }
+		const { Button, Modal, StateDot, Tag, useModalLayer, modalSelector } = primitives;
 		const h = React.createElement;
 		const NS = 'agentTeam';
 		const PKG = '@suifei/dsh-ai-team';
 
 		const zh = {
 			acceptNextInput: '采纳下一步建议',
+			followupAction: '工程建议',
+			engineeringPending: '正在评估工程建议…',
+			engineeringDuplicate: '工程建议与输入框预测相同',
+			engineeringEmpty: '本轮没有通过验证的工程建议',
+			engineeringFailed: '工程评估未完成，点击刷新重试',
+			preferredAction: '优先建议',
+			chooseAction: '选择一条填入草稿，可继续编辑',
+			refreshNextInput: '使用模型刷新建议（可能产生多次请求并消耗 Token）',
+			directUsage: '插件额外模型用量 · 当前配置下所有会话和项目 · 近 7 天',
+			directScope: '单独统计插件直接发起的模型调用，不计入项目回合。下方列出最近 100 次，缺少用量回执时显示 —。缓存已包含在供应商返回的总量中。',
+			directSummary: '{calls} 次调用 · 已知 {tokens} Token · {missing} 次缺用量',
+			directEmpty: '近 7 天没有直接调用记录。', directUnavailable: '无法读取插件用量记录。',
+			directSource: '来源', directWhen: '时间', directStatus: '结果', directModel: '模型', directMs: '耗时 (ms)', directCache: '缓存读取',
+			directInput: '未缓存输入', directWrite: '缓存写入',
+			direct_catch_up:'打开会话',direct_live:'回合更新',direct_manual:'手动刷新',direct_pmo:'PMO 评估',direct_board:'成员汇报建议',direct_distill:'个性蒸馏',
+			direct_prediction:'输入预测',direct_goal:'目标提取',direct_decision:'行动选择',direct_digest:'摘要',direct_review:'复核',direct_draft:'草稿',direct_assessment:'评估',direct_rule:'项目规则',
 			preparingNextInput: '正在生成下一步建议…',
 			humanIntentReview:'会话阶段复盘', intentChanges:'调整', intentLimits:'约束', intentOpen:'待确认', intentExtract:'用户原文摘录',
 			panel: '文渊阁',
@@ -56,23 +77,23 @@ window.__ModuleLoader__.load({
 			discuss: '讨论',
 			taskMode: '任务',
 			send: '发送',
-			createTask: '创建 Task',
+			createTask: '创建任务',
 			enterHint: 'Ctrl/⌘ + Enter 发送',
 			discussEnterHint: 'Enter 发送 · Shift+Enter 换行',
 			thread: '任务记录',
 			closeThread: '关闭任务记录',
-			threadChat: 'Agent 会话',
+			threadChat: '成员会话',
 			taskDetail: '任务详情',
 			resultDefinition: '结果定义',
 			qaProgress: 'QA {done}/{total}',
 			updated: '更新',
 			follow: '关注',
 			unfollow: '取消关注',
-			convert: '转为 Task',
+			convert: '转为任务',
 			you: '你',
 			reply: '问问这项任务，或告诉团队接下来要做什么…',
 			replyHint: '将基于 #{seq} 发送',
-			replyHintNew: '将新建此 Task 的 Thread',
+			replyHintNew: '发送后开始讨论这项任务',
 			owner: '负责人',
 			executor: '执行',
 			unassigned: '未指派',
@@ -100,6 +121,15 @@ window.__ModuleLoader__.load({
 			fromDiscussion: '由讨论升格',
 			loading: '加载中…',
 			streamDown: '实时更新已中断，界面可能滞后；正在自动重连…',
+			heapPressure: '宿主内存紧张，已暂缓派发和生成建议。消息已排队，内存回落后会继续处理运行中的项目。',
+			teamPrompts: '团队提示词', promptScope: '适用于当前 DSH 配置下的所有项目，保存后从下一轮生效。',
+			projectControls: '项目操作',
+			prompt_report: '汇报方式', prompt_engineering: '工程习惯', prompt_lead: 'PMO', prompt_executor: '执行', prompt_qa: '验收', prompt_advice: '下一步建议', prompt_prediction: '输入预测',
+			promptDefault: '默认', promptCustom: '自定义', promptReset: '恢复默认', promptDirty: '未保存',
+			promptHint_report: '全队如何向你解释进展和结果', promptHint_engineering: '全队如何排查问题和整理工作区',
+			promptHint_lead: '主理人和 PMO 如何判断下一步', promptHint_executor: '执行成员如何完成和交付任务',
+			promptHint_qa: '验收成员如何检查交付物', promptHint_advice: '会话和 PMO 如何权衡下一步行动', promptHint_prediction: '如何预测你在 DSH 会话中想发的下一句话',
+			promptEmpty: '请输入提示词，或恢复默认。', promptError: '暂时无法读写提示词，请重试。',
 			streamUp: '实时更新已恢复。',
 			loadFailedTitle: '工作台不可达',
 			loadFailedBody: 'bootstrap 接口（/ai-team）无法访问；请确认插件已启用后重试。',
@@ -124,7 +154,7 @@ window.__ModuleLoader__.load({
 			emptyStreamExample: '把这次回归里失败的三条都修了',
 			fillExample: '填入示例',
 			emptyBoardTitle: '还没有任务',
-			emptyBoardBody: '在讨论里说一句，或把一条消息转为 Task。',
+			emptyBoardBody: '在讨论里说一句，或把一条消息转为任务。',
 			emptyBoardAction: '回到主对话',
 			inboxTitle: '收件箱',
 			inboxGoal: '需要你的决策与失败，都在这里',
@@ -133,7 +163,7 @@ window.__ModuleLoader__.load({
 			inboxDecisionTitle: '需要你决策',
 			inboxItemTitle: '收件箱消息',
 			inboxCompletedTitle: 'Task 已完成：{title}',
-			inboxOpenTask: '打开 Task',
+			inboxOpenTask: '打开任务',
 			inboxOpenCard: '打开 #{number}',
 			inboxOpenCardN: '打开第 {n} 张卡',
 			inboxRecoverMember: '恢复 {name}',
@@ -159,7 +189,7 @@ window.__ModuleLoader__.load({
 			expandDone: '展开全部',
 			collapseDone: '收起',
 			threadEmptyTitle: '还没有消息',
-			threadEmptyBody: '还没有任务记录；可在下方回复，或打开 Agent 会话查看完整上下文。',
+			threadEmptyBody: '在下方回复，或打开成员会话查看完整对话。',
 			acceptance: '验收',
 			candidate: '候选验收',
 			acceptEligible: '你从未认领过该任务，且不是执行者，所以可以由你验收。',
@@ -191,16 +221,16 @@ window.__ModuleLoader__.load({
 			reassignDone: '已把 #{n} 改派给 {name}。',
 			reassignNoTarget: '没有可改派的活跃成员。',
 						actDelete: '删除',
-			convertTitle: '转为 Task',
+			convertTitle: '转为任务',
 			titleLabel: '标题',
 			convertNamePlaceholder: '一句话说清要做什么',
 			convertDod: '完成判据',
 			convertDodPlaceholder: '怎样算完成：可复核的结果或证据',
 			convertContext: '上下文：引用 #{n} 的 {m} 条消息',
 			convertCancel: '取消',
-			convertSubmit: '创建 Task',
-			convertDone: '已创建 #{n}，来自本 Thread。',
-			convertNoSource: '本 Thread 没有可锚定的账本消息，无法转为 Task。',
+			convertSubmit: '创建任务',
+			convertDone: '已根据这段讨论创建任务 #{n}。',
+			convertNoSource: '这段讨论还没有可引用的消息，暂时无法创建任务。',
 			conflictTitle: '你的回复基于较早的 Thread，已退回',
 			conflictNew: 'Thread 已到 #{head}（新增 {n} 条）',
 			conflictContinue: '基于最新继续写',
@@ -221,7 +251,7 @@ window.__ModuleLoader__.load({
 			agentChat: '直接对话',
 			agentChatOpening: '正在打开对话…',
 			agentChatUnavailable: '宿主没有可用的 Session 打开能力。',
-			memberTasks: '他的任务',
+			memberTasks: '成员任务',
 			memberNoTasks: '还没有属于他的 Task',
 			memberNoTasksBody: '在项目里创建或指派 Task 后，会出现在这里。',
 			taskOwner: '负责人',
@@ -262,6 +292,10 @@ window.__ModuleLoader__.load({
 			blueprintAutoAdvance: 'PMO 将按已记录的证据推进', blueprintHumanAdvance: '待你确认下一阶段',
 			projectName: '项目名',
 			projectGoal: '目标',
+			goalList: '目标清单', goalFocus: '焦点', goalQueue: '排队', goalAwait: '等待负责人分解目标',
+			goalAdvice: 'PMO 下一步建议',
+			goalBlocked: '阻塞', goal_decision: '等你决定', goal_dependency: '等待前置任务 #', goal_failure: '成员运行失败',
+			goal_changes: '退回修改', goal_humanQa: '等你验收', goalUpdated: '目标更新',
 			workspace: '工作目录',
 			workspaceUnset: '这个项目还没有工作目录',
 			workspaceHint: '先选择代码目录再开工；每个 Project 使用独立目录。',
@@ -403,7 +437,7 @@ window.__ModuleLoader__.load({
 			avatar_southasian: '南亚人', avatar_seasian: '东南亚人', avatar_mideast: '中东人', avatar_latino: '拉丁裔', avatar_indigenous: '原住民', avatar_pacific: '太平洋岛民', avatar_elf: '精灵', avatar_orc: '兽人', avatar_goblin: '哥布林', avatar_troll: '巨魔', avatar_vampire: '吸血鬼', avatar_zombie: '僵尸', avatar_mummy: '木乃伊', avatar_oni: '鬼', avatar_tengu: '天狗', avatar_demon: '恶魔', avatar_angel: '天使', avatar_fairy: '仙子', avatar_mermaid: '人鱼', avatar_jinn: '灯神', avatar_dragon: '龙', avatar_kitsune: '九尾狐', avatar_qilin: '麒麟', avatar_phoenix: '凤凰', avatar_unicorn: '独角兽', avatar_nian: '年兽', avatar_tanuki: '狸猫', avatar_yeti: '雪怪', avatar_werewolf: '狼人', avatar_golem: '魔像', avatar_ghost: '幽灵', avatar_skeleton: '骷髅', avatar_slime: '史莱姆', avatar_cat: '猫', avatar_dog: '狗', avatar_fox: '狐狸', avatar_wolf: '狼', avatar_tiger: '老虎', avatar_lion: '狮子', avatar_leopard: '豹', avatar_panda: '熊猫', avatar_redpanda: '小熊猫', avatar_bear: '熊', avatar_koala: '考拉', avatar_raccoon: '浣熊', avatar_rabbit: '兔子', avatar_mouse: '老鼠', avatar_hamster: '仓鼠', avatar_hedgehog: '刺猬', avatar_capybara: '水豚', avatar_monkey: '猴子', avatar_ox: '牛', avatar_horse: '马', avatar_zebra: '斑马', avatar_giraffe: '长颈鹿', avatar_deer: '鹿', avatar_goat: '山羊', avatar_sheep: '绵羊', avatar_pig: '猪', avatar_elephant: '大象', avatar_snake: '蛇', avatar_frog: '青蛙', avatar_octopus: '章鱼', avatar_owl: '猫头鹰', avatar_penguin: '企鹅', avatar_rooster: '公鸡', avatar_chick: '小鸡', avatar_duck: '鸭子', avatar_parrot: '鹦鹉', avatar_bee: '蜜蜂', avatar_cyborg: '赛博格', avatar_android: '仿生人', avatar_hologram: '全息影像', avatar_robot: '机器人', avatar_ai: 'AI', avatar_alien: '外星人', avatar_insectoid: '虫族', avatar_mushroom: '蘑菇', avatar_pumpkin: '南瓜', avatar_snowman: '雪人', avatar_cactus: '仙人掌', avatar_star: '星星', avatar_any: '随机', avatar_art_flat: '扁平', avatar_art_pixel: '像素', avatar_art_ink: '水墨', avatar_art_comic: '漫画', avatar_art_sketch: '素描', avatar_art_neon: '霓虹', avatar_art_pop: '波普', avatar_art_mood: '心情', avatar_art_watercolor: '水彩', avatar_art_glitch: '故障', avatar_group_human: '人类', avatar_group_fantasy: '奇幻与神话', avatar_group_animal: '动物', avatar_group_scifi: '科幻与奇物', avatar_group_other: '其它',
 			avatar_male: '男', avatar_female: '女', avatar_neutral: '中性', avatar_baby: '婴儿', avatar_teen: '少年', avatar_youth: '青年', avatar_middle: '中年', avatar_old: '老年', avatar_asian: '黄种人', avatar_white: '白人', avatar_black: '黑人', avatar_brown: '棕色人种', avatar_auto: '不指定',
 			profileTabBasic: '资料', profileTabModel: '模型', profileTabSkills: '技能', profileTabCollab: '协作', profileNotes: '备忘', profileNotesEmpty: '还没有备忘。', profileSkillsEmpty: '还没装技能；在下面填技能名加一个，或到人才市场招已带技能的人才。',
-			teamPickDetail: '人才简介', teamPickDetailEmpty: '在左边点一位人才，这里看简介；点「加入」放进右边的团队。', teamLeadMark: '负责人', projectTeamMembers: '团队成员 · {n} 位',
+			teamPickDetail: '人才简介', teamPickDetailEmpty: '选择一位人才查看简介，再点「加入」添加到团队。', teamLeadMark: '负责人', projectTeamMembers: '团队成员 · {n} 位',
 			peopleModelBatch: '批量配置模型', peopleModelTitle: '配置模型', peopleModelHint: '选中的成员在其所在的全部项目里改用这个模型；之后仍可在成员资料里单独改。', peopleModelPick: '应用到 {n} 位', peopleModelAll: '全选', peopleModelNone: '全不选', peopleModelApply: '应用', peopleModelNeed: '先选模型', peopleModelDone: '已为 {people} 位成员配置 {model}（成功 {done} 处，失败 {failed} 处）。',
 			talentOfficial: '在线', catalogNone: '在线人才库：未同步（当前用插件内置）', catalogAt: '在线人才库：v{version} · {time} 同步', catalogSync: '同步在线库', catalogSyncing: '同步中…', catalogSyncHint: '从官方在线人才库（npmmirror / jsDelivr）取最新的人才与团队；逐文件校验，失败不影响现有的。你自建或改过的人才不受影响。', catalogUpdated: '已同步到 v{version}（{files} 个文件）。', catalogLatest: '已是最新 v{version}。', catalogFailed: '同步失败：{error}', catalogClear: '退回内置', catalogClearConfirm: '删掉本机的在线人才库，退回插件内置版本？你自建或改过的人才不受影响。',
 			talentFork: '复制为可编辑', talentForkHint: '把这位内置人才复制成你自己的副本（同名遮盖内置），之后可装技能、进化技能；已招的成员下次激活就用副本。', talentForked: '已改', talentRestore: '恢复内置', talentRestoreConfirm: '删掉「{name}」的可编辑副本，恢复内置版？副本里装的、进化过的技能都会丢弃。', skillEvolve: '进化', skillEvolveHint: '让这位成员用 SkillOpt 优化这份技能：诊断最弱一维、改写、评审官盲评，好就保留，不好回退。', skillEvolveSent: '已私信 {name} 进化技能「{skill}」。', skillEvolveForked: '内置人才「{talent}」已复制为可编辑副本，并已私信 {name} 进化技能「{skill}」。', skillEvolveFailed: '技能进化没发出去：{error}',
@@ -432,7 +466,7 @@ window.__ModuleLoader__.load({
 			obTitle: '开工三步',
 			obStep1: '① 给项目一个工作目录',
 			obStep1Done: '① 工作目录已就绪',
-			obStep2: '② 认识你的成员（右侧 AGENTS 列表，可改名可增减）',
+			obStep2: '② 在「本项目成员」中查看或调整分工',
 			obStep3: '③ 说出第一句话',
 			obExample: '把这次回归里失败的三条都修了',
 			obFill: '填入示例',
@@ -561,7 +595,10 @@ window.__ModuleLoader__.load({
 			qualityAttempts: '退回 {n} / 提交 {total} 轮，待评 {pending} 轮',
 			qualitySources: '已读 {read} 个会话（含子会话），缺失绑定 {missing} 个，读取失败 {failed} 个。本期另有 {missingSteps} 个步骤缺少用量。',
 			usageTitle: '本期项目用量', usageScope: '统计范围', usageSteps: '计量步骤', usageProject: '项目已记录', usageUnassigned: '其中未归属单卡',
-			usageNoRef: '未识别到任务编号', usageMulti: '回合涉及多张任务', usageUnknown: '任务编号不在本项目', usageEmpty: '本期没有可计量的已结束回合。',
+			usageCached:'缓存命中',usageSum:'总 Token',usageAfter:'其中关联任务已验收',usageShared:'跨卡共享用量（已计入项目总量）',
+			usageNoRef: '未识别到任务编号', usageMulti: '回合涉及多张任务', usageUnknown: '任务编号不在本项目', usageEmpty: '本期没有收到有效的用量记录。',
+			usageIncomplete: '回合尚无结束记录，暂未归属',
+			usageTimeouts: '其中 {n} 次请求超时，未计入总量。供应商可能已计费，请核对供应商用量记录。',
 			qualityOffline: '会话存储暂不可用，任务用量未知。', qualityDetails: '逐卡明细 · {n} 张通过',
 			qualityRule: '用量累计至该卡通过时，仅计能归到该卡的已结束回合。破折号表示缺少记录。',
 			noticeReason: '提醒原因', notice_thread_reply: '讨论回复', notice_changes_requested: '验收退回', notice_review_requested: '请求验收', notice_pmo_dispatch: '派工', noticeReleased: '前置卡 #{n} 已通过', noticeBlocked: '前置卡待完成',
@@ -601,6 +638,22 @@ window.__ModuleLoader__.load({
 		};
 		const en = {
 			acceptNextInput: 'Use next suggestion',
+			followupAction: 'Engineering suggestions',
+			engineeringPending: 'Evaluating engineering suggestions…',
+			engineeringDuplicate: 'The suggestion matches the predicted message',
+			engineeringEmpty: 'No engineering suggestion passed validation this turn',
+			engineeringFailed: 'Evaluation did not finish. Refresh to retry',
+			preferredAction: 'Recommended',
+			chooseAction: 'Choose a suggestion to edit in the composer',
+			refreshNextInput: 'Refresh with the model (may use tokens across multiple requests)',
+			directUsage: 'Additional model usage · All sessions and projects in this profile · Last 7 days',
+			directScope: 'Direct plugin calls are separate from project turns. The latest 100 calls are listed below. Missing usage is shown as —. Totals use the provider’s cache accounting.',
+			directSummary: '{calls} calls · {tokens} known tokens · {missing} missing usage',
+			directEmpty: 'No direct calls recorded in the last 7 days.', directUnavailable: 'Plugin usage records unavailable.',
+			directSource: 'Source', directWhen: 'Time', directStatus: 'Result', directModel: 'Model', directMs: 'Time (ms)', directCache: 'Cache read',
+			directInput: 'Uncached input', directWrite: 'Cache write',
+			direct_catch_up:'Session open',direct_live:'Turn update',direct_manual:'Manual refresh',direct_pmo:'PMO advice',direct_board:'Member update',direct_distill:'Distillation',
+			direct_prediction:'Prediction',direct_goal:'Goal',direct_decision:'Decision',direct_digest:'Digest',direct_review:'Review',direct_draft:'Draft',direct_assessment:'Assessment',direct_rule:'Project rules',
 			preparingNextInput: 'Preparing a suggestion…',
 			humanIntentReview:'Session review', intentChanges:'Revisions', intentLimits:'Constraints', intentOpen:'Unresolved', intentExtract:'Source excerpt',
 			panel: 'Wenyuan Pavilion',
@@ -681,6 +734,15 @@ window.__ModuleLoader__.load({
 			bootConnection503: 'The host connection service is unavailable. Check that Wenyuan Pavilion is installed in desktop for the desktop app or web for the browser, then restart that host.',
 			bootUnknown503: 'The host or Wenyuan Pavilion is unavailable. Check whether a DSH workspace or Settings opens, then retry.',
 		streamDown: 'Live updates stopped; the view may lag while the stream reconnects…',
+		heapPressure: 'Host memory is low. Dispatch and suggestions are on hold. Queued messages for running projects will resume when memory recovers.',
+		teamPrompts: 'Team prompts', promptScope: 'Applies to all projects in this DSH profile starting next turn.',
+		projectControls: 'Project actions',
+		prompt_report: 'Reports', prompt_engineering: 'Engineering', prompt_lead: 'PMO', prompt_executor: 'Execution', prompt_qa: 'Review', prompt_advice: 'Next steps', prompt_prediction: 'Next message',
+		promptDefault: 'Default', promptCustom: 'Custom', promptReset: 'Restore default', promptDirty: 'Unsaved',
+		promptHint_report: 'How the team explains progress and results', promptHint_engineering: 'How the team investigates problems and keeps the workspace clean',
+		promptHint_lead: 'How the lead and PMO choose the next step', promptHint_executor: 'How contributors deliver their work',
+		promptHint_qa: 'How reviewers verify deliverables', promptHint_advice: 'How chat and PMO weigh possible next steps', promptHint_prediction: 'How DSH predicts your next message',
+		promptEmpty: 'Enter a prompt or restore the default.', promptError: 'Could not read or save prompts. Please try again.',
 		streamUp: 'Live updates are back.',
 			spike: 'AI Team',
 			spikeTitle: 'Wenyuan Pavilion AI Team workbench: compile, collate, edit; direction, acceptance and ledger.',
@@ -839,6 +901,10 @@ window.__ModuleLoader__.load({
 			blueprintAutoAdvance: 'PMO will advance when the recorded evidence supports it', blueprintHumanAdvance: 'Waiting for you to confirm the next stage',
 			projectName: 'Project name',
 			projectGoal: 'Goal',
+			goalList: 'Goals', goalFocus: 'Focus', goalQueue: 'Queued', goalAwait: 'Waiting for the lead to plan the work',
+			goalAdvice: 'PMO recommendation',
+			goalBlocked: 'Blocked', goal_decision: 'Decision needed', goal_dependency: 'Waiting for task #', goal_failure: 'Member failed',
+			goal_changes: 'Changes requested', goal_humanQa: 'Your review needed', goalUpdated: 'Goals updated',
 			workspace: 'Workspace',
 			workspaceUnset: 'This Project has no workspace yet',
 			workspaceHint: 'Choose a code directory before starting; each Project uses its own directory.',
@@ -980,7 +1046,7 @@ window.__ModuleLoader__.load({
 			avatar_art_flat: 'Flat', avatar_art_pixel: 'Pixel', avatar_art_ink: 'Ink', avatar_art_comic: 'Comic', avatar_art_sketch: 'Sketch', avatar_art_neon: 'Neon', avatar_art_pop: 'Pop', avatar_art_mood: 'Mood', avatar_art_watercolor: 'Watercolor', avatar_art_glitch: 'Glitch', avatar_group_human: 'Human', avatar_group_fantasy: 'Fantasy', avatar_group_animal: 'Animal', avatar_group_scifi: 'Sci-fi', avatar_group_other: 'Other',
 			avatar_male: 'Male', avatar_female: 'Female', avatar_neutral: 'Neutral', avatar_baby: 'Baby', avatar_teen: 'Teen', avatar_youth: 'Young', avatar_middle: 'Middle-aged', avatar_old: 'Senior', avatar_asian: 'Asian', avatar_white: 'White', avatar_black: 'Black', avatar_brown: 'Brown', avatar_auto: 'Any',
 			profileTabBasic: 'Profile', profileTabModel: 'Model', profileTabSkills: 'Skills', profileTabCollab: 'Collaboration', profileNotes: 'Notes', profileNotesEmpty: 'No notes yet.', profileSkillsEmpty: 'No skills yet; add one by name below, or hire a talent that comes with skills.',
-			teamPickDetail: 'Talent details', teamPickDetailEmpty: 'Pick a talent on the left to see its details; “Add” puts it into the team on the right.', teamLeadMark: 'Lead', projectTeamMembers: 'Team members · {n}',
+			teamPickDetail: 'Talent details', teamPickDetailEmpty: 'Pick a talent to see their details. Select Add to include them on the team.', teamLeadMark: 'Lead', projectTeamMembers: 'Team members · {n}',
 			peopleModelBatch: 'Set model for many', peopleModelTitle: 'Set model', peopleModelHint: 'The selected members switch to this model in every project they are in; each can still be changed in its profile.', peopleModelPick: 'Apply to {n}', peopleModelAll: 'All', peopleModelNone: 'None', peopleModelApply: 'Apply', peopleModelNeed: 'Pick a model first', peopleModelDone: 'Set {model} for {people} members ({done} ok, {failed} failed).',
 			talentOfficial: 'Online', catalogNone: 'Online catalog: not synced (using the built-in one)', catalogAt: 'Online catalog: v{version} · synced {time}', catalogSync: 'Sync online catalog', catalogSyncing: 'Syncing…', catalogSyncHint: 'Fetch the latest talents and teams from the official online catalog (npmmirror / jsDelivr); every file is verified, and a failed sync leaves the current one untouched. Your own and edited talents are not affected.', catalogUpdated: 'Synced to v{version} ({files} files).', catalogLatest: 'Already up to date (v{version}).', catalogFailed: 'Sync failed: {error}', catalogClear: 'Use built-in', catalogClearConfirm: 'Delete the local online catalog and go back to the built-in one? Your own and edited talents are not affected.',
 			talentFork: 'Make editable', talentForkHint: 'Copy this built-in talent into your own copy (same id, shadows the built-in) so you can install and evolve its skills; hired members use the copy on their next activation.', talentForked: 'Edited', talentRestore: 'Restore built-in', talentRestoreConfirm: 'Delete your editable copy of “{name}” and restore the built-in? Skills installed or evolved in the copy are discarded.', skillEvolve: 'Evolve', skillEvolveHint: 'Have this member optimize the skill with SkillOpt: diagnose the weakest dimension, rewrite, blind review by the reviewer; kept if better, reverted if not.', skillEvolveSent: 'Asked {name} to evolve the skill “{skill}”.', skillEvolveForked: 'Built-in talent “{talent}” was copied into an editable copy, and {name} was asked to evolve the skill “{skill}”.', skillEvolveFailed: 'Could not start skill evolution: {error}',
@@ -1009,7 +1075,7 @@ window.__ModuleLoader__.load({
 			obTitle: 'Three steps to start',
 			obStep1: '① Set the project workspace',
 			obStep1Done: '① Workspace is ready',
-			obStep2: '② Meet your members (AGENTS list on the right; rename or adjust freely)',
+			obStep2: '② Review roles under Project members',
 			obStep3: '③ Say the first sentence',
 			obExample: 'Fix the three failing regressions from this run',
 			obFill: 'Use example',
@@ -1138,7 +1204,10 @@ window.__ModuleLoader__.load({
 			qualityAttempts: '{n} returned / {total} submitted attempts, {pending} pending',
 			qualitySources: 'Read {read} sessions including descendants, {missing} bindings missing, {failed} read failures. An additional {missingSteps} steps had no usage figures this period.',
 			usageTitle: 'Project usage this period', usageScope: 'Scope', usageSteps: 'Metered steps', usageProject: 'Recorded project total', usageUnassigned: 'Of which unattributed',
-			usageNoRef: 'No task reference found', usageMulti: 'Multiple tasks in the turn', usageUnknown: 'Task reference outside the project', usageEmpty: 'No completed turn with metered usage in this period.',
+			usageCached:'Cache hits',usageSum:'Total tokens',usageAfter:'After linked tasks passed',usageShared:'Shared across tasks (included in project total)',
+			usageNoRef: 'No task reference found', usageMulti: 'Multiple tasks in the turn', usageUnknown: 'Task reference outside the project', usageEmpty: 'No metered usage recorded in this period.',
+			usageIncomplete: 'No turn end recorded yet, pending attribution',
+			usageTimeouts: '{n} timed-out requests are missing from the total. Check provider records for possible charges.',
 			qualityOffline: 'Session storage unavailable. Task usage is unknown.', qualityDetails: 'Accepted task details · {n}',
 			qualityRule: 'Usage through acceptance includes completed turns attributable to one task. A dash means no record.',
 			noticeReason: 'Trigger', notice_thread_reply: 'Thread reply', notice_changes_requested: 'Changes requested', notice_review_requested: 'Review requested', notice_pmo_dispatch: 'Dispatch', noticeReleased: 'Prerequisite #{n} accepted', noticeBlocked: 'Waiting on prerequisites',
@@ -1300,15 +1369,52 @@ window.__ModuleLoader__.load({
 		}
 
 		const CSS = `
-			[data-composer-card]:has(.at-session-suggestion) [data-composer-placeholder] { visibility:hidden; }
-			.at-session-ghost { position:absolute; z-index:1; inset:12px 14px auto; display:flex; align-items:center; gap:.5em; min-width:0; color:var(--dsw-alias-label-caption); pointer-events:none; font:inherit; }
-			.at-session-ghost > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-			.at-session-compact { inset:0 .5em auto auto; transform:translateY(-50%); }
-			.at-intent-review { position:fixed; margin:auto; width:min(34rem,85vw); max-height:65vh; overflow:auto; pointer-events:auto; padding:1rem; border:1px solid var(--dsw-alias-border-l1); border-radius:12px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
-			.at-intent-review article { border-top:1px solid var(--dsw-alias-border-l1); margin-top:.6rem; padding-top:.6rem; overflow-wrap:anywhere; }
-			.at-session-suggestion { flex:none; display:inline-flex; align-items:center; gap:.35em; padding:0 .45em; border:1px solid var(--dsw-alias-border-l2); border-radius:var(--dsw-radius-sm); background:var(--dsw-specific-input-major); color:var(--dsw-alias-label-secondary); font:inherit; font-size:.85em; cursor:pointer; pointer-events:auto; }
-			.at-session-suggestion kbd { font:inherit; }
-			.at-session-suggestion:hover, .at-session-suggestion:focus-visible { background:var(--dsw-alias-bg-layer-2); color:inherit; }
+			[data-composer-card]:has(.at-session-copy) [data-composer-placeholder] { visibility:hidden; }
+			.at-session-ghost { position:absolute; z-index:1; inset:0; pointer-events:none; font:inherit; anchor-scope:--at-tools; --at-accent:var(--dsw-alias-state-business-primary); --at-tint:color-mix(in srgb,var(--at-accent) 10%,transparent); }
+			.at-session-copy { position:absolute; inset:12px 14px auto; color:var(--dsw-alias-label-caption); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+			.at-session-tools,.at-intent-review { pointer-events:auto; color:var(--dsw-alias-label-primary); background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l3,var(--dsw-alias-border-l2)); box-sizing:border-box; }
+			.at-session-tools { anchor-name:--at-tools; position:absolute; top:-24px; inset-inline:0; margin-inline:auto; width:max-content; display:flex; align-items:center; gap:2px; padding:2px; border-radius:20px; box-shadow:var(--dsw-elevation-soft); opacity:.5; }
+			.at-session-tools:is(:hover,:focus-within),.at-session-ghost:has(:popover-open) .at-session-tools { opacity:1; }
+			.at-session-tools button,.at-intent-review header button { display:inline-flex; justify-content:center; align-items:center; gap:3px; height:28px; min-width:30px; padding:0 6px; border:none; border-radius:16px; background:transparent; color:var(--dsw-alias-label-secondary); cursor:pointer; font:600 12px/1 var(--dsw-font-family,sans-serif); }
+			.at-session-tools kbd { font:inherit; }
+			/* Keep the three tools centered when the optional Tab shortcut appears. */
+			.at-session-tools .at-session-accept { position:absolute; right:calc(100% + 4px); width:max-content; background:var(--dsw-alias-bg-layer-2); border:inherit; box-shadow:inherit; }
+			.at-session-tools .at-choices { width:42px; }
+			.at-session-tools .at-choices:enabled,.at-session-tools [aria-busy=true],.at-intent-review header > svg { color:var(--at-accent); background:var(--at-tint); }
+			.at-session-tools button:disabled { opacity:.36; cursor:default; }
+			.at-session-tools button:enabled:is(:hover,:focus-visible),.at-intent-review header button:is(:hover,:focus-visible) { color:var(--at-accent); background:var(--dsw-alias-interactive-bg-hover); }
+			.at-intent-review {
+				position:fixed; position-anchor:--at-tools; inset:auto auto 20vh 12px; margin:0;
+				left:clamp(12px,anchor(center,50vw) - 23rem,100vw - 46rem - 12px);
+				--at-panel-height:clamp(48dvh,100dvh - 180px,72dvh);
+				bottom:clamp(12px,calc(anchor(top,20vh) + 10px),100dvh - var(--at-panel-height) - 12px);
+				width:min(46rem,100vw - 24px); max-height:var(--at-panel-height);
+				overflow:auto; overscroll-behavior:contain; scroll-padding-top:60px; padding:0 clamp(10px,3vw,18px) 14px;
+				border-radius:var(--dsw-radius-panel,18px); box-shadow:var(--dsw-elevation-prominent,0 12px 48px #0003);
+				font:400 max(15px,var(--dsh-content-font-size,15px))/1.55 var(--dsw-font-family,sans-serif); white-space:normal; overflow-wrap:anywhere;
+			}
+			.at-intent-review::backdrop { background:rgb(0 0 0 / 12%); }
+			.at-intent-review header { position:sticky; top:0; display:flex; gap:10px; align-items:center; padding:16px 0 12px; background:var(--dsw-alias-bg-layer-2); font-size:1.15em; }
+			.at-intent-review header > svg { padding:6px; box-sizing:content-box; border-radius:var(--dsw-radius-md); }
+			.at-intent-review header button { margin-left:auto; }
+			.at-intent-review header strong { min-width:0; }
+			.at-intent-review header > :is(svg,button) { flex:none; }
+			.at-intent-review small { display:block; font-size:.88em; color:var(--dsw-alias-label-secondary); }
+			.at-intent-review article,.at-engineering-choice { display:grid; box-sizing:border-box; width:100%; gap:5px; margin-top:12px; padding:14px 16px; border-radius:var(--dsw-radius-lg,12px); border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-specific-input-major); color:inherit; font:inherit; text-align:start; white-space:normal; overflow-wrap:anywhere; }
+			.at-engineering-choice { grid-template-columns:minmax(0,1fr) auto; cursor:pointer; }
+			.at-engineering-choice > svg { grid-area:1/2/4; align-self:center; color:var(--dsw-alias-label-caption); }
+			.at-engineering-choice span { font-weight:550; }
+			.at-engineering-choice:first-of-type { border-color:color-mix(in srgb,var(--at-accent) 42%,transparent); background:var(--at-tint); }
+			.at-engineering-choice:first-of-type small:first-child { color:var(--at-accent); font-weight:600; }
+			.at-engineering-choice:is(:hover,:focus-visible) { border-color:var(--at-accent); background:var(--dsw-alias-interactive-bg-hover); }
+			@keyframes at-tools-spin { to { transform:rotate(360deg); } }
+			@keyframes at-tools-ready { 50% { box-shadow:0 0 0 5px var(--at-tint); } }
+			@media (prefers-reduced-motion:no-preference) {
+				.at-session-tools { transition:opacity .15s ease; }
+				.at-session-tools [aria-busy=true] svg { animation:at-tools-spin 1s linear infinite; }
+				.at-session-tools .at-choices:enabled { animation:at-tools-ready .8s ease-out; }
+				.at-intent-review:popover-open { animation:at-session-board-in .16s ease-out; }
+			}
 			.at-taskcenter { overflow-y:auto; padding:12px; }
 			.at-centerinput { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
 			.at-centerinput input { flex:1; min-width:0; font:inherit; padding:8px; color:inherit; background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l2); border-radius:var(--dsw-radius-sm); }
@@ -1345,9 +1451,9 @@ window.__ModuleLoader__.load({
 				0% { box-shadow: 0 0 0 0 var(--dsw-alias-state-business-primary); }
 				65%, 100% { box-shadow: 0 0 0 4px transparent; }
 			}
-			.at-root { height: 100%; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); font-family: var(--dsw-font-family); font-size: 13px; line-height: 21px; container-type: inline-size; container-name: at-wb; }
+			.at-root { height: 100%; min-width: 0; contain: layout; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); font-family: var(--dsw-font-family); font-size: 13px; line-height: 21px; container: at-wb / size; }
 			.at-root *, .at-root *::before, .at-root *::after { box-sizing: border-box; }
-			.at-toaststack { position: fixed; right: 18px; bottom: 18px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; max-width: min(360px, calc(100vw - 36px)); pointer-events: none; }
+			.at-toaststack { position: fixed; right: 18px; bottom: 18px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; max-width: min(360px, calc(100% - 36px)); pointer-events: none; }
 			.at-toast { pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 7px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-elevation-panel, 0 8px 24px var(--dsw-alias-bg-mask-2)); color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 18px; }
 			.at-toasticon { display: inline-flex; color: var(--dsw-alias-state-business-primary); flex: 0 0 auto; }
 			.at-toasttext { min-width: 0; overflow-wrap: anywhere; }
@@ -1361,11 +1467,11 @@ window.__ModuleLoader__.load({
 			.at-mobile { display: none; min-width: 0; }
 			.at-mobilesummary { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-secondary); font-size: 11px; cursor: pointer; list-style: none; }
 			.at-mobilesummary::-webkit-details-marker { display: none; }
-			.at-mobilepop { position: fixed; top: calc(100% + 6px); inset-inline-start: 8px; width: min(320px, calc(100% - 16px)); max-height: 70vh; overflow-y: auto; overflow-x: hidden; padding: 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-elevation-panel, 0 8px 24px var(--dsw-alias-bg-mask-2)); }
+			.at-mobilepop { position: fixed; top: calc(100% + 6px); inset-inline-start: 8px; width: min(320px, calc(100% - 16px)); max-height: calc(100cqb - 56px); overflow-y: auto; overscroll-behavior: contain; overflow-x: hidden; padding: 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-elevation-panel, 0 8px 24px var(--dsw-alias-bg-mask-2)); }
 			.at-mobile:not([open]) > .at-mobilepop { display: none; }
-			.at-grid { flex: 1; min-height: 0; min-width: 0; position: relative; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+			.at-grid { flex: 1; min-height: 0; min-width: 0; position: relative; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: 248px minmax(0, 1fr); }
 			.at-left { min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 8px 8px 12px; border-right: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base); scrollbar-width: thin; scrollbar-color: var(--dsw-alias-scrollbar-bg-l1) transparent; }
-			.at-center { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--dsw-alias-bg-base); container-type: inline-size; container-name: at-center; }
+			.at-center { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--dsw-alias-bg-base); container: at-center / size; }
 			.at-taskstage { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 			/* 把固定浮层的包含块限定在标签下的内容区，保留侧栏、项目标题及清单的滚动位置。 */
 			.at-detail-layer { position: absolute; inset: 0; z-index: 10; pointer-events: none; contain: layout; container: at-detail / size; }
@@ -1375,7 +1481,7 @@ window.__ModuleLoader__.load({
 			@container at-detail (max-width: 42rem) {
 				.at-right { inset: auto 0 0; width: 100%; height: 68%; border-inline-start: 0; border-top: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md, 8px) var(--dsw-radius-md, 8px) 0 0; }
 			}
-			@container at-detail (max-width: 42rem) and (max-height: 22rem) {
+			@container at-detail (max-width: 42rem) and (max-height: 32rem) {
 				.at-right { height: 100%; }
 			}
 			.at-nav { display: flex; flex-direction: column; gap: 1px; }
@@ -1456,7 +1562,9 @@ window.__ModuleLoader__.load({
 			.at-teampulseowner { flex: 0 0 auto; color: var(--dsw-alias-label-tertiary); font-size: 11px; }
 			.at-teampulsehint { color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }
 			.at-teampulseagents { margin-top: 6px; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }
-			.at-memberview { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 18px; }
+			/* 保留来源面板及其草稿、筛选与滚动位置，返回时恢复原有节点。 */
+			.at-taskstage:has(> .at-memberview) > :not(.at-memberview,.at-detail-layer) { display: none; }
+			.at-memberview { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; padding: clamp(10px, 3cqi, 18px); }
 			.at-agentbubbles { display: flex; flex-direction: column; gap: 6px; max-width: 620px; margin: 10px 0 4px 40px; }
 			.at-agentbubble { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; padding: 7px 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 12px 12px 12px 3px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: inherit; text-align: left; cursor: pointer; }
 			.at-agentbubble:hover { border-color: var(--dsw-alias-state-business-primary); }
@@ -1476,9 +1584,44 @@ window.__ModuleLoader__.load({
 			.at-membertasktitle { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 			.at-membertaskmeta { flex: 0 0 auto; color: var(--dsw-alias-label-tertiary); font-size: 11px; }
 			.at-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
-			.at-chead { flex: 0 0 auto; padding: 14px 18px 0; }
+			.at-chead { flex: 0 0 auto; padding: 14px 18px 0; min-width: 0; }
+			.at-project-title { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+			.at-project-title .at-title { display:block; }
+			.at-project-title .at-project-controls { display:none; flex:none; }
+			.at-project-dialog .at-workspacebar { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr)); gap:10px; }
+			.at-project-dialog .at-workspacebar button { min-height:36px; white-space:normal; }
+			.at-project-dialog .at-workspacepath { grid-column:1/-1; white-space:normal; overflow-wrap:anywhere; }
 			.at-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; color: var(--dsw-alias-label-primary); font-size: 16px; font-weight: 600; line-height: 22px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 			.at-goal { min-width: 0; margin-top: 2px; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+			.at-goalbutton { max-width: 100%; min-width: 0; white-space: nowrap; }
+			.at-goalbutton > :not(.at-goalpreview) { flex: none; white-space: nowrap; }
+			.at-goalbutton .at-goalpreview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-secondary); }
+			[role=dialog].at-workbench-dialog { width: min(42rem, 100%); max-height: 100%; overflow-wrap: anywhere; }
+			[role=dialog].at-project-dialog { width: min(28rem,100%); }
+			.at-workbench-dialog .at-dialog-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+			.at-prompt-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+			.at-prompt-editor { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+			.at-prompt-editor .at-tcpick { margin: 0; }
+			.at-prompt-editor .at-prompt-select { display: none; }
+			@media (max-height: 35rem), (max-width: 23rem) {
+				.at-prompt-editor { gap: 8px; }
+				.at-prompt-editor .at-tcpick { display: none; }
+				.at-prompt-editor .at-prompt-select { display: flex; }
+				.at-prompt-editor .at-prompt-row label { font-size: 12px; }
+			}
+			.at-prompt-editor .at-field textarea { box-sizing: border-box; height: clamp(9em, 34vh, 22em); padding: 10px 12px; font-size: 13px; line-height: 1.7; }
+			.at-prompt-editor .at-field textarea:focus { outline: 1px solid var(--dsw-alias-state-business-primary); }
+			.at-prompt-editor label { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+			.at-goalmeta, .at-goalcard h3, .at-goalblock { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+			.at-goalmeta, .at-goalblock, .at-goalperson { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+			.at-goalmeta { justify-content: space-between; }
+			.at-goalcard { padding-top: 16px; }
+			.at-goalcard + .at-goalcard { margin-top: 12px; border-top: 1px solid var(--dsw-alias-border-l1); }
+			.at-goalcard h3 { color: var(--dsw-alias-label-primary); margin: 0 0 6px; font-size: 14px; line-height: 22px; font-weight: 500; }
+			.at-goalcard .at-goalstep { width: 100%; height: auto; min-height: 36px; gap: 8px; padding-block: 6px; text-align: start; }
+			.at-goalstep .at-goaltitle { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+			.at-goalblock { margin-top: 6px; }
+			.at-goaladvice { margin: 8px 10px; display: grid; justify-items: start; gap: 4px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary); }
 			.at-workspacebar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-width: 0; margin-top: 4px; }
 			.at-workspacepath { flex: 1 1 100%; min-width: 0; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 			.at-workspacebar .at-btn, .at-workspacebar .at-pmobtn, .at-workspacebar .at-workspacebtn { padding-inline: 8px; font-size: 11px; line-height: 16px; white-space: nowrap; }
@@ -1486,7 +1629,7 @@ window.__ModuleLoader__.load({
 			.at-workspacebtn:hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-label-tertiary); }
 			.at-pmobtn { flex: 0 0 auto; padding: 2px 7px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; white-space: nowrap; }
 			.at-pmobtn.at-pmo-on { color: var(--dsw-alias-state-success-primary); border-color: var(--dsw-alias-state-success-primary); }
-			.at-tabs { display: flex; gap: 4px; margin-top: 8px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+			.at-tabs { display: flex; flex-wrap:wrap; gap: 4px; margin-top: 8px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
 			.at-tab { min-height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
 			.at-tab:hover { color: var(--dsw-alias-label-primary); }
 			.at-tab.at-on { color: var(--dsw-alias-label-primary); border-bottom-color: var(--dsw-alias-state-business-primary); }
@@ -1567,12 +1710,12 @@ window.__ModuleLoader__.load({
 			.at-box { min-width: 0; padding: 8px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-2); }
 			.at-box:focus-within { border-color: var(--dsw-alias-state-business-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-business-primary) 20%, transparent); }
 			.at-box.at-taskmode { border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 20%, var(--dsw-alias-border-l2)); }
-			.at-box textarea { display: block; width: 100%; box-sizing: border-box; min-height: 38px; max-height: 60vh; resize: vertical; padding: 2px; border: 0; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 21px; }
+			.at-box textarea { display: block; width: 100%; box-sizing: border-box; min-height: 38px; max-height: 60cqb; resize: vertical; padding: 2px; border: 0; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 21px; }
 			.at-barrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 			.at-box { position: relative; }
 			.at-box.at-dropping { border-style: dashed; border-color: var(--dsw-alias-state-business-primary); }
 			.at-drophint { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; border-radius: inherit; background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 88%, transparent); color: var(--dsw-alias-label-secondary); font-size: 12px; pointer-events: none; }
-			.at-mentions { position: absolute; left: 8px; bottom: calc(100% + 4px); z-index: 3; min-width: 180px; max-width: calc(100% - 16px); max-height: 240px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-2); box-shadow: 0 6px 20px rgba(0, 0, 0, .14); }
+			.at-mentions { position: absolute; left: 8px; bottom: calc(100% + 4px); z-index: 3; min-width: min(180px, 100% - 16px); max-width: calc(100% - 16px); max-height: min(240px, 37cqb); overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-2); box-shadow: var(--dsw-elevation-panel); }
 			.at-mention { display: flex; align-items: baseline; gap: 8px; padding: 5px 8px; border-radius: var(--dsw-radius-sm); font-size: 12px; cursor: pointer; }
 			.at-mention span { min-width: 0; overflow: hidden; color: var(--dsw-alias-label-tertiary); text-overflow: ellipsis; white-space: nowrap; }
 			.at-mention-on, .at-mention:hover { background: var(--dsw-alias-button-ghost-active-fill); }
@@ -1619,6 +1762,14 @@ window.__ModuleLoader__.load({
 			.at-quality-scroll td, .at-quality-scroll th { text-align: end; padding: 6px; border-bottom: 1px solid var(--dsw-alias-border-l2); }
 			.at-quality-scroll th:first-child { text-align: start; }
 			.at-quality-scroll small { display: block; color: var(--dsw-alias-label-caption); }
+			.at-direct-usage { overflow-wrap: anywhere; }
+			@container at-center (max-width: 60rem) {
+				.at-direct-usage table, .at-direct-usage tbody { display: block; }
+				.at-direct-usage thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+				.at-direct-usage tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); padding: 6px 0; border-bottom: 1px solid var(--dsw-alias-border-l2); }
+				.at-direct-usage td { min-width: 0; text-align: start; border-bottom: 0; }
+				.at-direct-usage td::before { content: attr(data-label); display: block; color: var(--dsw-alias-label-caption); font-size: .9em; }
+			}
 			.at-project-usage { margin-bottom: 12px; }
 			.at-project-usage caption { text-align: start; font-weight: 600; padding: 4px 6px; }
 			.at-project-usage .at-usage-reason th { padding-inline-start: 1.5em; font-weight: normal; }
@@ -1701,7 +1852,7 @@ window.__ModuleLoader__.load({
 			.at-tmh b { color: var(--dsw-alias-label-secondary); font-weight: 500; }
 			.at-tseq { color: var(--dsw-alias-label-caption); font-variant-numeric: tabular-nums; }
 			.at-tmt { max-width: 66ch; margin-top: 2px; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 21px; white-space: pre-wrap; overflow-wrap: anywhere; }
-			.at-rfoot { flex: 0 0 auto; padding: 8px 10px 10px; border-top: 1px solid var(--dsw-alias-border-l1); }
+			.at-rfoot { flex: 0 0 auto; max-height: 52%; overflow: auto; overscroll-behavior: contain; padding: 8px 10px 10px; border-top: 1px solid var(--dsw-alias-border-l1); }
 			.at-rbox textarea { min-height: 48px; }
 			.at-conflict { margin: 8px 0; padding: 10px 12px; border-left: 2px solid var(--dsw-alias-state-warn-primary); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); }
 			.at-conflicttitle { color: var(--dsw-alias-state-warn-label); font-size: 12px; font-weight: 500; line-height: 18px; }
@@ -1717,7 +1868,7 @@ window.__ModuleLoader__.load({
 			.at-kvbody { min-width: 0; flex: 1 1 180px; }
 			.at-evidence { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 			.at-evidence li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; font-size: 12px; line-height: 18px; }
-			.at-evidence code, .at-context code { padding: 1px 4px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-markdown-code-block); color: var(--dsw-alias-label-secondary); font-family: var(--dsw-font-family); font-size: 11px; }
+			.at-evidence code, .at-context code { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; padding: 1px 4px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-markdown-code-block); color: var(--dsw-alias-label-secondary); font-family: var(--dsw-font-family); font-size: 11px; }
 			.at-elig, .at-steward { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
 			.at-steward { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
 			.at-irrev { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-state-warn-label); font-size: 11px; line-height: 16px; }
@@ -1733,27 +1884,27 @@ window.__ModuleLoader__.load({
 			.at-donehead { display: flex; align-items: center; gap: 6px; color: var(--dsw-alias-state-success-primary); font-size: 12px; font-weight: 500; line-height: 18px; }
 			.at-donemeta { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }
 			.at-donetext { margin: 2px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
-			.at-convert { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+			.at-convert { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; scroll-padding-bottom: 54px; padding: 14px 14px 0; display: flex; flex-direction: column; gap: 12px; }
 			.at-converthead { color: var(--dsw-alias-label-primary); font-size: 14px; font-weight: 500; line-height: 22px; }
 			.at-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }
-			.at-field input, .at-field textarea, .at-field select { width: 100%; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; line-height: 18px; }
+			.at-field input, .at-field textarea, .at-field select, .at-teamrow > input { width: 100%; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; line-height: 18px; }
 			.at-field textarea { min-height: 64px; resize: vertical; }
 			.at-modelfields { display: flex; flex-direction: column; gap: 4px; }
 			.at-fieldhint { color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }
 			.at-fieldrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-			.at-modalback { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 20px; background: color-mix(in srgb, var(--dsw-alias-bg-base) 72%, transparent); }
-			.at-modal { width: min(420px, 100%); max-height: 86vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; background: var(--dsw-alias-bg-layer-2); }
+			.at-modalback { position: fixed; inset: 0; z-index: 80; container: at-overlay / size; display: grid; grid-template: minmax(0,1fr) / minmax(0,1fr); place-items: center; padding: clamp(8px, 3cqi, 24px); background: var(--dsw-alias-bg-mask-2); }
+			.at-modal { width: min(var(--at-modal-width, 28rem), 100%); height: auto; min-width: 0; min-height: 0; max-height: 100%; margin: 0; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; scroll-padding-block: 64px 16px; padding: 0 clamp(12px, 3cqi, 22px) 18px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-panel); background: var(--dsw-alias-bg-layer-2); box-shadow: var(--dsw-elevation-prominent); }
 			.at-modaltitle { display: flex; align-items: center; gap: 6px; margin: 0 0 2px; font-size: 15px; font-weight: 600; color: var(--dsw-alias-label-primary); }
 			.at-modaltitle svg, .at-btn svg, .at-talentduty svg, .at-mode button svg, .at-catalogstate svg { flex: none; }
-			/* 内容型弹窗（添加成员 / 人才市场、成员资料、新建项目、组队）：插件页面的 90% 宽高；确认框等小弹窗保持紧凑。 */
-			.at-modalback:has(> .at-modal-wide) { padding: 0; }
-			.at-modal.at-modal-wide { width: 90%; height: 90%; max-height: 90%; }
-			.at-modal.at-blueprint-dialog { width: min(720px, 90cqi); max-width: 90%; height: auto; }
-			.at-modal.at-blueprint-setup { width: min(820px, 90cqi); height: auto; }
-			.at-modal.at-directory-picker { width: min(460px, 90cqi); overflow-x: hidden; }
+			/* 按内容限制行宽，不把短表单强行撑满屏幕。 */
+			.at-modal.at-modal-form, .at-modal.at-hostskillpicker { --at-modal-width: 36rem; }
+			.at-modal.at-modal-wide { --at-modal-width: 68rem; }
+			.at-modal.at-blueprint-dialog, .at-modal.at-model-picker { --at-modal-width: 46rem; }
+			.at-modal.at-blueprint-setup { --at-modal-width: 54rem; }
+			.at-modal.at-directory-picker { --at-modal-width: 38rem; }
 			.at-directory-nav { display: flex; flex-wrap: wrap; gap: 8px; }
 			.at-directory-path { overflow-wrap: anywhere; }
-			.at-directory-list { display: grid; gap: 4px; max-height: 42vh; overflow: auto; overscroll-behavior: contain; }
+			.at-directory-list { display: grid; gap: 4px; max-height: min(24rem, 48cqb); overflow: auto; overscroll-behavior: contain; }
 			.at-directory-list .at-btn { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: start; }
 			.at-blueprint-fields { display: grid; gap: 10px; min-width: 0; }
 			.at-blueprint-fields fieldset { min-inline-size: 0; margin: 0; padding: 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm); }
@@ -1771,14 +1922,22 @@ window.__ModuleLoader__.load({
 			.at-blueprint-process-next { font-size: 12px; line-height: 19px; }
 			.at-blueprint-process-evidence { min-height: 16px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
 			/* 所有弹窗：标题栏固定在顶部，功能按钮在右上角；内容再长也不用滚到底找按钮。 */
-			.at-modal { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-rows: max-content; align-content: start; column-gap: 0; row-gap: 12px; padding-top: 0; }
+			.at-modal { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(65%); grid-auto-rows: max-content; align-content: start; column-gap: 0; row-gap: 12px; padding-top: 0; }
 			.at-modal > * { grid-column: 1 / -1; min-width: 0; }
 			.at-modal > .at-addtabs { justify-self: start; }
-			.at-modal .at-addtabs { padding: 2px; gap: 2px; border-radius: 8px; background: var(--dsw-alias-bg-base); }
+			.at-modal :is(input, select, textarea, button, pre) { min-width: 0; max-width: 100%; }
+			.at-modal .at-btn { white-space: normal; overflow-wrap: anywhere; }
+			.at-modal .at-profile-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+			.at-background form { display: grid; gap: 10px; }
+			.at-background .at-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: none; }
+			.at-background .at-actions button[aria-pressed=true] { color: var(--dsw-alias-state-business-primary); border-color: currentColor; }
+			.at-background ul { list-style: none; padding: 0; margin: 0; }
+			.at-background li { padding: 8px 0; border-top: 1px solid var(--dsw-alias-border-l1); }
+			.at-modal .at-addtabs { flex-wrap: wrap; max-width: 100%; padding: 2px; gap: 2px; border-radius: 8px; background: var(--dsw-alias-bg-base); }
 			.at-modal .at-addtabs button { min-height: 28px; padding: 0 12px; border-radius: 6px; font-size: 12px; }
 			.at-modal .at-addtabs button[aria-pressed="true"] { background: var(--dsw-alias-bg-layer-2); box-shadow: 0 0 0 1px var(--dsw-alias-border-l2); }
 			.at-profilebasic { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px 16px; align-items: start; }
-			.at-profilebasic textarea { min-height: 280px; }
+			.at-profilebasic textarea { min-height: clamp(8rem, 22cqb, 13rem); }
 			.at-profilebasic .at-notesbox { max-height: 280px; }
 			.at-checkcard { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); cursor: pointer; }
 			.at-checkcard:has(input:checked) { border-color: var(--dsw-alias-state-business-primary); background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 7%, transparent); }
@@ -1802,21 +1961,21 @@ window.__ModuleLoader__.load({
 			.at-teamcomposer { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 1.4fr) minmax(240px, 1.1fr); gap: 14px; align-items: start; }
 			.at-pane { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 			.at-panetitle { color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 600; }
-			.at-panelist { display: flex; flex-direction: column; gap: 2px; max-height: 58vh; overflow-y: auto; padding: 4px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; }
+			.at-panelist { display: flex; flex-direction: column; gap: 2px; max-height: min(28rem, 52cqb); overflow-y: auto; overscroll-behavior: contain; padding: 4px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; }
 			.at-pickrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 			.at-pickrow:hover { background: var(--dsw-alias-interactive-bg-hover); }
 			.at-pickrow[aria-selected="true"] { background: var(--dsw-alias-button-ghost-active-fill); }
 			.at-pickrow > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 			.at-pickrole { color: var(--dsw-alias-label-tertiary); }
-			.at-peoplegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin: 0 12px 12px; }
+			.at-peoplegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; margin: 0 12px 12px; }
 			.at-pcard { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); }
 			.at-pcard.at-people-failed { border-color: var(--dsw-alias-state-error-primary); }
-			.at-streamwide { max-width: none; }
+			.at-streamwide { max-width: 76rem; }
 			.at-pcard .at-peoplebadges { margin-left: 0; }
 			.at-pcardhead { display: flex; align-items: center; gap: 8px; min-width: 0; }
 			.at-pcardfoot { display: flex; justify-content: flex-end; gap: 6px; margin-top: auto; }
-			.at-peoplecheck { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
-			@media (max-width: 900px) { .at-split, .at-teamcomposer, .at-fieldgrid3, .at-profilebasic { grid-template-columns: minmax(0, 1fr); } }
+			.at-peoplecheck { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+			@container at-overlay (max-width: 54rem) { .at-split, .at-teamcomposer, .at-fieldgrid3, .at-profilebasic { grid-template-columns: minmax(0, 1fr); } }
 			.at-addtabs { align-self: flex-start; }
 			.at-tcskills { display: flex; flex-wrap: wrap; gap: 6px; }
 			.at-tcskill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(127,127,127,0.15); font-size: 12px; }
@@ -1825,7 +1984,7 @@ window.__ModuleLoader__.load({
 			.at-tcpanel { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 			.at-hostskillpicker .at-modalmeta, .at-hostskillpicker .at-modalerror { overflow-wrap: anywhere; }
 			.at-teamrows { display: flex; flex-direction: column; gap: 6px; }
-			.at-teamrow { display: grid; grid-template-columns: 24px minmax(0, 1fr) 76px auto auto; gap: 8px; align-items: center; }
+			.at-teamrow { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(32px, 4em) auto auto; gap: 8px; align-items: center; }
 			.at-teamrow > .at-modalmeta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 			.at-teamlead { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }
 			.at-teampick { display: flex; flex-direction: column; gap: 4px; max-height: 240px; overflow-y: auto; }
@@ -1837,7 +1996,7 @@ window.__ModuleLoader__.load({
 			.at-marketcats { display: flex; flex-wrap: wrap; gap: 4px; }
 			.at-marketcat { min-height: 22px; padding: 0 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px; background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 11px; cursor: pointer; }
 			.at-marketcat[aria-pressed="true"] { background: var(--dsw-alias-button-ghost-active-fill); color: var(--dsw-alias-label-primary); }
-			.at-marketgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+			.at-marketgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 8px; }
 			.at-talent { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; background: var(--dsw-alias-bg-base); }
 			.at-talenthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
 			.at-talentname { color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 600; }
@@ -1855,7 +2014,7 @@ window.__ModuleLoader__.load({
 			.at-modalactions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 2px; }
 			.at-fieldrow .at-staticfield { min-width: 0; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 			.at-context { color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }
-			.at-convertfoot { display: flex; justify-content: flex-end; gap: 8px; }
+			.at-convertfoot { position: sticky; bottom: 0; padding-block: 8px; background: var(--dsw-alias-bg-layer-1); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 			.at-skel { background: var(--dsw-alias-bg-skeleton); border-radius: var(--dsw-radius-sm); }
 			.at-skel-line { height: 12px; margin-bottom: 8px; }
 			.at-skel-title { height: 20px; width: 40%; margin: 4px 0 10px; }
@@ -1872,7 +2031,7 @@ window.__ModuleLoader__.load({
 			.at-people-role { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
 			.at-peoplebadges { margin-left: auto; color: var(--dsw-alias-label-caption); font-size: 11px; font-variant-numeric: tabular-nums; }
 			.at-peopleprojects { display: flex; flex-direction: column; gap: 4px; padding: 0 10px 10px; }
-			.at-peopleproject { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); }
+			.at-peopleproject { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); }
 			.at-peopleprojectname { color: var(--dsw-alias-label-secondary); font-size: 12px; }
 			.at-peoplestate { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
 			.at-peopletasks { margin-left: auto; color: var(--dsw-alias-label-caption); font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -1884,7 +2043,7 @@ window.__ModuleLoader__.load({
 			.at-obmark { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-caption); font-size: 11px; flex: 0 0 auto; }
 			.at-obstep.at-obdone .at-obmark { border-color: var(--dsw-alias-state-success-primary); color: var(--dsw-alias-state-success-primary); }
 			.at-oblabel { flex: 1 1 auto; min-width: 0; }
-			.at-peoplehead { display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; }
+			.at-peoplehead { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: 8px; margin: 0 12px 8px; }
 			.at-aliasbox { margin: 0 12px 8px; border-bottom: 1px dashed var(--dsw-alias-border-l2); }
 			.at-aliasrow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 0; }
 			.at-aliasrow .at-decisioninput { flex: 1 1 120px; min-width: 90px; }
@@ -1897,11 +2056,47 @@ window.__ModuleLoader__.load({
 			.at-shortcuts kbd { display: inline-block; min-width: 34px; padding: 1px 6px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-family: var(--dsw-font-family); font-size: 11px; text-align: center; }
 			.at-crashtitle { font-size: 14px; font-weight: 500; line-height: 22px; }
 			.at-crashbody { max-width: 60ch; margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+			@container at-overlay (max-width: 36rem) {
+				.at-modal > .at-modaltitle { grid-column: 1 / -1; position: static; border: 0; padding-bottom: 0; }
+				.at-modal > .at-modalactions { grid-column: 1 / -1; grid-row: 2; padding: 6px 0; margin-top: -6px; gap: 6px; }
+				.at-modal .at-addtabs button { padding-inline: 8px; }
+				.at-modal .at-fieldrow { grid-template-columns: minmax(0,1fr); }
+				.at-profile-tools .at-actsep { display: none; }
+				.at-inlineadd { flex-wrap: wrap; }
+				.at-inlineadd input { flex-basis: 9rem; }
+				.at-teamrow { grid-template-columns: 24px minmax(0,1fr) auto; row-gap: 4px; }
+				.at-teamrow .at-teamlead { grid-column: 2; }
+				.at-teamrow + .at-teamrow { padding-top: 6px; border-top: 1px solid var(--dsw-alias-border-l1); }
+				.at-teamrow > * { min-width: 0; }
+			}
+			@container at-center (max-width: 44rem) or (max-height: 34rem) {
+				.at-project-title .at-project-controls { display: inline-flex; }
+				.at-chead > .at-workspacebar { display: none; }
+				.at-tab { padding-inline: clamp(4px, 2cqi, 10px); }
+				.at-peoplehead { margin-inline: 0; }
+				.at-peoplesum { flex-wrap: wrap; }
+				.at-peopleproject { gap: 4px 8px; }
+				.at-peopleprojectname { flex-basis: 100%; }
+				.at-peoplegrid { margin-inline: 0; }
+			}
+			.at-composer .at-taskfields, .at-composer .at-attachrow { max-height: max(46px, 20cqb); overflow-y: auto; overscroll-behavior: contain; }
+			.at-composer .at-taskfields textarea { flex: none; }
+			.at-composer .at-box > textarea { max-height: max(42px, 52cqb - 90px); }
+			.at-composer .at-box:is(.at-taskmode,:has(.at-attachrow)) > textarea { max-height: max(42px, 36cqb - 90px); }
+			@container at-center (max-height: 30rem) {
+				.at-chead { max-height: 36cqb; overflow: auto; overscroll-behavior: contain; }
+				.at-taskstage .at-composer { padding-block: 4px 6px; }
+				.at-composer .at-barrow { gap: 4px; }
+				.at-composer #at-composer-keyboard-hint { display: none; }
+				.at-tabs { margin-top: 2px; }
+				.at-tab { min-height: 28px; }
+				.at-blueprint-process, .at-banner { max-height: 22cqb; overflow: auto; }
+			}
 			@container at-center (max-width: 759px) {
 				.at-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 			}
 			@container at-center (max-width: 519px) {
-				.at-board { grid-template-columns: minmax(0, 1fr); }
+				.at-board, .at-quadrants { grid-template-columns: minmax(0, 1fr); }
 			}
 			@container at-wb (max-width: 1119px) {
 				.at-grid { grid-template-columns: 200px minmax(0, 1fr); }
@@ -1910,8 +2105,6 @@ window.__ModuleLoader__.load({
 			}
 			@container at-wb (max-width: 959px) {
 				.at-grid { grid-template-columns: 200px minmax(0, 1fr); }
-				.at-board { grid-template-columns: minmax(0, 1fr); }
-				.at-quadrants { grid-template-columns: minmax(0, 1fr); }
 				.at-chead { padding: 10px 12px 0; }
 				.at-stream { padding: 12px 12px 8px; }
 				.at-notewrap { padding: 8px 12px 0; }
@@ -1920,9 +2113,6 @@ window.__ModuleLoader__.load({
 				.at-situation { padding: 12px 12px 16px; }
 			}
 			@container at-wb (max-width: 719px) {
-				.at-modal.at-blueprint-setup > .at-split { grid-template-columns: minmax(0, 1fr); }
-				.at-blueprint-setup > .at-modaltitle, .at-blueprint-dialog > .at-modaltitle { grid-column: 1 / -1; position: static; }
-				.at-blueprint-setup > .at-modalactions, .at-blueprint-dialog > .at-modalactions { grid-column: 1 / -1; grid-row: 2; padding-inline: 0; }
 				.at-grid { grid-template-columns: minmax(0, 1fr); }
 				.at-left { display: none; }
 				.at-mobile { display: block; }
@@ -1931,7 +2121,7 @@ window.__ModuleLoader__.load({
 				.at-agentmore, .at-agentname { min-height: 28px; }
 				.at-quadrants { grid-template-columns: minmax(0, 1fr); }
 			}
-			@container at-wb (max-width: 420px) {
+			@container at-detail (max-width: 420px) {
 				.at-rh { flex-basis: 100%; }
 				.at-rhead { flex-wrap: wrap; }
 			}
@@ -2226,55 +2416,11 @@ window.__ModuleLoader__.load({
 				h('button', { className: 'at-toastclose', type: 'button', 'aria-label': t('notifyClose'), onClick: () => onClose(toast.id) }, '×'));
 		}
 
-		/** 模态栈：多模态同开时只有栈顶响应 Escape（后开先关）。 */
-		const MODAL_STACK = [];
-
-		/**
-		 * Shared modal backdrop: Escape closes the TOP modal only, Tab stays
-		 * inside the dialog. Module-level so React sees a stable component
-		 * type across renders.
-		 */
-		function ModalBack({ onClose, children }) {
-			const backRef = React.useRef(null);
-			const onCloseRef = React.useRef(onClose);
-			onCloseRef.current = onClose;
-			React.useEffect(() => {
-				const modalId = Symbol('at-modal');
-				MODAL_STACK.push(modalId);
-				const onKey = (event) => {
-					if (event.defaultPrevented) return;
-					// 非栈顶（被更晚打开的模态覆盖）时让位：Escape/Tab 都不处理。
-					if (MODAL_STACK[MODAL_STACK.length - 1] !== modalId) return;
-					if (event.key === 'Escape') {
-						event.preventDefault();
-						event.stopPropagation();
-						onCloseRef.current();
-						return;
-					}
-					if (event.key !== 'Tab' || !backRef.current) return;
-					const focusables = backRef.current.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-					if (focusables.length === 0) {
-						event.preventDefault();
-						return;
-					}
-					const first = focusables[0];
-					const last = focusables[focusables.length - 1];
-					if (event.shiftKey && document.activeElement === first) {
-						event.preventDefault();
-						last.focus();
-					} else if (!event.shiftKey && document.activeElement === last) {
-						event.preventDefault();
-						first.focus();
-					}
-				};
-				window.addEventListener('keydown', onKey);
-				return () => {
-					window.removeEventListener('keydown', onKey);
-					const index = MODAL_STACK.indexOf(modalId);
-					if (index >= 0) MODAL_STACK.splice(index, 1);
-				};
-			}, []);
-			return h('div', { className: 'at-modalback', ref: backRef }, children);
+		// 表单需要留在工作台的容器内，键盘、焦点归还和多层弹窗统一交给 DSH。
+		function ModalBack({ onClose, busy = false, children }) {
+			const layer = React.useRef(null);
+			useModalLayer(layer, true, () => { if (!busy) onClose(); });
+			return h('div', { className: 'at-modalback', ref: layer, tabIndex:-1 }, children);
 		}
 
 		function WorkspaceDirectoryBrowser({ t, service, initialPath, onPick, onClose }) {
@@ -2404,6 +2550,69 @@ window.__ModuleLoader__.load({
 				}, t('blueprintAddOption')) : null);
 		}
 
+		function ProjectHeader({ t, title, project, goal, children }) {
+			const [open,setOpen] = React.useState(false);
+			const close = () => setOpen(false);
+			const actions = project && h('div', {className:'at-workspacebar', onClick:event=>{
+				if (open && event.target.closest('button')) close();
+			}}, children);
+			return h(React.Fragment,null,
+				h('div',{className:'at-project-title'},
+					h('div',{className:'at-title',title},title),
+					project ? h(Button,{className:'at-project-controls',size:'sm',variant:'outline','aria-haspopup':'dialog',onClick:()=>setOpen(true)},
+						t('projectControls'), project.runState==='stopped' ? h(Tag,{tone:'warning'},t('runOff')) : null) : null),
+				goal,
+				open && project ? h(Modal,{open,onClose:close,title:t('projectControls'),closeLabel:t('close'),
+					className:'at-workbench-dialog at-project-dialog',contentClassName:'at-dialog-content'},actions) : actions);
+		}
+
+		function GoalList({ t, progress, tasks, project, onTask }) {
+			const [open, setOpen] = React.useState(false);
+			const trigger = React.useRef(null);
+			const close = () => setOpen(false);
+			const { goals, completed, focus, updatedAt } = progress;
+			const current = tasks.find(task => task.id === focus);
+			const count = completed + '/' + goals.length;
+			const byId = open ? new Map(tasks.map(task => [task.id, task])) : null;
+			return h(React.Fragment, null,
+				h(Button, { size: 'sm', className: 'at-goalbutton', onClick: event => { trigger.current = event?.currentTarget; setOpen(true); }, 'aria-haspopup': 'dialog' },
+					h('span', null, t('goalList')), goals.length ? h(Tag, { tone: 'info' }, count) : null,
+					h('span', { className: 'at-goalpreview' }, current ? t('goalFocus') + ' #' + taskNo(current) + ' · ' + current.title : project.goal || project.name)),
+				open ? h(Modal, { open, onClose: close, closeLabel: t('close'), title: t('goalList') + (goals.length ? '  ' + count : ''),
+					className: 'at-workbench-dialog at-goal-dialog', contentClassName: 'at-dialog-content' },
+						h('div', { className: 'at-goalmeta' },
+							h('span', null, project.goal || project.name),
+							h('span', null, goals.length ? t('goalUpdated') + ' ' + fmtDateTime(updatedAt) : t('goalAwait'))),
+						goals.map((goal, index) => {
+							const active = goal.currentId === focus;
+							const blocker = goal.blocker;
+							const status = goal.currentId ? (active ? 'goalFocus' : 'goalQueue') : (goal.cancelled ? 'stCancelled' : 'stDone');
+							return h('section', { key: goal.taskIds[0], className: 'at-goalcard', 'data-focus': active },
+								h('h3', null, '#' + (index + 1) + ' ' + goal.title,
+									h(Tag, { tone: active ? 'info' : status === 'stDone' ? 'success' : 'neutral' }, t(status)),
+									h(Tag, { tone: 'quiet' }, goal.done + '/' + goal.taskIds.length)),
+								goal.taskIds.map(id => {
+									const task = byId.get(id);
+									if (!task) return null;
+									const dot = task.status === 'done' ? 'done' : task.status === 'in_progress' ? 'ongoing' : task.needsHumanQa ? 'warning' : 'idle';
+									return h(Button, { key: id, size: 'sm', variant: focus === id ? 'outline' : 'ghost', className: 'at-goalstep',
+										'aria-current': focus === id ? 'step' : undefined, title: task.resultDefinition,
+										onClick: () => { close(); onTask(id, { currentTarget: trigger.current }); } },
+										h(StateDot, { state: dot, appearance: 'step', size: 14 }),
+										h('span', { className: 'at-goaltitle' }, '#' + taskNo(task) + ' ' + task.title,
+											task.assignee ? h('span', { className: 'at-goalperson' }, ' · ' + task.assignee) : null),
+										h(Tag, { tone: dot === 'done' ? 'success' : dot === 'warning' ? 'warning' : focus === id ? 'info' : 'quiet' },
+											task.status === 'done' ? fmtTime(task.completedAt ?? task.updatedAt) : t(task.blocked ? 'goalQueue' : statusMeta(task.status).label)));
+								}),
+								active && goal.advice ? h('div', { className: 'at-goaladvice' },
+									h(Tag, { tone: 'info' }, t('goalAdvice')), h('span', null, goal.advice.text),
+									goal.advice.why ? h('span', { className: 'at-goalperson' }, goal.advice.why) : null) : null,
+								blocker ? h('div', { className: 'at-goalblock' },
+									blocker.kind === 'dependency' ? null : h(Tag, { tone: blocker.kind === 'failure' ? 'danger' : 'warning' }, t('goalBlocked')),
+									t('goal_' + blocker.kind) + (blocker.detail ? (blocker.kind === 'dependency' ? '' : ' · ') + blocker.detail : '')) : null);
+						})) : null);
+		}
+
 		function BackgroundWorkDialog({ t, data, onCommand, onClose }) {
 			const [tab, setTab] = React.useState('timers');
 			const [busy, setBusy] = React.useState(false);
@@ -2438,7 +2647,7 @@ window.__ModuleLoader__.load({
 					form.reset();
 				});
 			};
-			return h(ModalBack, { onClose }, h('section', { className: 'at-modal', role: 'dialog', 'aria-modal': true, 'aria-label': t('backgroundWork'), style: { overflowY: 'auto', maxHeight: '85vh' } },
+			return h(ModalBack, { onClose, busy }, h('section', { className: 'at-modal at-modal-form at-background', role: 'dialog', 'aria-modal': true, 'aria-label': t('backgroundWork') },
 				h('h2', { className: 'at-modaltitle' }, t('backgroundWork')),
 				h('div', { className: 'at-actions' }, Object.entries(tabs).map(([key, label]) => h('button', { key, type: 'button', className: 'at-btn', disabled: busy, 'aria-pressed': key === tab, onClick: () => { setTab(key); setEditing(null); setError(''); } }, t(label)))),
 				h('form', { key: tab + (editing?.id ?? ''), onSubmit: submit },
@@ -2457,7 +2666,7 @@ window.__ModuleLoader__.load({
 					row.nextDueAt != null ? h('div', null, t('nextDue') + ' ' + new Date(row.nextDueAt).toLocaleString()) : null,
 					row.memberId ? h('small', null, (data.members ?? []).find(m => m.id === row.memberId)?.name ?? row.memberId) : null,
 					tab === 'memory' || ['pending', 'scheduled'].includes(row.status) ? h('button', { type: 'button', className: 'at-btn', disabled: busy, onClick: () => void execute(() => onCommand({ timers: 'timer.cancel', memory: 'memory.forget', outbox: 'notification.cancel' }[tab], { id: row.id, expectedRevision: row.revision })) }, t(tab === 'memory' ? 'removeRecord' : 'cancel')) : null)) : h('li', null, t('noRecords'))),
-				h('button', { type: 'button', className: 'at-btn', onClick: onClose }, t('close'))));
+				h('div', {className:'at-modalactions'}, h(Button, { type: 'button', variant:'outline', disabled: busy, onClick: onClose }, t('close')))));
 		}
 
 		function BlueprintRunDialog({ t, progress, pmoAuto, stopped, decisionPending, onClose, onCommand, onTask, onInbox }) {
@@ -2630,7 +2839,7 @@ window.__ModuleLoader__.load({
 					'aria-label': dialog.title,
 					onKeyDown: (event) => {
 						// 三模式统一：Enter=确认（与原生 prompt 风格一致）。
-						if (event.key === 'Enter' && event.target.tagName !== 'TEXTAREA' && canSubmit) {
+						if (event.key === 'Enter' && !composingKey(event) && event.target.tagName === 'INPUT' && canSubmit) {
 							event.preventDefault();
 							submit();
 						}
@@ -2643,11 +2852,11 @@ window.__ModuleLoader__.load({
 							value,
 							onChange: (event) => setValue(event.target.value),
 							placeholder: dialog.placeholder ?? '',
-							autoFocus: true,
+							'data-modal-autofocus': true,
 						})
 						: null,
 					dialog.mode === 'choice'
-						? h('select', { value, onChange: (event) => setValue(event.target.value), autoFocus: true },
+						? h('select', { value, onChange: (event) => setValue(event.target.value), 'data-modal-autofocus': true },
 							(dialog.options ?? []).map((option) => h('option', { key: option, value: option }, option)))
 						: null,
 					h('div', { className: 'at-modalactions' },
@@ -2759,7 +2968,7 @@ window.__ModuleLoader__.load({
 						const review = reviewLabel(task);
 						const current = task.id === selectedId;
 						return h('tr',{key:task.id,'data-current':current || undefined},h('td',null,h('button',{type:'button',className:'at-tasklink','aria-expanded':current,'aria-controls':current ? 'at-task-inspector' : undefined,onClick:e=>open(task,e)},'#'+taskNo(task)+' '+task.title)),
-							h('td',{'data-label':t('centerAgent')},task.assignee ? h('button',{type:'button',className:'at-tasklink',onClick:()=>onMember(task.assigneeId)},h(Avatar,{name:task.assignee,size:20,human:task.assigneeId==='mem_human'}),' ',task.assignee) : '—'),
+							h('td',{'data-label':t('centerAgent')},task.assignee ? h('button',{type:'button',className:'at-tasklink',onClick:event=>onMember(task.assigneeId,event)},h(Avatar,{name:task.assignee,size:20,human:task.assigneeId==='mem_human'}),' ',task.assignee) : '—'),
 							h('td',{'data-label':t('centerProgress')},h(StatusPill,{t,status:task.status})),
 							h('td',{'data-label':t('centerReview')},review ? t(review) : '—'),
 							h('td',{'data-label':t('centerEvidence')},h('button',{type:'button',className:'at-tasklink',onClick:e=>open(task,e,true)},String(task.evidenceCount ?? 0))));
@@ -3004,8 +3213,8 @@ window.__ModuleLoader__.load({
 				setBusy(true);
 				try { await onApply([...picked], { provider, model, ...(effort === '' ? {} : { reasoningEffort: effort }) }); } finally { setBusy(false); }
 			};
-			return h(ModalBack, { onClose },
-				h('div', { className: 'at-modal at-modal-wide', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('peopleModelTitle') },
+			return h(ModalBack, { onClose, busy },
+				h('div', { className: 'at-modal at-model-picker', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('peopleModelTitle') },
 					h('h2', { className: 'at-modaltitle' }, withIco('layers', t('peopleModelTitle'), 16)),
 					h('div', { className: 'at-modalactions' },
 						h('button', { className: 'at-btn', type: 'button', onClick: onClose, disabled: busy }, withIco('close', t('cancel'))),
@@ -3113,7 +3322,7 @@ window.__ModuleLoader__.load({
 			const recentTasks = tasks.slice().sort((left, right) => (right.number ?? 0) - (left.number ?? 0)).slice(0, 3);
 			return h('div', { className: 'at-memberview' },
 				h('div', { className: 'at-memberviewhead' },
-					h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: onBack }, '← ' + t('back')),
+					h('button', { className: 'at-btn at-btn-small', type: 'button', autoFocus: true, onClick: onBack }, '← ' + t('back')),
 					h('span', { className: 'at-dot at-dot-' + (agent.status ?? 'idle'), 'aria-hidden': 'true' }),
 					h('div', { className: 'at-memberviewid' },
 						h('strong', null, agent.name),
@@ -3126,7 +3335,7 @@ window.__ModuleLoader__.load({
 						key: task.id,
 						className: 'at-agentbubble',
 						type: 'button',
-						onClick: () => onOpenTask(task),
+						onClick: event => onOpenTask(task, event),
 					}, h('span', { className: 'at-agentbubbleno' }, '#' + taskNo(task)), h('span', { className: 'at-agentbubbletext' }, task.title), h(StatusPill, { t, status: task.status, needsHumanQa: task.needsHumanQa })))) : null,
 				h('div', { className: 'at-memberviewbody' },
 					h('div', { className: 'at-memberviewsub' }, t('memberTasks') + ' · ' + tasks.length),
@@ -3135,7 +3344,7 @@ window.__ModuleLoader__.load({
 							key: task.id,
 							className: 'at-membertask',
 							type: 'button',
-							onClick: () => onOpenTask(task),
+							onClick: event => onOpenTask(task, event),
 						},
 							h('span', { className: 'at-membertaskno' }, '#' + taskNo(task)),
 							h('span', { className: 'at-membertasktitle' }, task.title),
@@ -3217,13 +3426,77 @@ window.__ModuleLoader__.load({
 						h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onRecruit(agent) }, t('recruit')))))) : null);
 		}
 
+		function PromptEditor({ t, onClose }) {
+			const [current, select] = React.useState('report');
+			const [settings, setSettings] = React.useState(null);
+			const [edits, setEdits] = React.useState({});
+			const [error, setError] = React.useState('');
+			const [saving, setSaving] = React.useState(false);
+			async function request(options) {
+				const response = await fetch('/ai-team/api/prompts', options);
+				const body = await response.json();
+				if (!response.ok) throw new Error(body.error?.message || t('promptError'));
+				return body;
+			}
+			React.useEffect(() => {
+				let live = true;
+				request().then(data => { if (live) setSettings(data); }, () => { if (live) setError(t('promptError')); });
+				return () => { live = false; };
+			}, []);
+			const draft = key => edits[key] ?? settings.values[key];
+			const keys = Object.keys(settings?.defaults ?? {});
+			const changed = keys.filter(key => draft(key).trim() !== settings.values[key]);
+			const invalid = changed.filter(key => !draft(key).trim());
+			const edit = value => setEdits(previous => ({ ...previous, [current]: value }));
+			async function save() {
+				const changes = Object.fromEntries(changed.map(key => [key, draft(key).trim() === settings.defaults[key] ? null : draft(key).trim()]));
+				setSaving(true);
+				setError('');
+				try {
+					await request({method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({revision:settings.revision, changes})});
+					onClose();
+				} catch (failure) {
+					setSaving(false);
+					setError(failure.message || t('promptError'));
+				}
+			}
+			const custom = settings && draft(current).trim() !== settings.defaults[current];
+			return h(Modal, {open:true, onClose:() => { if (!saving) onClose(); }, closeLabel:t('close'),
+				title:t('teamPrompts'), description:t('promptScope'), className:'at-workbench-dialog at-prompt-dialog', contentClassName:'at-dialog-content',
+				footer:h(React.Fragment,null,
+					h(Button,{disabled:saving, onClick:onClose},t('cancel')),
+					h(Button,{variant:'primary', disabled:saving || !changed.length || !!invalid.length, onClick:save},t('save')))},
+				settings ? h('div',{className:'at-prompt-editor'},
+					h('div',{className:'at-field at-prompt-select'},
+						h('select',{'aria-label':t('teamPrompts'),value:current,onChange:event=>select(event.target.value)},
+							keys.map(key=>h('option',{key,value:key},t('prompt_'+key)+(changed.includes(key)?' •':''))))),
+					h('div',{className:'at-tcpick', role:'group', 'aria-label':t('teamPrompts')},keys.map(key =>
+						h(Button,{key, size:'sm', variant:key===current?'outline':'ghost', 'aria-pressed':key===current, onClick:()=>select(key)},
+							t('prompt_'+key), changed.includes(key) ? ' •' : null))),
+					h('div',{className:'at-prompt-row'},
+						h('label',{htmlFor:'at-prompt-text'},t('promptHint_'+current)),
+						h(Tag,{tone:changed.includes(current)?'info':'quiet'},t(changed.includes(current)?'promptDirty':custom?'promptCustom':'promptDefault'))),
+					h('div',{className:'at-field'},h('textarea',{key:current,id:'at-prompt-text',value:draft(current),maxLength:settings.maxLength,
+						disabled:saving,onChange:event=>edit(event.target.value)})),
+					h('div',{className:'at-prompt-row'},
+						h(Button,{size:'sm',disabled:saving || !custom,onClick:()=>edit(settings.defaults[current])},t('promptReset')),
+						h('span',{className:'at-modalmeta'},draft(current).length+' / '+settings.maxLength)),
+					invalid.length ? h('div',{role:'alert',className:'at-modalerror'},t('prompt_'+invalid[0])+' · '+t('promptEmpty')) : null
+				) : !error ? h('span',{role:'status'},t('loading')) : null,
+				error ? h('div',{role:'alert',className:'at-modalerror'},error) : null);
+		}
+
 		function TeamManagementPage({ t, project, projects, agents, switching, onProject, onAdd, onAgent, onChat, onRecruit, teams, selectedTeam, onSelectTeam, error, onLoad, onCompose, onDelete }) {
+			const [editingPrompts,setEditingPrompts] = React.useState(false);
 			const active = agents.filter((agent) => agent.status !== 'retired');
 			const retired = agents.filter((agent) => agent.status === 'retired');
 			return h('div', { className: 'at-stream', role: 'region', 'aria-label': t('teamManagement') },
 				h('div', { className: 'at-streaminner at-streamwide' },
 					h('section', { className: 'at-pane', 'aria-labelledby': 'at-team-members' },
-						h('h2', { id: 'at-team-members', className: 'at-panetitle' }, t('teamActiveProject')),
+						h('div', { className: 'at-prompt-row' },
+							h('h2', { id: 'at-team-members', className: 'at-panetitle' }, t('teamActiveProject')),
+							h(Button, { size:'sm', variant:'outline', 'aria-haspopup':'dialog', onClick:()=>setEditingPrompts(true) },t('teamPrompts'))),
+						editingPrompts ? h(PromptEditor,{t,onClose:()=>setEditingPrompts(false)}) : null,
 						h('label', { className: 'at-field' }, h('span', null, t('teamPickProject')),
 							h('select', { value: project?.id ?? '', disabled: switching || !projects.length, onChange: (event) => {
 								const next = projects.find((candidate) => candidate.id === event.target.value);
@@ -3259,7 +3532,7 @@ window.__ModuleLoader__.load({
 		function ConvertForm({ t, project, task, thread, title, dod, onTitle, onDod, onCancel, onSubmit }) {
 			const valid = Boolean(title.trim() && dod.trim());
 			const onKeyDown = (event) => {
-				if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+				if (!composingKey(event) && (event.metaKey || event.ctrlKey) && event.key === 'Enter') {
 					event.preventDefault();
 					if (valid) onSubmit();
 				}
@@ -3522,7 +3795,7 @@ window.__ModuleLoader__.load({
 							'aria-label': t('reply'),
 							onChange: (event) => onReplyChange(event.target.value),
 							onKeyDown: (event) => {
-								if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+								if (!composingKey(event) && (event.metaKey || event.ctrlKey) && event.key === 'Enter') {
 									event.preventDefault();
 									onReplySend();
 								}
@@ -3550,7 +3823,7 @@ window.__ModuleLoader__.load({
 			const [dragging, setDragging] = React.useState(false);
 			const [dismissed,setDismissed] = React.useState(null);
 			const hint = discuss && !draft && !pending.length && prediction?.id !== dismissed ? prediction?.text : '';
-			useFitTextarea(boxRef, draft);
+			useFitTextarea(boxRef, draft, !discuss || !!pending.length);
 			const candidates = mention === null || !onMode ? [] : mentionCandidates(agents, mention.query);
 			const track = (el) => {
 				const found = el ? mentionQuery(el.value, el.selectionStart ?? el.value.length) : null;
@@ -3607,7 +3880,7 @@ window.__ModuleLoader__.load({
 								if (files.length > 0 && discuss) { event.preventDefault(); attach(files); }
 							},
 							onKeyDown: (event) => {
-								if (event.nativeEvent?.isComposing || event.keyCode === 229) return;
+								if (composingKey(event)) return;
 								const modified = event.metaKey || event.ctrlKey;
 								const plainEnter = event.key === 'Enter' && !modified && !event.shiftKey && !event.altKey;
 								if (candidates.length > 0) {
@@ -3730,13 +4003,14 @@ window.__ModuleLoader__.load({
 					h('button', { className: 'at-qmore', type: 'button', disabled: count === 0, onClick: () => onViewAll(quadrant.key) }, t('viewAll'))));
 		}
 
-		function ProjectUsage({ t, usage, numeric }) {
+		function ProjectUsage({ t, usage, numeric, onTask }) {
 			if (!usage) return h('p', { className: 'at-overview-caption' }, t('usageEmpty'));
-			const reasonLabels = { noTaskReference: 'usageNoRef', multipleTasks: 'usageMulti', unknownTask: 'usageUnknown' };
+			const reasonLabels = { noTaskReference: 'usageNoRef', multipleTasks: 'usageMulti', unknownTask: 'usageUnknown', incomplete: 'usageIncomplete' };
 			const rows = [
 				['usageProject', usage.project],
 				['usageUnassigned', usage.unassigned],
 				...Object.entries(reasonLabels).filter(([reason]) => usage.reasons[reason]).map(([reason, label]) => [label, usage.reasons[reason]]),
+				...(usage.afterAcceptance ? [['usageAfter',usage.afterAcceptance]] : []),
 			];
 			const value = (label, group, unit) => {
 				const count = numeric(group[unit]);
@@ -3745,10 +4019,41 @@ window.__ModuleLoader__.load({
 			};
 			return h('div', { className: 'at-quality-scroll at-project-usage' }, h('table', null,
 				h('caption', null, t('usageTitle')),
-				h('thead', null, h('tr', null, ['usageScope', 'usageSteps', 'qualityInput', 'qualityOutput'].map(key => h('th', { key, scope: 'col' }, t(key))))),
+				h('thead', null, h('tr', null, ['usageScope', 'usageSteps', 'qualityInput', 'qualityOutput','usageCached','usageSum'].map(key => h('th', { key, scope: 'col' }, t(key))))),
 				h('tbody', null, rows.map(([label, group], i) => h('tr', { key: label, className: i > 1 ? 'at-usage-reason' : undefined },
 					h('th', { scope: 'row' }, t(label)), h('td', null, numeric(group.steps)),
-					h('td', null, value(label, group, 'input')), h('td', null, value(label, group, 'output')))))));
+					h('td', null, value(label, group, 'input')), h('td', null, value(label, group, 'output')),
+					h('td',null,numeric(group.cached)),h('td',null,numeric(group.total)))))),
+				usage.shared?.length ? h('details',{className:'at-quality-details'},h('summary',null,t('usageShared')),
+					usage.shared.map(group=>h('p',{key:group.taskIds.join(',')},numeric(group.total)+' Token · ',
+						group.taskIds.map(id=>h('button',{key:id,className:'at-tasklink',onClick:e=>onTask(id,e)},id))))) : null);
+		}
+
+		function DirectUsage({ t, usage, numeric }) {
+			if (usage === undefined) return null;
+			if (!usage) return h('p', { className:'at-overview-caption' }, t('directUnavailable'));
+			const label = key => t('direct_' + key);
+			const columns = ['directWhen','directSource','directModel','directInput','qualityOutput','directCache','directWrite','Token','directMs','directStatus'];
+			const header = key => key === 'Token' ? key : t(key);
+			const cell = (key, value, title) => h('td', { key, title, 'data-label':header(key) }, value);
+			const summary = group => tf(t, 'directSummary', { ...group, tokens:numeric(group.tokens) });
+			const total = usage.groups.reduce((sum, row) => ({
+				calls:sum.calls + row.calls, tokens:row.tokens == null ? sum.tokens : (sum.tokens ?? 0) + row.tokens, missing:sum.missing + row.missing,
+			}), { calls:0, tokens:null, missing:0 });
+			return h('details', { className:'at-quality-details' },
+				h('summary', null, t('directUsage'), ' · ', total.calls ? summary(total) : t('directEmpty')),
+				h('p', { className:'at-overview-caption' }, t('directScope')),
+				...usage.groups.map(group => h('p', { key:group.source }, label(group.source), ' · ', summary(group))),
+				usage.recent.length ? h('div', { className:'at-quality-scroll at-direct-usage' }, h('table', null,
+					h('thead', null, h('tr', null, ...columns.map(key => h('th', { key, scope:'col' }, header(key))))),
+					h('tbody', null, usage.recent.map(row => h('tr', { key:row.id },
+						cell('directWhen', new Date(row.at).toLocaleString()),
+						cell('directSource', row.source === row.stage ? label(row.source) : label(row.source) + ' · ' + label(row.stage),
+							[row.project,row.task,row.session].filter(Boolean).join(' / ')),
+						cell('directModel', row.model, row.provider),
+						cell('directInput', numeric(row.input)), cell('qualityOutput', numeric(row.output)),
+						cell('directCache', numeric(row.cacheRead)), cell('directWrite', numeric(row.cacheWrite)),
+						cell('Token', numeric(row.total)), cell('directMs', numeric(row.ms)), cell('directStatus', row.status)))))) : null);
 		}
 
 		function DeliveryQuality({ t, projectId, onSample, onTask }) {
@@ -3790,7 +4095,9 @@ window.__ModuleLoader__.load({
 							h('strong', { className: 'at-overview-value' }, value), h('span', { className: 'at-overview-caption' }, caption)))),
 					h('p', { className: 'at-overview-caption' }, tf(t, 'qualityRange', { date: new Date(stats.end).toLocaleString() }), ' · ',
 						data.sessions.available ? tf(t, 'qualitySources', { ...data.sessions, missingSteps: numeric(stats.missingUsageSteps) }) : t('qualityOffline')),
-					data.sessions.available && stats.usage !== undefined ? h(ProjectUsage, { t, usage: stats.usage, numeric }) : null,
+					stats.missingTimeouts > 0 ? h('p', { className: 'at-overview-caption' }, tf(t,'usageTimeouts',{n:numeric(stats.missingTimeouts)})) : null,
+					data.sessions.available && stats.usage !== undefined ? h(ProjectUsage, { t, usage: stats.usage, numeric, onTask }) : null,
+					h(DirectUsage, { t, usage:data.directUsage, numeric }),
 					stats.notices?.total ? h('details', { className: 'at-quality-details' },
 						h('summary', null, t('noticesTitle')),
 						h('p', { className: 'at-overview-caption' }, tf(t, 'noticesCoverage', stats.notices), ' ', t('noticeReadRule')),
@@ -3971,7 +4278,7 @@ window.__ModuleLoader__.load({
 				h('div', { className: 'at-modalmeta' }, t('talentHint')),
 				onSync ? h('div', { className: 'at-modalmeta at-catalogstate', role: 'status' }, h(Ico, { name: 'cloud', size: 13 }),
 					(catalog ? tf(t, 'catalogAt', { version: catalog.version, time: catalog.syncedAt ? new Date(catalog.syncedAt).toLocaleString() : '' }) : t('catalogNone')) + (catalogNote ? ' · ' + catalogNote : '')) : null,
-				h('input', { className: 'at-marketsearch', type: 'search', value: query, placeholder: t('talentSearch'), 'aria-label': t('talentSearch'), onChange: (event) => onQuery(event.target.value), autoFocus: true }),
+				h('input', { className: 'at-marketsearch', type: 'search', value: query, placeholder: t('talentSearch'), 'aria-label': t('talentSearch'), onChange: (event) => onQuery(event.target.value), 'data-modal-autofocus': true }),
 				categories.length > 1 ? h('div', { className: 'at-marketcats', role: 'group', 'aria-label': t('talentMarket') },
 					['', ...categories].map((name) => h('button', {
 						key: name || '*',
@@ -4146,7 +4453,7 @@ window.__ModuleLoader__.load({
 				h('button', { ref: trigger, type: 'button', className: 'at-btn', disabled, 'aria-haspopup': 'dialog', onClick: show }, withIco('plus', title)),
 				open ? h(ModalBack, { onClose: close }, h('div', { className: 'at-modal at-hostskillpicker', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
 					h('h2', { className: 'at-modaltitle' }, title),
-					h('div', { className: 'at-modalactions' }, h('button', { type: 'button', className: 'at-btn', onClick: close, disabled: busy, autoFocus: true }, withIco('close', t('cancel')))),
+					h('div', { className: 'at-modalactions' }, h('button', { type: 'button', className: 'at-btn', onClick: close, disabled: busy, 'data-modal-autofocus': true }, withIco('close', t('cancel')))),
 					catalog === null ? h('div', { className: 'at-modalmeta', role: 'status' }, t('loading'))
 						: catalog === false ? h('div', { className: 'at-modalerror', role: 'alert' }, t('tcHostUnavailable'))
 							: h('div', { className: 'at-field' },
@@ -4245,7 +4552,7 @@ window.__ModuleLoader__.load({
 				seed && seed.model ? h('div', { className: 'at-modalmeta' }, tf(t, 'tcModelKept', { model: [seed.model.provider, seed.model.model].filter(Boolean).join(' / ') })) : null,
 				seed && seed.missing.length ? h('div', { className: 'at-modalmeta' }, tf(t, 'tcMissing', { skills: seed.missing.join('、') })) : null,
 				h('div', { className: 'at-fieldgrid3' },
-					h('label', { className: 'at-field' }, h('span', null, t('tcName')), h('input', { value: form.name, onChange: set('name'), autoFocus: true })),
+					h('label', { className: 'at-field' }, h('span', null, t('tcName')), h('input', { value: form.name, onChange: set('name'), 'data-modal-autofocus': true })),
 					h('label', { className: 'at-field' }, h('span', null, t('tcRole')), h('input', { value: form.role, onChange: set('role') })),
 					h('label', { className: 'at-field' }, h('span', null, t('tcDuty')), h('select', { value: form.duty, onChange: set('duty') }, ['executor', 'qa', 'lead'].map((d) => h('option', { key: d, value: d }, t(DUTY_LABEL[d]))))),
 					h('label', { className: 'at-field' }, h('span', null, t('tcCategory')), h('input', { value: form.category, onChange: set('category') })),
@@ -4294,47 +4601,49 @@ window.__ModuleLoader__.load({
 				}
 			}
 			// 三栏：人才列表 → 选中人才的简介（加入）→ 已组的团队（改名、定负责人、移除）。按钮在弹窗右上角。
-			return h(React.Fragment, null,
-				h('div', { className: 'at-modalactions' },
-					h('button', { type: 'button', className: 'at-btn', onClick: onCancel }, withIco('back', t('teamBack'))),
-					h('button', { type: 'button', className: 'at-btn at-btn-primary', disabled: busy || !draft.name.trim() || draft.members.length === 0, onClick: save }, withIco('check', busy ? t('saving') : t('teamSave')))),
-				h('div', { className: 'at-modalmeta' }, t('teamComposeHint')),
-				h('div', { className: 'at-fieldrow' },
-					h('label', { className: 'at-field' }, h('span', null, t('teamName')), h('input', { value: draft.name, onChange: (e) => setDraft({ ...draft, name: e.target.value }), autoFocus: true })),
-					h('label', { className: 'at-field' }, h('span', null, t('teamDesc')), h('input', { value: draft.description, onChange: (e) => setDraft({ ...draft, description: e.target.value }) }))),
-				error ? h('div', { className: 'at-modalerror', role: 'alert' }, error) : null,
-				h('div', { className: 'at-teamcomposer' },
-					h('div', { className: 'at-pane' },
-						h('div', { className: 'at-panetitle' }, t('teamPick')),
-						h('input', { className: 'at-marketsearch', type: 'search', value: query, placeholder: t('talentSearch'), 'aria-label': t('talentSearch'), onChange: (e) => setQuery(e.target.value) }),
-						talents === null ? h('div', { className: 'at-modalmeta' }, t('talentLoading')) : h('div', { className: 'at-panelist', role: 'listbox', 'aria-label': t('teamPick') }, shown.map((talent) => h('button', {
-							key: talent.id,
-							type: 'button',
-							role: 'option',
-							className: 'at-pickrow',
-							'aria-selected': focused && focused.id === talent.id ? 'true' : 'false',
-							onClick: () => setFocus(talent.id),
-							onDoubleClick: () => add(talent),
-						}, h('span', { className: 'at-talenttop' }, h(Avatar, { name: talent.name, seed: avatarSeed(talent.name), avatar: talent.avatar, size: 22 }), h('span', null, talent.name, ' ', h('span', { className: 'at-pickrole' }, talent.role))), talent.duty ? h('span', { className: 'at-pickrole' }, t(DUTY_LABEL[talent.duty])) : null)))),
-					h('div', { className: 'at-pane' },
-						h('div', { className: 'at-panetitle' }, t('teamPickDetail')),
-						focused ? h('div', { className: 'at-talent' },
-							h(TalentInfo, { t, talent: focused, full: true }),
-							h('div', { className: 'at-talentfoot' },
-								h('span', { className: 'at-modalmeta' }, [focused.category, ...(focused.tags ?? [])].filter(Boolean).join(' · ')),
-								h('span', { className: 'at-tcpick' }, h('button', { type: 'button', className: 'at-btn at-btn-small at-btn-primary', onClick: () => add(focused) }, withIco('plus', t('teamAdd'), 12)))))
-							: h('div', { className: 'at-modalmeta' }, t('teamPickDetailEmpty'))),
-					h('div', { className: 'at-pane' },
-						h('div', { className: 'at-panetitle' }, t('teamMembers') + ' · ' + draft.members.length),
-						draft.members.length === 0 ? h('div', { className: 'at-modalmeta' }, t('teamEmptyPick')) : h('div', { className: 'at-teamrows' }, draft.members.map((m, i) => {
-							const talent = byId(m.talent) || { name: m.talent, role: '' };
-							return h('div', { key: i, className: 'at-teamrow' },
-								h(Avatar, { name: m.name || talent.name, seed: avatarSeed(m.name || talent.name), avatar: talent.avatar, size: 24 }),
-								h('input', { value: m.name, placeholder: talent.name, 'aria-label': t('teamName'), onChange: (e) => rename(i, e.target.value), onFocus: () => setFocus(m.talent) }),
-								h('span', { className: 'at-modalmeta' }, talent.role),
-								h('label', { className: 'at-teamlead' }, h('input', { type: 'radio', name: 'team-lead', checked: draft.lead === i, onChange: () => setDraft({ ...draft, lead: i }) }), t('teamLead')),
-								h('button', { type: 'button', className: 'at-btn at-btn-small at-iconbtn', 'aria-label': t('tcRemove'), title: t('tcRemove'), onClick: () => remove(i) }, h(Ico, { name: 'close', size: 12 })));
-						})))));
+			return h(ModalBack, { onClose: onCancel, busy },
+				h('div', { className: 'at-modal at-modal-wide', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('teamComposeTitle') },
+					h('h2', { className: 'at-modaltitle' }, withIco('users', t('teamComposeTitle'), 16)),
+					h('div', { className: 'at-modalactions' },
+						h('button', { type: 'button', className: 'at-btn', disabled: busy, onClick: onCancel }, withIco('back', t('teamBack'))),
+						h('button', { type: 'button', className: 'at-btn at-btn-primary', disabled: busy || !draft.name.trim() || draft.members.length === 0, onClick: save }, withIco('check', busy ? t('saving') : t('teamSave')))),
+					h('div', { className: 'at-modalmeta' }, t('teamComposeHint')),
+					h('div', { className: 'at-fieldrow' },
+						h('label', { className: 'at-field' }, h('span', null, t('teamName')), h('input', { value: draft.name, onChange: (e) => setDraft({ ...draft, name: e.target.value }), 'data-modal-autofocus': true })),
+						h('label', { className: 'at-field' }, h('span', null, t('teamDesc')), h('input', { value: draft.description, onChange: (e) => setDraft({ ...draft, description: e.target.value }) }))),
+					error ? h('div', { className: 'at-modalerror', role: 'alert' }, error) : null,
+					h('div', { className: 'at-teamcomposer' },
+						h('div', { className: 'at-pane' },
+							h('div', { className: 'at-panetitle' }, t('teamPick')),
+							h('input', { className: 'at-marketsearch', type: 'search', value: query, placeholder: t('talentSearch'), 'aria-label': t('talentSearch'), onChange: (e) => setQuery(e.target.value) }),
+							talents === null ? h('div', { className: 'at-modalmeta' }, t('talentLoading')) : h('div', { className: 'at-panelist', role: 'listbox', 'aria-label': t('teamPick') }, shown.map((talent) => h('button', {
+								key: talent.id,
+								type: 'button',
+								role: 'option',
+								className: 'at-pickrow',
+								'aria-selected': focused && focused.id === talent.id ? 'true' : 'false',
+								onClick: () => setFocus(talent.id),
+								onDoubleClick: () => add(talent),
+							}, h('span', { className: 'at-talenttop' }, h(Avatar, { name: talent.name, seed: avatarSeed(talent.name), avatar: talent.avatar, size: 22 }), h('span', null, talent.name, ' ', h('span', { className: 'at-pickrole' }, talent.role))), talent.duty ? h('span', { className: 'at-pickrole' }, t(DUTY_LABEL[talent.duty])) : null)))),
+						h('div', { className: 'at-pane' },
+							h('div', { className: 'at-panetitle' }, t('teamPickDetail')),
+							focused ? h('div', { className: 'at-talent' },
+								h(TalentInfo, { t, talent: focused, full: true }),
+								h('div', { className: 'at-talentfoot' },
+									h('span', { className: 'at-modalmeta' }, [focused.category, ...(focused.tags ?? [])].filter(Boolean).join(' · ')),
+									h('span', { className: 'at-tcpick' }, h('button', { type: 'button', className: 'at-btn at-btn-small at-btn-primary', onClick: () => add(focused) }, withIco('plus', t('teamAdd'), 12)))))
+								: h('div', { className: 'at-modalmeta' }, t('teamPickDetailEmpty'))),
+						h('div', { className: 'at-pane' },
+							h('div', { className: 'at-panetitle' }, t('teamMembers') + ' · ' + draft.members.length),
+							draft.members.length === 0 ? h('div', { className: 'at-modalmeta' }, t('teamEmptyPick')) : h('div', { className: 'at-teamrows' }, draft.members.map((m, i) => {
+								const talent = byId(m.talent) || { name: m.talent, role: '' };
+								return h('div', { key: i, className: 'at-teamrow' },
+									h(Avatar, { name: m.name || talent.name, seed: avatarSeed(m.name || talent.name), avatar: talent.avatar, size: 24 }),
+									h('input', { value: m.name, placeholder: talent.name, 'aria-label': t('teamName'), onChange: (e) => rename(i, e.target.value), onFocus: () => setFocus(m.talent) }),
+									h('span', { className: 'at-modalmeta' }, talent.role),
+									h('label', { className: 'at-teamlead' }, h('input', { type: 'radio', name: 'team-lead', checked: draft.lead === i, onChange: () => setDraft({ ...draft, lead: i }) }), t('teamLead')),
+									h('button', { type: 'button', className: 'at-btn at-btn-small at-iconbtn', 'aria-label': t('tcRemove'), title: t('tcRemove'), onClick: () => remove(i) }, h(Ico, { name: 'close', size: 12 })));
+							}))))));
 		}
 		function ModelFields({ t, catalog, provider, model, effort, onEffort, onProvider, onModel, error }) {
 			const providers = Array.isArray(catalog?.providers) ? catalog.providers.slice() : [];
@@ -4521,12 +4830,25 @@ window.__ModuleLoader__.load({
 		}
 		// </textarea-fit>
 
-		/** 输入框自适应的 React 接线（主对话与任务回复共用）；封顶为窗口高度的 45%，至少 160px。 */
-		function useFitTextarea(ref, value) {
+		// 输入框跟随实际面板。调整宿主分栏的宽度也会改变换行和所需的高度。
+		function useFitTextarea(ref, value, hasExtras) {
+			function fit() {
+				const el = ref?.current;
+				const panel = el?.closest?.('.at-right,.at-center');
+				if (!el || (panel && !el.clientWidth)) return;
+				const height = panel?.clientHeight || globalThis.innerHeight || 800;
+				const cap = panel?.classList.contains('at-right') ? 0.30 : 0.45;
+				const cssLimit = panel && Number.parseFloat(getComputedStyle(el).maxHeight);
+				fitTextarea(el, Math.min(cssLimit || Infinity, Math.max(48, Math.floor(height * cap))));
+			}
+			React.useLayoutEffect(fit, [ref, value, hasExtras]);
 			React.useLayoutEffect(() => {
-				const viewport = Number(globalThis.innerHeight) || 800;
-				fitTextarea(ref?.current, Math.max(160, Math.floor(viewport * 0.45)));
-			}, [ref, value]);
+				const panel = ref?.current?.closest?.('.at-right,.at-center');
+				if (!panel || typeof ResizeObserver !== 'function') return;
+				const observer = new ResizeObserver(fit);
+				observer.observe(panel);
+				return () => observer.disconnect();
+			}, [ref]);
 		}
 
 		// <member-copy>
@@ -4694,6 +5016,9 @@ window.__ModuleLoader__.load({
 		// </member-copy>
 
 		// <composer-rich>
+		function composingKey(event) {
+			return event.isComposing || event.nativeEvent?.isComposing || event.keyCode === 229;
+		}
 		/**
 		 * 输入框里的 @ 与附件（#65）。纯函数，便于单测；服务端用同一份花名册规则识别 @（rich-message.js）。
 		 * mentionQuery：光标前最近的 @ 到光标之间没有空白、不超过 16 字时，返回 { start, query }。
@@ -4890,7 +5215,7 @@ window.__ModuleLoader__.load({
 				setWorkspacePicker((picker) => (picker && (picker.form === 'new' ? !newOpen : !workspaceOpen) ? null : picker));
 				return () => { workspacePickRequest.current += 1; };
 			}, [newOpen, workspaceOpen]);
-			const [memberViewId, setMemberViewId] = React.useState(null);
+			const [memberView, setMemberView] = React.useState(null);
 			// 人员池（全局层）：进入该 scope 时拉取一次聚合视图。
 			const [peopleData, setPeopleData] = React.useState(null);
 			const [peopleError, setPeopleError] = React.useState('');
@@ -5193,41 +5518,49 @@ window.__ModuleLoader__.load({
 				if (node && typeof node.focus === 'function') node.focus({ preventScroll: true });
 			}, [threadOpen, selected]);
 
+			function restoreFocus(node) {
+				const focus = () => { if (node?.isConnected) node.focus({ preventScroll: true }); };
+				if (typeof requestAnimationFrame === 'function') requestAnimationFrame(focus); else focus();
+			}
 			function closeThread() {
 				setThreadOpen(false);
 				setConverting(false);
 				setRightNote('');
-				const node = triggerRef.current;
-				const focus = () => { try { if (node && node.isConnected) node.focus({ preventScroll: true }); } catch { /* ignore */ } };
-				if (typeof requestAnimationFrame === 'function') requestAnimationFrame(focus); else focus();
+				restoreFocus(triggerRef.current);
+				triggerRef.current = null;
 			}
 
 			React.useEffect(() => {
-				if (!threadOpen) return undefined;
+				if (!threadOpen && !memberView) return undefined;
 				const onKey = (event) => {
 					if (event.key !== 'Escape') return;
 					// Host overlays handle Escape first (defaultPrevented); don't swallow.
 					if (event.defaultPrevented) return;
 					// 插件自身的模态（确认/表单）是更上层：让位，先关模态。
-					if (MODAL_STACK.length > 0) return;
+					if (document.querySelector(modalSelector)) return;
 					event.preventDefault();
 					event.stopPropagation();
+					if (!threadOpen) { closeMemberView(); return; }
 					if (converting) { setConverting(false); return; }
 					closeThread();
 				};
 				window.addEventListener('keydown', onKey);
 				return () => window.removeEventListener('keydown', onKey);
-			}, [threadOpen, converting]);
+			}, [threadOpen, converting, memberView]);
 
 			// R-08 快捷键体系（渐进增强）：`g` 前缀导航（i 收件箱 / b 看板 /
 			// p 人员 / c 对话）、`/` 聚焦 composer、`?` 帮助浮层。规则：
 			// ① 焦点在输入控件时旁路；② 模态栈非空时让位；③ 序列窗口 600ms。
 			React.useEffect(() => {
+				const outsideMenu = event => {
+					const menu = mobileRef.current;
+					if (menu?.open && !menu.contains(event.target)) closeMobile();
+				};
 				const onKey = (event) => {
 					if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
 					const tag = document.activeElement?.tagName;
 					if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-					if (MODAL_STACK.length > 0) return;
+					if (document.querySelector(modalSelector)) return;
 					if (event.key === '/') {
 						event.preventDefault();
 						event.stopPropagation();
@@ -5256,7 +5589,11 @@ window.__ModuleLoader__.load({
 					else if (key === 'c') { event.preventDefault(); goConversation(); }
 				};
 				window.addEventListener('keydown', onKey);
-				return () => window.removeEventListener('keydown', onKey);
+				window.addEventListener('pointerdown', outsideMenu, true);
+				return () => {
+					window.removeEventListener('keydown', onKey);
+					window.removeEventListener('pointerdown', outsideMenu, true);
+				};
 			}, []);
 
 			const historyRequest = React.useRef(0);
@@ -5442,7 +5779,8 @@ window.__ModuleLoader__.load({
 			}
 			function openTask(card, event) {
 				if (!card) return;
-				if (event && event.currentTarget) triggerRef.current = event.currentTarget;
+				const trigger = event?.currentTarget;
+				if (!threadOpen || (trigger && !rightRef.current?.contains?.(trigger))) triggerRef.current = trigger ?? null;
 				setSelected(card.id);
 				setThreadOpen(true);
 				setRightNote('');
@@ -5451,10 +5789,7 @@ window.__ModuleLoader__.load({
 				if (typeof taskId !== 'string' || taskId === '') { say(t('quadrantMissing')); return; }
 				const card = (Array.isArray(tasks) ? tasks : []).find((item) => item.id === taskId);
 				if (!card) { say(t('quadrantMissing')); return; }
-				triggerRef.current = event?.currentTarget ?? null;
-				setSelected(card.id);
-				setThreadOpen(true);
-				setRightNote('');
+				openTask(card, event);
 			}
 			function openQuadrantItem(item, event) {
 				if (!item) return;
@@ -5481,7 +5816,7 @@ window.__ModuleLoader__.load({
 			}
 			function goConversation() {
 				closeMobile();
-				setMemberViewId(null);
+				setMemberView(null);
 				setScope('project');
 				setTab('main');
 				setThreadOpen(false);
@@ -5493,7 +5828,7 @@ window.__ModuleLoader__.load({
 			}
 			function switchInbox() {
 				closeMobile();
-				setMemberViewId(null);
+				setMemberView(null);
 				setScope('inbox');
 				setThreadOpen(false);
 				setNote('');
@@ -5502,7 +5837,7 @@ window.__ModuleLoader__.load({
 			}
 			function openTeam() {
 				closeMobile();
-				setMemberViewId(null);
+				setMemberView(null);
 				setScope('team');
 				setThreadOpen(false);
 				setNote('');
@@ -5514,7 +5849,7 @@ window.__ModuleLoader__.load({
 			}
 			function openPeople() {
 				closeMobile();
-				setMemberViewId(null);
+				setMemberView(null);
 				setScope('people');
 				setThreadOpen(false);
 				setNote('');
@@ -5541,6 +5876,8 @@ window.__ModuleLoader__.load({
 			}
 			function switchBoard() {
 				closeMobile();
+				setMemberView(null);
+				setThreadOpen(false);
 				setScope('project');
 				setTab('board');
 				setBoardFilter('all');
@@ -5556,7 +5893,7 @@ window.__ModuleLoader__.load({
 					await runCommand('project.activate', { projectId: next.id }, projectId || next.id);
 					if (nextScope !== 'team' || scopeRef.current === 'team') setScope(nextScope);
 					setTab('main');
-					setMemberViewId(null);
+					setMemberView(null);
 					setBoardFilter('all');
 					setThreadOpen(false);
 					setReply('');
@@ -5739,7 +6076,8 @@ window.__ModuleLoader__.load({
 				}
 			}
 			function selectTab(next) {
-				if (next !== tab && threadOpen) { setThreadOpen(false); setConverting(false); }
+				if ((next !== tab || memberView) && threadOpen) { setThreadOpen(false); setConverting(false); }
+				setMemberView(null);
 				setTab(next);
 				setNote('');
 			}
@@ -5754,7 +6092,7 @@ window.__ModuleLoader__.load({
 				if (event.key === 'ArrowRight') next = TABS[(index + 1) % TABS.length];
 				if (event.key === 'ArrowLeft') next = TABS[(index + TABS.length - 1) % TABS.length];
 				if (!next) return;
-				setTab(next);
+				selectTab(next);
 				const buttons = event.currentTarget.querySelectorAll('[role="tab"]');
 				buttons.forEach((button) => { if (button.dataset.tab === next) button.focus(); });
 			}
@@ -5997,16 +6335,16 @@ window.__ModuleLoader__.load({
 					setMBusy(false);
 				}
 			}
-			function openMemberView(agent) {
+			function openMemberView(agent, event) {
 				closeMobile();
-				setMemberViewId(agent.id);
-				setScope('project');
-				setTab('main');
+				setMemberView({ id: agent.id, trigger: event?.currentTarget });
 				setThreadOpen(false);
 				setNote('');
 			}
 			function closeMemberView() {
-				setMemberViewId(null);
+				restoreFocus(memberView?.trigger);
+				setMemberView(null);
+				setThreadOpen(false);
 			}
 			async function openAgentChat(agent) {
 				closeMobile();
@@ -6304,7 +6642,7 @@ window.__ModuleLoader__.load({
 				}
 				setScope('project');
 				setTab('main');
-				setMemberViewId(null);
+				setMemberView(null);
 				setThreadOpen(false);
 				const anchorAt = item.ackedAt ?? item.updatedAt ?? item.createdAt ?? 0;
 				const hit = (data.stream ?? []).find((entry) => (entry.at ?? 0) >= anchorAt && entry.author?.kind !== 'human');
@@ -6599,7 +6937,7 @@ window.__ModuleLoader__.load({
 			const inPeople = scope === 'people';
 			const inTeam = scope === 'team';
 			const teamProject = project && project.id === projectId && data.project?.id === projectId && !project.archived ? project : null;
-			const memberViewAgent = data.agents.find((agent) => agent.id === memberViewId) ?? null;
+			const memberViewAgent = data.agents.find((agent) => agent.id === memberView?.id) ?? null;
 			const memberViewTasks = memberViewAgent === null ? [] : tasks.filter((task) => task.ownerId === memberViewAgent.id || task.assigneeId === memberViewAgent.id);
 			const headerTitle = inTeam ? t('teamManagement') : inPeople ? t('peopleTitle') : inInbox ? t('inboxTitle') : project ? '# ' + project.name : t('noProject');
 			// 只拿到名字的地方（消息、人员池、批量配置）按这张表找成员的头像参数。
@@ -6754,21 +7092,11 @@ window.__ModuleLoader__.load({
 								body: t('inboxEmptyBody'),
 								action: { label: t('inboxEmptyAction'), onClick: switchBoard },
 							})))
-				: memberViewAgent && tab === 'main'
-					? h(MemberView, {
-						t,
-						agent: memberViewAgent,
-						tasks: memberViewTasks,
-						onBack: closeMemberView,
-						onOpenTask: openTask,
-						onOpenChat: (agent) => { void openAgentChat(agent); },
-						onOpenProfile: openProfile,
-					})
 				: tab === 'center' ? h(TaskCenter, { key:projectId, t, tasks, stream:data.stream, selectedId:threadOpen ? selected : null, onOpen:(task,event,history)=>{ openTask(task,event); openTaskEvents(task.id,history?'evidence':'timeline'); },
 					decisions:inboxItems.filter(item=>item.requiresDecision && ['read','unread'].includes(item.state) && (!item.projectId || item.projectId===projectId)),
 					onAnswer:async (itemId,answers)=>{await runCommand('decision.answer',{itemId,answers});await reloadData();},
 					initialIds:centerFilter?.projectId === projectId ? centerFilter.ids : null, onClear:()=>setCenterFilter(null),
-					onMember:id=>{const member=data.agents.find(a=>a.id===id); if(member) openMemberView(member); else setCenterFilter({projectId,ids:tasks.filter(x=>x.assigneeId===id).map(x=>x.id)});},
+					onMember:(id,event)=>{const member=data.agents.find(a=>a.id===id); if(member) openMemberView(member,event); else setCenterFilter({projectId,ids:tasks.filter(x=>x.assigneeId===id).map(x=>x.id)});},
 					onSend:async (body,targets,parentEventId,draftRevisions)=>{
 						const taskIds = targets.map(task=>task.id);
 						const verdict = body.replace(/^[#＃]\d+\s*/,'').trim();
@@ -6846,7 +7174,13 @@ window.__ModuleLoader__.load({
 					h('span', { className: 'at-brand' }, t('panel')),
 					h('span', { className: 'at-spike', title: t('spikeTitle') }, t('spike')),
 					inboxUnread > 0 ? h('button', { className: 'at-pending', type: 'button', onClick: switchInbox }, t('pendingHuman') + ' · ' + unread) : null,
-					h('details', { className: 'at-mobile', ref: mobileRef },
+					h('details', { className: 'at-mobile', ref: mobileRef, onKeyDown: event => {
+						if (event.key !== 'Escape' || !event.currentTarget.open) return;
+						event.preventDefault();
+						event.stopPropagation();
+						closeMobile();
+						event.currentTarget.querySelector('summary')?.focus();
+					} },
 						h('summary', { className: 'at-mobilesummary', 'aria-label': t('menuAria') }, h(Ico, { name: 'menu', size: 14 }), h('span', null, t('menu'))),
 						h('div', { className: 'at-mobilepop' }, h(LeftPanel, leftProps))),
 					h('span', { className: 'at-topproject', title: headerTitle }, inInbox ? t('inboxTitle') + (unread ? ' · ' + unread : '') : inTeam ? t('teamManagement') : (project?.name ?? ''))),
@@ -6854,10 +7188,14 @@ window.__ModuleLoader__.load({
 				h('div', { className: cx('at-grid', threadOpen && selectedTask && 'at-withthread') },
 					h('aside', { className: 'at-left', role: 'region', 'aria-label': t('projectsAria') }, h(LeftPanel, leftProps)),
 					h('main', { className: 'at-center' },
+						data.heapPressure ? h('div', { className: 'at-banner', role: 'status' }, h('b', null, t('heapPressure'))) : null,
 						h('header', { className: 'at-chead' },
-							h('div', { className: 'at-title', title: headerTitle }, headerTitle),
-							headerGoal ? h('div', { className: 'at-goal', title: headerGoal }, headerGoal) : null,
-							!inInbox && !inPeople && !inTeam && project ? h('div', { className: 'at-workspacebar' },
+							h(ProjectHeader, {
+								key:project?.id, t, title:headerTitle, project:inInbox || inPeople || inTeam ? null : project,
+								goal:teamProject && data.goalProgress && !inInbox && !inPeople && !inTeam
+									? h(GoalList, { key: teamProject.id, t, progress: data.goalProgress, tasks, project: teamProject, onTask: openTaskById })
+									: headerGoal ? h('div', { className: 'at-goal', title: headerGoal }, headerGoal) : null,
+							}, !inInbox && !inPeople && !inTeam && project ? h(React.Fragment,null,
 								h('span', { className: 'at-workspacepath', title: project.workspacePath || t('workspaceHint') },
 									project.workspacePath ? t('workspace') + '：' + project.workspacePath : t('workspaceUnset')),
 								h('button', { className: 'at-workspacebtn', type: 'button', onClick: openWorkspaceEditor }, project.workspacePath ? t('workspaceChange') : t('workspaceChoose')),
@@ -6892,7 +7230,7 @@ window.__ModuleLoader__.load({
 									type: 'button',
 									title: t('archiveHint'),
 									onClick: () => { void archiveCurrentProject(); },
-								}, t('archiveProject'))) : null,
+								}, t('archiveProject'))) : null),
 							inInbox || inPeople || inTeam ? null : h('div', { className: 'at-tabs', role: 'tablist', 'aria-label': t('tabsAria'), onKeyDown: tabKeyDown },
 								h('button', {
 									className: cx('at-tab', tab === 'main' && 'at-on'),
@@ -6938,6 +7276,10 @@ window.__ModuleLoader__.load({
 								h('span', { className: 'at-notetext' }, note),
 								h('button', { className: 'at-noteclose', type: 'button', 'aria-label': t('dismiss'), title: t('dismiss'), onClick: () => setNote('') }, h(Ico, { name: 'close', size: 12 })))) : null,
 						h('div', {className:'at-taskstage'}, body,
+						memberViewAgent ? h(MemberView, {
+							t, agent: memberViewAgent, tasks: memberViewTasks, onBack: closeMemberView,
+							onOpenTask: openTask, onOpenChat: openAgentChat, onOpenProfile: openProfile,
+						}) : null,
 						scope === 'project' && tab === 'main' && !memberViewAgent ? h(Composer, {
 							t,
 							mode,
@@ -7009,7 +7351,7 @@ window.__ModuleLoader__.load({
 							})} : null,
 						onLoadEvents: openTaskEvents,
 					})) : null)),
-					addOpen ? h(ModalBack, { onClose: () => setAddOpen(false) },
+					addOpen ? h(ModalBack, { busy: mBusy, onClose: () => setAddOpen(false) },
 						h('form', {
 							className: 'at-modal at-modal-wide',
 							role: 'dialog',
@@ -7044,7 +7386,7 @@ window.__ModuleLoader__.load({
 							mCopy && !mCopy.talent ? h('div', { key: 'from', className: 'at-modalmeta' }, tf(t, 'memberCopyFrom', { name: mCopy.sourceName })) : null,
 							h('div', { key: 'nr', className: 'at-fieldrow' },
 								h('label', { className: 'at-field' }, h('span', null, t('memberName')),
-									h('input', { value: mName, onChange: (event) => setMName(event.target.value), autoFocus: true })),
+									h('input', { value: mName, onChange: (event) => setMName(event.target.value), 'data-modal-autofocus': true })),
 								h('label', { className: 'at-field' }, h('span', null, t('memberRole')),
 									h('input', { value: mRole, onChange: (event) => setMRole(event.target.value) }))),
 							h(AvatarPicker, { key: 'av', t, value: mAvatar, seed: avatarSeed(mName), onChange: setMAvatar }),
@@ -7073,7 +7415,7 @@ window.__ModuleLoader__.load({
 							h('div', { key: 'actions', className: 'at-modalactions' },
 								h('button', { className: 'at-btn', type: 'button', onClick: () => setAddOpen(false), disabled: mBusy }, withIco('close', t('cancel'))),
 								h('button', { className: 'at-btn at-btn-primary', type: 'submit', disabled: mBusy || !mName.trim() }, withIco('userPlus', mBusy ? t('memberAdding') : t('memberCreate'))))])) : null,
-					profileAgent ? h(ModalBack, { onClose: () => setProfileAgent(null) },
+					profileAgent ? h(ModalBack, { busy: pBusy, onClose: () => setProfileAgent(null) },
 						h('form', {
 							className: 'at-modal at-modal-wide',
 							role: 'dialog',
@@ -7082,10 +7424,9 @@ window.__ModuleLoader__.load({
 							onSubmit: (event) => { event.preventDefault(); saveProfile(); },
 						},
 							h('h2', { className: 'at-modaltitle' }, h(Avatar, { name: profileAgent.name, size: 28 }), tf(t, 'memberProfileTitleName', { name: profileAgent.name })),
-							// 右上角按钮按用途分组：去看（任务 / 对话）· 复用（复制 / 存为人才）· 会话维护（重试 / 重置 / 重新蒸馏，黄）· 离开（红）· 取消 / 保存。
-							h('div', { className: 'at-modalactions' },
-								h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => { const target = profileAgent; setProfileAgent(null); openMemberView(target); } }, withIco('board', t('memberTasks'), 12)),
-								h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => { const target = profileAgent; setProfileAgent(null); void openAgentChat(target); } }, withIco('reply', t('agentChat'), 12)),
+							h('div', { className: 'at-profile-tools' },
+								h('button', { className: 'at-btn at-btn-small', type: 'button', disabled: pBusy, onClick: () => { const target = profileAgent; setProfileAgent(null); openMemberView(target); } }, withIco('board', t('memberTasks'), 12)),
+								h('button', { className: 'at-btn at-btn-small', type: 'button', disabled: pBusy, onClick: () => { const target = profileAgent; setProfileAgent(null); void openAgentChat(target); } }, withIco('reply', t('agentChat'), 12)),
 								h('span', { className: 'at-actsep', 'aria-hidden': 'true' }),
 								h('button', { className: 'at-btn at-btn-small at-btn-accent', type: 'button', onClick: () => { const source = profileAgent; setProfileAgent(null); openCopyAgent(source); }, disabled: pBusy }, withIco('copy', t('memberCopy'), 12)),
 								h('button', { className: 'at-btn at-btn-small at-btn-accent', type: 'button', onClick: () => { const source = profileAgent; setProfileAgent(null); void openSaveAsTalent(source); }, disabled: pBusy }, withIco('store', t('memberSaveAsTalent'), 12)),
@@ -7093,8 +7434,8 @@ window.__ModuleLoader__.load({
 								profileAgent.status === 'failed' ? h('button', { className: 'at-btn at-btn-small at-btn-warn', type: 'button', onClick: retryProfile, disabled: pBusy }, withIco('sync', t('retry'), 12)) : null,
 								profileAgent.sessionId ? h('button', { className: 'at-btn at-btn-small at-btn-warn', type: 'button', title: t('reseatConfirm'), onClick: reseatProfile, disabled: pBusy }, withIco('undo', t('reseatSession'), 12)) : null,
 								h('button', { className: 'at-btn at-btn-small at-btn-warn', type: 'button', onClick: distillProfile, disabled: pBusy }, withIco('spark', t('redistill'), 12)),
-								h('button', { className: 'at-btn at-btn-small at-btn-danger', type: 'button', onClick: leaveProfile, disabled: pBusy }, withIco('block', t('leaveTeam'), 12)),
-								h('span', { className: 'at-actsep', 'aria-hidden': 'true' }),
+								h('button', { className: 'at-btn at-btn-small at-btn-danger', type: 'button', onClick: leaveProfile, disabled: pBusy }, withIco('block', t('leaveTeam'), 12))),
+							h('div', { className: 'at-modalactions' },
 								h('button', { className: 'at-btn', type: 'button', onClick: () => setProfileAgent(null), disabled: pBusy }, withIco('close', t('cancel'))),
 								h('button', { className: 'at-btn at-btn-primary', type: 'submit', disabled: pBusy || !pName.trim() }, withIco('check', pBusy ? t('saving') : t('save')))),
 							h('div', { className: 'at-modalmeta' },
@@ -7121,7 +7462,7 @@ window.__ModuleLoader__.load({
 								h(AvatarPicker, { key: 'av', t, value: pAvatar, seed: avatarSeed(pName.trim() || profileAgent.name), onChange: setPAvatar }),
 								h('div', { key: 'nr', className: 'at-fieldrow' },
 									h('label', { className: 'at-field' }, h('span', null, t('memberName')),
-										h('input', { value: pName, onChange: (event) => setPName(event.target.value), autoFocus: true })),
+										h('input', { value: pName, onChange: (event) => setPName(event.target.value), 'data-modal-autofocus': true })),
 									h('label', { className: 'at-field' }, h('span', null, t('memberRole')),
 										h('input', { value: pRole, onChange: (event) => setPRole(event.target.value) }))),
 								h('div', { key: 'pn', className: 'at-profilebasic' },
@@ -7187,9 +7528,9 @@ window.__ModuleLoader__.load({
 								// 此私信写入同一会话，成员下一轮回复。
 								h('div', { key: 'hint', className: 'at-modalmeta' }, t('routingHint')),
 							] : null)) : null,
-					workspaceOpen ? h(ModalBack, { onClose: () => setWorkspaceOpen(false) },
+					workspaceOpen ? h(ModalBack, { busy: workspaceBusy, onClose: () => setWorkspaceOpen(false) },
 						h('form', {
-							className: 'at-modal',
+							className: 'at-modal at-modal-form',
 							role: 'dialog',
 							'aria-modal': 'true',
 							'aria-label': t('workspaceDialogTitle'),
@@ -7199,7 +7540,7 @@ window.__ModuleLoader__.load({
 							h('p', { className: 'at-modalmeta' }, t('workspaceDialogHint')),
 							h('label', { className: 'at-field' }, h('span', null, t('workspace')),
 								h('div', { className: 'at-inlineadd' },
-									h('input', { value: workspaceDraft, onChange: (event) => setWorkspaceDraft(event.target.value), placeholder: data?.workspaceExample ?? t('workspacePathPlaceholder'), autoFocus: true }),
+									h('input', { value: workspaceDraft, onChange: (event) => setWorkspaceDraft(event.target.value), placeholder: data?.workspaceExample ?? t('workspacePathPlaceholder'), 'data-modal-autofocus': true }),
 									h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: pickProjectWorkspace }, t('workspaceChoose')))),
 							workspaceError ? h('div', { className: 'at-modalerror', role: 'alert' }, workspaceError) : null,
 							h('div', { className: 'at-modalactions' },
@@ -7226,7 +7567,7 @@ window.__ModuleLoader__.load({
 							blueprintPreview ? null : h('div', { className: 'at-split' },
 								h('div', { className: 'at-pane' },
 									h('label', { className: 'at-field' }, h('span', null, t('projectName')),
-										h('input', { value: nName, onChange: (event) => setNName(event.target.value), autoFocus: true })),
+										h('input', { value: nName, onChange: (event) => setNName(event.target.value), 'data-modal-autofocus': true })),
 									h('label', { className: 'at-field' }, h('span', null, t(nBlueprintMode ? 'blueprintGoal' : 'projectGoal')),
 										h('textarea', { value: nGoal, rows: nBlueprintMode ? 3 : 5, required: nBlueprintMode, maxLength: nBlueprintMode ? 500 : undefined, onChange: (event) => setNGoal(event.target.value) })),
 									h('label', { className: 'at-field' }, h('span', null, t('workspace')),
@@ -7257,10 +7598,7 @@ window.__ModuleLoader__.load({
 						onTask: (taskId) => { setBlueprintOpen(''); openTaskById(taskId); },
 						onInbox: () => { setBlueprintOpen(''); switchInbox(); },
 					}) : null,
-					teamComposeOpen ? h(ModalBack, { onClose: () => setTeamComposeOpen(false) },
-						h('div', { className: 'at-modal at-modal-wide', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('teamComposeTitle') },
-							h('h2', { className: 'at-modaltitle' }, withIco('users', t('teamComposeTitle'), 16)),
-							h(TeamComposer, { t, talents, onSaved: (team) => { setTeamComposeOpen(false); void loadTeams(team && team.id); }, onCancel: () => setTeamComposeOpen(false) }))) : null,
+					teamComposeOpen ? h(TeamComposer, { t, talents, onSaved: (team) => { setTeamComposeOpen(false); void loadTeams(team && team.id); }, onCancel: () => setTeamComposeOpen(false) }) : null,
 					peopleModel ? h(PeopleModelDialog, { t, catalog: modelCatalog, catalogError: modelCatalogError, people: peopleData ?? [], initial: peopleModel, onApply: applyPeopleModel, onClose: () => setPeopleModel(null) }) : null,
 					workspacePicker && (workspacePicker.form === 'new' ? newOpen : workspaceOpen) ? h(WorkspaceDirectoryBrowser, {
 						t, service: workspacePicker.service, initialPath: workspacePicker.initialPath,
@@ -7313,7 +7651,7 @@ window.__ModuleLoader__.load({
 			const previousBusy = React.useRef(null);
 			React.useEffect(()=>{
 				if (!loaded) return;
-				if (previousBusy.current===false && busy) opening.current=false;
+				if (previousBusy.current!==null && previousBusy.current!==busy) opening.current=false;
 				previousBusy.current=busy;
 			},[loaded,busy]);
 			const empty = useInput(s => s.phase === 'plain' && !s.draft && !s.attachmentIds.length && !s.occurrences.length);
@@ -7323,58 +7661,87 @@ window.__ModuleLoader__.load({
 			const compact = !empty && plain && opening.current && (initialRevision.current===null || revision===initialRevision.current);
 			const [hint,setHint] = React.useState(null);
 			const [pending,setPending] = React.useState(false);
-			const button = React.useRef(null);
+			const copy = React.useRef(null);
 			const dismissed = React.useRef(null);
 			const reviewPanel=React.useRef(null);
+			const choicesPanel=React.useRef(null);
+			const [committed,setCommitted]=React.useState(0);
+			const [visible,setVisible]=React.useState(()=>!document.hidden);
+			React.useEffect(()=>{
+				const changed=()=>setVisible(!document.hidden);
+				document.addEventListener?.('visibilitychange',changed);
+				return ()=>document.removeEventListener?.('visibilitychange',changed);
+			},[]);
+			const manualRefresh=React.useRef(false);
+			React.useEffect(()=>{
+				if(!visible || !loaded || typeof EventSource==='undefined')return;
+				const stream=new EventSource('/ai-team/api/session-next-input?session='+encodeURIComponent(sessionId)+'&watch=1');
+				// On reconnect, also catch a turn that finished while the stream was down.
+				let connected=false;
+				stream.onopen=()=>{
+					if(connected || !opening.current)setCommitted(n=>n+1);
+					connected=true;
+				};
+				stream.onmessage=()=>setCommitted(n=>n+1);
+				return ()=>stream.close();
+			},[sessionId,loaded,visible]);
 			React.useEffect(()=>{
 				setHint(null);
 				setPending(false);
 				const historical=opening.current;
-				if (!loaded || !hasContent || (!empty && !compact) || (busy && !historical)) return;
+				const manual=manualRefresh.current;
+				manualRefresh.current=false;
+				if (!visible || !loaded || !hasContent || (!empty && !compact) || (busy && !historical && !manual)) return;
 				if (initialRevision.current===null) initialRevision.current=revision;
 				const controller = new AbortController();
 				const span = inputActions.captureInsertion();
-				setPending(historical);
+				setPending(true);
 				let timer;
-				async function load(attempt) {
+				async function load(attempt,first=true) {
 					try {
-						const response=await fetch('/ai-team/api/session-next-input?session='+encodeURIComponent(sessionId)+(historical?'&trigger=open':''),{
+						const response=await fetch('/ai-team/api/session-next-input?session='+encodeURIComponent(sessionId)+'&trigger=open'+(first?'&phase=first':'')+(first && (manual || !historical)?'&sync=1':'')+(manual?'&history=full':''),{
 							headers:{accept:'application/json'},cache:'no-store',signal:controller.signal,
 						});
 						const value=response.ok ? await response.json() : null;
 						if (controller.signal.aborted) return;
-						if (value?.text && value.seq!==dismissed.current)
-							setHint({text:value.text,seq:value.seq,revision,span,busy,review:value.review});
+						if ((value?.text || value?.followups?.length || value?.engineering) && value.seq!==dismissed.current)
+							setHint({text:value.text,seq:value.seq,revision,span,busy,review:value.review,followups:value.followups,reasons:value.reasons,
+								refining:value.refining,status:value.engineering?.status});
 						else if (attempt<2 && (value?.retryAfterMs || response.status>=500)) {
-							timer=setTimeout(()=>load(attempt+1),500*(attempt+1));
+							timer=setTimeout(()=>load(attempt+1,first),500*(attempt+1));
 							return;
 						}
+						else setHint(null);
 						setPending(false);
+						if(first && value?.refining && dismissed.current!==value.seq)void load(0,false);
 					} catch {
 						if (controller.signal.aborted) return;
-						if (attempt<2) timer=setTimeout(()=>load(attempt+1),500*(attempt+1));
-						else setPending(false);
+						if (attempt<2) timer=setTimeout(()=>load(attempt+1,first),500*(attempt+1));
+						else {
+							if(!first)setHint(current=>current?.refining?{...current,refining:false,status:'decision-error'}:current);
+							setPending(false);
+						}
 					}
 				}
 				load(0);
 				return ()=>{controller.abort();clearTimeout(timer);};
-			},[sessionId,loaded,hasContent,busy,empty,compact,revision,inputActions]);
+			},[sessionId,loaded,hasContent,busy,empty,compact,revision,inputActions,committed,visible]);
 			const shown = loaded && hasContent && (empty || compact) && hint?.busy===busy && hint.revision===revision ? hint : null;
-			const accept = React.useCallback(()=>{
-				if (!shown) return false;
+			const accept = React.useCallback((text=shown?.text)=>{
+				if (!shown || !text) return false;
 				const span=compact?{...shown.span,start:shown.span.end}:shown.span;
-				if (!inputActions.insertText(shown.text,span)) return false;
+				if (!inputActions.insertText(text,span)) return false;
 				dismissed.current=shown.seq;
 				setHint(null);
 				return true;
 			},[shown,compact,inputActions]);
 			React.useLayoutEffect(()=>{
-				if (!shown || compact) return;
-				const card=button.current?.closest('[data-composer-card]');
-				const overlay=button.current?.closest('[data-composer-overlay]');
+				if (!shown?.text || compact) return;
+				const ghost=copy.current;
+				const card=ghost?.closest('[data-composer-card]');
+				const overlay=ghost?.closest('[data-composer-overlay]');
 				const placeholder=card?.querySelector('[data-composer-placeholder]');
 				if (!card || !overlay || !placeholder) return;
-				const ghost=button.current.parentElement;
 				function align() {
 					const from=overlay.getBoundingClientRect();
 					const to=placeholder.getBoundingClientRect();
@@ -7392,21 +7759,54 @@ window.__ModuleLoader__.load({
 				card.addEventListener('keydown',key,true);
 				return ()=>{size.disconnect();card.removeEventListener('keydown',key,true);};
 			},[shown,compact,accept]);
-			if (!shown) return pending && loaded && hasContent && empty
-				? h('div',{className:'at-session-ghost at-session-compact',role:'status'},t('preparingNextInput')) : null;
-			return h('div',{className:'at-session-ghost'+(compact?' at-session-compact':'')},compact?null:h('span',null,shown.text),
-				h('button',{ref:button,type:'button',className:'at-session-suggestion',title:t('acceptNextInput')+' · '+shown.text,
-				'aria-label':t('acceptNextInput')+' · '+shown.text,onMouseDown:e=>e.preventDefault(),onClick:accept},
-				h('span',{'aria-hidden':true},'↳'),compact?null:h('kbd',{'aria-hidden':true},'Tab')),
-				shown.review?.phases?.length && !compact ? h('button',{type:'button',className:'at-session-suggestion',
-					title:t('humanIntentReview'),onClick:()=>reviewPanel.current?.showPopover()},t('humanIntentReview')) : null,
-				shown.review?.phases?.length && !compact ? h('section',{ref:reviewPanel,popover:'auto',className:'at-intent-review','aria-label':t('humanIntentReview')},
-					h('strong',null,t('humanIntentReview')),shown.review.objective?h('p',null,shown.review.objective):null,
-					shown.review.phases.map((p,i)=>h('article',{key:i},
+			if (!shown && !(loaded && hasContent && empty)) return null;
+			const count=shown?.followups?.length || 0;
+			const evaluating=!!shown?.refining;
+			const hintKey=count?'followupAction':evaluating?'engineeringPending':shown?.status==='duplicate'?'engineeringDuplicate':
+				['decision-timeout','decision-error'].includes(shown?.status)?'engineeringFailed':shown?.status?'engineeringEmpty':'followupAction';
+			const review=!compact && shown?.review?.phases?.length ? shown.review : null;
+			const keepFocus=e=>e.preventDefault();
+			function openPanel(ref,event) {
+				const node=ref.current;
+				if (!node) return;
+				node.showPopover({source:event.currentTarget});
+				node.scrollTop=0;
+				// 键盘打开时直接到首选行动，鼠标打开时保持输入框的插入位置。
+				if (event.detail===0) (node.querySelector('.at-engineering-choice') ?? node.querySelector('button'))?.focus({preventScroll:true});
+			}
+			function panel(ref,label,icon,...children) {
+				return h('section',{ref,popover:'auto',role:'dialog',className:'at-intent-review','aria-label':t(label)},
+					h('header',null,h(Ico,{name:icon,size:20}),h('strong',null,t(label)),
+						h('button',{type:'button','aria-label':t('close'),onClick:()=>ref.current?.hidePopover()},h(Ico,{name:'close',size:18}))),
+					...children);
+			}
+			return h('div',{className:'at-session-ghost',role:shown?undefined:'status'},
+				!compact && shown?.text?h('span',{className:'at-session-copy',ref:copy},shown.text):null,
+				h('div',{className:'at-session-tools'},
+					shown?.text?h('button',{type:'button',className:'at-session-accept',title:t('acceptNextInput')+' · '+shown.text,
+						'aria-label':t('acceptNextInput')+' · '+shown.text,onMouseDown:keepFocus,onClick:()=>accept()},
+						h('span',{'aria-hidden':true},'↳'),compact?null:h('kbd',{'aria-hidden':true},'Tab')):null,
+					h('button',{type:'button',className:'at-choices',disabled:!count,title:t(hintKey),'aria-busy':evaluating,
+						'aria-label':t(hintKey)+(count?' · '+count:''),'aria-haspopup':'dialog',
+						onMouseDown:keepFocus,onClick:event=>openPanel(choicesPanel,event)},h(Ico,{name:'spark',size:18}),count||null),
+					h('button',{type:'button',disabled:!review,title:t('humanIntentReview'),'aria-label':t('humanIntentReview'),
+						'aria-haspopup':'dialog',onMouseDown:keepFocus,onClick:event=>openPanel(reviewPanel,event)},h(Ico,{name:'file',size:17})),
+					h('button',{type:'button',title:t(pending?'preparingNextInput':'refreshNextInput'),'aria-busy':pending,
+						'aria-label':t('refreshNextInput'),onMouseDown:keepFocus,onClick:()=>{
+							dismissed.current=null;
+							manualRefresh.current=true;
+							setCommitted(n=>n+1);
+						}},h(Ico,{name:'sync',size:16}))),
+				count?panel(choicesPanel,'followupAction','spark',h('small',null,t('chooseAction')),
+					...shown.followups.map((text,i)=>h('button',{key:text,type:'button',className:'at-engineering-choice',
+						onMouseDown:keepFocus,onClick:()=>{if(accept(text))choicesPanel.current?.hidePopover();}},
+						h('small',null,!i && count>1?t('preferredAction'):'#'+(i+1)),
+						h('span',null,text),shown.reasons?.[i]?h('small',null,shown.reasons[i]):null,h(Ico,{name:'chevron',size:16})))):null,
+				review?panel(reviewPanel,'humanIntentReview','file',review.objective?h('p',null,review.objective):null,
+					...review.phases.map((p,i)=>h('article',{key:i},
 						h('small',null,(p.extract?t('intentExtract')+' · ':'')+'#'+p.start+(p.start===p.end?'':' – #'+p.end)),
 						h('div',null,p.goal),...Object.entries({constraints:'intentLimits',changes:'intentChanges',unresolved:'intentOpen'}).filter(([k])=>p[k]).map(([k,label])=>h('div',{key:k},h('strong',null,t(label)+' '),p[k])),
-						p.quote?h('q',null,p.quote):null)),
-					h('button',{type:'button',onClick:()=>reviewPanel.current?.hidePopover()},t('close'))) : null);
+						p.quote?h('q',null,p.quote):null))):null);
 		}
 
 		function SessionBoardShortcut({ sessionId, useSession, t, openBoard }) {

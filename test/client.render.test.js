@@ -35,7 +35,7 @@ const BOOTSTRAP = {
 		] },
 	],
 	tasks: [
-		{ id: 't1', number: 1, title: '实现登录页', status: 'in_progress', ownerId: 'a1', assigneeId: 'a1', revision: 3, blockedBy: [], irreversible: false, createdAt: now - 3600000, updatedAt: now - 60000, replies: 2, summary: '登录页初稿' },
+		{ id: 't1', number: 1, title: '实现登录页', status: 'in_progress', ownerId: 'a1', assigneeId: 'a1', assignee: '青岚', revision: 3, blockedBy: [], irreversible: false, createdAt: now - 3600000, updatedAt: now - 60000, replies: 2, summary: '登录页初稿' },
 		{ id: 't2', number: 2, title: '数据迁移脚本', status: 'pending_acceptance', ownerId: 'h1', assigneeId: 'a2', revision: 5, blockedBy: [], qaRequired: true, needsHumanQa: true, irreversible: true, createdAt: now - 7200000, updatedAt: now - 120000, replies: 4, summary: '迁移脚本待验收' },
 		{ id: 't3', number: 3, title: '评审文档', status: 'done', ownerId: 'a2', assigneeId: 'a2', revision: 8, blockedBy: ['t1'], blocked: false, irreversible: false, createdAt: now - 86400000, updatedAt: now - 3600000, replies: 1 },
 		{ id: 't4', number: 4, title: '等待迁移验收', status: 'pending', blockedBy: ['t2'], blocked: true },
@@ -178,45 +178,127 @@ function makeReact() {
 	return React;
 }
 
-test('opening an active session only offers the composed suggestion and protects a restored draft',async()=>{
+test('opening an active session offers an editable first suggestion and protects the draft from late refinement',async()=>{
 	const source=await readFile(new URL('../client.js',import.meta.url),'utf8');
 	for (const draft of ['', '已有草稿']) {
 		const React=makeReact(), requests=[], inserts=[];
 		React.useCallback=fn=>fn;
-		let definition,overlay,revision=1;
+		let definition,overlay,css,revision=1;
 		vm.runInNewContext(source,{
 			window:{__ModuleLoader__:{load:v=>{definition=v;}}},
-			document:{createElement:()=>({dataset:{}}),head:{append(){}}},AbortController,clearTimeout,
+			document:{createElement:()=>({dataset:{}}),head:{append(tag){css=tag.textContent;}}},AbortController,clearTimeout,
 			fetch:(url,{signal})=>new Promise(resolve=>requests.push({url,signal,reply:v=>resolve({ok:true,json:async()=>v})})),
 		});
 		definition.factory(()=>React).apply({
 			effect(fn){fn();},locale:{register(){},bind:()=>key=>key},get:()=>undefined,
 			slots:{inject(name,fn){fn();},register(opts,fn){if(opts.id==='ai-team-next-input')overlay=fn;}},
 		});
+		assert.match(css,/\.at-session-tools \{[^}]*inset-inline:0;[^}]*margin-inline:auto;[^}]*opacity:\.5;/);
+		assert.match(css,/\.at-session-tools:is\(:hover,:focus-within\)[^{]*\{ opacity:1;/);
 		const inputActions={captureInsertion:()=>({start:0,end:draft.length,draftRev:revision}),
 			insertText:(value,span)=>{inserts.push({value,start:span.start,end:span.end});return true;}};
 		const render=()=>overlay({sessionId:'s',inputActions,
 			useSession:s=>s({openState:'open',blank:false,running:true,pendingSubmissions:[]}),
 			useInput:s=>s({draft:revision===1?draft:'正在打字',draftRev:revision,phase:'plain',attachmentIds:[],occurrences:[]})}).children[0];
-		assert.equal(render(),null);
-		assert.match(requests[0].url,/trigger=open$/);
+		const initial=render();
+		if(draft)assert.equal(initial,null);
+		else {
+			const tools=initial.children[1];
+			assert.equal(tools.props.className,'at-session-tools');
+			assert.equal(tools.children[1].props.disabled,true);
+			assert.equal(tools.children[2].props.disabled,true);
+			assert.equal(tools.children[3].props['aria-label'],'refreshNextInput');
+		}
+		assert.match(requests[0].url,/trigger=open&phase=first$/);
 		if (!draft) assert.equal(render()?.props.role,'status');
-		requests[0].reply({seq:3,text:'核对表头'});
+		requests[0].reply({seq:3,text:'核对表头',refining:true});
 		await new Promise(resolve=>setImmediate(resolve));
 		const ghost=render();
 		assert.equal(ghost.children[0]?.children[0]??null,draft?null:'核对表头');
-		assert.match(ghost.children[1].props.title,/核对表头/);
+		assert.match(ghost.children[1].children[0].props.title,/核对表头/);
+		assert.equal(ghost.children[1].children[0].props.className,'at-session-accept');
+		assert.equal(ghost.children[1].children[1].props.title,'engineeringPending');
+		assert.equal(ghost.children[1].children[1].props['aria-busy'],true);
 		if(draft) {
-			ghost.children[1].props.onClick();
+			ghost.children[1].children[0].props.onClick();
 			assert.deepEqual(inserts,[{value:'核对表头',start:draft.length,end:draft.length}]);
 		}
 		revision++;
 		assert.equal(render(),null);
-		assert.equal(requests.length,1);
+		assert.equal(requests.length,2);
+		assert.match(requests[1].url,/trigger=open$/);
 		assert.equal(requests[0].signal.aborted,true);
+		requests[1].reply({seq:3,text:'细化后的提议'});
 		await new Promise(resolve=>setImmediate(resolve));
 		assert.equal(render(),null);
 	}
+});
+
+test('a mounted composer reads the flushed turn, including a late report, and leaves edits alone',async()=>{
+	const source=await readFile(new URL('../client.js',import.meta.url),'utf8');
+	const React=makeReact(),requests=[];
+	React.useCallback=fn=>fn;
+	let definition,overlay,stream,busy=false,draft='',revision=1,visibility;
+	const document={hidden:true,createElement:()=>({dataset:{}}),head:{append(){}},
+		addEventListener(type,fn){if(type==='visibilitychange')visibility=fn;}};
+	vm.runInNewContext(source,{
+		window:{__ModuleLoader__:{load:v=>{definition=v;}}},
+		document,AbortController,clearTimeout,
+		EventSource:class {constructor(url){assert.match(url,/session=s&watch=1/);stream=this;} close(){}},
+		fetch:(url,{signal})=>new Promise(resolve=>requests.push({url,signal,reply:data=>resolve({ok:true,json:async()=>data})})),
+	});
+	definition.factory(()=>React).apply({
+		effect(fn){fn();},locale:{register(){},bind:()=>key=>key},get:()=>undefined,
+		slots:{inject(name,fn){fn();},register(opts,fn){if(opts.id==='ai-team-next-input')overlay=fn;}},
+	});
+	const inserted=[];
+	const inputActions={captureInsertion:()=>({draftRev:revision}),insertText:text=>{inserted.push(text);return true;}};
+	const render=()=>overlay({sessionId:'s',inputActions,
+		useSession:sel=>sel({openState:'open',blank:false,running:busy,pendingSubmissions:[]}),
+		useInput:sel=>sel({draft,draftRev:revision,phase:'plain',attachmentIds:[],occurrences:[]})}).children[0];
+	render();
+	assert.equal(requests.length,0);
+	assert.equal(stream,undefined);
+	document.hidden=false;visibility();render();
+	busy=true;render();
+	assert.ok(requests[0].signal.aborted);
+	busy=false;render();
+	assert.match(requests[1].url,/trigger=open&phase=first&sync=1$/);
+	stream.onmessage({data:'7'});render();
+	assert.ok(requests[1].signal.aborted);
+	requests[1].reply({seq:3,text:'旧汇报'});
+	requests[2].reply({seq:6,text:'给我两行开馆时间。'});
+	await new Promise(resolve=>setImmediate(resolve));
+	assert.equal(render().children[0].children[0],'给我两行开馆时间。');
+	draft='我正在写';revision++;render();stream.onmessage({data:'9'});render();
+	assert.equal(requests.length,3);
+	draft='';revision++;render();
+	requests[3].reply({text:null});
+	await new Promise(resolve=>setImmediate(resolve));
+	const refresh=render().children[1].children[3];
+	assert.equal(refresh.props['aria-label'],'refreshNextInput');
+	refresh.props.onClick();render();
+	assert.match(requests[4].url,/trigger=open&phase=first&sync=1&history=full$/);
+	const pending=render().children[1].children[3];
+	assert.equal(pending.props['aria-busy'],true);
+	pending.props.onClick();render();
+	assert.ok(requests[4].signal.aborted);
+	requests[5].reply({seq:11,text:'刷新后的建议',followups:['对比两列','核对原始记录'],reasons:['确认差异','排除录入错误'],review:{phases:[{start:1,end:2,goal:'核对'}]}});
+	requests[4].reply({seq:10,text:'过期结果'});
+	await new Promise(resolve=>setImmediate(resolve));
+	assert.equal(render().children[0].children[0],'刷新后的建议');
+	const tools=render().children[1].children;
+	assert.equal(tools[1].props['aria-label'],'followupAction · 2');
+	assert.equal(tools[2].props['aria-label'],'humanIntentReview');
+	assert.equal(tools[3].props['aria-busy'],false);
+	assert.equal(render().children[3].props.role,'dialog');
+	const panel=render().children.find(c=>c?.props?.role==='dialog');
+	assert.equal(panel.props.popover,'auto');
+	assert.equal(panel.children[2].children[0].children[0],'preferredAction');
+	assert.equal(panel.children[3].children[2].children[0],'排除录入错误');
+	assert.deepEqual(inserted,[]);
+	panel.children[3].props.onClick();
+	assert.deepEqual(inserted,['核对原始记录']);
 });
 
 test('session header keeps the board shortcut scoped to the current session', async () => {
@@ -275,7 +357,13 @@ test('session header keeps the board shortcut scoped to the current session', as
 test('headless render: workbench main path evaluates every component without reference errors', async () => {
 	const source = await readFile(new URL('../client.js', import.meta.url), 'utf8');
 	const bootstrap = structuredClone(BOOTSTRAP);
+	bootstrap.heapPressure = true;
 	bootstrap.agents[0].sessionId = 'session-a1';
+	bootstrap.goalProgress = { focus: 't1', updatedAt: now, completed: 0, goals: [
+		{ title: '核验登录', taskIds: ['t1'], currentId: 't1', done: 0, advice: { text: '核对请求', why: '确认来源' } },
+		{ title: '迁移验收', taskIds: ['t4'], currentId: 't4', done: 0, blocker: { kind: 'dependency', detail: 2 } },
+	] };
+	const promptWrites = [];
 	const openedSessions = [];
 	const React = makeReact();
 	const sandboxBox = { captured: null };
@@ -294,7 +382,7 @@ test('headless render: workbench main path evaluates every component without ref
 		EventSource: class { addEventListener() {} close() {} },
 		location: { href: 'http://127.0.0.1:28862/', pathname: '/', search: '' },
 		URL, URLSearchParams,
-		requestAnimationFrame: () => 0,
+		requestAnimationFrame: callback => setTimeout(callback, 0),
 		setTimeout: () => 0, clearTimeout() {},
 		console: { log() {}, error() {}, warn() {} },
 		fetch: async (url, options) => {
@@ -303,6 +391,10 @@ test('headless render: workbench main path evaluates every component without ref
 			if (path === '/ai-team/api/bootstrap') {
 				if (String(url).endsWith('prj_other')) return ok({ ...BOOTSTRAP, project: BOOTSTRAP.projects[1], agents: [{ id: 'a3', name: '新成员', status: 'idle' }] });
 				return ok(bootstrap);
+			}
+			if (path === '/ai-team/api/prompts') {
+				if (options?.body) promptWrites.push(JSON.parse(options.body));
+				return ok({revision:'r1',maxLength:4000,defaults:{report:'报告',lead:'主理人',advice:'核查依据'},values:{report:'现有报告',lead:'主理人',advice:'核查依据'}});
 			}
 			if (path === '/ai-team/api/projects/prj_t/commands') {
 				const command = JSON.parse(options.body);
@@ -328,7 +420,11 @@ test('headless render: workbench main path evaluates every component without ref
 	const definition = sandboxBox.captured;
 	assert.equal(definition.id, '@suifei/dsh-ai-team');
 
-	const mod = definition.factory(() => React);
+	const mod = definition.factory(name => {
+		if (name === 'react') return React;
+		assert.equal(name, '@deepseek-ai/dsh-client-ui-primitives/client');
+		return { Button: 'button', Modal: 'dsh-modal', StateDot: 'dsh-state-dot', Tag: 'dsh-tag', useModalLayer() {} };
+	});
 	let mainRender = null;
 	const ctx = {
 		effect(fn) { fn(); },
@@ -387,6 +483,7 @@ test('headless render: workbench main path evaluates every component without ref
 		return value;
 	});
 	assert.ok(flattened.includes('Task #'), 'task cards must render');
+	assert.ok(flattened.includes('heapPressure'), 'show the reason dispatch is on hold');
 
 	const byClass = (tree, className) => {
 		const found = [];
@@ -405,6 +502,18 @@ test('headless render: workbench main path evaluates every component without ref
 		assert.ok(cancel);
 		cancel.props.onClick();
 	};
+	byClass(tree3, 'at-goalbutton')[0].props.onClick();
+	const goals = byClass(mainRender(), 'at-goal-dialog')[0];
+	assert.equal(goals.type, 'dsh-modal');
+	assert.equal(goals.props.open, true);
+	assert.equal(goals.props.closeLabel, 'agentTeam.close');
+	assert.deepEqual(byClass(goals, 'at-goalcard').map(card => card.props['data-focus']), [true, false]);
+	assert.equal(byClass(goals, 'at-goalstep')[0].props['aria-current'], 'step');
+	assert.equal(byClass(goals, 'at-goalstep')[0].children[0].type, 'dsh-state-dot');
+	assert.equal(byClass(goals, 'at-goalstep')[0].children.at(-1).type, 'dsh-tag');
+	assert.equal(byClass(goals, 'at-goaladvice')[0].children[2].children[0], '确认来源');
+	assert.match(byClass(goals, 'at-goalblock')[0].children.join(''), /goal_dependency.*2/);
+	goals.props.onClose();
 	const memberRow = byClass(tree3, 'at-agent')[0];
 	assert.equal(memberRow.props.role, 'listitem');
 	assert.equal(byClass(memberRow, 'at-agentchat').length, 0, 'the member row has no separate chat icon');
@@ -446,6 +555,26 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.equal(byClass(releasedGroup, 'at-blocked').length, 0);
 	assert.equal(byClass(releasedGroup, 'at-dep').length, 3);
 	waiting.blocked = true;
+
+	// 来源页保持挂载，返回后继续之前的搜索，键盘换页与点击使用同一条路径。
+	const tabButton = key => byClass(mainRender(),'at-tab').find(node=>node.props['data-tab']===key);
+	tabButton('center').props.onClick();
+	const search = () => byClass(mainRender(),'at-centerinput')[0].children[0];
+	search().props.onChange({target:{value:'登录'}});
+	const taskTable = byClass(mainRender(),'at-centertable')[0];
+	const assignee = byClass(taskTable,'at-tasklink').find(link=>byClass(link,'at-avatar').length);
+	let restored = 0;
+	assignee.props.onClick({currentTarget:{isConnected:true,focus(){restored++;}}});
+	assert.equal(byClass(mainRender(),'at-memberview').length,1);
+	assert.equal(search().props.value,'登录');
+	byClass(mainRender(),'at-memberviewhead')[0].children[0].props.onClick();
+	assert.equal(byClass(mainRender(),'at-memberview').length,0);
+	assert.equal(search().props.value,'登录');
+	await new Promise(resolve => setTimeout(resolve, 0));
+	assert.equal(restored,1);
+	assert.equal(tabButton('center').props['aria-selected'],true);
+	byClass(mainRender(),'at-tabs')[0].props.onKeyDown({key:'Home',preventDefault(){},currentTarget:{querySelectorAll:()=>[]}});
+	assert.equal(tabButton('main').props['aria-selected'],true);
 
 	// R-04 防刷屏回归：管理视图的 UI children 不得携带超长技术原文
 	// （失败 message 等调试串只允许出现在 hover title 属性里）。
@@ -577,6 +706,27 @@ test('headless render: workbench main path evaluates every component without ref
 	const teamTree = mainRender();
 	const teamPage = find(teamTree, (node) => node.type === 'TeamManagementPage');
 	assert.ok(teamPage, 'management page opens');
+	const promptButton = (tree,key) => find(tree,node=>node.type==='button' && node.children?.includes('agentTeam.'+key));
+	promptButton(teamPage,'teamPrompts').props.onClick();
+	const editor = () => find(mainRender(),node=>node.type==='dsh-modal' && node.props.title==='agentTeam.teamPrompts');
+	assert.ok(editor());
+	await new Promise(resolve=>setTimeout(resolve,10));
+	const promptText=()=>find(editor(),node=>node.type==='textarea').props;
+	assert.equal(promptText().value,'现有报告');
+	promptButton(editor(),'promptReset').props.onClick();
+	assert.equal(promptText().value,'报告');
+	find(editor(),node=>node.type==='select').props.onChange({target:{value:'advice'}});
+	assert.equal(promptText().value,'核查依据');
+	promptText().onChange({target:{value:'核查凭证。'}});
+	promptButton(editor(),'prompt_lead').props.onClick();
+	promptText().onChange({target:{value:' '}});
+	assert.equal(promptButton(editor().props.footer,'save').props.disabled,true);
+	promptText().onChange({target:{value:'先核对证据。'}});
+	promptButton(editor(),'prompt_report').props.onClick();
+	assert.equal(promptText().value,'报告');
+	await promptButton(editor().props.footer,'save').props.onClick();
+	assert.deepEqual(promptWrites,[{revision:'r1',changes:{report:null,lead:'先核对证据。',advice:'核查凭证。'}}]);
+	assert.equal(editor(),null);
 	assert.equal(teamPage.props.project.id, 'prj_t');
 	assert.deepEqual(Array.from(teamPage.props.projects, (project) => project.id), ['prj_t', 'prj_other'], 'archived projects cannot be selected here');
 	const teamMemberRow = byClass(teamPage, 'at-agent')[0];
