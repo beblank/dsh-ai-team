@@ -203,9 +203,12 @@ dsh --profile web --no-open --port 33271
 <a href="https://github.com/xiuchuan666"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/xiuchuan666.svg" width="28" height="28" alt="" /> xiuchuan666</a>
 <a href="https://github.com/yuwanbushiwanzi"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/yuwanbushiwanzi.svg" width="28" height="28" alt="" /> yuwanbushiwanzi</a>
 <a href="https://github.com/reY2ox"><img src="https://cdn.jsdelivr.net/npm/@suifei/dsh-ai-team@0.4.195/media/contributors/reY2ox.svg" width="28" height="28" alt="" /> reY2ox</a>
+<a href="https://github.com/SongheGitHub"><img src="https://cdn.jsdelivr.net/npm/@suifei/dsh-ai-team@0.4.198/media/contributors/SongheGitHub.svg" width="28" height="28" alt="" /> SongheGitHub</a>
 <!-- readme: contributors -end -->
 
 ## 最近更新
+
+**0.4.198**　主对话直接交办即可，无需 @ 成员。尚未设置工作目录时，消息先排队，保存目录后自动投递。每条消息旁都能看到投递状态。
 
 **0.4.197**　明确的单卡代码任务可直接交给工程师，独立 QA 带着交单证据复验，减少重复探查和验收后的额外调用。[查看同题实测和耗时拆解](#single-task-benchmark)
 
