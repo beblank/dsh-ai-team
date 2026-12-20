@@ -78,7 +78,7 @@ test('a resume racing a held delivery retries promptly and a paused project cons
 	h.wakes.setPaused('prj_1', true);
 	h.wakes.defer(queued('second', { projectId: 'other', root }));
 	h.wakes.capacityReleased(root);
-	assert.deepEqual(h.live().map(timer => timer.ms), [5]);
+	assert.deepEqual(h.live().map(timer => timer.ms), [0]);
 	await h.fire(h.live()[0]);
 	h.wakes.setPaused('other', true);
 	h.wakes.setPaused('other', false);
@@ -363,12 +363,12 @@ test('capacity: a released slot wakes the oldest waiter in that exact tree, FIFO
 	assert.equal(rows.at(-1).queued, 1);
 	wakes.observe({ id: 'sess-of-mem_2' }, turnEnd);
 	wakes.capacityReleased({ id: rootA.id });
-	assert.equal(live().filter((timer) => timer.ms === 5).length, 0);
+	assert.equal(live().filter((timer) => timer.ms === 0).length, 0);
 	wakes.capacityReleased(rootB);
-	await fire(live().find((timer) => timer.ms === 5));
+	await fire(live().find((timer) => timer.ms === 0));
 	assert.deepEqual(delivered.map((entry) => entry.memberId), ['mem_other']);
 	wakes.capacityReleased(rootA);
-	const armed = live().filter((timer) => timer.ms === 5);
+	const armed = live().filter((timer) => timer.ms === 0);
 	assert.equal(armed.length, 1);
 	await fire(armed[0]);
 	assert.deepEqual(delivered.map((entry) => [entry.kind, entry.memberId]), [['capacity', 'mem_other'], ['capacity', 'mem_9']]);
@@ -378,7 +378,7 @@ test('capacity: a released slot wakes the oldest waiter in that exact tree, FIFO
 	// 同一棵树释放两个槽位 → 依次叫最早的两位。
 	wakes.capacityReleased(rootA);
 	wakes.capacityReleased(rootA);
-	const settle = live().filter((timer) => timer.ms === 5);
+	const settle = live().filter((timer) => timer.ms === 0);
 	assert.equal(settle.length, 2);
 	for (const timer of settle) await fire(timer);
 	assert.deepEqual(delivered.slice(2).map((entry) => entry.memberId), ['mem_9', 'mem_10']);
@@ -389,6 +389,129 @@ test('capacity: a released slot wakes the oldest waiter in that exact tree, FIFO
 	assert.equal(rows.at(-1).ev, 'wake.capacity.recovered');
 	assert.equal(isErrorEvent('wake.capacity.recovered'), true, '排到了在发布默认级别可见');
 	assert.equal(isErrorEvent('wake.capacity'), false);
+});
+
+test('capacity: one free slot starts number seven at once; another release does not wait for its receipt', async () => {
+	const root = {}, other = {};
+	const seven = Promise.withResolvers();
+	const h = harness({ redeliver: async ({ projectId, memberId, plan }) => {
+		if (memberId === '7') await seven.promise;
+		h.wakes.delivered(projectId, memberId, { planKey: plan.key });
+		return 'discard'; // index.js returns the same terminal result for both a receipt and an invalid plan.
+	} });
+	const ready = () => h.live().filter(timer => timer.ms === 0);
+	for (const id of ['7', '8', '9']) h.wakes.defer(queued(id, { root }));
+	assert.equal(h.wakes.hasCapacityWaiter(other), false);
+	assert.equal(h.wakes.hasCapacityWaiter(root, 4), false);
+	assert.equal(h.wakes.hasCapacityWaiter(root, 3), true);
+	h.wakes.capacityReleased(root);
+	assert.equal(ready().length, 1);
+	await h.fire(ready()[0]);
+	assert.deepEqual(h.delivered.map(e => e.memberId), ['7']);
+	assert.equal(h.wakes.hasCapacityWaiter(root, 3), true, 'the pending receipt still owns a slot');
+	h.wakes.fillAvailable(root, 1);
+	assert.equal(ready().length, 0, 'a sample cannot credit the same slot twice');
+	h.wakes.capacityReleased(root);
+	await h.fire(ready()[0]);
+	assert.deepEqual(h.delivered.map(e => e.memberId), ['7', '8']);
+	seven.resolve();
+	await h.flush();
+	assert.equal(ready().length, 0, 'successful receipts never chain another activation');
+	h.wakes.setPaused('prj_1', true);
+	assert.equal(h.wakes.hasCapacityWaiter(root), false);
+	h.wakes.dispose();
+});
+
+test('capacity: an obsolete head transfers its slot once, a new capacity rejection does not', async () => {
+	const root = {};
+	const h = harness({ redeliver: ({ memberId }) => {
+		if (memberId === '8') h.wakes.defer(queued(memberId, { root, retry: true }));
+		return 'discard';
+	} });
+	const ready = () => h.live().filter(timer => timer.ms === 0);
+	for (const id of ['7', '8', '9']) h.wakes.defer(queued(id, { root }));
+	h.wakes.capacityReleased(root);
+	await h.fire(ready()[0]);
+	assert.equal(ready().length, 1, 'obsolete number seven did not consume the slot');
+	await h.fire(ready()[0]);
+	assert.equal(ready().length, 0, 'number eight was actually blocked by the host');
+	assert.deepEqual(h.wakes.pending().map(e => e.memberId), ['8', '9'], 'equal timestamps retain FIFO through retry');
+	await h.fire(h.live().find(timer => timer.ms === 30));
+	assert.deepEqual(h.delivered.map(e => e.memberId), ['7', '8'], 'tail timer cannot overtake the older retry');
+	h.wakes.capacityReleased(root);
+	await h.fire(ready()[0]);
+	assert.deepEqual(h.delivered.map(e => e.memberId), ['7', '8', '8']);
+	h.wakes.dispose();
+});
+
+test('capacity: skip busy or already reserved recipients and use a live sample only for unpromised slots', async () => {
+	const root = {};
+	const held = Promise.withResolvers();
+	const h = harness({ redeliver: ({ memberId }) => memberId === 'busy' ? held.promise : undefined });
+	h.wakes.defer(queued('busy', { kind: 'inbox', plan: plan('member_message', 'busy') }));
+	await h.fire(h.live()[0]);
+	h.wakes.defer(queued('busy', { root }));
+	for (const taskId of ['a', 'b']) h.wakes.defer(queued('qa', { root, plan: {
+		...plan('review_requested', 'qa'), taskId, key: 'review-' + taskId,
+	} }));
+	for (const id of ['7', '8']) h.wakes.defer(queued(id, { root }));
+	h.wakes.capacityReleased(root);
+	h.wakes.fillAvailable(root, 2);
+	h.wakes.fillAvailable(root, 2);
+	const ready = h.live().filter(timer => timer.ms === 0);
+	assert.equal(ready.length, 2);
+	for (const timer of ready) await h.fire(timer);
+	assert.deepEqual(h.delivered.map(e => e.plan.key), ['member_message:busy', 'review-a', 'task_assigned:7']);
+	held.resolve();
+	await h.flush();
+	h.wakes.dispose();
+});
+
+test('capacity: restore keeps the same-millisecond retry order and exact deadline, bound only to the new live tree', async () => {
+	let snapshot = [];
+	const store = { read: () => snapshot, write: entries => { snapshot = structuredClone(entries); } };
+	const old = {}, current = {};
+	const a = harness();
+	a.wakes.attach('prj_1', store);
+	for (const id of ['7', '8']) a.wakes.defer(queued(id, { root: old }));
+	a.wakes.capacityReleased(old);
+	await a.fire(a.live().find(timer => timer.ms === 0));
+	a.wakes.defer(queued('7', { root: old, retry: true }));
+	assert.deepEqual(snapshot.map(entry => [entry.memberId, entry.queuedAt, entry.dueAt]), [['7', 1000, 1060], ['8', 1000, 1030]]);
+	a.wakes.dispose();
+	const b = harness();
+	b.tick(10);
+	b.wakes.attach('prj_1', store);
+	b.wakes.bindRoot('prj_2', old);
+	b.wakes.bindRoot('prj_1', current);
+	b.wakes.capacityReleased(old);
+	assert.deepEqual(b.live().map(timer => timer.ms), [50, 20]);
+	assert.equal(b.wakes.hasCapacityWaiter(current), true);
+	assert.equal(b.wakes.hasCapacityWaiter(old), false);
+	b.wakes.capacityReleased(current);
+	await b.fire(b.live().find(timer => timer.ms === 0));
+	assert.deepEqual(b.delivered.map(e => e.memberId), ['7']);
+	assert.equal(b.rows.find(row => row.trigger === 'slot-release').waitedMs, 10);
+	b.wakes.dispose();
+});
+
+test('capacity: replacement roots revoke old reservations and stale callbacks cannot double-start a waiter', async () => {
+	const h = harness();
+	const old = { id: 'pmo' }, current = { id: 'pmo' };
+	h.wakes.bindRoot('prj_1', old);
+	h.wakes.defer(queued('7'));
+	h.wakes.capacityReleased(old);
+	const stale = h.live()[0];
+	assert.equal(stale.ms, 0);
+	h.wakes.bindRoot('prj_1', current);
+	h.wakes.capacityReleased(old);
+	assert.deepEqual(h.live().map(timer => timer.ms), [30]);
+	h.wakes.fillAvailable(current, 1);
+	await h.fire(stale);
+	assert.equal(h.delivered.length, 0);
+	await h.fire(h.live()[0]);
+	assert.deepEqual(h.delivered.map(entry => entry.memberId), ['7']);
+	h.wakes.dispose();
 });
 
 test('delivered is a no-op for members never deferred; dispose clears every timer and stops redelivery; redeliver errors are logged', async () => {
@@ -428,11 +551,15 @@ test('index.js defers both kinds instead of recording a failure, redelivers thro
 	const index = readFileSync(new URL('../index.js', import.meta.url), 'utf8');
 	const catchAt = index.indexOf('const deferKind = deferredWakeKind(error);');
 	assert.ok(catchAt > 0);
-	const catchBlock = index.slice(catchAt, catchAt + 500);
+	const failureAt = index.indexOf('const causeChain = describeCauseChain(error);', catchAt);
+	assert.ok(failureAt > catchAt, '判定在失败记录之前');
+	const catchBlock = index.slice(catchAt, failureAt);
 	assert.match(catchBlock, /deferredWakes\.defer\(\{ kind: deferKind, sessionId: deferMember\?\.sessionId \?\? null, root: parentInfo\.agent, projectId: projectRuntime\.id, memberId: plan\.memberId, plan, retry \}\)/);
-	assert.match(catchBlock, /plan, retry \}\)\) \{\s*return;\s*\}/, '暂存后退出本次投递，跳过失败记录');
-	assert.ok(catchAt < index.indexOf('const causeChain = describeCauseChain(error);'), '判定在失败记录之前');
-	assert.match(index, /await deliverWakePlans\(runtime, \[plan\], \{ retry: true \}\);/, '补投与规划同一份投递实现');
+	assert.match(catchBlock, /if \(deferKind === 'capacity' && !retry\)\s*\{\s*deferredWakes\.fillAvailable\(/, '初次入队核对是否错过释放事件');
+	assert.match(catchBlock, /return;\s*\}\s*$/, '暂存后退出本次投递，跳过失败记录');
+	assert.match(index, /await deliverWakePlans\(runtime, \[plan\], \{ retry: true, capacityRetry: kind === 'capacity' \}\);/, '只有已排队的容量补投可使用预留名额');
+	assert.match(index, /deferredWakes\.bindRoot\(projectId, value\.agent\)/, '恢复后按本项目的真实父代理绑定容量队列');
+	assert.match(index, /deferredWakes\.hasCapacityWaiter\(root, remainingSlots\)/, '新投递不能插队');
 	assert.match(index, /if \(paused\(runtime\)\) return false;/, '暂停期间保留待补投的计划');
 	assert.match(index, /deferredWakes\.delivered\(projectRuntime\.id, plan\.memberId, /);
 	assert.match(index, /try \{ deferredWakes\.observe\(session, event\); \}/);

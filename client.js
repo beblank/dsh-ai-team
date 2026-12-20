@@ -6447,9 +6447,29 @@ window.__ModuleLoader__.load({
 				let source = null;
 				let retryTimer = null;
 				let retryDelay = 2000;
+				const pendingFrames = new Set();
+				const flushHidden = () => {
+					if (document.hidden) for (const ack of pendingFrames) ack();
+				};
+				document.addEventListener?.('visibilitychange', flushHidden);
 				const openStream = () => {
 					if (!alive || typeof EventSource !== 'function' || !projectId) return;
-					source = new EventSource('/ai-team/api/projects/' + encodeURIComponent(projectId) + '/events');
+					source = new EventSource('/ai-team/api/projects/' + encodeURIComponent(projectId) + '/events?frames=1');
+					// 新成员会话让宿主同步刷新侧栏。仅在启动时回传绘制进度，后台窗口不等待动画帧。
+					source.addEventListener('session-frame', ({data:id}) => {
+						if (!alive) return;
+						const ack = () => {
+							if (pendingFrames.delete(ack)) void fetch('/ai-team/api/session-frame', {
+								method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({id}),
+							}).catch(()=>{});
+						};
+						pendingFrames.add(ack);
+						if (document.hidden) ack();
+						else requestAnimationFrame(()=>requestAnimationFrame(()=>{
+							if (typeof requestIdleCallback === 'function') requestIdleCallback(ack, {timeout:3000});
+							else ack();
+						}));
+					});
 					source.addEventListener('change', (raw) => {
 						if (!alive) return;
 						retryDelay = 2000;
@@ -6472,6 +6492,7 @@ window.__ModuleLoader__.load({
 					});
 					source.addEventListener('error', () => {
 						if (!alive) return;
+						pendingFrames.clear();
 						console.error(PKG + ': event stream unavailable');
 						if (!streamDownRef.current) {
 							streamDownRef.current = true;
@@ -6493,6 +6514,8 @@ window.__ModuleLoader__.load({
 				openStream();
 				return () => {
 					alive = false;
+					document.removeEventListener?.('visibilitychange', flushHidden);
+					pendingFrames.clear();
 					if (controller) controller.abort();
 					if (retryTimer !== null) clearTimeout(retryTimer);
 					if (source) source.close();

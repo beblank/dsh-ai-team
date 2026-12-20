@@ -10,6 +10,9 @@ import assert from 'node:assert/strict';
 import { NINE_DIMENSIONS, scoreSkillRubric, formatRubric } from '../lib/skillopt/rubric.js';
 import { buildPairPrompt, decideByMajority, normalizeVoteCount, parseJudgeOutput, voteFromParsed } from '../lib/skillopt/judge.js';
 import { judgePair } from '../lib/skillopt/judge-runner.js';
+import { makeJudge } from '../lib/skillopt/gate-wiring.js';
+import { makeGenerator } from '../lib/skillopt/optimize-wiring.js';
+import { createMemberStartQueue } from '../lib/runtime/member-starts.js';
 import { createAdoptGate, wrapToolsWithAdoptGate } from '../lib/skillopt/adopt-gate.js';
 import { awaitActivationText, extractAssistantText } from '../lib/skillopt/subagent-text.js';
 
@@ -144,6 +147,49 @@ test('judge-runner: spawns N independent subagents and aggregates majority', asy
 	assert.equal(result.verdict, 'keep');
 	assert.equal(result.better, 2);
 	assert.equal(result.worse, 1);
+});
+
+test('SkillOpt shares one start queue, releasing each child before reading the verdict', async () => {
+	const trace = [];
+	let time = 0;
+	const memberStarts = createMemberStartQueue({
+		now: () => time += 1000,
+		log: ({ kind }) => trace.push('released:' + kind),
+	});
+	const deps = {
+		memberStarts,
+		ensureParent: async () => ({ agent: { id: 'parent' } }),
+		providerName: () => 'local',
+		subagents: { async startActivation({ label }) {
+			trace.push(label);
+			if (label === 'skillopt-judge-1') throw new Error('first start failed');
+			return {
+				childId: label, outputStart: 7,
+				get result() {
+					trace.push('read');
+					return Promise.resolve('{"better":"tie","margin":"slight","reason":"equivalent"}');
+				},
+			};
+		} },
+	};
+	const judge = makeJudge(deps);
+	const generator = makeGenerator({ ...deps, cwd: '.' });
+	const request = { before: 'old', after: 'new', projectDir: '.' };
+	const candidate = { before: 'old', dimension: { id: 1, name: 'frontmatter', score: 3, weight: 7 }, round: 1 };
+	const result = await judge(request);
+	assert.deepEqual(result.errors, ['judge 1: first start failed']);
+	assert.deepEqual(await generator.start(candidate), { childId: 'skillopt-optimize-1', outputStart: 7 });
+	assert.deepEqual(trace, [
+		'skillopt-judge-1', 'released:skill',
+		'skillopt-judge-2', 'released:skill', 'read',
+		'skillopt-judge-3', 'released:skill', 'read',
+		'skillopt-optimize-1', 'released:skill',
+	]);
+	memberStarts.dispose();
+	const starts = trace.length;
+	assert.equal((await judge(request)).valid, 0);
+	await assert.rejects(generator.start(candidate), { code: 'E_PROJECT_PAUSED' });
+	assert.equal(trace.length, starts, 'closed queue never starts an unpaced child');
 });
 
 test('judge-runner: unparseable judge output becomes an invalid vote, not a pass', async () => {

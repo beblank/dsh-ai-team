@@ -450,7 +450,7 @@ function byClass(tree, className) {
 	return found;
 }
 
-async function dispatchHarness({upload,post,setup}={}) {
+async function dispatchHarness({upload,post,setup,browser,onFrame}={}) {
 	const source=await readFile(new URL('../client.js',import.meta.url),'utf8');
 	const data=structuredClone(BOOTSTRAP),React=makeReact(),commands=[],uploads=[];
 	data.projects[0].owner='a1';
@@ -465,9 +465,11 @@ async function dispatchHarness({upload,post,setup}={}) {
 		document:{createElement:()=>({dataset:{}}),head:{append:idle},addEventListener:idle,removeEventListener:idle,querySelector:()=>null},
 		URL,URLSearchParams,AbortController,setTimeout:idle,clearTimeout:idle,requestAnimationFrame:idle,
 		EventSource:class { addEventListener(){} close(){} },
+		...browser,
 		fetch:async(url,options)=>{
 			const ok=body=>({ok:true,json:async()=>body});
 			if (url.startsWith('/ai-team/api/bootstrap')) return ok(data);
+			if (url==='/ai-team/api/session-frame') { onFrame(JSON.parse(options.body).id); return ok({}); }
 			if (url.startsWith('/ai-team/api/attachments?')) {
 				uploads.push(options.body.name);
 				if (upload) return upload(options.body);
@@ -513,6 +515,36 @@ async function dispatchHarness({upload,post,setup}={}) {
 	};
 	return {data,commands,uploads,render,find,panel,editor,update,send,open,select,tick,idle,MAX_ATTACHMENTS,MAX_FILE_BYTES};
 }
+
+test('hiding the workbench acknowledges pending render frames once and ignores stale project callbacks',async()=>{
+	const frames=[],idle=[],acks=[];
+	const document=Object.assign(new EventTarget(),{hidden:false,createElement:()=>({dataset:{}}),head:{append(){}},querySelector:()=>null});
+	let emit;
+	const {render,select,data}=await dispatchHarness({onFrame:id=>acks.push(id),browser:{
+		document,requestAnimationFrame:fn=>frames.push(fn),requestIdleCallback:fn=>idle.push(fn),
+		EventSource:class {
+			addEventListener(type,fn) { if (type==='session-frame') emit=id=>fn({data:id}); }
+			close() {}
+		},
+	}});
+	render();
+	const paint=()=>{while(frames.length)frames.shift()();};
+	emit('waiting-for-idle');
+	paint();
+	emit('waiting-for-paint');
+	assert.deepEqual(acks,[]);
+	document.hidden=true;
+	document.dispatchEvent(new Event('visibilitychange'));
+	emit('already-hidden');
+	assert.deepEqual(acks,['waiting-for-idle','waiting-for-paint','already-hidden']);
+	document.hidden=false;
+	emit('switching-project');
+	await select(data.projects[1]);
+	emit('visible');
+	paint();
+	while(idle.length)idle.shift()();
+	assert.deepEqual(acks,['waiting-for-idle','waiting-for-paint','already-hidden','visible']);
+});
 
 test('the workflow preview assigns independent steps, clears stale links and rejoins all branches',async()=>{
 	const {render,commands,find,data,update}=await dispatchHarness({

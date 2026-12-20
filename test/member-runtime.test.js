@@ -92,6 +92,56 @@ test('pausing while a wake is preparing prevents transport and a new activation'
 	assert.equal(calls.send.length, 0);
 });
 
+test('both warm and cold sessions wait for delivery and recheck live permissions before sending', async () => {
+	const gate = Promise.withResolvers();
+	const entries = [], events = [];
+	const { runtime, sessions, calls } = makeRuntime({
+		memberStarts: { enter(kind) { entries.push(kind); return gate.promise; } },
+	});
+	const options = { afterDelivery: () => events.push('bound') };
+	const queued = runtime.wake({sessionId:'offline'}, options);
+	sessions.set('live', {id:'live', sandbox:TEAM_PRESET});
+	const live = runtime.wake({sessionId:'live'}, options);
+	assert.deepEqual(entries, ['restore','wake']);
+	assert.equal(calls.send.length,0);
+	sessions.set('offline',{id:'offline',sandbox:'workspace-write'});
+	gate.resolve(changed=>events.push(changed));
+	assert.equal((await queued).cold,false);
+	assert.equal((await live).cold,false);
+	assert.equal(sessions.get('offline').sandbox,TEAM_PRESET);
+	assert.equal(events[0],'bound');
+	assert.equal(events.filter(x=>x===true).length,2);
+	assert.deepEqual(calls.send.map(item=>item.targetId).sort(),['live','offline']);
+});
+
+test('a review finished during the wait cannot reopen its reviewer or request another screen refresh', async () => {
+	const gate = Promise.withResolvers();
+	const { runtime, calls } = makeRuntime({memberStarts:{ enter:()=>gate.promise }});
+	const releases = [];
+	let pending = true;
+	const result = runtime.wake({sessionId:'offline'}, {stillNeeded:()=>pending});
+	pending = false;
+	gate.resolve(changed=>releases.push(changed));
+	assert.deepEqual(await result, {skipped:true});
+	assert.deepEqual(releases,[false]);
+	assert.equal(calls.send.length,0);
+});
+
+test('a paused or rejected restore releases its slot, shutdown never sends a queued message', async () => {
+	let releases = 0;
+	const { runtime, calls } = makeRuntime({memberStarts:{enter:async()=>()=>{releases++;}}});
+	const member = {sessionId:'offline'};
+	await assert.rejects(runtime.wake(member,{beforeDelivery(){throw Error('paused');}}), /paused/);
+	assert.equal(releases,1);
+	runtime.subagents.sendMessage = async()=>{throw Error('capacity');};
+	await assert.rejects(runtime.wake(member),/capacity/);
+	assert.equal(releases,2);
+	runtime.memberStarts.enter = async()=>null;
+	await assert.rejects(runtime.wake(member),{code:'E_PROJECT_PAUSED'});
+	assert.equal(releases,2);
+	assert.equal(calls.send.length,0);
+});
+
 test('validatePermissionProfile accepts only danger-full-access/never', () => {
 	assert.equal(validatePermissionProfile({ permissionPresets: permissionPresets(), sandboxPolicy: sandboxPolicy() }).ok, true);
 	assert.equal(validatePermissionProfile({ permissionPresets: permissionPresets({ valid: false }), sandboxPolicy: sandboxPolicy() }).ok, false);

@@ -292,32 +292,43 @@ test('slow delivery only holds its own member, other members fill free slots in 
 	assert.deepEqual(started,[0,2,3,1]);
 });
 
-test('cold session creation is staggered without waiting for earlier deliveries or delaying warm sessions',async()=>{
-	const plans = ['A','B','C','D','E','F','live'].map(memberId=>({memberId}));
-	const running = Promise.withResolvers(), starts = [], gates = [];
-	const job = deliverByMember(plans, 7, async ({memberId})=>{
+test('a fast preparation cannot cut in line and a free slot immediately admits number seven',async()=>{
+	const plans = Array.from({length:7},(_,i)=>({memberId:i+1}));
+	const slow = Promise.withResolvers(), others = Promise.withResolvers(), first = Promise.withResolvers();
+	const starts = [], preparing = [];
+	const job = deliverByMember(plans, 6, async ({memberId}, inOrder)=>{
+		preparing.push(memberId);
+		if (memberId===1) await slow.promise;
+		await inOrder();
 		starts.push(memberId);
-		await running.promise;
-	}, {
-		needsSession: id => id !== 'live',
-		pause: ms => {
-			assert.ok(ms > 0);
-			const gate = Promise.withResolvers();
-			gates.push(gate);
-			return gate.promise;
-		},
+		await (memberId===1 ? first : others).promise;
 	});
 	await new Promise(resolve=>setImmediate(resolve));
-	assert.deepEqual(starts,['A','B','live']);
-	assert.equal(gates.length,1);
-	gates[0].resolve();
+	assert.deepEqual(preparing,[1,2,3,4,5,6]);
+	assert.deepEqual(starts,[]);
+	slow.resolve();
 	await new Promise(resolve=>setImmediate(resolve));
-	assert.deepEqual(starts,['A','B','live','C','D']);
-	gates[1].resolve();
+	assert.deepEqual(starts,[1,2,3,4,5,6]);
+	first.resolve();
 	await new Promise(resolve=>setImmediate(resolve));
-	assert.deepEqual(starts,['A','B','live','C','D','E','F']);
-	running.resolve();
+	assert.deepEqual(starts,[1,2,3,4,5,6,7]);
+	others.resolve();
 	await job;
+});
+
+test('skipping the middle of a batch does not bypass its slow predecessor or block the rest',async()=>{
+	const slow = Promise.withResolvers(), starts = [];
+	const job = deliverByMember(['A','B','C'].map(memberId=>({memberId})),3,async ({memberId}, inOrder)=>{
+		if (memberId==='A') await slow.promise;
+		if (memberId==='B') return;
+		await inOrder();
+		starts.push(memberId);
+	});
+	await new Promise(resolve=>setImmediate(resolve));
+	assert.deepEqual(starts,[]);
+	slow.resolve();
+	await job;
+	assert.deepEqual(starts,['A','C']);
 });
 
 test('startup and PMO dispatch reach all ready assignees after blocked cards, excluding unfinished joins',()=>{
