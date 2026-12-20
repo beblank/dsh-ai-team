@@ -84,7 +84,8 @@ function directoryBrowser(service) {
 	const pickedPaths = [];
 	let stateCursor, refCursor, collectEffects;
 	const cleanups = [];
-	const Browser = runInNewContext(source.slice(
+	const controls = source.slice(source.indexOf('// <form-controls>'), source.indexOf('// </form-controls>'));
+	const Browser = runInNewContext(controls + '\n' + source.slice(
 		source.indexOf('function WorkspaceDirectoryBrowser('), source.indexOf('const emptyBlueprintOpportunity'),
 	) + '\nWorkspaceDirectoryBrowser', {
 		h: (type, props, ...elements) => ({ type, props, elements }), ModalBack: 'backdrop',

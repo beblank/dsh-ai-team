@@ -72,6 +72,15 @@ test('the team tool reads, claims, submits, threads and accepts through real Tea
 		assert.deepEqual(submit.task.submission.evidence, [{ label: proof, ref: '' }]);
 		assert.equal(submit.ok, true);
 		assert.equal(submit.task.status, 'pending_acceptance');
+		assert.equal(service.state.tasks[created.task.id].reviewTargetId, null, 'a2 is still executing a different task');
+		assert.equal(submit.task.reviewQueued, true);
+		assert.deepEqual(JSON.parse(JSON.stringify(submit)),submit,'DSH needs an entirely JSON-compatible tool receipt while waiting');
+		const delivered = await tool.execute({
+			action:'submit', taskId:leadCreate.task.id, expectedRevision:a2Claim.task.revision, body:'完成', evidence:'result.log',
+		}, exec('s2'));
+		assert.equal(delivered.ok, true);
+		await service.assignPendingReviews('prj_test');
+		assert.equal(service.state.tasks[created.task.id].reviewTargetId, 'a2');
 
 		const thread = await tool.execute({ action: 'thread', taskId: created.task.id }, exec('s2'));
 		assert.equal(thread.ok, true);
@@ -87,6 +96,10 @@ test('the team tool reads, claims, submits, threads and accepts through real Tea
 		}, exec('s2'));
 		assert.equal(accept.ok, true);
 		assert.equal(accept.task.status, 'done');
+		// 仅有主理人和执行者，执行者自己的卡没有独立人选。先由 Human 验收，再测下面新增的 QA。
+		await service.dispatch({type:'task.accept',actor:human,projectId:'prj_test',payload:{
+			taskId:leadCreate.task.id,expectedRevision:delivered.task.revision,note:'核对 result.log',confirmed:true,
+		}});
 
 		const selfReview = await tool.execute({
 			action: 'requestChanges', taskId: created.task.id, expectedRevision: accept.task.revision, note: 'x',

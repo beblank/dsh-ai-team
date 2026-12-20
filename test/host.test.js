@@ -4,7 +4,13 @@ import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { apply, inject, name } from '../index.js';
+import { apply, Config, inject, name } from '../index.js';
+
+test('the live plugin setting follows the host by default and accepts only safe nonnegative integers', () => {
+	assert.equal(Config({}).maxConcurrentAgents.get(), 0);
+	assert.equal(Config({ maxConcurrentAgents: 16 }).maxConcurrentAgents.get(), 16);
+	for (const n of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1]) assert.throws(() => Config({ maxConcurrentAgents: n }));
+});
 
 test('bundle metadata is coherent', async () => {
 	const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
@@ -69,6 +75,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 	const archivedSessions = [];
 	const requestErrorListeners = [];
 	const sessionEventListeners = [];
+	let changeLimit, pluginLimit = 0;
 	const wakeCalls = [];
 	const interrupts = [];
 	const memberAgents = new Map();
@@ -89,6 +96,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			disposeEffect = fn();
 		},
 		on(event, listener) {
+			if (event === 'loader/volatile-update') changeLimit = listener;
 			if (event === 'agent/request-error') requestErrorListeners.push(listener);
 			if (event === 'session/event') sessionEventListeners.push(listener);
 			return () => {};
@@ -162,6 +170,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			}
 			if (id === 'subagents') {
 				return {
+					maxActiveSubagents: 12,
 					list: () => ['local'],
 					startActivation: async (spec) => {
 						activationSpecs.push(spec);
@@ -204,7 +213,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 	};
 	let server = null;
 	try {
-		apply(ctx);
+		apply(ctx, { maxConcurrentAgents: { get: () => pluginLimit } });
 		assert.equal(name, 'ai-team');
 		assert.deepEqual(inject, ['webServer', 'connection', 'permissionPresets', 'sandboxPolicy', 'tools', 'shell', 'agents', 'subagents', 'sessions', 'systemPrompt'], 'inject declares every service the plugin touches (cordis proxies need it)');
 		assert.equal(routes.length, 1);
@@ -612,6 +621,24 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		const initial = await nextFrame();
 		assert.equal(initial.type, 'ready');
 		assert.equal(initial.board.counts.todo, 2);
+		const capacity = await nextFrame();
+		assert.equal(capacity.limit, 12);
+		assert.equal(capacity.configuredLimit, null);
+		assert.equal(capacity.available, 12);
+		assert.deepEqual(capacity.queue, []);
+		pluginLimit = 3;
+		changeLimit([['maxConcurrentAgents']]);
+		const readLimit = async () => {
+			let frame;
+			do { frame = await nextFrame(); } while (frame.type === 'change');
+			return frame;
+		};
+		assert.deepEqual(await readLimit(), { ...capacity, configuredLimit: 3, limit: 3, available: 3 });
+		const updated = await (await fetch(`${base}/ai-team/api/bootstrap`)).json();
+		assert.equal(updated.concurrency.limit, 3);
+		pluginLimit = 0;
+		changeLimit([['maxConcurrentAgents']]);
+		assert.deepEqual(await readLimit(), capacity);
 
 		const createSecond = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
 			method: 'POST',
@@ -633,6 +660,50 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		assert.ok(changed.rev > initial.rev);
 		assert.equal(changed.board.counts.todo, 3);
 		controller.abort();
+
+		// 首次激活还在准备技能时，用户又发私信并撤销了原任务。私信必须独立投递一次。
+		{
+			const memberId = 'mem_coder', body = '保留这条独立私信';
+			const command = async (type, payload) => {
+				const res = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
+					method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({type, payload}),
+				});
+				assert.equal(res.status, 200);
+				return res.json();
+			};
+			const waitFor = async predicate => {
+				for (let n=0; n<100; n++) {
+					if (await predicate()) return;
+					await new Promise(resolve => setTimeout(resolve, 20));
+				}
+				assert.fail('等待成员唤醒状态超时');
+			};
+			const originalGet = ctx.get, gate = Promise.withResolvers();
+			let preparing = false, joined = false;
+			ctx.get = id => {
+				if (id === 'skills') return { list:async () => { preparing=true; await gate.promise; return []; } };
+				if (preparing && id === 'subagents') joined = true;
+				return originalGet(id);
+			};
+			const before = activationSpecs.length;
+			try {
+				const {task} = await command('task.create', {title:'待撤销', resultDefinition:'完成', ownerId:'mem_human', assigneeId:memberId});
+				await waitFor(() => preparing);
+				await command('member.message', {memberId, body});
+				await waitFor(() => joined);
+				await command('task.cancel', {taskId:task.id, expectedRevision:task.revision, reason:'计划变化'});
+			} finally {
+				ctx.get = originalGet;
+				gate.resolve();
+			}
+			const receipts = async () => (await readFile(ledgerFile,'utf8')).trim().split('\n').map(line => JSON.parse(line))
+				.filter(e => e.type === 'wake/delivered' && e.payload.memberId === memberId);
+			await waitFor(async () => (await receipts()).length);
+			assert.deepEqual((await receipts()).map(e => e.payload.reason), ['member_message']);
+			assert.equal(activationSpecs.length, before + 1);
+			assert.ok(activationSpecs.at(-1).prompt[0].text.includes(body));
+			assert.equal(wakeCalls.length, 0);
+		}
 
 		// project.create 现在要求工作目录真实存在（与 project.workspace.update 一致）。
 		const secondWorkspace = join(root, 'p2-workspace');

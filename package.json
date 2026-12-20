@@ -5,7 +5,7 @@
   "description": "文渊阁 (Wenyuan Pavilion) — AI Team mode for DeepSeek Harness: concurrent projects, owned tasks, threads, inbox and an append-only team ledger",
   "license": "MIT",
   "author": "suifei",
-  "homepage": "https://github.com/suifei/dsh-ai-team#readme",
+  "homepage": "https://suifei.github.io/dsh-ai-team/",
   "repository": {
     "type": "git",
     "url": "https://github.com/suifei/dsh-ai-team.git"

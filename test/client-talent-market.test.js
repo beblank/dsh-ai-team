@@ -22,6 +22,75 @@ const hostSkills = vm.runInNewContext(`${between('host-skill-import')}\n({ hostS
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const talents = listTalents(loadCatalog());
 
+// 运行实际组件的交互回调，搜索面板与工作区联动另见 client.render.test.js。
+function entryViews() {
+	const names = ['ProjectList', 'ProjectRow', 'Onboarding', 'TeamPreview', 'TalentMarket'];
+	const components = names.map(name => {
+		const start = source.indexOf('function ' + name + '(');
+		return source.slice(start, source.indexOf('\n\t\t}', start) + 4);
+	});
+	return vm.runInNewContext(between('form-controls') + '\n' + components.join('\n') + '\n({' + names.join(',') + '})', {
+		...market, React: { Fragment:'fragment' },
+		h:(type,props,...children)=>({type:typeof type==='string'?type:type.name,props:props??{},children:children.flat().filter(Boolean)}),
+		cx:(...classes)=>classes.filter(Boolean).join(' '), withIco:(_,text)=>text, Ico:'Ico', TalentInfo:'TalentInfo',
+		tf:(t,key,params)=>t(key)+':'+Object.values(params).join(','),
+	});
+}
+const t = key=>key;
+const nodes = root => typeof root==='object' && root ? [root,...root.children.flatMap(nodes)] : [];
+
+test('项目目录复用查找入口，键盘选中暂停项目，归档项目保持独立', () => {
+	const { ProjectList, ProjectRow } = entryViews();
+	const projects = Array.from({length:7}, (_,i)=>({id:i,name:'project-'+i}));
+	projects[3].runState = 'stopped';
+	const archived = [{id:'a',name:'archive',archived:true}];
+	let selected;
+	const render = ()=>nodes(ProjectList({t,projects,archived,activeId:3,onProject:item=>{ selected=item; },onFindOpen:()=>{ selected='find'; }}));
+	render().find(node=>node.props['data-find-open']).props.onClick();
+	assert.equal(selected,'find');
+	const rows = render().filter(node=>node.type==='ProjectRow');
+	assert.equal(rows.at(-1).props.project.id,'a');
+	const item = ProjectRow(rows[3].props);
+	assert.equal(item.props['aria-selected'],true);
+	assert.match(JSON.stringify(item),/statePaused/);
+	item.props.onKeyDown({key:'Enter',preventDefault(){}});
+	assert.equal(selected,projects[3]);
+	assert.equal(render().filter(node=>node.type==='ProjectRow').length,8);
+	assert.equal(nodes(ProjectList({t,projects:[],archived:[]})).some(node=>node.type==='button'),false);
+});
+
+test('首次进入仅统计有效 AI，准备完毕后复用团队入口和草稿示例', () => {
+	const { Onboarding, TeamPreview } = entryViews();
+	const agents = [{kind:'human'},{status:'retired'}];
+	const actions = [];
+	const render = project=>nodes(Onboarding({t,project,agents,onSetWorkspace:()=>actions.push('folder'),onTeam:()=>actions.push('team'),
+		onAddAgent:()=>actions.push('add'),onExample:()=>actions.push('draft')}));
+	render({}).filter(n=>n.type==='button').forEach(button=>button.props.onClick());
+	agents.push({id:'active',name:'青岚',status:'idle'});
+	const ready = render({workspacePath:'sample'});
+	ready.filter(n=>n.type==='button').forEach(button=>button.props.onClick());
+	assert.deepEqual(actions,['folder','add','draft','team','draft']);
+	assert.ok(ready.some(n=>n.children.includes('obTeamReady:1')));
+	const cards = nodes(TeamPreview({t,team:{name:'团队',lead:'active',members:agents.slice(2)}})).filter(n=>n.type==='TalentInfo');
+	assert.equal(cards.length,1);
+	assert.equal(cards[0].props.lead,true);
+});
+
+test('人才市场过滤失效分类，搜索回车不提交，按真实人才招聘，可一次重置筛选', () => {
+	const { TalentMarket } = entryViews();
+	let query='架构',category='已失效',hired,prevented=false;
+	const render = ()=>nodes(TalentMarket({t,talents,query,category,onQuery:q=>{ query=q; },onCategory:c=>{ category=c; },onHire:item=>{ hired=item; }}));
+	const page = render();
+	assert.equal(page.filter(n=>n.type==='TalentInfo').length,1);
+	page.find(n=>n.type==='input').props.onKeyDown({key:'Enter',preventDefault(){ prevented=true; }});
+	assert.equal(prevented,true);
+	page.find(n=>n.children.includes('talentHire')).props.onClick();
+	assert.equal(hired,talents.find(item=>item.id==='architect'));
+	page.find(n=>n.children.includes('talentReset')).props.onClick();
+	assert.deepEqual([query,category],['','']);
+	assert.equal(render().filter(n=>n.type==='TalentInfo').length,talents.length);
+});
+
 test('hiring a talent prefills the add-member draft with role, duty, personality, skills and the talent@version', () => {
 	const reviewer = talents.find((talent) => talent.id === 'code-reviewer');
 	const draft = plain(market.hireTalentDraft(reviewer, ['墨渊', '玄策']));

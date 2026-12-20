@@ -2,6 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemberStartQueue, withMemberStart } from '../lib/runtime/member-starts.js';
 
+test('only waiting members of the current project appear, and cancellation removes them immediately', async t => {
+	const { queue, tick } = harness(t);
+	const release = await queue.enter('metadata');
+	const first = queue.enter('start', undefined, { projectId:'a',memberId:'member',taskId:'task' });
+	const controller = new AbortController();
+	const other = queue.enter('restore', controller.signal, { projectId:'b',memberId:'member' });
+	assert.deepEqual(queue.memberQueue('a'), [{ memberId:'member',taskId:'task',reason:'starting' }]);
+	assert.deepEqual(queue.memberQueue('b'), [{ memberId:'member',taskId:null,reason:'starting' }]);
+	controller.abort();
+	await assert.rejects(other, { name:'AbortError' });
+	assert.deepEqual(queue.memberQueue('b'), []);
+	release();
+	await tick(200);
+	(await first)();
+	assert.deepEqual(queue.memberQueue('a'), []);
+});
+
 function harness(t) {
 	let clock = 0;
 	const timers = new Set(), clients = new Set(), starts = [], slots = new Map(), logs = [];

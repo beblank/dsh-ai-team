@@ -18,7 +18,7 @@ test('the discussion composer sends on Enter without interrupting multiline inpu
 	let sends = 0;
 	function render(mode, mention, draft = '第一句话') {
 		const states = [mention, false];
-		const Composer = vm.runInNewContext(`${between('composer-rich')}\n${composerSource}\nComposer`, {
+		const Composer = vm.runInNewContext(`${between('form-controls')}\n${between('composer-rich')}\n${composerSource}\nComposer`, {
 			h: (type, props, ...children) => ({ type, props, children }), cx: () => 'at-box', Ico: () => null,
 			useFitTextarea() {}, React: { useRef: (current) => ({ current }), useState: () => [states.shift(), () => {}] },
 		});

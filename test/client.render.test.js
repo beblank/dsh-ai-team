@@ -83,6 +83,12 @@ function makeReact() {
 	let currentSlots = null;
 	let currentComponentType = null;
 	const createElement = (type, props = null, ...children) => {
+		// 所有工作台界面都共享控件外观，保留原生元素供浏览器和宿主操作。
+		if (type === 'input' || type === 'textarea' || type === 'select') {
+			if (props?.type === 'file') assert.equal(props.hidden, true);
+			else assert.equal(props?.['data-at-control'], ['checkbox','radio'].includes(props?.type) ? 'toggle' : type,
+				'未接入统一控件 ' + (props?.id ?? props?.className ?? props?.['aria-label'] ?? type));
+		}
 		// HTML forbids nested <button>; a misplaced closer silently reparents
 		// sibling buttons as children (user-visible as one giant button box).
 		const containsButton = (node) => {
@@ -450,7 +456,7 @@ function byClass(tree, className) {
 	return found;
 }
 
-async function dispatchHarness({upload,post,setup,browser,onFrame}={}) {
+async function dispatchHarness({upload,post,setup,browser,onFrame,get,bootstrap,teams,onRiskRequest,onKey}={}) {
 	const source=await readFile(new URL('../client.js',import.meta.url),'utf8');
 	const data=structuredClone(BOOTSTRAP),React=makeReact(),commands=[],uploads=[];
 	data.projects[0].owner='a1';
@@ -461,14 +467,16 @@ async function dispatchHarness({upload,post,setup,browser,onFrame}={}) {
 	let definition,render,locale;
 	const idle=()=>{};
 	vm.runInNewContext(source,{
-		window:{__ModuleLoader__:{load:d=>{definition=d;}},addEventListener:idle,removeEventListener:idle},
+		window:{__ModuleLoader__:{load:d=>{definition=d;}},addEventListener:(type,fn)=>{if (type==='keydown') onKey?.(fn);},removeEventListener:idle},
 		document:{createElement:()=>({dataset:{}}),head:{append:idle},addEventListener:idle,removeEventListener:idle,querySelector:()=>null},
 		URL,URLSearchParams,AbortController,setTimeout:idle,clearTimeout:idle,requestAnimationFrame:idle,
 		EventSource:class { addEventListener(){} close(){} },
 		...browser,
 		fetch:async(url,options)=>{
 			const ok=body=>({ok:true,json:async()=>body});
-			if (url.startsWith('/ai-team/api/bootstrap')) return ok(data);
+			if (url.startsWith('/ai-team/api/bootstrap')) return bootstrap ? bootstrap(url,data) : ok(data);
+			if (url.startsWith('/ai-team/api/risks') && onRiskRequest) { onRiskRequest(url); return ok(RISKS); }
+			if (url==='/ai-team/api/teams' && teams) return ok({teams:await teams});
 			if (url==='/ai-team/api/session-frame') { onFrame(JSON.parse(options.body).id); return ok({}); }
 			if (url.startsWith('/ai-team/api/attachments?')) {
 				uploads.push(options.body.name);
@@ -492,6 +500,7 @@ async function dispatchHarness({upload,post,setup,browser,onFrame}={}) {
 		},
 	});
 	definition.factory(name=>name==='react'?React:{Button:'button',Modal:'dsh-modal',Tag:'tag',StateDot:'dot',useModalLayer:idle}).apply({
+		get,
 		effect(fn){fn();},locale:{register(ns,values){locale=values;},bind:()=>key=>locale.zh[key]??key},
 		slots:{inject(name,fn){fn();},register(opts,fn){if(opts.name==='main')render=fn;return idle;}},
 	});
@@ -515,6 +524,225 @@ async function dispatchHarness({upload,post,setup,browser,onFrame}={}) {
 	};
 	return {data,commands,uploads,render,find,panel,editor,update,send,open,select,tick,idle,MAX_ATTACHMENTS,MAX_FILE_BYTES};
 }
+
+test('新建项目选团队后仍能直接交办，重试分别复用创建和交办凭据，刷新失败只重新读取',async()=>{
+	const next={id:'prj_next',name:'登录验收',workspacePath:'E:/demo'},events=[];
+	const ok=body=>({ok:true,json:async()=>body});
+	let created=0,posted=0,reads=0,staleReads=0;
+	const {render,find,commands,update,tick,idle,open,editor,send,panel}=await dispatchHarness({
+		setup(data){data.defaultWorkspace=next.workspacePath;},
+		teams:[{id:'default',name:'默认团队',members:[]},{id:'test',name:'验收团队',members:[]}],
+		browser:{EventSource:class {
+			constructor(){events.push(this);}
+			addEventListener(type,fn){this[type]=fn;}
+			close(){}
+		}},
+		post(command){
+			if(command.type==='project.create') return ++created===1 ? ok(null) : ok({project:next});
+			assert.equal(command.type,'stream.post');
+			if(++posted===1) throw new Error('receipt lost');
+			return ok({event:{id:'received',seq:8}});
+		},
+		bootstrap(url,data){
+			if(!url.endsWith('project=prj_next')){
+				if(reads) staleReads++;
+				return ok(data);
+			}
+			if(++reads===1) return {ok:false,status:503};
+			events[0].change({data:'{}'});
+			return ok({...data,projects:[...data.projects,next],project:next,stream:[]});
+		},
+	});
+	const form=()=>find(render(),'at-new-project');
+	const submit=()=>form().props.onSubmit({preventDefault:idle});
+	find(render(),'ProjectList').props.onNewProject();
+	await tick();
+	update(find(form(),'textarea').props,'登录验收。覆盖历史账号。');
+	find(form(),'at-project-summary').children[1].props.onClick();
+	update(find(form(),'select').props,'test');
+	assert.match(JSON.stringify(form()),/返回交办/);
+	assert.match(JSON.stringify(form()),/创建并交办/);
+	await Promise.all([submit(),submit()]);
+	assert.equal(commands.length,1);
+	assert.match(JSON.stringify(form()),/未能确认项目是否已创建/);
+	await submit();
+	assert.equal(commands.length,3);
+	assert.ok(commands[0].correlationId);
+	assert.equal(commands[0].correlationId,commands[1].correlationId);
+	assert.deepEqual(commands[0].payload,{name:next.name,goal:'登录验收。覆盖历史账号。',workspacePath:next.workspacePath,team:'test'});
+	assert.match(commands[2].url,/prj_next\/commands$/);
+	assert.match(JSON.stringify(form()),/重新读取项目/);
+	assert.equal(find(form(),'textarea'),undefined);
+	await submit();
+	assert.equal(form(),undefined);
+	assert.equal(commands.length,3,'a failed bootstrap must not replay either write');
+	assert.equal(staleReads,0,'previous project SSE must not take over the new load');
+	assert.equal(find(render(),'ProjectHeader').props.project.id,next.id);
+	open();
+	assert.equal(editor().value,'登录验收。覆盖历史账号。');
+	send().onClick();await tick();
+	assert.equal(commands[3].correlationId,commands[2].correlationId);
+	assert.deepEqual(commands[3].payload,commands[2].payload);
+	assert.ok(find(panel(),'at-quick-receipt'));
+});
+
+test('默认团队迟到时仍以原请求补取创建回执，成功交办的来源可从派任务查看',async()=>{
+	let resolveTeams,attempt=0;
+	const teams=new Promise(resolve=>{resolveTeams=resolve;});
+	const next={id:'prj_a',name:'整理材料',workspacePath:'E:/demo'};
+	const {render,find,commands,update,tick,idle,open,panel}=await dispatchHarness({
+		teams,
+		setup(data){data.defaultWorkspace=next.workspacePath;},
+		post(command){
+			if(!attempt++)throw new Error('connection reset');
+			return {ok:true,json:async()=>command.type==='project.create'?{project:next}:{event:{id:'start',seq:1}}};
+		},
+		bootstrap(url,data){
+			const selected=url.endsWith('project=prj_a');
+			return {ok:true,json:async()=>selected?{...data,project:next,projects:[...data.projects,next],stream:[{id:'start',seq:1,body:next.name}]}:data};
+		},
+	});
+	find(render(),'ProjectList').props.onNewProject();
+	const form=()=>find(render(),'at-new-project');
+	update(find(form(),'textarea').props,next.name);
+	await form().props.onSubmit({preventDefault:idle});
+	resolveTeams([{id:'default',name:'默认团队',members:[]}]);await tick();
+	await form().props.onSubmit({preventDefault:idle});
+	assert.equal(commands[0].correlationId,commands[1].correlationId);
+	assert.equal(commands[2].type,'stream.post');
+	open();
+	assert.match(JSON.stringify(find(panel(),'at-quick-receipt')),/整理材料/);
+});
+
+test('仅创建项目不发送任务，切换后跨项目历史只高亮目标项目的反馈',async()=>{
+	const next={id:'prj_only',name:'单独建项',workspacePath:'E:/demo'};
+	const {render,find,commands,update,tick}=await dispatchHarness({
+		setup(data){data.defaultWorkspace=next.workspacePath;data.inbox=[{...data.inbox[1],projectId:'prj_other'}];},
+		post:()=>({ok:true,json:async()=>({project:next})}),
+		bootstrap(url,data){
+			const project=url.endsWith('project=prj_only') ? next : data.project;
+			const stream=[{...data.stream[0],id:'reply-'+project.id,body:'反馈来自 '+project.id}];
+			return {ok:true,json:async()=>({...data,project,stream,projects:[...data.projects,next]})};
+		}
+	});
+	find(render(),'ProjectList').props.onNewProject();
+	const form=()=>find(render(),'at-new-project');
+	update(find(form(),'textarea').props,next.name);
+	await find(form(),'at-project-start').children.flat()[0].props.onClick();
+	await tick();
+	assert.deepEqual(commands.map(cmd=>cmd.type),['project.create']);
+	assert.equal(find(render(),'ProjectHeader').props.project.id,next.id);
+	byClass(render(),'at-navrow').find(node=>node.props['data-nav']==='inbox').props.onClick();
+	find(find(render(),'at-inboxnav'),'at-slices').children.flat().find(node=>node.props['data-inbox']==='history').props.onClick();
+	byClass(render(),'at-btn').find(node=>node.children.includes('看项目进展')).props.onClick();
+	await tick();
+	assert.equal(find(render(),'ProjectHeader').props.project.id,'prj_other');
+	assert.match(JSON.stringify(find(render(),'at-msg-highlight')),/反馈来自 prj_other/);
+});
+
+test('切换项目后 G I 快捷键从当前项目读取收件箱风险',async()=>{
+	const requests=[];
+	let keydown;
+	const {select, data, render, idle} = await dispatchHarness({
+		onKey:fn=>{keydown=fn;}, onRiskRequest:url=>requests.push(url),
+	});
+	await select(data.projects[1]);
+	render();
+	for (const key of ['g','i']) keydown({key,preventDefault:idle});
+	assert.equal(requests.at(-1),'/ai-team/api/risks?project=prj_other');
+});
+
+test('快速查找只读已加载内容，筛选项目、键盘导航、输入法和回车均不误发任务',async()=>{
+	const {data,render,find,commands,update,tick,idle,panel,editor}=await dispatchHarness({
+		setup(data){
+			data.quadrants.q3.count=2;
+			data.tasks.unshift({...data.tasks[0],id:'t20',number:20,title:'登录验证码'});
+			data.tasks.push({...data.tasks[0],id:'hidden',number:99,tombstone:true});
+			data.agents.push({id:'old',name:'离任人员',status:'retired'});
+		},
+	});
+	const dialog=()=>find(render(),'at-find-dialog');
+	const input=()=>find(dialog(),'at-find-input').props;
+	const rows=()=>find(dialog(),'at-find-results').children.flat().filter(n=>n?.props?.role==='option');
+	const ids=()=>Array.from(rows(),n=>n.props['data-find-id']);
+	const scope=key=>find(dialog(),'at-mode').children.flat().find(n=>n.props['data-find-kind']===key).props.onClick();
+	const type=text=>update(input(),text);
+	const key=(key,options={})=>input().onKeyDown({key,preventDefault:idle,stopPropagation:idle,...options});
+	const open=()=>{
+		find(render(),'at-find-open').props.onClick();
+		// 测试模拟器按函数保留所有 hook，显式恢复真实面板每次挂载的默认查询。
+		scope('all');
+		type('');
+	};
+	open();
+	assert.ok(['action:dispatch','tab:main','tab:board','tab:center','tab:situation','tab:inbox','team:members','team:people','team:presets',
+		'project:prj_t','member:a1','task:t2'].every(id=>ids().includes(id)));
+	assert.equal(ids().some(id=>['member:old','task:hidden','project:archived'].includes(id)),false);
+	scope('project');
+	type('  另一个 ');
+	assert.deepEqual(ids(),['project:prj_other']);
+	key('Escape');
+	assert.equal(dialog(),undefined);
+	assert.equal(data.project.id,'prj_t');
+	open();
+	type('不存在的关键词');
+	key('Enter');
+	assert.ok(dialog());
+	type('登录');
+	assert.equal(rows().length,2);
+	key('ArrowDown');
+	assert.equal(input()['aria-activedescendant'],rows()[1].props.id);
+	key('ArrowUp');
+	assert.equal(rows()[0].props['aria-selected'],true);
+	type('#2');
+	assert.deepEqual(ids(),['task:t2','task:t20'],'exact task number takes precedence');
+	key('Enter',{nativeEvent:{isComposing:true}});
+	key('Enter',{ctrlKey:true});
+	assert.ok(dialog());
+	key('Enter');
+	assert.equal(dialog(),undefined);
+	assert.equal(find(render(),'TaskDetail').props.task.id,'t2');
+	await tick();
+	open();
+	type('青岚');
+	key('Enter');
+	assert.equal(find(render(),'MemberView').props.agent.id,'a1');
+	open();
+	type('总览');
+	key('Enter');
+	assert.ok(find(render(),'Situation'));
+	assert.equal(find(render(),'at-qmeta').children[0].children[0],'待你处理 1 件 · 2 项等待前置任务');
+	open();
+	type('派任务');
+	key('Enter');
+	assert.ok(panel());
+	assert.equal(editor().value,'');
+	assert.equal(commands.length,0);
+});
+
+test('快速查找沿用团队、收件箱与项目导航，切换项目时隔离尚未更新的任务和成员',async()=>{
+	const {data,render,find,commands,tick}=await dispatchHarness();
+	const trigger=()=>find(render(),'at-find-open').props.onClick();
+	const rows=()=>find(render(),'at-find-results').children.flat();
+	const pick=id=>rows().find(n=>n?.props?.['data-find-id']===id).props.onClick();
+	trigger();
+	pick('team:members');
+	assert.ok(find(render(),'TeamManagementPage'));
+	trigger();
+	pick('tab:inbox');
+	assert.ok(find(render(),'at-inboxlist'));
+	trigger();
+	const props=find(render(),'QuickFind').props;
+	const original=props.data.project;
+	props.data.project={id:'mismatch'};
+	assert.equal(rows().some(n=>/^(member|task|action):/.test(n?.props?.['data-find-id'])),false);
+	props.data.project=original;
+	pick('project:prj_other');
+	await tick();
+	assert.equal(data.project.id,'prj_other');
+	assert.equal(find(render(),'at-find-dialog'),undefined);
+	assert.equal(commands.length,0);
+});
 
 test('hiding the workbench acknowledges pending render frames once and ignores stale project callbacks',async()=>{
 	const frames=[],idle=[],acks=[];
@@ -544,6 +772,330 @@ test('hiding the workbench acknowledges pending render frames once and ignores s
 	paint();
 	while(idle.length)idle.shift()();
 	assert.deepEqual(acks,['waiting-for-idle','waiting-for-paint','already-hidden','visible']);
+});
+
+test('concurrency writes a validated value back through DSH with the revision from editing',async()=>{
+	const writes=[];
+	let revision=13;
+	const native={
+		getSnapshot:()=>({value:{maxConcurrentAgents:0},writable:true,revision}),
+		mutate:async (changes,base)=>{writes.push([changes[0].path[0],changes[0].value,base]);return false;},
+	};
+	const {render,find,update}=await dispatchHarness({
+		setup(data){data.concurrency={running:0,limit:8,available:8,hostLimit:8,queue:[]};},
+		get:key=>key==='configForms'?{get:ns=>ns==='ai-team'?native:null}:undefined,
+	});
+	find(render(),'at-concurrency').props.onClick();
+	const form=()=>find(render(),'at-limitform');
+	byClass(form(),'at-mode')[0].children[1].props.onClick();
+	const {type,required,min,step}=find(form(),'input').props;
+	assert.deepEqual([type,required,min,step],['number',true,1,1]);
+	const submit=()=>form().props.onSubmit({preventDefault(){}});
+	for(const value of ['','0','-1','2.5']) {
+		update(find(form(),'input').props,value);
+		await submit();
+	}
+	assert.equal(writes.length,0);
+	update(find(form(),'input').props,'4');
+	revision++;
+	await submit();
+	assert.deepEqual(writes,[['maxConcurrentAgents',4,13]]);
+	assert.match(JSON.stringify(form().children),/未保存/);
+});
+
+test('同卡返工重提立即失效旧版验收勾选，同版推送保留确认与回复草稿',async()=>{
+	let refresh;
+	const {data,render,find,commands,tick}=await dispatchHarness({
+		setup:data=>Object.assign(data.tasks[1],{qaChecklist:['核对行数'],submission:{summary:'初版'}}),
+		bootstrap:(url,data)=>({ok:true,json:async()=>structuredClone(data)}),
+		browser:{EventSource:class {
+			addEventListener(type,fn){ if(type==='change') refresh=()=>fn({data:'{}'}); }
+			close(){}
+		}},
+	});
+	const card=data.tasks[1];
+	const push=async patch=>{Object.assign(card,patch);refresh();await tick();return render();};
+	find(render(),'TeamPulse').props.onOpen(card);
+	render();
+	const thread=()=>find(render(),'ThreadPanel').props;
+	const mark=()=>{
+		const review=find(render(),'AcceptancePanel').props;
+		review.onChecked(true);
+		review.onCheck(0,true);
+	};
+	const verify=(tree,marked)=>{
+		const review=find(tree,'AcceptancePanel');
+		assert.equal(review.props.checked,marked);
+		assert.equal(review.props.checks[0].passed,marked);
+		assert.equal(find(review,'at-btn-primary').props.disabled,!marked);
+		assert.equal(find(tree,'ThreadPanel').props.reply,'保留我的备注');
+	};
+	thread().onReplyChange('保留我的备注');
+	mark();
+	verify(await push({replies:5}),true);
+	assert.equal(find(await push({revision:6,status:'in_progress',submission:null}),'AcceptancePanel'),undefined);
+	verify(await push({revision:7,status:'pending_acceptance',submission:{summary:'修订版'}}),false);
+	mark();
+	// 多次更新可能被合为一帧，工作台看不到中间的返工状态。
+	verify(await push({revision:9,submission:{summary:'再次修订'}}),false);
+	mark();
+	await thread().onAccept();
+	assert.deepEqual(commands.map(c=>[c.type,c.payload.expectedRevision,c.payload.confirmed,c.payload.checks]),
+		[['task.accept',9,true,[{item:'核对行数',passed:true}]]]);
+});
+
+test('当前验收人、排队和复验历史各自钻取，验收人进入项目参与者和在手统计',async()=>{
+	const {render,find,data}=await dispatchHarness({setup(data){
+		data.concurrency={running:2,limit:2,available:0,queue:[]};
+		data.agents.push({id:'qa',name:'初雪',status:'idle',qa:true,avatar:{gender:'female'}});
+		Object.assign(data.tasks[1],{needsHumanQa:false,reviewTargetId:'qa',reviewTargetName:'初雪',reviewRound:1,reviewerId:'a1'});
+		data.tasks.push({id:'t6',number:6,status:'pending_acceptance',title:'导出',reviewQueued:true,qaRequired:true,reviewerId:'a1'});
+	}});
+	const current=key=>find(render(),key);
+	assert.match(JSON.stringify(current('at-member-shortcuts')),/初雪/);
+	current('at-tab-center').props.onClick();
+	const reviewer=current('at-review-member');
+	assert.equal(find(reviewer,'Avatar').props.avatar.gender,'female');
+	assert.equal(current('at-review-wait').children[0],'等待验收人');
+	assert.equal(current('at-concurrency-wait').children[0],'等待验收人 1');
+	assert.equal(current('at-concurrency-queue').children[0],'排队 0');
+	reviewer.props.onClick({});
+	assert.equal(current('MemberView').props.agent.id,'qa');
+	assert.equal(current('at-membertaskmeta').children[0],'验收人');
+	current('at-memberviewhead').children[0].props.onClick();
+	current('at-members-all').props.onClick();
+	const qa=byClass(current('at-roster'),'at-agent').find(row=>find(row,'at-agentname').children[0]==='初雪');
+	assert.match(JSON.stringify(find(qa,'at-agent-work')),/在手 1 项/);
+	current('at-workspace-back').props.onClick();
+	current('at-concurrency').props.onClick();
+	const summary=current('at-review-load').props;
+	assert.deepEqual([summary['data-reviewers'],summary['data-assigned'],summary['data-waiting']],[1,1,1]);
+	byClass(current('at-review-load'),'at-tasklink').find(n=>n.props['data-review']==='reviewAssigned').props.onClick();
+	assert.equal(current('at-concurrency-dialog'),undefined);
+	assert.equal(current('at-rowtitle').children[0],'#2 数据迁移脚本');
+	assert.equal(current('at-review-history').children[0],'返工后待复验');
+	assert.equal(current('at-review-wait'),undefined);
+	Object.assign(data.tasks.at(-1),{reviewQueued:false,reviewTargetId:'qa',reviewTargetName:'初雪'});
+	assert.equal(byClass(render(),'at-review-member').filter(node=>node.type==='button').length,2,'排队的卡分配后自动进入当前筛选');
+	current('at-review-history').props.onClick({});
+	assert.ok(current('TaskDetail'));
+});
+
+test('蓝图按当前分流展示验收人，排队时不会指向第一位 QA',async()=>{
+	const {render,find,data}=await dispatchHarness({setup(data){
+		data.blueprint={stage:'working',taskId:'t2',manualMinutes:null};
+		data.agents[1].qa=true;
+		data.agents.push({id:'qa',name:'初雪',status:'idle',qa:true});
+		Object.assign(data.tasks[1],{needsHumanQa:false,blueprintRun:true,reviewTargetId:'qa',reviewTargetName:'初雪'});
+	}});
+	const next=()=>find(render(),'at-blueprint-process-next').children[0];
+	assert.match(next(),/初雪/);
+	Object.assign(data.tasks[1],{reviewTargetId:null,reviewQueued:true});
+	assert.equal(next(),'等待验收人');
+});
+
+test('仅手动为排队的强制 QA 增员，重复点击、回执丢失与切换项目都不会多建或串单',async()=>{
+	let complete;
+	const {render,find,data,commands,select}=await dispatchHarness({
+		setup(data){
+			data.concurrency={running:1,limit:1,available:0,queue:[]};
+			data.agents.push({id:'mem_extra_qa_1',name:'曾用名',status:'retired'},
+				{id:'qa',name:'qa-2',status:'running',qa:true,config:{secret:'不能复制'},sessionId:'other'});
+			data.tasks[1].reviewQueued=true;
+		},
+		post:()=>new Promise(resolve=>{complete=resolve;}),
+	});
+	const current=key=>find(render(),key);
+	const task=data.tasks[1];
+	current('at-concurrency').props.onClick();
+	assert.equal(current('at-add-qa'),undefined,'人工验收不扩编');
+	Object.assign(task,{needsHumanQa:false,blueprintRun:true});
+	assert.equal(current('at-add-qa'),undefined,'试点卡不扩编');
+	Object.assign(task,{blueprintRun:false,qaRequired:false});
+	assert.equal(current('at-add-qa'),undefined,'普通验收不扩编');
+	task.qaRequired=true;
+	const hint=current('at-review-hint').children[0];
+	assert.match(hint,/QA-3.*永久.*默认模型.*独立会话.*并发上限/);
+	assert.equal(commands.length,0);
+	const click=current('at-add-qa').props.onClick;
+	const pending=click();
+	await click();
+	assert.equal(current('at-add-qa').props.disabled,true);
+	assert.equal(commands.length,1);
+	assert.deepEqual(commands[0].payload,{id:'mem_extra_qa_3',name:'QA-3',kind:'agent',role:'独立验收',duty:'qa'});
+	assert.equal(commands[0].type,'member.add');
+	complete({ok:true,json:async()=>null});
+	await pending;
+	assert.match(JSON.stringify(current('at-review-load')),/请核对后重试/);
+	const retry=current('at-add-qa').props.onClick;
+	const result=retry();
+	assert.deepEqual(commands[1],commands[0]);
+	complete({ok:true,json:async()=>({member:commands[1].payload})});
+	await result;
+	assert.equal(current('at-add-qa'),undefined);
+	assert.match(JSON.stringify(current('at-review-load')),/QA-3 已加入/);
+	await select(data.projects[1]);
+	await retry();
+	assert.equal(commands.length,2,'切项目后不得继续操作旧项目');
+});
+
+test('补 QA 回执丢失但最新名册已包含目标成员时，不在同一次操作里追加第二名',async()=>{
+	const {render,find,data,commands}=await dispatchHarness({
+		setup(data){
+			data.concurrency={running:1,limit:1,available:0,queue:[]};
+			Object.assign(data.tasks[1],{needsHumanQa:false,reviewQueued:true});
+		},
+		post:async command=>{
+			data.agents.push({...command.payload,status:'idle',qa:true});
+			throw new Error('connection closed');
+		},
+	});
+	const current=key=>find(render(),key);
+	current('at-concurrency').props.onClick();
+	await current('at-add-qa').props.onClick();
+	assert.equal(current('at-add-qa'),undefined);
+	assert.match(JSON.stringify(current('at-review-load')),/QA-1 已加入/);
+	assert.equal(commands.length,1);
+});
+
+test('concurrency preserves zero, distinguishes unknown host limits and ignores late project frames',async()=>{
+	const streams=[];
+	const initial={running:0,limit:0,hostLimit:0,configuredLimit:null,available:0,queue:[],paused:true,source:'host-live'};
+	const {render,find,select,tick,data}=await dispatchHarness({
+		setup(data){data.concurrency=initial;},
+		browser:{EventSource:class {
+			constructor() { streams.push(this); }
+			addEventListener(type,fn) { this[type]=payload=>fn({data:JSON.stringify(payload)}); }
+			close() {}
+		}},
+	});
+	const button=()=>find(render(),'at-concurrency')?.props;
+	assert.match(button().title,/并发 0\/0 · 可用 0 · 排队 0 · 宿主上限 0 · 插件设置 跟随宿主 · 生效上限 0 · 按当前项目的子智能体统计，包含主理人和验收人 · 已暂停/);
+	button().onClick();
+	const dialog=()=>find(render(),'at-concurrency-dialog');
+	assert.match(JSON.stringify(dialog().children),/暂无排队成员/);
+	const first=streams.at(-1);
+	first.change({});
+	first.concurrency({...initial,limit:3,running:3,configuredLimit:3,hostLimit:7,paused:false,queue:[
+		{memberId:'a1',reason:'starting',taskId:'t1'},{memberId:'a1',reason:'capacity',taskId:'t1'},
+		{memberId:'a2',reason:'stale-tree'},{memberId:'a2',reason:'inbox',taskId:'t2'},
+	]});
+	await tick();
+	assert.deepEqual(['running','limit','available','queued'].map(key=>button()['data-'+key]),[3,3,0,2],
+		'an earlier bootstrap response cannot undo a newer live frame');
+	assert.match(button().title,/宿主上限 7 · 插件设置 3 · 生效上限 3/);
+	const rows=byClass(dialog(),'at-concurrency-row');
+	assert.deepEqual(rows.map(row=>row.props['data-member']),['a1','a2']);
+	assert.equal(byClass(rows,'at-avatar').length,2);
+	assert.equal(byClass(rows,'at-concurrency-task').length,2);
+	assert.match(JSON.stringify(rows[1]),/等待旧会话释放 · 等待投递/);
+	assert.match(JSON.stringify(rows[1]),/墨渊/);
+	find(rows[1],'at-concurrency-member').props.onClick();
+	assert.ok(find(render(),'at-memberview'));
+	assert.equal(dialog(),undefined);
+	find(render(),'at-memberviewhead').children[0].props.onClick();
+	button().onClick();
+	find(dialog(),'at-concurrency-task').props.onClick();
+	assert.equal(find(render(),'ThreadPanel').props.task.id,'t1');
+	assert.equal(dialog(),undefined);
+	button().onClick();
+	data.concurrency={...initial,limit:null,available:null,hostLimit:null,source:'default',paused:false};
+	await select(data.projects[1]);
+	first.concurrency(initial);
+	assert.equal(dialog(),undefined);
+	assert.match(button().title,/并发 0\/未知 · 可用 未知 · 排队 0 · 宿主上限 未知/);
+	assert.equal(button()['data-available'],'unknown');
+	assert.equal(button()['data-limit'],'unknown');
+	streams.at(-1).concurrency({running:0});
+	assert.equal(button()['data-limit'],'unknown','malformed updates leave the last valid state visible');
+	delete data.concurrency;
+	await select(data.projects[0]);
+	assert.equal(button(),undefined,'legacy host without metrics must not report idle capacity');
+});
+
+test('live activity stays visible above backlogs and counts only unfinished member work',async()=>{
+	const {render,find}=await dispatchHarness({setup(data){
+		for (let n=6;n<=12;n++) data.tasks.push({id:'t'+n,number:n,title:'排队'+n,status:'pending',blockedBy:[],updatedAt:n});
+		data.tasks.push({...data.tasks[2],id:'other',status:'cancelled'});
+	}});
+	const rows=byClass(render(),'at-teampulseno').map(no=>no.children[0]);
+	assert.deepEqual(rows,['#1','#2','#12','#11','#10']);
+	find(render(),'at-members-all').props.onClick();
+	const jobs=byClass(render(),'at-agent-work');
+	assert.equal(jobs.length,2);
+	for(const job of jobs) assert.match(job.props['aria-label'],/在手 1 项/);
+	const history=await dispatchHarness({setup(data){
+		data.agents[0].status='running';
+		data.tasks=data.tasks.filter(task=>task.status==='done');
+	}});
+	assert.ok(history.find(history.render(),'at-teampulsehint'));
+});
+
+test('workspace keeps one full member roster, team tabs and a project return path',async()=>{
+	const {render,find,tick,update}=await dispatchHarness({setup(data){
+		for (let n=3;n<=8;n++) data.agents.push({id:'a'+n,name:'协作者'+n,role:'设计',status:n===8?'retired':'running'});
+	}});
+	const current=cls=>find(render(),cls);
+	assert.deepEqual(byClass(render(),'at-navrow').map(node=>node.props['data-nav']),['inbox','team']);
+	assert.equal(current('at-pending').children[0],'未读 · 1');
+	assert.equal(byClass(current('at-member-shortcuts'),'at-agent').length,3);
+	assert.equal(current('at-roster'),undefined);
+	assert.equal(current('at-talented'),undefined);
+	assert.equal(current('at-mobilepop'),undefined);
+	const menu=current('at-mobile').props, node={open:true};
+	menu.onToggle({currentTarget:node,target:node});
+	assert.ok(find(current('at-mobilepop'),'at-members-all'));
+	node.open=false;
+	menu.onToggle({currentTarget:node,target:node});
+	current('at-teampulseowner').props.onClick({});
+	assert.equal(byClass(render(),'at-membertask').length,1,'the same card appears once across roles, no recent duplicate');
+	assert.equal(current('at-agentbubbles'),undefined);
+	current('at-memberviewhead').children[0].props.onClick();
+	current('at-tab-board').props.onClick();
+	current('at-members-all').props.onClick();
+	assert.equal(current('at-member-shortcuts'),undefined);
+	assert.equal(byClass(render(),'at-roster').length,1);
+	assert.equal(byClass(current('at-roster'),'at-agent').length,7);
+	assert.deepEqual(byClass(render(),'at-tab').map(node=>node.props['data-section']),['members','presets','people']);
+	update(current('at-roster-search').props,'协作者6');
+	assert.equal(byClass(current('at-roster'),'at-agent').length,1);
+	assert.equal(find(current('at-roster'),'at-agentname').children[0],'协作者6');
+	current('at-team-tabs').props.onKeyDown({key:'ArrowRight',preventDefault(){},currentTarget:{querySelectorAll:()=>[]}});
+	await tick();
+	assert.ok(current('at-panel-presets'));
+	assert.equal(current('at-roster'),undefined);
+	current('at-tab-members').props.onClick();
+	assert.equal(current('at-roster-search').props.value,'协作者6');
+	current('at-workspace-back').props.onClick();
+	assert.equal(current('at-tab-board').props['aria-selected'],true);
+	assert.ok(current('at-member-shortcuts'));
+	byClass(render(),'at-navrow').find(node=>node.props['data-nav']==='inbox').props.onClick();
+	assert.equal(current('at-member-shortcuts'),undefined);
+	current('at-workspace-back').props.onClick();
+	assert.equal(current('at-tab-board').props['aria-selected'],true);
+	assert.equal(current('at-prow').props['aria-selected'],true);
+});
+
+test('board keeps column headers outside scrolling cards and switches one lane at a time on narrow screens',async()=>{
+	const {render,find}=await dispatchHarness({setup(data){
+		data.tasks=data.tasks.filter(card=>card.status!=='pending_acceptance');
+	}});
+	find(render(),'at-tab-board').props.onClick();
+	const choose=status=>find(render(),'at-board-switch').children.flat().find(el=>el.props['data-lane']===status).props.onClick();
+	const focused=()=>byClass(render(),'at-col').filter(col=>col.props['data-visible']);
+	assert.equal(focused().length,1);
+	assert.equal(focused()[0].props.id,'at-lane-pending');
+	choose('in_progress');
+	assert.equal(focused()[0].props.id,'at-lane-in_progress');
+	const cards=find(focused()[0],'at-colcards');
+	assert.ok(find(focused()[0],'at-colhead'));
+	assert.equal(find(cards,'at-colhead'),undefined);
+	assert.equal(byClass(cards,'at-memberlink').length,1,'the same owner and assignee share one member action');
+	choose('pending_acceptance');
+	assert.ok(find(focused()[0],'at-colempty'));
+	choose('done');
+	assert.ok(find(focused()[0],'at-card-board'),'choosing Done reveals its cards');
+	assert.equal(byClass(render(),'at-col').length,4,'each column stays mounted across lane changes');
 });
 
 test('the workflow preview assigns independent steps, clears stale links and rejoins all branches',async()=>{
@@ -645,6 +1197,116 @@ test('manual handoff, QA fields and asynchronous attachment uploads only affect 
 	assert.equal(main().attachments[0].block.attachment.attachmentId,'B');
 });
 
+test('主对话迟到的回执只清理本次文字与附件，失败可重试，提交后刷新失败不提示重发',async()=>{
+	let finish, unavailable=false;
+	const {render,find,commands,tick}=await dispatchHarness({
+		post:()=>new Promise(resolve=>{finish=resolve;}),
+		bootstrap:(url,data)=>unavailable ? {ok:false,status:503} : {ok:true,json:async()=>data},
+	});
+	const main=()=>find(render(),'Composer').props;
+	const attach=async name=>{main().onAttach([{name,size:100,type:'text/plain'}]);await tick();};
+	main().onDraft('第一条');
+	await attach('first.txt');
+	const sent=main().onSend();
+	main().onDraft('第二条');
+	await attach('second.txt');
+	await main().onSend();
+	assert.equal(commands.length,1);
+	assert.equal(commands[0].payload.body,'第一条');
+	assert.equal(commands[0].payload.attachments[0].attachment.attachmentId,'first.txt');
+	finish({ok:true,json:async()=>({})});
+	await sent;
+	assert.equal(main().draft,'第二条');
+	assert.equal(main().attachments.length,1);
+	assert.equal(main().attachments[0].name,'second.txt');
+	const failed=main().onSend();
+	finish({ok:false,json:async()=>({error:{message:'暂不可用'}})});
+	await failed;
+	assert.equal(main().draft,'第二条');
+	assert.equal(main().attachments[0].name,'second.txt');
+	unavailable=true;
+	const retry=main().onSend();
+	finish({ok:true,json:async()=>({})});
+	await retry;await tick();
+	assert.deepEqual(commands[1].payload,commands[2].payload);
+	assert.equal(main().draft,'');
+	assert.equal(main().attachments.length,0);
+	assert.match(JSON.stringify(find(render(),'at-notetext')),/消息已保存/);
+	assert.match(JSON.stringify(find(render(),'ToastStack')),/无需重复发送/);
+});
+
+test('手填任务只清理已提交的字段，重输同名标题和跨项目的后续输入都保留',async()=>{
+	let finish;
+	const {render,find,select,data,commands}=await dispatchHarness({post:()=>new Promise(resolve=>{finish=resolve;})});
+	const main=()=>find(render(),'Composer').props;
+	main().onMode('task');
+	main().onDraft('检查报表');
+	main().onDefinition('首份报告');
+	main().onQaRequired(true);
+	main().onQaChecklist('核对列数');
+	const sent=main().onSend();
+	assert.equal(commands[0].type,'task.create');
+	main().onDraft('');
+	main().onDraft('检查报表');
+	main().onQaChecklist('核对汇总');
+	await select(data.projects[1]);
+	main().onDraft('另一项目内容');
+	finish({ok:true,json:async()=>({})});
+	await sent;
+	assert.equal(main().draft,'另一项目内容');
+	await select(data.projects[0]);
+	assert.equal(main().draft,'检查报表');
+	assert.equal(main().definition,'');
+	assert.equal(main().qaChecklist,'核对汇总');
+});
+
+test('回复和返工回执按项目与任务隔离，只推进原卡的草稿基线，失败可重试',async()=>{
+	let finish;
+	const {render,find,data,select,commands}=await dispatchHarness({post:()=>new Promise(resolve=>{finish=resolve;})});
+	const open=index=>{find(render(),'TeamPulse').props.onOpen(data.tasks[index]);render();};
+	const thread=()=>find(render(),'ThreadPanel').props;
+	open(0);
+	thread().onReplyChange('首条回复');
+	const sent=thread().onReplySend();
+	assert.equal(commands[0].payload.baseSeq,2);
+	thread().onReplyChange('同卡下一条');
+	await select(data.projects[1]);
+	open(0);
+	assert.equal(thread().reply,'');
+	thread().onReplyChange('另一项目同编号');
+	finish({ok:true,json:async()=>({entry:{seq:3}})});
+	await sent;
+	assert.equal(thread().reply,'另一项目同编号');
+	assert.equal(thread().replyBase,2);
+	assert.equal(thread().note,'');
+	await select(data.projects[0]);
+	open(0);
+	assert.equal(thread().reply,'同卡下一条');
+	assert.equal(thread().replyBase,3);
+	const failed=thread().onReplySend();
+	finish({ok:false,json:async()=>({error:{message:'请重试'}})});
+	await failed;
+	assert.equal(thread().reply,'同卡下一条');
+	const retry=thread().onReplySend();
+	thread().onClose();
+	assert.equal(find(render(),'ThreadPanel'),undefined);
+	finish({ok:true,json:async()=>({entry:{seq:4}})});
+	await retry;
+	open(0);
+	assert.equal(thread().reply,'');
+	assert.equal(thread().replyBase,4);
+	open(1);
+	thread().onReplyChange('退回理由');
+	const changes=thread().onChanges();
+	thread().onReplyChange('还未发出的说明');
+	await thread().onChanges();
+	assert.equal(commands.length,4);
+	assert.equal(commands[3].payload.note,'退回理由');
+	finish({ok:true,json:async()=>({})});
+	await changes;
+	assert.equal(thread().reply,'还未发出的说明');
+});
+
 test('a running goal plan keeps new dispatches in drafts, with a manual handoff and no false receipt',async()=>{
 	const {data,commands,open,update,editor,send,panel,find,tick}=await dispatchHarness({
 		setup(data){ data.planOptions={active:true}; },
@@ -731,6 +1393,12 @@ test('quick dispatch hands the lead one request with attachments, isolates draft
 	assert.equal(editor()['data-modal-autofocus'],true);
 	assert.match(JSON.stringify(find(panel(),'at-quick-owner')),/青岚/);
 	update(editor(),'比较报表，验收时附上差异清单');
+	assert.ok(editor().ref && 'current' in editor().ref);
+	assert.ok(find(panel(),editor()['aria-describedby']));
+	for (const composition of [{nativeEvent:{isComposing:true}},{keyCode:229}]) {
+		editor().onKeyDown({key:'Enter',ctrlKey:true,...composition,preventDefault:()=>assert.fail('输入法应保留确认键')});
+	}
+	assert.equal(commands.length,0,'输入法确认文字不能派单');
 	data.projects[0].runState='stopped';
 	assert.equal(send().disabled,true,'a paused project preserves the draft but cannot dispatch');
 	data.projects[0].runState='running';
@@ -798,7 +1466,7 @@ test('headless render: workbench main path evaluates every component without ref
 	bootstrap.heapPressure = true;
 	bootstrap.board = { counts: { todo: 2, in_progress: 1, pending_acceptance: 1, done: 1 } };
 	bootstrap.overview = {
-		accepted: 1, sampleSize: 0, medianMinutes: null, cycleSamples: 0, metricTasks: { accepted: ['t3'] },
+		accepted: 1, sampleSize: 0, medianMinutes: null, cycleSamples: 0, metricTasks: { accepted: ['t3'] }, evidenceTaskIds: ['t3', 'removed'],
 		dayEnds: [now - 86400000, now],
 		collaboration: [{ memberId: 'a2', active: 1, deliveries: 1, reviews: 0, daily: [0, 1] }],
 		memberTasks: { a2: { active: ['t2'], daily: [[], ['t3']], reviews: [] } },
@@ -888,7 +1556,7 @@ test('headless render: workbench main path evaluates every component without ref
 					],
 				},
 				week: {
-					usage:{project:{steps:1,total:12},unassigned:{steps:0,total:0},reasons:{},bySession:{project:[{sessionId:'delivered',steps:1,total:12}]}},
+					usage:{project:{steps:1,input:9,output:3,total:12},unassigned:{steps:0,output:0,total:0},reasons:{},bySession:{project:[{sessionId:'delivered',steps:1,total:12}]}},
 					end: now, accepted: 1, covered: 1, metricTasks: { usage: ['t3'], wait: ['removed'] },
 					rows: [{ id: 't3', number: 3, title: '评审文档' }],
 					notices: { total: 1, recent: [{ seq: 5, lastTaskId: 'removed', taskId: 't2', unblockedBy: 't3', unblockedNumber: 3 }] },
@@ -977,19 +1645,22 @@ test('headless render: workbench main path evaluates every component without ref
 		assert.ok(cancel);
 		cancel.props.onClick();
 	};
-	const actions = byClass(tree3, 'at-project-action');
+	const pinned=byClass(tree3,'at-project-action');
+	assert.deepEqual(pinned.map(node=>node.props.title),['agentTeam.pmoHint','agentTeam.runStateHint']);
+	assert.ok(pinned.every(node=>node.props['aria-description']===node.props.title));
+	byClass(tree3, 'at-project-controls')[0].props.onClick();
+	const guide = byClass(mainRender(), 'at-project-dialog')[0];
+	const actions = byClass(guide, 'at-project-action');
 	assert.equal(actions.length, 7);
 	assert.deepEqual(actions.map(b=>b.props['aria-pressed']), [undefined,true,false,undefined,true,undefined,undefined]);
 	for (const action of actions) {
 		assert.equal(action.type, 'button');
 		assert.equal(action.children.flat()[0].type, 'Ico');
-		assert.equal(action.props['aria-description'], action.props.title);
+		assert.ok(action.props['aria-description']);
 	}
-	assert.deepEqual(actions.map(b=>b.props.title), ['workspaceChangeHint','pmoHint','compactEnable','backgroundWorkHint',
+	assert.deepEqual(actions.map(b=>b.props['aria-description']), ['workspaceChangeHint','pmoHint','compactEnable','backgroundWorkHint',
 		'runStateHint','handoffHint','archiveHint'].map(k=>'agentTeam.'+k));
-	byClass(tree3, 'at-project-controls')[0].props.onClick();
-	const guide = byClass(mainRender(), 'at-project-dialog')[0];
-	assert.deepEqual(byClass(guide, 'at-action-hint').map(n=>n.children[0]), actions.map(b=>b.props.title));
+	assert.deepEqual(byClass(guide, 'at-action-hint').map(n=>n.children[0]), actions.map(b=>b.props['aria-description']));
 	guide.props.onClose();
 	byClass(tree3, 'at-goalbutton')[0].props.onClick();
 	const goals = byClass(mainRender(), 'at-goal-dialog')[0];
@@ -1104,6 +1775,12 @@ test('headless render: workbench main path evaluates every component without ref
 	waiting.blocked=true;
 	sliceButton('all').props.onClick();
 	assert.equal(taskTitles().length,5);
+	const picker=()=>byClass(mainRender(),'at-slicepicker')[0];
+	picker().props.onChange({target:{value:'blocked'}});
+	assert.deepEqual(taskTitles(),['#4 等待迁移验收']);
+	assert.equal(sliceButton('blocked').props['aria-pressed'],true);
+	sliceButton('all').props.onClick();
+	assert.equal(picker().props.value,'all');
 	const initialOrder=bootstrap.tasks.map(row=>row.id);
 	const [four,five]=['t4','t5'].map(id=>bootstrap.tasks.find(row=>row.id===id));
 	four.createdAt=now-500;
@@ -1144,30 +1821,38 @@ test('headless render: workbench main path evaluates every component without ref
 	search().props.onChange({target:{value:''}});
 	assert.deepEqual(lanes().map(l=>byClass(l,'at-num').map(n=>n.children[0])),[['#1','#2'],['#3','#4'],['#5']]);
 	assert.deepEqual(nodes().map(n=>n.props['data-wait']),[false,false,false,true,false]);
-	// 真正的分支、跨层汇合与连线方向。模拟 SVG 所在容器的几何信息，窄屏重排后仍须保留同一组边。
-	const wires = ()=>byClass(mapGrid(),'at-mapwires')[0];
-	const grid = {clientWidth:1040,dataset:{},querySelectorAll:()=>['t1','t2','t3','t4','t5'].map((id,i)=>({
-		dataset:{taskId:id},getBoundingClientRect:()=>({width:240,height:124,
-			left:grid.dataset.flow==='across'?20+Math.floor(i/2)*304:36,
-			top:grid.dataset.flow==='across'?42+(i%2)*150:42+i*164}),
-	}))};
-	const wireRef = wires().props.ref;
-	wireRef.current = {parentElement:grid,getBoundingClientRect:()=>({left:0,top:0,height:360})};
+	// 坐标来自完整图，缩放/拖动不必量 DOM，也不会切断分支或跨层汇合。
 	const lastCard=bootstrap.tasks.find(row=>row.id==='t5');
 	lastCard.blockedBy.push('t1','t4');
 	lastCard.blocked=true;
-	wires();
-	const pairs=()=>wires().children.flat().map(edge=>[edge.props['data-from'],edge.props['data-to'],edge.props['data-wait']]);
-	const expectedEdges=[['t1','t3',false],['t2','t4',true],['t3','t5',false],['t1','t5',true],['t4','t5',true]];
-	assert.equal(grid.dataset.flow,'across');
-	assert.deepEqual(pairs(),expectedEdges);
-	assert.ok(wires().children.flat().every(edge=>edge.children[2].props.transform.endsWith('rotate(0)')));
-	grid.clientWidth=360;
-	wires();
-	assert.equal(grid.dataset.flow,'down');
-	assert.deepEqual(pairs(),expectedEdges);
-	assert.ok(wires().children.flat().some(edge=>edge.children[2].props.transform.endsWith('rotate(90)')));
-	wireRef.current=null;
+	const wirePaths=()=>byClass(mapGrid(),'at-mapwires')[0].children[0].children.flat();
+	const edges=()=>wirePaths().filter(path=>!path.props['data-preview']);
+	const tool=action=>byClass(mainRender(),'at-maptools')[0].children.find(el=>el.props?.['data-action']===action).props.onClick();
+	const key=key=>mapGrid().props.onKeyDown({key,preventDefault(){},stopPropagation(){}});
+	const transform=()=>byClass(mapGrid(),'at-mapscene')[0].props.style.transform;
+	assert.equal(mapGrid().props['data-edges'],5);
+	assert.equal(edges().find(path=>path.props['data-wait']).props['data-count'],3);
+	assert.match(edges().find(path=>path.props['data-wait']).props.d,/H\d+V\d+H\d+V\d+/,'cross-layer link uses a gutter');
+	const initialTransform=transform();
+	tool('in');
+	assert.ok(mapGrid().props['data-zoom']>1);
+	tool('reset');
+	assert.equal(mapGrid().props['data-zoom'],1);
+	key('ArrowRight');
+	assert.notEqual(transform(),initialTransform);
+	const beforeDrag=transform();
+	const target={closest:()=>null,setPointerCapture(){},focus(){}};
+	const pointer={button:0,pointerId:2,clientX:200,clientY:100,currentTarget:target,target};
+	mapGrid().props.onPointerDown(pointer);
+	mapGrid().props.onPointerMove({...pointer,clientX:300,clientY:220});
+	mapGrid().props.onPointerUp(pointer);
+	assert.notEqual(transform(),beforeDrag);
+	let blockedClick=false;
+	mapGrid().props.onClickCapture({detail:1,preventDefault(){blockedClick=true;},stopPropagation(){}});
+	assert.ok(blockedClick,'dragging does not accidentally open a task');
+	key('0');
+	assert.equal(transform(),initialTransform);
+	assert.equal(mapGrid().props['data-edges'],5);
 	lastCard.blockedBy.splice(1);
 	lastCard.blocked=false;
 	nodeButton(0,1);
@@ -1178,7 +1863,15 @@ test('headless render: workbench main path evaluates every component without ref
 	bootstrap.tasks.push({id:'loop',number:6,status:'pending',blockedBy:['loop']},{id:'lost',number:7,status:'pending',blockedBy:['missing']});
 	assert.equal(byClass(lanes().at(-1),'at-mapnode').length,2,'cycles and missing references stay out of the starting layer');
 	bootstrap.tasks.push(...earlier);
-	assert.equal(nodes().length,24,'the map renders at most one page even for a large project');
+	assert.equal(mapGrid().props['data-nodes'],bootstrap.tasks.length);
+	assert.ok(nodes().length<60,'only cards intersecting the viewport need DOM');
+	tool('fit');
+	assert.equal(nodes().length,0,'zoomed-out overview uses vector thumbnails');
+	assert.equal(wirePaths().filter(path=>path.props['data-preview']).reduce((sum,path)=>sum+path.props['data-count'],0),bootstrap.tasks.length);
+	assert.equal(mapGrid().props['data-edges'],4,'self-cycle still connected, missing predecessor never fabricated');
+	tool('locate');
+	assert.ok(nodes().some(node=>node.props['data-task-id']==='t1'));
+	assert.equal(mapGrid().props['data-zoom'],1);
 	bootstrap.tasks.length=originalCount;
 	nodeButton(0,2);
 	mainRender();
@@ -1255,7 +1948,8 @@ test('headless render: workbench main path evaluates every component without ref
 	onOpen(bootstrap.tasks.find(task => task.id === 't2'));
 	mainRender();
 	const qaPanel = JSON.stringify(mainRender(), (key, value) => key === 'props' ? undefined : value);
-	assert.match(qaPanel, /\.humanQaHint/);
+	assert.match(qaPanel, /\.irreversibleHint/);
+	assert.doesNotMatch(qaPanel, /\.humanQaHint/);
 	assert.match(qaPanel, /\.stHumanQa/);
 	onOpen({ id: 't1' });
 	mainRender();
@@ -1285,7 +1979,17 @@ test('headless render: workbench main path evaluates every component without ref
 	findNav(tree4);
 	assert.ok(inboxNav, 'the inbox nav row renders');
 	inboxNav.props.onClick();
-	mainRender();
+	const inboxTab=section=>byClass(mainRender(),'at-inboxnav')[0].children[0].children.flat().find(node=>node.props['data-inbox']===section);
+	assert.equal(inboxTab('unread').props['aria-pressed'],true);
+	assert.equal(byClass(mainRender(),'at-inboxstale').length,1);
+	assert.equal(byClass(mainRender(),'at-inboxdone').length,0);
+	for (const section of ['reviews','risks','history']) {
+		inboxTab(section).props.onClick();
+		assert.equal(inboxTab(section).props['aria-pressed'],true);
+		assert.equal(byClass(mainRender(),'at-inboxpanel')[0].props.hidden,true,'decision draft remains mounted while reviewing other sections');
+	}
+	assert.equal(byClass(mainRender(),'at-inboxdone').length,2);
+	assert.equal(byClass(mainRender(),'at-inboxstale2').length,0,'handled decisions are never flagged as overdue');
 	const inboxStrings = [];
 	const gather = (node) => {
 		if (typeof node === 'string') inboxStrings.push(node);
@@ -1347,10 +2051,25 @@ test('headless render: workbench main path evaluates every component without ref
 		[].concat(child.children ?? []).includes('agentTeam.' + key)));
 	{
 		closeMemberProfile(memberProfile());
-		button(mainRender(), 'board').props.onClick();
-		const overview = () => tabButton('situation').props.onClick();
+		byClass(mainRender(),'at-workspace-back')[0].props.onClick();
+		tabButton('board').props.onClick();
+		const overview = (view='progress') => {
+			tabButton('situation').props.onClick();
+			find(mainRender(), n=>n.props?.['data-overview-view']===view).props.onClick();
+			assert.equal(find(mainRender(), n=>n.props?.['data-overview-view']===view).props['aria-pressed'],true);
+		};
 		const center = () => find(mainRender(), node => node.type === 'TaskCenter').props;
 		overview();
+		assert.equal(byClass(mainRender(),'at-quad').length,4);
+		assert.equal(byClass(mainRender(),'at-overview-flow').length,4);
+		assert.equal(byClass(mainRender(),'at-overview-memberstats').length,0);
+		assert.ok(!find(mainRender(), n=>n.type==='DeliveryQuality'), 'cost report loads only on request');
+		find(mainRender(),n=>n.props?.['data-overview-metric']==='accepted').props.onClick();
+		assert.deepEqual(Array.from(center().initialIds), ['t3']);
+		overview('evidence');
+		assert.equal(byClass(mainRender(),'at-overview-tile').length,1,'only existing evidence cards are listed');
+		assert.equal(byClass(mainRender(),'at-quad').length,0);
+		overview('collaboration');
 		const stats = byClass(mainRender(), 'at-overview-memberstats')[0].children.flat();
 		assert.deepEqual(Array.from(stats, node => node.type), ['button', 'button', 'span']);
 		stats[0].props.onClick();
@@ -1359,10 +2078,13 @@ test('headless render: workbench main path evaluates every component without ref
 		bootstrap.overview.memberTasks.a2.active = [];
 		assert.deepEqual(Array.from(center().initialIds), [], 'an empty live slice does not broaden to all tasks');
 		bootstrap.overview.memberTasks.a2.active = ['t2'];
-		overview();
+		overview('quality');
 		await new Promise(resolve => setTimeout(resolve, 0));
 		const quality = find(mainRender(), node => node.type === 'DeliveryQuality');
 		const tiles = byClass(quality, 'at-overview-tile');
+		const usageTable = JSON.stringify(byClass(quality,'at-project-usage')[0]);
+		assert.doesNotMatch(usageTable,/NaN%/, 'unreported input cannot define an unassigned share');
+		assert.match(usageTable,/0\.0%/, 'a measured zero is a valid unassigned share');
 		assert.equal(tiles[2].props.disabled, true, 'a sample containing only deleted cards cannot be opened');
 		assert.equal(byClass(byClass(quality, 'at-quality-details')[1], 'at-tasklink').length, 2, 'only target and prerequisite still exist');
 		find(quality,n=>n.props?.['data-usage']==='project').props.onClick();
@@ -1376,7 +2098,7 @@ test('headless render: workbench main path evaluates every component without ref
 		assert.equal(openedSessions.pop(),'origin');
 		tiles[0].props.onClick();
 		assert.deepEqual(Array.from(center().initialIds), ['t3']);
-		overview();
+		overview('collaboration');
 		const spark = byClass(mainRender(), 'at-overview-spark')[0];
 		assert.equal(byClass(spark, 'at-tasklink').length, 1, 'days without deliveries are not links');
 		byClass(spark, 'at-tasklink')[0].props.onClick();
@@ -1392,9 +2114,10 @@ test('headless render: workbench main path evaluates every component without ref
 		byClass(mainRender(), 'at-quad-q1').flatMap(q => byClass(q, 'at-qitem'))[1].props.onClick({});
 		assert.deepEqual(byClass(mainRender(), 'at-inboxtitle').map(item => item.children[0]), ['迁移脚本验收']);
 		byClass(mainRender(), 'at-boardbar')[0].children[1].props.onClick();
-		assert.equal(byClass(mainRender(), 'at-inboxtitle').length, 4);
+		assert.equal(byClass(mainRender(), 'at-inboxtitle').length, 2,'clearing the decision scope shows all unread items, including other projects');
 		bootstrap.inbox.pop();
-		button(mainRender(), 'people').props.onClick();
+		button(mainRender(),'teamManagement').props.onClick();
+		byClass(mainRender(),'at-tab').find(node=>node.props['data-section']==='people').props.onClick();
 		mainRender();
 		await new Promise(resolve => setTimeout(resolve, 0));
 		const active = byClass(mainRender(), 'at-peopletasks')[0];
@@ -1430,7 +2153,8 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.deepEqual(promptWrites,[{revision:'r1',changes:{report:null,lead:'先核对证据。',advice:'核查凭证。'}}]);
 	assert.equal(editor(),null);
 	assert.equal(teamPage.props.project.id, 'prj_t');
-	assert.deepEqual(Array.from(teamPage.props.projects, (project) => project.id), ['prj_t', 'prj_other'], 'archived projects cannot be selected here');
+	assert.equal(find(teamPage,node=>node.type==='select'),null,'project switching uses the shared sidebar or mobile menu');
+	assert.equal(byClass(teamPage,'at-agentfail').length,1,'each failed agent has a single visible failure label');
 	const teamMemberRow = byClass(teamPage, 'at-agent')[0];
 	byClass(teamMemberRow, 'at-agent-work')[0].props.onClick({});
 	assert.equal(byClass(mainRender(), 'at-membertask').length, 1, 'one card for owner and assignee together');
@@ -1442,9 +2166,15 @@ test('headless render: workbench main path evaluates every component without ref
 	const teamProfile = memberProfile();
 	assert.ok(teamProfile, 'existing profile entry is available from the team page');
 	closeMemberProfile(teamProfile);
-	assert.equal(teamPage.props.selectedTeam.id, 'default');
-	assert.equal(button(teamPage, 'teamDelete'), null, 'built-in presets cannot be deleted');
-	teamPage.props.onSelectTeam('custom');
+	assert.equal(button(teamPage,'teamCompose'),null,'preset controls are scoped to their tab');
+	const teamTab = section=>byClass(mainRender(),'at-tab').find(node=>node.props['data-section']===section);
+	teamTab('presets').props.onClick();
+	await new Promise(resolve=>setImmediate(resolve));
+	const presets = find(mainRender(),node=>node.type==='TeamManagementPage');
+	assert.equal(presets.props.selectedTeam.id, 'default');
+	assert.equal(byClass(presets,'at-roster').length,0);
+	assert.equal(button(presets, 'teamDelete'), null, 'built-in presets cannot be deleted');
+	presets.props.onSelectTeam('custom');
 	assert.ok(button(find(mainRender(), (node) => node.type === 'TeamManagementPage'), 'teamDelete'));
 	const composer = button(find(mainRender(), (node) => node.type === 'TeamManagementPage'), 'teamCompose');
 	assert.ok(composer, 'team preset creation is reachable without opening New Project');
@@ -1452,8 +2182,9 @@ test('headless render: workbench main path evaluates every component without ref
 	const renderedComposer = find(mainRender(), (node) => node.type === 'TeamComposer');
 	assert.ok(renderedComposer, 'existing team composer is reused');
 	renderedComposer.props.onCancel();
-	const selector = find(teamPage, (node) => node.type === 'select' && node.props.value === 'prj_t');
-	selector.props.onChange({ target: { value: 'prj_other' } });
+	teamTab('members').props.onClick();
+	const selector = find(mainRender(), node=>node.type==='ProjectRow' && node.props.project.id==='prj_other');
+	byClass(selector,'at-prow')[0].props.onClick();
 	const switching = find(mainRender(), (node) => node.type === 'TeamManagementPage');
 	assert.ok(switching.props.switching);
 	assert.equal(button(switching, 'addAgent'), null, 'no stale member editing is offered while switching');

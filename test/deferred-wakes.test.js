@@ -13,13 +13,14 @@ const staleTree = () => Object.assign(new Error('target belongs to another subag
 // dsh-subagent activation.ts reserve()：同时运行的子智能体达到上限时的原样错误。
 const capacity = () => Object.assign(new Error('subagent limit reached (active child limit: 8); wait for an existing child to finish or complete this work with the current agents'), { code: 'ACTIVATION_LIMIT_REACHED' });
 
-function harness({ backoffMs = [30, 60, 120], settleDelayMs = 5, redeliver } = {}) {
+function harness({ backoffMs = [30, 60, 120], settleDelayMs = 5, redeliver, onChange, onCapacityDelivered, isCurrent } = {}) {
 	const rows = [];
 	const timers = [];
 	const delivered = [];
 	let clock = 1_000;
 	const wakes = createDeferredWakes({
 		redeliver: async (entry) => { delivered.push(entry); return redeliver?.(entry); },
+		onChange, onCapacityDelivered, isCurrent,
 		diag: { append: (row) => rows.push(row) },
 		backoffMs,
 		settleDelayMs,
@@ -38,6 +39,99 @@ const plan = (reason, memberId = 'mem_coder') => ({ key: `${reason}:${memberId}`
 const stale = (sessionId, extra = {}) => ({ kind: 'stale-tree', sessionId, projectId: 'prj_1', memberId: 'mem_coder', ...extra });
 const queued = (memberId, extra = {}) => ({ kind: 'capacity', sessionId: null, projectId: 'prj_1', memberId, plan: plan('task_assigned', memberId), ...extra });
 const turnEnd = { type: 'turn/end', data: { reason: { kind: 'completed' } } };
+
+test('member queue: per-project FIFO view omits private fields, obsolete cards and acknowledged in-flight entries', async () => {
+	const pending = Promise.withResolvers();
+	const obsolete = new Set();
+	const h = harness({
+		redeliver: () => pending.promise,
+		isCurrent: (projectId, entry) => !obsolete.has(projectId + '/' + entry.taskId),
+	});
+	const review = (taskId, projectId = 'prj_1') => queued('qa', { projectId, plan: {
+		...plan('review_requested', 'qa'), key: 'private-key-' + taskId, taskId, prompt: 'private text', revision: 7,
+	} });
+	const first = review('one');
+	h.wakes.defer(first);
+	h.wakes.defer(review('other', 'prj_2'));
+	h.wakes.defer(queued('lead', { kind: 'inbox', plan: {
+		...plan('human_message', 'lead'), taskId: null, streamSeq: 999, attachments: [{ name: 'private' }],
+	} }));
+	h.wakes.defer(review('two'));
+	h.wakes.defer(queued('dev', { kind: 'stale-tree', sessionId: 'private-session' }));
+	const read = () => h.wakes.memberQueue('prj_1');
+	const expected = [
+		{ memberId: 'qa', reason: 'capacity', taskId: 'one' },
+		{ memberId: 'lead', reason: 'inbox', taskId: null },
+		{ memberId: 'dev', reason: 'stale-tree', taskId: 'tsk_1' },
+	];
+	assert.deepEqual(read(), expected);
+	assert.deepEqual(h.wakes.memberQueue('prj_2'), [{ memberId: 'qa', reason: 'capacity', taskId: 'other' }]);
+	read()[0].taskId = 'tampered';
+	await h.fire(h.live()[0]);
+	assert.deepEqual(read(), expected, 'unacknowledged delivery stays visible');
+	h.wakes.delivered('prj_1', 'qa', { reason: first.plan.reason, taskId: 'one', planKey: first.plan.key });
+	assert.deepEqual(read(), [expected[1], { ...expected[0], taskId: 'two' }, expected[2]]);
+	obsolete.add('prj_1/two');
+	assert.deepEqual(read(), expected.slice(1));
+	assert.equal(h.wakes.pending().length, 4, 'read-only filtering must not discard pending transports');
+	pending.resolve('discard');
+	await h.flush();
+	assert.deepEqual(read(), expected.slice(1));
+	h.wakes.dispose();
+	assert.deepEqual(read(), []);
+});
+
+test('member queue: changes publish once per project, never for a timer, duplicate or acknowledged completion', async () => {
+	const changes = [], root = {};
+	const pending = Promise.withResolvers();
+	const h = harness({ onChange: id => changes.push(id), redeliver: entry => entry.projectId === 'prj_1' ? pending.promise : 'discard' });
+	const item = queued('dev', { root });
+	h.wakes.defer(item);
+	h.wakes.defer(item);
+	h.wakes.defer(queued('dev', { projectId: 'prj_2' }));
+	assert.deepEqual(changes, ['prj_1', 'prj_2']);
+	h.wakes.defer({ ...item, plan: { ...item.plan, taskId: 'next' } });
+	h.wakes.fillAvailable(root, 0);
+	h.wakes.fillAvailable(root, 1);
+	h.wakes.fillAvailable(root, 1);
+	await h.fire(h.live().find(timer => timer.ms === 0));
+	assert.deepEqual(changes.slice(2), ['prj_1'], 'replacement changes the card, the reservation does not');
+	h.wakes.delivered('prj_1', 'dev', { planKey: item.plan.key });
+	assert.deepEqual(h.wakes.memberQueue('prj_1'), []);
+	assert.equal(h.wakes.hasCapacityWaiter(root), false, 'receipt consumes the reservation before the callback returns');
+	pending.resolve(false);
+	await h.flush();
+	assert.deepEqual(h.live().map(timer => timer.ms), [30], 'late transport failure cannot re-arm the acknowledged item');
+	assert.deepEqual(changes.slice(3), ['prj_1']);
+	h.wakes.defer({ ...item, projectId: 'prj_2', kind: 'stale-tree' });
+	assert.equal(h.wakes.memberQueue('prj_2')[0].reason, 'stale-tree');
+	await h.fire(h.live()[0]);
+	assert.deepEqual(h.wakes.memberQueue('prj_2'), []);
+	assert.deepEqual(changes.slice(4), ['prj_2', 'prj_2'], 'reason change and stale plan removal');
+	h.wakes.dispose();
+});
+
+test('member queue: restoration publishes only outstanding work and a failed observer cannot stop delivery', async () => {
+	const notifications = [];
+	const h = harness({
+		onChange(id) { notifications.push(id); throw new Error('subscriber closed'); },
+		isCurrent(id, plan) { if (plan.memberId === 'broken') throw new Error('missing source'); return true; },
+	});
+	const row = id => ({ ...queued(id), queuedAt: 900, dueAt: 1100, attempts: 0, tries: 0 });
+	const store = { read: () => [row('a'), row('b')], write() {} };
+	h.wakes.attach('prj_1', store, () => [{ type: 'wake/delivered', payload: { planKey: row('a').plan.key } }]);
+	assert.deepEqual(h.wakes.memberQueue('prj_1'), [{ memberId: 'b', reason: 'capacity', taskId: 'tsk_1' }]);
+	assert.deepEqual(notifications, ['prj_1']);
+	assert.equal(h.rows[0].ev, 'wake.queue.change.fail');
+	await h.fire(h.live()[0]);
+	assert.equal(h.delivered.length, 1);
+	assert.deepEqual(notifications, ['prj_1', 'prj_1']);
+	h.wakes.defer(queued('broken'));
+	h.wakes.defer(queued('valid'));
+	assert.deepEqual(h.wakes.memberQueue('prj_1').map(entry => entry.memberId), ['valid']);
+	assert.equal(h.rows.at(-1).ev, 'wake.queue.current.fail');
+	h.wakes.dispose();
+});
 
 test('paused dispatch survives restart, preserves separate cards, and resumes each once', async t => {
 	const dir = mkdtempSync(join(tmpdir(), 'ai-team-pause-'));
@@ -118,6 +212,32 @@ test('message inbox keeps different source events, deduplicates a repeated event
 	assert.equal(recovered.live().length, 0);
 	finish();
 	await h.flush();
+});
+
+test('a skipped shared activation requeues its waiting message once, then backs off on repeated collisions', async () => {
+	const message = queued('dev', { kind:'inbox', plan:plan('member_message','dev') });
+	const h = harness({ redeliver: entry => {
+		h.wakes.defer(message);
+		assert.deepEqual(h.wakes.pending(), [], 'ordinary duplicates do not requeue an in-flight message');
+		if (h.delivered.length <= 2) {
+			h.wakes.defer({ ...entry, retry:true });
+			h.wakes.defer({ ...entry, retry:true });
+		} else {
+			h.wakes.delivered(entry.projectId, entry.memberId, { reason:entry.plan.reason, planKey:entry.plan.key });
+			h.wakes.defer({ ...entry, retry:true }); // A late skip must not resurrect an acknowledged message.
+		}
+		return 'discard';
+	} });
+	h.wakes.defer(message);
+	for (const ms of [0, 0, 30]) {
+		assert.deepEqual(h.live().map(timer => timer.ms), [ms]);
+		await h.fire(h.live()[0]);
+	}
+	assert.deepEqual(h.live(), []);
+	assert.deepEqual(h.wakes.memberQueue('prj_1'), []);
+	assert.equal(h.rows.some(row => row.ev === 'wake.inbox.redeliver.fail'), false);
+	assert.equal(h.rows.filter(row => row.ev === 'wake.inbox.recovered').length, 1);
+	h.wakes.dispose();
 });
 
 test('#166 restore receipt linkage for a pre-upgrade lead message only in its original project', async () => {
@@ -391,6 +511,38 @@ test('capacity: a released slot wakes the oldest waiter in that exact tree, FIFO
 	assert.equal(isErrorEvent('wake.capacity'), false);
 });
 
+test('capacity: a second end while DSH already counts the first retry is resampled on receipt', async () => {
+	const root = {}, receipt = Promise.withResolvers();
+	let running = 2;
+	const sample = tree => h.wakes.fillAvailable(tree, 2 - running);
+	const h = harness({
+		onCapacityDelivered: sample,
+		redeliver: async ({ projectId, memberId, plan }) => {
+			running++;
+			sample(root);
+			if (memberId === 'C') await receipt.promise;
+			h.wakes.delivered(projectId, memberId, { planKey:plan.key });
+			return 'discard';
+		},
+	});
+	for (const id of ['C','D','E']) h.wakes.defer(queued(id, { root }));
+	const ready = () => h.live().filter(timer=>timer.ms===0);
+	running--; // A ends, C starts and is counted by DSH.
+	sample(root);
+	await h.fire(ready()[0]);
+	running--; // B ends, C's ledger write has not completed yet.
+	sample(root);
+	assert.equal(ready().length,0);
+	receipt.resolve();
+	await h.flush();
+	assert.equal(ready().length,1,'D starts immediately without waiting for a third end or a backoff timer');
+	await h.fire(ready()[0]);
+	assert.deepEqual(h.delivered.map(row=>row.memberId), ['C','D']);
+	assert.equal(ready().length,0);
+	assert.equal(running,2);
+	h.wakes.dispose();
+});
+
 test('capacity: one free slot starts number seven at once; another release does not wait for its receipt', async () => {
 	const root = {}, other = {};
 	const seven = Promise.withResolvers();
@@ -419,6 +571,30 @@ test('capacity: one free slot starts number seven at once; another release does 
 	assert.equal(ready().length, 0, 'successful receipts never chain another activation');
 	h.wakes.setPaused('prj_1', true);
 	assert.equal(h.wakes.hasCapacityWaiter(root), false);
+	h.wakes.dispose();
+});
+
+test('capacity: lowering the cap never credits a slot, reopening uses the first unpromised slot only once', async () => {
+	const root = {};
+	const held = Promise.withResolvers();
+	const h = harness({ redeliver: () => held.promise });
+	for (const id of ['7', '8', '9']) h.wakes.defer(queued(id, { root }));
+	const ready = () => h.live().filter(timer => timer.ms === 0);
+	for (const active of [6, 5, 4]) h.wakes.fillAvailable(root, Math.max(0, 4 - active));
+	assert.equal(ready().length, 0);
+	h.wakes.fillAvailable(root, 1);
+	h.wakes.fillAvailable(root, 1);
+	assert.equal(ready().length, 1);
+	await h.fire(ready()[0]);
+	h.wakes.fillAvailable(root, 1);
+	assert.equal(ready().length, 0, 'a promised but unconfirmed start still counts');
+	h.wakes.delivered('prj_1', '7', { planKey: plan('task_assigned', '7').key });
+	h.wakes.fillAvailable(root, 1);
+	assert.equal(ready().length, 1, 'confirmed start now belongs to the live host count');
+	await h.fire(ready()[0]);
+	assert.deepEqual(h.delivered.map(entry => entry.memberId), ['7', '8']);
+	held.resolve();
+	await h.flush();
 	h.wakes.dispose();
 });
 
@@ -564,7 +740,10 @@ test('index.js defers both kinds instead of recording a failure, redelivers thro
 	assert.match(index, /deferredWakes\.delivered\(projectRuntime\.id, plan\.memberId, /);
 	assert.match(index, /try \{ deferredWakes\.observe\(session, event\); \}/);
 	assert.match(index, /ctx\.on\('subagent\/end'/);
-	assert.match(index, /deferredWakes\.capacityReleased\(subagents\?\.rootOf\?\.\(parent\)\);/);
+	assert.match(index, /const root = subagents\?\.rootOf\?\.\(parent\)(?: \?\? parent)?;[\s\S]{0,150}resampleCapacity\(root, true\);/);
+	assert.match(index, /onCapacityDelivered: resampleCapacity/);
+	assert.match(index, /onSettled: resampleCapacity/);
+	assert.match(index, /remainingSlots === null && confirmedEnd/, 'unknown capacity grants a slot only on a real end');
 	assert.match(index, /try \{ deferredWakes\.dispose\(\); \}/);
 	assert.match(index, /if \(isCapacityError\(error\)\) \{\s*treeCapacity\.record\(capacityRoot, error\);\s*diag\.append\(\{ ev: 'member\.activate\.capacity'[^\n]*\n\s*\} else if \(currentStatus !== 'retired'\) \{/, '容量满只记录当前代理树，不 failMember');
 	assert.equal((index.match(/const deliverWakePlans = /g) ?? []).length, 1);

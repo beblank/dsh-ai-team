@@ -537,6 +537,38 @@ test('已交付并通知主理人的空看板连续重启两次都不再自动�
 	});
 });
 
+test('验收人退役后，工作台自动把在审任务分给另一位 QA，无需新交单或手动催办', async () => {
+	await withHome(async root => {
+		const host = makeCtx();
+		apply(host.ctx, {diagLevel:'off'});
+		const read = async () => (await call(host.routes[0], 'GET', '/ai-team/api/bootstrap')).body.tasks[0];
+		const send = async (type, payload) => {
+			const {status, body} = await call(host.routes[0], 'POST', '/ai-team/api/projects/prj_main/commands', {type, payload});
+			assert.equal(status, 200, type + ' ' + JSON.stringify(body.error));
+			return body;
+		};
+		try {
+			await send('project.workspace.update', {workspacePath:root});
+			await send('member.add', {id:'backup', kind:'agent', name:'备用验收', duty:'qa'});
+			const {task} = await send('task.create', {title:'核对样例', resultDefinition:'附验证结果',
+				ownerId:'mem_human', qaRequired:true, qaChecklist:['有验证记录']});
+			const {task:claimed} = await send('task.claim', {taskId:task.id, expectedRevision:task.revision});
+			await send('task.submit', {taskId:task.id, expectedRevision:claimed.revision, summary:'验证完毕', evidence:['记录']});
+			const first = await read();
+			const reviewers = ['mem_check', 'backup'];
+			assert.ok(reviewers.includes(first.reviewTargetId));
+			await send('member.retire', {memberId:first.reviewTargetId});
+			let next = await read();
+			for (let i = 0; i < 50 && !next.reviewTargetId; i++) {
+				await delay(10);
+				next = await read();
+			}
+			assert.equal(next.reviewTargetId, reviewers.find(id => id !== first.reviewTargetId));
+			assert.equal(next.revision, first.revision);
+		} finally { await host.dispose(); }
+	});
+});
+
 test('opt-in staffing review samples pending work while PMO is off and keeps advice in diagnostics', async () => {
 	await withHome(async (root) => {
 		const projectId = 'prj_main';

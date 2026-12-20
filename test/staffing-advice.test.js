@@ -190,6 +190,106 @@ test('capacity limit is read from the host refusal message', () => {
 	assert.equal(capacityLimit({ code: 'ACTIVATION_LIMIT_REACHED', message: 'active child limit: 0' }), null);
 });
 
+test('the same live limit drives dispatch, staffing and the workbench, including a reduction below running', () => {
+	let configured = 0, running = 5;
+	const state = observeTreeCapacity({ maxConcurrentAgents: { get: () => configured } });
+	const root = {};
+	const host = { maxActiveSubagents:12, capacityOf: () => ({ limit:host.maxActiveSubagents,running }) };
+	assert.deepEqual(state.snapshot(null, host), { hostLimit:12, configuredLimit:null, limit:12, source:'host', running:0, available:12 });
+	assert.deepEqual(state.snapshot(root, host), { hostLimit:12, configuredLimit:null, limit:12, source:'host-live', running:5, available:7 });
+	configured = 3;
+	assert.deepEqual(state.read(root,host), { capacity:3, capacitySource:'host-live', occupiedSlots:5, remainingSlots:0 });
+	running = 2;
+	assert.equal(state.snapshot(root,host).available,1);
+	configured = 24;
+	assert.equal(state.snapshot(root,host).limit,12);
+	host.maxActiveSubagents = 4;
+	assert.equal(state.snapshot(root,host).available,2);
+	configured = 0;
+	host.maxActiveSubagents = 16;
+	assert.equal(state.read(root,host).remainingSlots,14);
+});
+
+test('slow activation and cold restore share a project cap without blocking other roots or resident messages', async () => {
+	const state = observeTreeCapacity({ maxConcurrentAgents:1 });
+	const root = {}, other = {};
+	const deferred = Promise.withResolvers();
+	const host = {
+		startActivation(spec) { return spec.parent===other ? 'other' : deferred.promise; },
+		sendMessage(parent,id) { assert.equal(this,host); return id; },
+	};
+	const guarded = state.guard(host);
+	const first = guarded.startActivation({parent:root});
+	await assert.rejects(guarded.sendMessage(root,'cold'), {code:'ACTIVATION_LIMIT_REACHED'});
+	assert.equal(await guarded.startActivation({parent:other}),'other');
+	deferred.reject(new Error('cancelled'));
+	await assert.rejects(first,/cancelled/);
+	assert.equal(await guarded.sendMessage(root,'cold'),'cold');
+	state.started(root, {id:'cold',runId:'a'});
+	state.started(root, {id:'cold',runId:'b'});
+	state.ended(root, {id:'cold',runId:'a'});
+	assert.equal(state.snapshot(root,host).running,1);
+	assert.equal(await guarded.sendMessage(root,'cold'),'cold');
+	await assert.rejects(guarded.startActivation({request:{parent:root}}), {code:'ACTIVATION_LIMIT_REACHED'});
+	state.ended(root, {id:'cold',runId:'b'});
+	assert.equal(state.snapshot(root,host).available,1);
+});
+
+test('a warm send that becomes a cold restore holds its old slot through the residency gap', async () => {
+	const root = {}, old = {id:'member',runId:'old'}, next = {id:'member',runId:'next'};
+	let running = 1;
+	const first=Promise.withResolvers(), second=Promise.withResolvers(), settled=[];
+	const sends=[first,second];
+	const host = {
+		capacityOf: () => ({running,limit:8}),
+		sendMessage: () => sends.shift().promise,
+		startActivation: () => ++running,
+	};
+	const state = observeTreeCapacity({maxConcurrentAgents:1, onSettled:tree=>settled.push(state.read(tree,host).remainingSlots)});
+	const guarded=state.guard(host);
+	state.started(root,old);
+	const a=guarded.sendMessage(root,old.id);
+	const b=guarded.sendMessage(root,old.id);
+	running=0;
+	state.ended(root,old);
+	assert.equal(state.read(root,host).remainingSlots,0);
+	await assert.rejects(guarded.startActivation({parent:root}), {code:'ACTIVATION_LIMIT_REACHED'});
+	running=1;
+	state.started(root,next);
+	first.resolve();
+	await a;
+	state.ended(root,old);
+	assert.equal(state.active(root,old.id),true,'a late end cannot clear the replacement run');
+	running=0;
+	state.ended(root,next);
+	await assert.rejects(guarded.startActivation({parent:root}), {code:'ACTIVATION_LIMIT_REACHED'});
+	second.reject(new Error('cancelled'));
+	await assert.rejects(b,/cancelled/);
+	assert.deepEqual(settled,[0,1]);
+	assert.equal(await guarded.startActivation({parent:root}),1);
+});
+
+test('a named setup stops reserving twice after publication; anonymous setup resamples when it settles', async () => {
+	const root={}, gate=Promise.withResolvers(), settled=[];
+	let running=0;
+	const host={
+		capacityOf:()=>({running,limit:8}),
+		startActivation:()=>{ running++; return gate.promise; },
+	};
+	const state=observeTreeCapacity({maxConcurrentAgents:3,onSettled:tree=>settled.push(state.read(tree,host).remainingSlots)});
+	const guarded=state.guard(host);
+	const known=guarded.startActivation({parent:root,childId:'named'});
+	state.started(root,{id:'named',runId:'a'});
+	assert.equal(state.read(root,host).remainingSlots,2);
+	const unknown=guarded.startActivation({parent:root});
+	await assert.rejects(guarded.startActivation({parent:root}),{code:'ACTIVATION_LIMIT_REACHED'});
+	gate.resolve();
+	await Promise.all([known,unknown]);
+	assert.equal(settled.at(-1),1);
+	await guarded.startActivation({parent:root});
+	assert.equal(running,3);
+});
+
 test('each live project root retains only its own observed activation limit', () => {
 	const observations = observeTreeCapacity();
 	const rootA = { session: { id: 'pmo-one' } };

@@ -35,7 +35,7 @@ test('the four Host image types upload as images, everything else as verbatim fi
 test('client wiring: paste, drop and picker upload to the plugin endpoint; send carries ready blocks; messages render attachments', () => {
 	assert.match(source, /onPaste: \(event\) => \{\s*const files = Array\.from\(event\.clipboardData\?\.files \?\? \[\]\);/);
 	assert.match(source, /onDrop: \(event\) => \{ setDragging\(false\); if \(!discuss\) return; event\.preventDefault\(\); attach\(event\.dataTransfer\?\.files\); \}/);
-	assert.match(source, /h\('input', \{ ref: fileRef, type: 'file', multiple: true, hidden: true,/);
+	assert.match(source, /inputControl\(\{ ref: fileRef, type: 'file', multiple: true, hidden: true,/);
 	assert.match(source, /fetch\('\/ai-team\/api\/attachments\?' \+ query\.toString\(\), \{ method: 'POST', headers: \{ 'content-type': 'application\/octet-stream' \}, body: file \}\)/);
 	assert.match(source, /await runCommand\('stream\.post', \{ body: text,[^\n]*\.\.\.\(blocks\.length > 0 \? \{ attachments: blocks \} : \{\}\) \}\);/);
 	assert.match(source, /pendingFiles\.some\(\(item\) => item\.status === 'uploading'\)\) \{ say\(t\('attachUploading'\)\); return; \}/);

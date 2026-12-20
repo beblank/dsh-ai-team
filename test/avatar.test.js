@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import fs, { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { tmpdir } from 'node:os';
@@ -8,6 +9,7 @@ import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { tarOf } from './tar-helper.js';
+import { createDiagLogger } from '../lib/diaglog.js';
 import { AVATAR_PACKAGE, avatarLibDir, avatarFile, avatarFileDir, avatarOptions, BASE_OPTIONS, DEFAULT_AVATAR, parseAvatar, renderAvatarSvg, startAvatarLib, syncAvatarLib, useAvatarLib } from '../lib/domain/avatar.js';
 import { catalogMirrors } from '../lib/domain/catalog-sync.js';
 import { listTalents, listTeams, loadCatalog, parseTalent, resolveTeam, talentFromMember, writeTalent } from '../lib/domain/catalog.js';
@@ -181,6 +183,42 @@ test('syncAvatarLib pulls the latest hash-avatar from npm at runtime, verifies t
 	runtime.dispose();
 });
 
+test('头像库首次安装遇到短暂占用只重试落盘，永久失败保留原版本', async (t) => {
+	const home = mkdtempSync(join(tmpdir(), 'ai-team-avatar-lock-'));
+	const state = { latest: '1.0.0', versions: { '1.0.0': { 'src/hash-avatar.js': fakeLib('original') }, '1.1.0': { 'src/hash-avatar.js': fakeLib('next') } } };
+	const registry = await avatarRegistry(state);
+	const options = { dshHome: home, mirrors: registry.mirrors };
+	const rename = fs.renameSync;
+	const attempts = [];
+	const move = t.mock.method(fs, 'renameSync', (from, to) => {
+		if (to === join(avatarLibDir(home), state.latest)) {
+			attempts.push(from);
+			const code = state.latest === '1.1.0' ? 'EIO' : ['EPERM', 'EBUSY', 'EACCES'][attempts.length - 1];
+			if (code) throw Object.assign(new Error(code), { code });
+		}
+		return rename(from, to);
+	});
+	syncBuiltinESMExports();
+	const runtime = startAvatarLib(options);
+	t.after(async () => {
+		move.mock.restore();
+		syncBuiltinESMExports();
+		runtime.dispose();
+		useAvatarLib(null);
+		await registry.close();
+		rmSync(home, { recursive: true, force: true });
+	});
+	assert.equal((await runtime.ready(5000))?.version, '1.0.0');
+	assert.equal(attempts.length, 4);
+	assert.equal(new Set(attempts).size, 1, '原地重试同一份已校验的包');
+	assert.equal(registry.hits.filter(url => url.endsWith('.tgz')).length, 1);
+	state.latest = '1.1.0';
+	await assert.rejects(syncAvatarLib(options), /EIO/);
+	assert.equal(attempts.length, 5, '永久错误一次即报');
+	assert.match(renderAvatarSvg('青岚', {}), /data-lib="original"/);
+	assert.deepEqual(readdirSync(avatarLibDir(home)).sort(), ['1.0.0', 'current.json']);
+});
+
 test('startAvatarLib: first use waits for the download, later uses only re-check on the throttle, offline fails fast without hammering', async (t) => {
 	const home = mkdtempSync(join(tmpdir(), 'ai-team-avatar-rt-'));
 	const state = { latest: '1.3.0', versions: { '1.3.0': { 'src/hash-avatar.js': fakeLib('rt') } }, down: true };
@@ -247,6 +285,12 @@ test('GET /ai-team/api/avatar/meta and avatar.svg: the plugin fetches the librar
 	});
 	const base = `http://127.0.0.1:${server.address().port}`;
 	const meta = await (await fetch(`${base}/ai-team/api/avatar/meta?wait=5000`)).json();
+	if (!meta.ready) {
+		// 失败现场随临时目录销毁。仅等异步诊断落盘，不再请求或改变本次响应。
+		await new Promise(resolve => setTimeout(resolve, 50));
+		const { rows } = await createDiagLogger({ dir: join(root, 'ai-team') }).tail();
+		t.diagnostic(JSON.stringify({ version: meta.version, contract: meta.contract, ready: meta.ready, hits: registry.hits, failures: rows.filter(row => row.ev === 'avatar.lib.sync.fail') }));
+	}
 	assert.deepEqual([meta.package, meta.version, meta.contract, meta.ready], [AVATAR_PACKAGE, '1.3.0', 'v1', true]);
 	assert.ok(meta.options.races.includes('elf'));
 	assert.deepEqual(meta.options.arts, ['flat', 'pixel']);

@@ -32,6 +32,7 @@ import { createSessionRoster } from './lib/host/session-roster.js';
 import { createSessionTasks } from './lib/host/session-tasks.js';
 import { migrateLegacyNamespace, resolveProfile } from './lib/ledger/namespace.js';
 import { ids } from './lib/domain/ids.js';
+import { sha256Hex } from './lib/ledger/events.js';
 import { ERRORS, fail } from './lib/domain/errors.js';
 import { MemberRuntime, validatePermissionProfile } from './lib/runtime/member-runtime.js';
 import { createMemberStartQueue, withMemberStart } from './lib/runtime/member-starts.js';
@@ -133,6 +134,8 @@ const SKILLOPT_BACKENDS = ['mock', 'claude', 'codex', 'copilot', 'cursor', 'pi',
 export const Config = z.object({
 	// diaglog level: 'off' silent, 'errors' crash/fail rows only, 'full' all rows
 	diagLevel: z.union(['off', 'errors', 'full']).default('errors'),
+	maxConcurrentAgents: z.number().step(1).min(0).max(Number.MAX_SAFE_INTEGER)
+		.description('项目并发上限。0 跟随 DSH，正整数限制每个项目同时运行的子智能体数，最高不超过宿主上限。').default(0).volatile(),
 	afterDeliveryReflection: z.union(['auto','on','off']).default('auto'),
 	// Passive display is local unless the operator explicitly enables model calls.
 	suggestionMode: z.union(['local','auto','manual']).default('local'),
@@ -710,9 +713,10 @@ export function apply(ctx, config = {}) {
 		}
 
 		const sseClients = new Set();
-		const memberStarts = createMemberStartQueue({ clients: sseClients, log: row => diag.append(row) });
+		const memberStarts = createMemberStartQueue({ clients: sseClients, log: row => diag.append(row), onChange: markConcurrency });
+		const treeCapacity = observeTreeCapacity({ diag, maxConcurrentAgents: config.maxConcurrentAgents, onSettled: resampleCapacity });
 		const startSkillChild = spec => withMemberStart(memberStarts, 'skill', () =>
-			serviceOf(ctx, 'subagents').startActivation(activationSpec(spec)));
+			treeCapacity.guard(serviceOf(ctx, 'subagents')).startActivation(activationSpec(spec)));
 		const activations = new Map();
 		const closingSessions = new Map();
 		const canUseSession = (runtime, parent, member) => {
@@ -1062,6 +1066,7 @@ export function apply(ctx, config = {}) {
 				const member = eventRuntime === null ? undefined : Object.values(eventRuntime.service.state.members ?? {})
 					.find((candidate) => candidate.sessionId === session?.id);
 				if (member === undefined || eventRuntime === null) return;
+				queueReviews(eventRuntime);
 				if (event.data?.reason?.kind === 'completed') void suggestAfterTurn(eventRuntime, member)
 					.catch(error => diag.append({ev:'next.input.fail', projectId:eventRuntime.id, error:String(error?.message ?? error)}));
 				// The child Agent owns a persisted session, but its live events are
@@ -1121,6 +1126,21 @@ export function apply(ctx, config = {}) {
 		const hostPromises = new Map();
 		const needsRouteRepair = new Set();
 		const paused = runtime => heap.active || runtime.service.state.projects?.[runtime.id]?.runState === 'stopped';
+		// 同一批成员释放、验收、增员事件合并检查。真正分配仍在项目写锁内复核。
+		const reviewChecks = new WeakSet();
+		function queueReviews(runtime) {
+			if (disposed || paused(runtime) || reviewChecks.has(runtime)) return;
+			const state = runtime.service.state;
+			if (!Object.values(state.tasks ?? {}).some(task => !task.tombstone && !task.irreversible && task.status === 'pending_acceptance' &&
+				Object.hasOwn(task, 'reviewTargetId') && !pairedReviewer(state, task))) return;
+			reviewChecks.add(runtime);
+			queueMicrotask(() => {
+				reviewChecks.delete(runtime);
+				if (disposed || paused(runtime)) return;
+				void runtime.service.assignPendingReviews(runtime.id).catch(error =>
+					diag.append({ev:'review.assign.fail', projectId:runtime.id, message:error.message}));
+			});
+		}
 		function requireRunning(runtime, human = false) {
 			if (heap.active || (!human && paused(runtime))) throw Object.assign(new Error('项目已暂停自动派发'), { code: 'E_PROJECT_PAUSED' });
 		}
@@ -1186,6 +1206,12 @@ export function apply(ctx, config = {}) {
 		// 补投仍走 deliverWakePlans；停止的项目不补投（与自动派发同一停止门）。
 		const deferredWakes = createDeferredWakes({
 			diag,
+			onChange: markConcurrency,
+			onCapacityDelivered: resampleCapacity,
+			isCurrent: (projectId, plan) => {
+				const runtime = projectRuntime(projectId);
+				return !!runtime && canDeliverWake(runtime.service.state, plan);
+			},
 			redeliver: async ({ projectId, plan, kind }) => {
 				if (disposed) return;
 				const runtime = projectRuntime(projectId);
@@ -1204,16 +1230,43 @@ export function apply(ctx, config = {}) {
 				return outcome === false ? false : 'discard';
 			},
 		});
-		const offSubagentEnd = typeof ctx.on === 'function'
-			? ctx.on('subagent/end', (info) => {
-				if (typeof info?.parentSessionId !== 'string') return;
-				try {
-					const parent = serviceOf(ctx, 'agents')?.get?.(info.parentSessionId);
-					const subagents = serviceOf(ctx, 'subagents');
-					if (parent) deferredWakes.capacityReleased(subagents?.rootOf?.(parent));
-				} catch { /* the durable creator may have exited; the queued retry retains its timer */ }
-			})
-			: () => {};
+		// Recheck the current limit at release time. After a reduction several
+		// children can finish before the first slot is actually free.
+		function resampleCapacity(root, confirmedEnd = false) {
+			if (disposed || !deferredWakes.hasCapacityWaiter(root)) return;
+			const { remainingSlots } = treeCapacity.read(root, serviceOf(ctx, 'subagents'));
+			if (remainingSlots === null && confirmedEnd) deferredWakes.capacityReleased(root);
+			else deferredWakes.fillAvailable(root, remainingSlots);
+		}
+		function observeChild(info, ended) {
+			if (disposed || !info?.parentSessionId) return;
+			try {
+				const parent = serviceOf(ctx, 'agents')?.get?.(info.parentSessionId);
+				if (!parent) return;
+				const subagents = serviceOf(ctx, 'subagents');
+				const root = subagents?.rootOf?.(parent) ?? parent;
+				if (ended) {
+					treeCapacity.ended(root, info);
+					resampleCapacity(root, true);
+				} else treeCapacity.started(root, info);
+				for (const [id, host] of hosts) if (host.agent === root) markConcurrency(id);
+			} catch (error) {
+				diag.append({ ev: 'wake.capacity.observe.fail', message: error?.message ?? String(error) });
+			}
+		}
+		const offSubagentStart = ctx.on?.('subagent/start', info => observeChild(info, false));
+		const offSubagentEnd = typeof ctx.on === 'function' ? ctx.on('subagent/end', info => observeChild(info, true)) : undefined;
+		function refreshConcurrency() {
+			if (disposed) return;
+			for (const host of hosts.values()) resampleCapacity(host.agent);
+			for (const client of sseClients) markConcurrency(client.projectId);
+		}
+		const offConcurrency = ctx.on?.('loader/volatile-update', refreshConcurrency);
+		// Loader events are scoped to the changed plugin. Host limit edits
+		// arrive separately through the public settings document event.
+		const offHostLimit = ctx.on?.('settings/document-updated', ns => {
+			if (ns === 'subagent') refreshConcurrency();
+		});
 			// provider 探测状态去重：能力缺失/确认无 provider 只各记一次，避免每轮刷日志。
 			let lastProviderState = '';
 		// PMO tick 是 fire-and-forget：慢 tick（模型/IO）会被下一分钟的定时器再入，
@@ -1265,7 +1318,6 @@ export function apply(ctx, config = {}) {
 		const pmoLastStaffing = new Map();
 		const pmoStaffingReviewWindows = new Map();
 		// DSH 的 ActivationPool 按根 Agent 分配，已观察的上限随当前项目树而变。
-		const treeCapacity = observeTreeCapacity({ diag });
 		const pmoLastEscalate = new Map();
 		const pmoLastReview = new Map();
 		let pmoTimer = null;
@@ -1317,7 +1369,7 @@ export function apply(ctx, config = {}) {
 				const subagents = serviceOf(ctx, 'subagents');
 				const sessionRuntime = new MemberRuntime({
 					memberStarts,
-					subagents,
+					subagents: treeCapacity.guard(subagents),
 					sessions: serviceOf(ctx, 'sessions'),
 					permissionPresets: serviceOf(ctx, 'permissionPresets'),
 					sandboxPolicy: serviceOf(ctx, 'sandboxPolicy'),
@@ -1328,6 +1380,7 @@ export function apply(ctx, config = {}) {
 					cwd,
 				});
 				const delivered = await sessionRuntime.wake(member, {
+					queueMember: { projectId: projectRuntime.id, memberId: member.id },
 					beforeDelivery: () => requireRunning(projectRuntime),
 					stillNeeded: () => canUseSession(projectRuntime, parentInfo, member),
 					prompt: [
@@ -1476,15 +1529,15 @@ export function apply(ctx, config = {}) {
 					requireRunning(projectRuntime, human);
 					// 发消息给仍在执行的成员不消耗新名额。空闲成员需要新名额，
 					// 后到的复验不能抢走刚释放给队首的名额。
-					if (!member.routeStale && turnsInFlight.has(member.sessionId)) return;
 					const root = parentInfo.agent;
+					if (!member.routeStale && (treeCapacity.active(root, member.sessionId) || turnsInFlight.has(member.sessionId))) return;
 					const { remainingSlots } = treeCapacity.read(root, subagents);
 					if (!capacityRetry && remainingSlots > 0) deferredWakes.fillAvailable(root, remainingSlots);
 					if (!capacityRetry && deferredWakes.hasCapacityWaiter(root, remainingSlots)) {
 						throw Object.assign(new Error('当前可用名额已预留给队首成员。'), { code: 'ACTIVATION_LIMIT_REACHED' });
 					}
 					if (remainingSlots === 0) {
-						throw Object.assign(new Error('宿主并发已满，等待下一位成员结束。'), { code: 'ACTIVATION_LIMIT_REACHED' });
+						throw Object.assign(new Error('项目并发已满，等待下一位成员结束。'), { code: 'ACTIVATION_LIMIT_REACHED' });
 					}
 				};
 				// 无工作目录的项目不 wake（与 activate 的 fail-closed 同一不变量）：
@@ -1529,11 +1582,20 @@ export function apply(ctx, config = {}) {
 									prompt: await wakePrompt(plan, member, { includeThread: true, activation: true }),
 									...(Array.isArray(plan.attachments) ? { attachments: plan.attachments } : {}),
 								},
-							}, projectRuntime, beforeDelivery, inOrder))();
+							}, projectRuntime, beforeDelivery, inOrder, plan.taskId,
+								() => canDeliverWake(projectRuntime.service.state, plan)))();
 							activationTasks.set(activationKey, activation);
 							activation.finally(() => activationTasks.delete(activationKey)).catch(() => {});
 						}
 						const activated = await activation;
+						if (activated.skipped) {
+							wakeKeys.delete(plan.key);
+							if (sendToSession && canDeliverWake(projectRuntime.service.state, plan)) {
+								// 同一位成员的首个任务已失效，等待它的有效消息需要接手激活。
+								deferredWakes.defer({ kind:'inbox', projectId:projectRuntime.id, memberId:member.id, plan, retry });
+							}
+							return;
+						}
 						if (activated.error !== undefined) {
 							throw Object.assign(new Error(activated.error.message), { code: activated.error.code });
 						}
@@ -1549,7 +1611,7 @@ export function apply(ctx, config = {}) {
 						if (!stillNeeded()) { wakeKeys.delete(plan.key); return; }
 						const runtime = new MemberRuntime({
 							memberStarts,
-							subagents, sessions, permissionPresets, sandboxPolicy,
+							subagents: treeCapacity.guard(subagents), sessions, permissionPresets, sandboxPolicy,
 							agents: serviceOf(ctx, 'agents'),
 							parent: parentInfo.agent,
 							provider: resolveSubagentProviderName(serviceOf(ctx, 'subagents'), config?.subagentProviderName),
@@ -1558,6 +1620,7 @@ export function apply(ctx, config = {}) {
 						});
 						const delivered = await runtime.wake(member, {
 							beforeDelivery, stillNeeded, inOrder,
+							queueMember: { projectId: projectRuntime.id, memberId: member.id, taskId: plan.taskId },
 							afterDelivery: async () => {
 								await titleMemberSession(projectRuntime, member);
 								persistModelSelection(member.sessionId, member.config, member.name);
@@ -2101,7 +2164,7 @@ export function apply(ctx, config = {}) {
 				const readPair = makeReadPair({ shell: shellProxy, engineScript, diag });
 				const judge = makeJudge({
 					memberStarts,
-					subagents: serviceOf(ctx, 'subagents'),
+					subagents: treeCapacity.guard(serviceOf(ctx, 'subagents')),
 					// 惰性解析：ensureParent 在 apply 之后才定义（const TDZ），
 					// judge 只在 adopt 时调用，此处不能立即取值。
 					ensureParent: () => ensureParent(),
@@ -2697,6 +2760,7 @@ export function apply(ctx, config = {}) {
 					titleSession(value.sessionId, pmoSessionTitle(projectNameOf(projectRuntime)), projectId);
 					diag.append({ ev: 'host.ready', projectId, sessionId: value.sessionId, created: value.created === true, resumed: value.resumed === true });
 					hosts.set(projectId, value);
+					markConcurrency(projectId);
 					deferredWakes.bindRoot(projectId, value.agent);
 					deferredWakes.fillAvailable(value.agent, treeCapacity.read(value.agent, serviceOf(ctx, 'subagents')).remainingSlots);
 					return value;
@@ -2710,7 +2774,7 @@ export function apply(ctx, config = {}) {
 			return pending;
 		};
 		const heapBusy = { code: 'E_PROJECT_PAUSED', message: 'DSH 内存紧张，已暂停创建成员会话。请等内存恢复后重试。' };
-		const activateMember = async (body, projectRuntime, beforeDelivery, inOrder) => {
+		const activateMember = async (body, projectRuntime, beforeDelivery, inOrder, taskId, stillNeeded) => {
 			if (heap.active) return { error: heapBusy, status: 409 };
 			const project = projectRuntime.service.state.projects?.[projectRuntime.id];
 			if (project?.blueprint && !blueprintGuardReady) return { error: { code: 'E_RUNTIME_UNAVAILABLE', message: '宿主未注册首发试跑工具门禁' }, status: 503 };
@@ -2772,7 +2836,7 @@ export function apply(ctx, config = {}) {
 				const parentInfo = await ensureParent(projectRuntime);
 				capacityRoot = parentInfo.agent;
 				const runtime = new MemberRuntime({
-					subagents,
+					subagents: treeCapacity.guard(subagents),
 					sessions,
 					permissionPresets,
 					sandboxPolicy,
@@ -2810,6 +2874,7 @@ export function apply(ctx, config = {}) {
 				}
 				// 技能准备不占创建名额。排队期间项目可能暂停、换目录或已由另一路绑定。
 				const recheck = () => {
+					if (stillNeeded?.() === false) return {skipped:true};
 					beforeDelivery?.(projectRuntime);
 					if (heap.active) return { error: heapBusy, status: 409 };
 					const current = projectRuntime.service.state.members?.[member.id];
@@ -2824,7 +2889,7 @@ export function apply(ctx, config = {}) {
 					const blocked = await disposeMemberActivation(projectRuntime, member.id, 'reseat', recheck);
 					if (blocked) return blocked;
 				}
-				releaseStart = await memberStarts.enter();
+				releaseStart = await memberStarts.enter('start', undefined, { projectId: projectRuntime.id, memberId: member.id, taskId });
 				if (disposed || !releaseStart) return { error: { code: 'E_RUNTIME', message: 'plugin is shutting down' }, status: 503 };
 				const blocked = recheck();
 				if (blocked) return blocked;
@@ -2903,7 +2968,49 @@ export function apply(ctx, config = {}) {
 		// #166: a fresh project accepts chat before it has a cwd. Park the existing
 		// durable queue until setup completes instead of waiting for a 10-minute retry.
 		const holdQueue = runtime => paused(runtime) || !projectWorkspace(runtime);
+		// Read-only. Opening an idle project must not create a parent Agent or run a model.
+		function concurrencySnapshot(runtime) {
+			const id = runtime.id;
+			const slots = treeCapacity.snapshot(hosts.get(id)?.agent, serviceOf(ctx, 'subagents'));
+			const queue = deferredWakes.memberQueue(id);
+			const seen = new Set(queue.map(row => row.memberId));
+			for (const row of memberStarts.memberQueue(id)) {
+				if (seen.has(row.memberId)) continue;
+				seen.add(row.memberId);
+				queue.push(row);
+			}
+			return { ...slots, running: slots.running ?? 0, queue, paused: holdQueue(runtime) };
+		}
+		function sendConcurrency(client, data) {
+			if (client.res.writableEnded || client.res.destroyed) return memberStarts.disconnect(client);
+			if (client.concurrency === data) return;
+			try {
+				client.res.write('event: concurrency\ndata: ' + data + '\n\n');
+				client.concurrency = data;
+			} catch { memberStarts.disconnect(client); }
+		}
+		// Queue changes can occur without a ledger event. Only send a small
+		// delta to this project's viewers and coalesce bursts of child starts.
+		const concurrencyFrames = new Map();
+		function markConcurrency(id) {
+			if (disposed || !sseClients.size || concurrencyFrames.has(id)) return;
+			const timer = setTimeout(() => {
+				concurrencyFrames.delete(id);
+				const runtime = projectRuntime(id);
+				if (!runtime || disposed) return;
+				let data;
+				for (const client of sseClients) {
+					if (client.projectId !== id) continue;
+					data ??= JSON.stringify(concurrencySnapshot(runtime));
+					sendConcurrency(client, data);
+				}
+			}, 80);
+			timer.unref?.();
+			concurrencyFrames.set(id, timer);
+		}
 		function syncDispatch(runtime) {
+			queueReviews(runtime);
+			markConcurrency(runtime.id);
 			const held = holdQueue(runtime);
 			if (!deferredWakes.setPaused(runtime.id, held) || held) return;
 			if (needsRouteRepair.has(runtime.id)) reconcileRoutes(runtime);
@@ -2915,6 +3022,7 @@ export function apply(ctx, config = {}) {
 			deferredWakes.attach(runtime.id, deferredWakeStore(runtime.dir), () => runtime.ledger.events);
 			runtime.ledger.onEvent = (event) => {
 				broadcast(event, runtime);
+				if (/^(?:member\/|project\/(?:member-|owner|workspace|roster)|task\/(?:submitted|accepted|changes-requested|released|cancelled|deleted|assigned|reassigned|reopened|taken-over)|review\/(?:accepted|changes-requested|human_self_accept))/.test(event.type)) queueReviews(runtime);
 				if (BLUEPRINT_ADVANCE_EVENTS.has(event?.type)) void advanceBlueprint(runtime);
 				if (event?.type === 'project/run-state') syncDispatch(runtime);
 				if (event?.type === 'project/workspace-changed') deferredWakes.setPaused(runtime.id, holdQueue(runtime));
@@ -2961,6 +3069,7 @@ export function apply(ctx, config = {}) {
 				// once per Project, without timers or periodic polling.
 				for (const runtime of value.runtimes.values()) {
 					void advanceBlueprint(runtime);
+					queueReviews(runtime);
 					void wakeFromResult(runtime, { event: { type: 'team/startup' } }, {}).catch((error) => {
 						diag.append({ ev: 'wake.plan.fail', projectId: runtime.id, eventType: 'team/startup', message: error?.message ?? String(error) });
 						console.warn('[ai-team] startup wake planner failed:', error?.message ?? error);
@@ -2996,6 +3105,7 @@ export function apply(ctx, config = {}) {
 		const pendingFrames = new Map();
 		const broadcast = (event, runtime = currentRuntime()) => {
 			if (runtime === null || runtime === undefined) return;
+			markConcurrency(runtime.id);
 			const queued = pendingFrames.get(runtime.id);
 			if (queued !== undefined) {
 				queued.lastEvent = event ?? queued.lastEvent;
@@ -3010,7 +3120,18 @@ export function apply(ctx, config = {}) {
 			entry.timer.unref?.();
 		};
 
-		const blueprintCreations = new Map();
+		const projectCreations = new Map();
+		// 蓝图确认和普通新建共用在途请求。项目登记完成后，重试由持久化记录接管。
+		function createOnce(key, fingerprint, start) {
+			const pending = projectCreations.get(key);
+			if (pending) {
+				if (pending.fingerprint !== fingerprint) fail(ERRORS.CONFLICT, '同一次创建请求的内容已变化', { status: 409 });
+				return pending.runtimePromise;
+			}
+			const runtimePromise = start().finally(() => projectCreations.delete(key));
+			projectCreations.set(key, { fingerprint, runtimePromise });
+			return runtimePromise;
+		}
 		const projectOperations = new Set();
 		function trackProjectOperation(operation) {
 			const settled = () => projectOperations.delete(operation);
@@ -3021,7 +3142,7 @@ export function apply(ctx, config = {}) {
 		function activateProject(projectId, input) {
 			return trackProjectOperation(activateProjectRuntime(projectId, input));
 		}
-		async function activateProjectRuntime(nextProjectId, { name, goal, workspacePath = '', teamPreset = null, blueprint = null, pmoAuto = true, firstTask, kickoffGoals }) {
+		async function activateProjectRuntime(nextProjectId, { name, goal, workspacePath = '', teamPreset = null, blueprint = null, pmoAuto = true, firstTask, kickoffGoals, creationReceipt }) {
 			await ready;
 			if (disposed || booted === null) throw new Error('team ledger is unavailable');
 			let next = projectRuntime(nextProjectId);
@@ -3044,7 +3165,7 @@ export function apply(ctx, config = {}) {
 				// 登记后工作台和启动恢复才可见。先落地确认过的成员和首发任务。
 				try {
 					if (firstTask) await next.seedFirstTask(kickoffGoals);
-					booted.registry.add({ id: nextProjectId, name, goal, workspacePath });
+					booted.registry.add({ id: nextProjectId, name, goal, workspacePath, creationReceipt });
 				} catch (error) {
 					await next.close();
 					throw error;
@@ -3845,6 +3966,7 @@ export function apply(ctx, config = {}) {
 						inbox.sort((left, right) => (right.createdAt ?? 0) - (left.createdAt ?? 0));
 						return send(res, {
 							...bootstrap,
+							concurrency: concurrencySnapshot(bootstrapRuntime),
 							heapPressure: heap.active,
 							// 新建项目对话框的默认「工作目录」：初装默认项目也用它，避免
 							// 建出一个没有工作目录的项目（成员只能在插件数据目录里跑）。
@@ -3896,6 +4018,7 @@ export function apply(ctx, config = {}) {
 						res.write(`event: ready\ndata: ${JSON.stringify({ ...snapshot(runtime), type: 'ready' })}\n\n`);
 						const client = { res, projectId, frames: url.searchParams.get('frames') === '1' };
 						sseClients.add(client);
+						sendConcurrency(client, JSON.stringify(concurrencySnapshot(runtime)));
 						const cleanup = () => memberStarts.disconnect(client);
 						req.on('close', cleanup);
 						res.on('close', cleanup);
@@ -4042,20 +4165,23 @@ export function apply(ctx, config = {}) {
 									if (fingerprint !== existingFingerprint) return send(res, { error: { code: 'E_CONFLICT', message: '蓝图对应的项目已存在' } }, 409);
 									return send(res, { ok: true, project: existing });
 								}
-								let pending = blueprintCreations.get(id);
-								if (pending && pending.fingerprint !== fingerprint) return send(res, { error: { code: 'E_CONFLICT', message: '这个蓝图正在创建' } }, 409);
-								if (!pending) {
-									const runtimePromise = activateProject(id, { ...input, blueprint }).finally(() => blueprintCreations.delete(id));
-									pending = { fingerprint, runtimePromise };
-									blueprintCreations.set(id, pending);
-								}
-								const next = await pending.runtimePromise;
+								const next = await createOnce(id, fingerprint, () => activateProject(id, { ...input, blueprint }));
 								return send(res, { ok: true, project: next.service.state.projects[id] });
 							}
 							const team = typeof body.payload?.team === 'string' ? body.payload.team.trim() : '';
-							const id = ids.project();
-							const next = await activateProject(id, { ...input, teamPreset: teamPresetFor(config, diag, team) });
-							return send(res, { ok: true, project: next.service.state.projects[id] ?? { id, name } });
+							const key = typeof body.correlationId === 'string' && body.correlationId.trim() ? sha256Hex(body.correlationId) : null;
+							const receipt = key ? { key, fingerprint: sha256Hex(JSON.stringify({ ...input, team })) } : undefined;
+							const previous = key && booted.registry.findCreation(key);
+							if (previous) {
+								const project = projectRuntime(previous.id)?.service.state.projects?.[previous.id];
+								if (!project || previous.archived || previous.creationReceipt.fingerprint !== receipt.fingerprint) {
+									return send(res, { error: { code: 'E_CONFLICT', message: '创建请求已用于其他内容，或对应项目已不可用' } }, 409);
+								}
+								return send(res, { ok: true, project });
+							}
+							const start = () => activateProject(ids.project(), { ...input, teamPreset: teamPresetFor(config, diag, team), creationReceipt: receipt });
+							const next = await (receipt ? createOnce(key, receipt.fingerprint, start) : start());
+							return send(res, { ok: true, project: next.service.state.projects[next.id] });
 						}
 						if (body.type === 'project.blueprint.start' && runtime.service.state.projects?.[runtime.id]?.blueprint && !blueprintGuardReady) {
 							return errorResponse(res, Object.assign(new Error('宿主未注册首发试跑工具门禁'), { code: 'E_RUNTIME_UNAVAILABLE', status: 503 }));
@@ -4258,6 +4384,8 @@ export function apply(ctx, config = {}) {
 			// composition: a racing parent-agent dispose left the previous
 			// session-controller graph half-disposed and broke plugin toggles.
 			disposed = true;
+			for (const timer of concurrencyFrames.values()) clearTimeout(timer);
+			concurrencyFrames.clear();
 			memberStarts.dispose();
 			try { avatarLib.dispose(); } catch { /* already disposed */ }
 			try { removeDiagSink(); } catch { /* sink already replaced */ }
@@ -4309,7 +4437,10 @@ export function apply(ctx, config = {}) {
 			if (typeof offProgress === 'function') offProgress();
 			if (typeof offReviewRequest === 'function') offReviewRequest();
 			offAgentCreated();
-			offSubagentEnd();
+			offSubagentStart?.();
+			offSubagentEnd?.();
+			offConcurrency?.();
+			offHostLimit?.();
 			disposeTool();
 			dispose();
 			return Promise.allSettled(cleanup).then(() => undefined);

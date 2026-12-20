@@ -101,8 +101,10 @@ test('a Human DM wakes exactly the target member', () => {
 	assert.equal(plans[0].key, 'member_message:11:a2:');
 });
 
+const working = { ...state, tasks: { ...state.tasks, t2: { ...state.tasks.t2, status: 'in_progress' } } };
+
 test('restart resumes unfinished Tasks once without timers', () => {
-	const plans = planWakes(state, { event: { type: 'team/startup' } }, {});
+	const plans = planWakes(working, { event: { type: 'team/startup' } }, {});
 	assert.deepEqual(plans.map((item) => [item.memberId, item.taskId, item.reason]), [
 		['a1', 't1', 'startup_resume'],
 		['a2', 't2', 'startup_resume'],
@@ -110,6 +112,8 @@ test('restart resumes unfinished Tasks once without timers', () => {
 	assert.match(plans[0].prompt, /DSH 已重启/);
 	assert.ok(plans.every((item) => item.key.startsWith('startup:')));
 	assert.equal(new Set(plans.map((item) => item.key)).size, plans.length, 'each recipient gets its own dedupe key');
+	assert.deepEqual(planWakes(state, { event: { type: 'team/startup' } }).map(item => item.taskId), ['t1'],
+		'an old submission with no independent reviewer must not restart the executor');
 });
 
 test('startup restores every outstanding review to the same QA with PMO off, once per submission', async () => {
@@ -160,9 +164,11 @@ test('PMO review nudge wakes every QA member for a pending Task', () => {
 });
 
 test('PMO escalates a Task that stays in progress for 60 minutes to its owner', () => {
-	const plans = planWakes(state, { event: { type: 'pmo/escalate', payload: { taskId: 't2', bucket: 42 } } }, {});
+	const result = { event: { type: 'pmo/escalate', payload: { taskId: 't2', bucket: 42 } } };
+	const plans = planWakes(working, result, {});
 	assert.deepEqual(plans.map((item) => [item.memberId, item.reason]), [['a1', 'pmo_escalate']]);
 	assert.match(plans[0].prompt, /拆分 Task/);
+	assert.deepEqual(planWakes(state, result), [], 'an old submission needing Human review is not a stalled worker');
 });
 
 test('escalation also convenes the Project owner when the handoff sits elsewhere', () => {

@@ -52,9 +52,10 @@ test('project overview uses acceptance timestamps, workflow ownership and eviden
 	assert.deepEqual(view.memberTasks.a1.daily.slice(-2), [['t2'], ['t1']]);
 	assert.deepEqual(view.memberTasks.a2.reviews, ['t1', 't2']);
 	assert.deepEqual(view.memberTasks.a2.active, ['t4']);
+	assert.deepEqual(view.memberTasks.a1.active, ['t4'], 'the independent reviewer also has an open assignment');
 	assert.equal(taskCard(source, source.tasks.t1).reviewerId, 'a2');
 	assert.deepEqual(view.collaboration, [
-		{ memberId: 'a1', active: 0, deliveries: 2, reviews: 0, daily: [0, 0, 0, 0, 0, 1, 1] },
+		{ memberId: 'a1', active: 1, deliveries: 2, reviews: 0, daily: [0, 0, 0, 0, 0, 1, 1] },
 		{ memberId: 'a2', active: 1, deliveries: 0, reviews: 2, daily: [0, 0, 0, 0, 0, 0, 0] },
 	]);
 	assert.equal(view.dayEnds.at(-1), now);

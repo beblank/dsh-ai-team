@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { apply } from '../index.js';
+import { ProjectRegistry } from '../lib/host/project-registry.js';
 
 function makeCtx(routes) {
 	return {
@@ -164,10 +165,21 @@ test('talent market 2a: create a custom talent, install a written skill and a fo
 	// 12. 新建项目时选团队：按团队种成员，负责人成为项目主理人；不存在的团队 400。
 	const ws = await mkdtemp(join(tmpdir(), 'ai-team-talent-ws-'));
 	t.after(() => rm(ws, { recursive: true, force: true }));
-	const proj = await post(`/ai-team/api/projects/${pid}/commands`, { type: 'project.create', payload: { name: '口语项目', workspacePath: ws, team: 'speaking' } });
+	const create = { type: 'project.create', correlationId:'project-retry', payload: { name: '口语项目', workspacePath: ws, team: 'speaking' } };
+	const submit = (command=create) => post(`/ai-team/api/projects/${pid}/commands`, command);
+	const [proj, concurrent] = await Promise.all([submit(),submit()]);
 	assert.equal(proj.status, 200, JSON.stringify(proj.body));
 	const newId = proj.body.project.id;
+	assert.equal(concurrent.body.project.id,newId,'concurrent retries share a single roster');
+	assert.equal((await submit()).body.project.id,newId,'replaying a lost receipt cannot create a second project');
+	assert.equal((await submit({...create,payload:{...create.payload,team:'science'}})).status,409,'a changed payload must not reuse a receipt');
 	const newBoot = (await get(`/ai-team/api/bootstrap?project=${newId}`)).body;
+	assert.equal(newBoot.projects.filter(project=>project.name===create.payload.name).length,1);
+	assert.ok(newBoot.projects.every(project=>!Object.hasOwn(project,'creationReceipt')));
+	const registry=ProjectRegistry.load(join(root,'ai-team','talent'));
+	const receipt=registry.projects.find(project=>project.id===newId)?.creationReceipt;
+	assert.ok(receipt?.key && receipt.fingerprint);
+	assert.equal(registry.findCreation(receipt.key).id,newId,'the persisted receipt survives a registry reload');
 	assert.deepEqual(newBoot.agents.map((a) => [a.id, a.team, a.talent]).sort(), [['mem_executor', 'speaking', 'executor'], ['mem_executor_2', 'speaking', 'executor'], ['mem_qa_acceptor', 'speaking', 'qa-acceptor']]);
 	assert.equal(newBoot.project.owner, 'mem_qa_acceptor');
 	const sci = await post(`/ai-team/api/projects/${pid}/commands`, { type: 'project.create', payload: { name: '科研项目', workspacePath: ws, team: 'science' } });
