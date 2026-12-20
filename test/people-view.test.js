@@ -41,7 +41,7 @@ test('people pool aggregates the same person across projects with exact task cou
 				{ id: 'b1', name: '青岚', kind: 'agent', role: '执行', status: 'failed', lastFailure: { category: 'rate_limit' } },
 			],
 			tasks: [
-				{ id: 't4', status: 'pending_acceptance', ownerId: 'b1', assigneeId: null, blockedBy: [], tombstone: false },
+				{ id: 't1', status: 'pending_acceptance', ownerId: 'b1', assigneeId: null, blockedBy: [], tombstone: false },
 			],
 		}),
 	];
@@ -53,6 +53,8 @@ test('people pool aggregates the same person across projects with exact task cou
 	assert.equal(person.projects.length, 2, 'one identity per project');
 	assert.deepEqual(person.projects.map((row) => row.projectId), ['prj_a', 'prj_b']);
 	assert.equal(person.projects[0].activeTasks, 3, 'owner + assignee positions count');
+	assert.deepEqual(person.projects[0].activeTaskIds, ['t1', 't2'], 'task lists deduplicate positions');
+	assert.deepEqual(person.projects[1].activeTaskIds, ['t1'], 'task IDs stay scoped to each project');
 	assert.equal(person.projects[1].status, 'failed');
 	assert.equal(person.projects[1].lastFailure.category, 'rate_limit');
 	assert.equal(person.failures, 1);

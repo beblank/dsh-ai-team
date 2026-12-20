@@ -70,7 +70,7 @@ const PENDING = { ok: true, rows: [
 ]};
 const RISKS = { ok: true, risks: { rev: 42, generatedAt: now, blocked: [], failures: [], staleDecisions: [{ itemId: 'i1', title: '迁移脚本验收', taskId: 't2', waitingHours: 25 }], counts: { blocked: 0, failures: 0, staleDecisions: 1 } } };
 const PEOPLE = { ok: true, people: [
-	{ name: '青岚', role: '执行', projects: [{ projectId: 'prj_t', projectName: '测试项目', status: 'running', sessionId: 'x', talentPool: false, attempts: 0, lastFailure: null, activeTasks: 1, inProgress: 1, pendingAcceptance: 0, pending: 0, blocked: 0 }], failures: 0, activeTasks: 1 },
+	{ name: '青岚', role: '执行', projects: [{ projectId: 'prj_t', projectName: '测试项目', status: 'running', memberIds: ['a1'], activeTaskIds: ['t1'], sessionId: 'x', talentPool: false, attempts: 0, lastFailure: null, activeTasks: 2, inProgress: 2, pendingAcceptance: 0, pending: 0, blocked: 0 }], failures: 0, activeTasks: 2 },
 ]};
 
 function makeReact() {
@@ -234,6 +234,90 @@ test('opening an active session offers an editable first suggestion and protects
 	}
 });
 
+test('native suggestions follow the host placeholder election, including queue steering and blocked input',async()=>{
+	const source=await readFile(new URL('../client.js',import.meta.url),'utf8');
+	const React=makeReact(), inserts=[], requests=[], listeners=new Set();
+	React.useCallback=fn=>fn;
+	React.useLayoutEffect=React.useEffect;
+	const slot='conversation.input.placeholder';
+	let definition,overlay,entry;
+	vm.runInNewContext(source,{
+		window:{__ModuleLoader__:{load:v=>{definition=v;}}},
+		document:{hidden:false,createElement:()=>({dataset:{}}),head:{append(){}}},AbortController,clearTimeout,
+		fetch:async url=>{
+			requests.push(url);
+			return {ok:true,json:async()=>({seq:7,text:'核对表头',followups:['抽查三行']})};
+		},
+	});
+	definition.factory(()=>React).apply({
+		effect(fn){fn();},locale:{register(){},bind:()=>key=>key},
+		slots:{
+			spec:name=>name===slot?{kind:'chain'}:undefined,
+			inject(name,fn){fn();},
+			register(opts,fn){
+				if(opts.id==='ai-team-next-input')overlay=fn;
+				if(opts.name!==slot)return;
+				assert.equal(entry,undefined);
+				entry={select:opts.select,fn};
+				return ()=>{entry=undefined;};
+			},
+		},
+	});
+	const card={
+		addEventListener(name,fn,capture){assert.equal(name,'keydown');assert.equal(capture,true);listeners.add(fn);},
+		removeEventListener(name,fn){listeners.delete(fn);},
+	};
+	const input={phase:'plain',draft:'',draftRev:3,attachmentIds:[],occurrences:[],queue:[{}]};
+	const inputActions={captureInsertion:()=>({draftRev:3}),insertText(text,span){inserts.push([text,span.draftRev]);return true;}};
+	const render=()=>overlay({sessionId:'s',inputActions,
+		useSession:s=>s({openState:'open',blank:false,running:true,pendingSubmissions:[]}),useInput:s=>s(input)}).children[0];
+	function mount() {
+		const matched=entry.select({sessionId:'s'});
+		const span=entry.fn({matched});
+		assert.equal(span.type,'span');
+		assert.deepEqual(span.children,['核对表头']);
+		const node={textContent:matched,isConnected:true,closest:q=>q==='[data-composer-card]'?card:null};
+		span.props.ref(node);
+		return ()=>{node.isConnected=false;span.props.ref(null);};
+	}
+	const tab=(mods={})=>{
+		let taken=false;
+		for (const key of listeners) key({key:'Tab',target:{closest:()=>card},preventDefault(){taken=true;},stopPropagation(){},...mods});
+		return taken;
+	};
+	render();
+	await new Promise(resolve=>setImmediate(resolve));
+	// DSH omits the chain entirely while the queue can be steered.
+	assert.equal(render(),null);
+	assert.equal(entry.select({sessionId:'other'}),null);
+	assert.equal(tab(),false);
+	input.queue=[];
+	const block=mount();
+	const ghost=render();
+	assert.equal(ghost.children[0],null,'native text is never duplicated in the overlay');
+	const tools=ghost.children[1].children;
+	assert.equal(tools[0].props.className,'at-session-accept');
+	assert.equal(tools[1].props.disabled,false);
+	assert.equal(listeners.size,1);
+	assert.equal(tab({shiftKey:true}),false);
+	assert.equal(tab({isComposing:true}),false);
+	// Unavailable input unmounts the chain. Even a stale handler must not accept.
+	block();
+	tools[0].props.onClick();
+	assert.equal(tab(),false);
+	assert.equal(render(),null);
+	assert.equal(listeners.size,0);
+	assert.deepEqual(inserts,[]);
+	mount();
+	render();
+	assert.equal(tab(),true);
+	assert.deepEqual(inserts,[['核对表头',3]]);
+	render();
+	assert.equal(entry,undefined);
+	assert.equal(listeners.size,0);
+	assert.equal(requests.length,1);
+});
+
 test('a mounted composer reads the flushed turn, including a late report, and leaves edits alone',async()=>{
 	const source=await readFile(new URL('../client.js',import.meta.url),'utf8');
 	const React=makeReact(),requests=[];
@@ -354,10 +438,342 @@ test('session header keeps the board shortcut scoped to the current session', as
 	assert.equal(render('ordinary-session'), null, 'changing sessions hides the previous shortcut immediately');
 });
 
+function byClass(tree, className) {
+	const found = [];
+	const visit = (node) => {
+		if (Array.isArray(node)) { node.forEach(visit); return; }
+		if (node === null || typeof node !== 'object') return;
+		if (String(node.props?.className ?? '').split(' ').includes(className)) found.push(node);
+		visit(node.children);
+	};
+	visit(tree);
+	return found;
+}
+
+async function dispatchHarness({upload,post,setup}={}) {
+	const source=await readFile(new URL('../client.js',import.meta.url),'utf8');
+	const data=structuredClone(BOOTSTRAP),React=makeReact(),commands=[],uploads=[];
+	data.projects[0].owner='a1';
+	setup?.(data);
+	const { MAX_ATTACHMENTS }=await import('../lib/domain/rich-message.js');
+	const { MAX_FILE_BYTES }=await import('../lib/host/attachment-routes.js');
+	const tick=()=>new Promise(resolve=>setImmediate(resolve));
+	let definition,render,locale;
+	const idle=()=>{};
+	vm.runInNewContext(source,{
+		window:{__ModuleLoader__:{load:d=>{definition=d;}},addEventListener:idle,removeEventListener:idle},
+		document:{createElement:()=>({dataset:{}}),head:{append:idle},addEventListener:idle,removeEventListener:idle,querySelector:()=>null},
+		URL,URLSearchParams,AbortController,setTimeout:idle,clearTimeout:idle,requestAnimationFrame:idle,
+		EventSource:class { addEventListener(){} close(){} },
+		fetch:async(url,options)=>{
+			const ok=body=>({ok:true,json:async()=>body});
+			if (url.startsWith('/ai-team/api/bootstrap')) return ok(data);
+			if (url.startsWith('/ai-team/api/attachments?')) {
+				uploads.push(options.body.name);
+				if (upload) return upload(options.body);
+				return ok({block:{type:'file',attachment:{attachmentId:options.body.name}}});
+			}
+			if (url.endsWith('/commands')) {
+				const command=JSON.parse(options.body);
+				if (command.type==='project.activate') {
+					data.project=data.projects.find(p=>p.id===command.payload.projectId);
+					return ok({});
+				}
+				commands.push({url,...command});
+				if (post) return post(command);
+				if (commands.length===1) return {ok:false,json:async()=>({error:{message:'请稍后重试'}})};
+				data.stream.push({id:'request',kind:'human_message',seq:101,body:command.payload.body,author:{kind:'human'}});
+				data.tasks.push({id:'card',number:9,title:'比较报表',status:'pending',originRefs:['request']});
+				return ok({event:{id:'request',seq:101}});
+			}
+			return {ok:false,status:404,json:async()=>({})};
+		},
+	});
+	definition.factory(name=>name==='react'?React:{Button:'button',Modal:'dsh-modal',Tag:'tag',StateDot:'dot',useModalLayer:idle}).apply({
+		effect(fn){fn();},locale:{register(ns,values){locale=values;},bind:()=>key=>locale.zh[key]??key},
+		slots:{inject(name,fn){fn();},register(opts,fn){if(opts.name==='main')render=fn;return idle;}},
+	});
+	const find=(node,key)=>{
+		if(!node || typeof node!=='object')return;
+		if (node.type===key || node.props?.id===key || node.props?.className?.split(' ').includes(key)) return node;
+		for(const child of Array.isArray(node)?node:[node.children]){
+			const found=find(child,key);
+			if(found)return found;
+		}
+	};
+	const panel=()=>find(render(),'at-quick-dialog');
+	const editor=()=>find(panel(),'textarea').props;
+	const update=(control,value)=>control.onChange({target:{value}});
+	const send=()=>find(panel(),'at-send').props;
+	const open=()=>find(render(),'at-quick-trigger').props.onClick();
+	render();await tick();render();await tick();
+	const select=async project=>{
+		await find(render(),'ProjectRow').props.onSelect(project);
+		render();await tick();
+	};
+	return {data,commands,uploads,render,find,panel,editor,update,send,open,select,tick,idle,MAX_ATTACHMENTS,MAX_FILE_BYTES};
+}
+
+test('the workflow preview assigns independent steps, clears stale links and rejoins all branches',async()=>{
+	const {render,commands,find,data,update}=await dispatchHarness({
+		setup(data){
+			data.goalProgress={focus:null,goals:[],completed:0};
+			data.planOptions={limits:{title:200,steps:16,result:200,bytes:4096},assignees:['a1','a2','a3']};
+			data.agents[1].status='idle';
+			data.agents[1].duty='qa';
+			data.agents.push({id:'a3',name:'玄策',duty:'executor',status:'idle'});
+		},
+		post:()=>({ok:true,json:async()=>({ok:true})}),
+	});
+	find(render(),'at-flow-trigger').props.onClick();
+	const flow=()=>find(render(),'at-flow-editor');
+	const next=()=>find(flow(),'at-flow-footer').children.at(-1).props;
+	const tools=i=>byClass(flow(),'at-flow-tools')[i].children;
+	const join=i=>byClass(flow(),'at-flow-toggle')[i].props;
+	const split=()=>find(flow(),'at-flow-split').props;
+	const text='交付周报\n整理地区数据\n收集用户反馈\n汇总周报\n复验周报';
+	update(find(flow(),'textarea').props,text);
+	next().onClick();
+	assert.equal(byClass(flow(),'at-flow-stage').length,4);
+	join(0).onClick();
+	assert.equal(byClass(flow(),'at-flow-stage').length,3);
+	assert.equal(tools(0)[1].props.value,'a1');
+	assert.equal(tools(1)[1].props.value,'a3','a free executor takes priority over QA');
+	assert.match(JSON.stringify(flow()),/汇合 · 等第 1–2 步全部验收/);
+	data.planOptions.assignees=['a1','a3'];
+	assert.equal(join(0).disabled,true,'two members cannot run three concurrent tasks');
+	split().onClick();
+	assert.equal(byClass(flow(),'at-flow-fork').length,0);
+	join(0).onClick();
+	tools(1)[2].props.onClick();
+	assert.equal(byClass(flow(),'at-flow-fork').length,0,'reordering cannot accidentally approve a new dependency');
+	tools(1)[2].props.onClick();
+	join(0).onClick();
+	data.planOptions.assignees=['a1'];
+	assert.equal(next().disabled,true);
+	data.planOptions.assignees.push('a3');
+	assert.equal(commands.length,0);
+	await next().onClick();
+	assert.equal(commands.length,1);
+	assert.equal(commands[0].type,'project.plan');
+	assert.deepEqual(commands[0].payload.goals[0].steps.map(s=>[s.assigneeId,s.after]),[
+		['a1',[]],['a3',[]],['a1',[1,2]],['a1',[3]],
+	]);
+});
+
+test('the goal list surfaces concurrent tasks and opens the selected branch',async()=>{
+	const {render,find,data}=await dispatchHarness({setup(data){
+		data.goalProgress={focus:'t1',completed:0,updatedAt:now,goals:[{title:'周报',taskIds:['t1','t2','t4'],currentId:'t1',done:0}]};
+		data.tasks[1].status='in_progress';
+		data.tasks[3].blockedBy=['t1','t2'];
+	}});
+	find(render(),'at-goalbutton').props.onClick();
+	const panel=()=>find(render(),'at-goal-dialog');
+	assert.equal(byClass(panel(),'at-goalstep').filter(node=>node.props['data-running']).length,2);
+	assert.equal(byClass(panel(),'at-goalstep').filter(node=>node.props['aria-current']==='step').length,1);
+	data.tasks[1].status='pending_acceptance';
+	assert.equal(find(panel(),'at-goal-running'),undefined);
+	data.tasks[1].status='in_progress';
+	byClass(find(panel(),'at-goal-running'),'at-tasklink')[1].props.onClick();
+	assert.equal(find(render(),'ThreadPanel').props.task.id,'t2');
+});
+
+test('manual handoff, QA fields and asynchronous attachment uploads only affect their original project',async()=>{
+	let complete;
+	const {data,render,find,panel,editor,update,open,select,tick}=await dispatchHarness({
+		upload:()=>new Promise(resolve=>{complete=resolve;}),
+	});
+	const main=()=>find(render(),'Composer').props;
+	open();
+	update(editor(),'A 的交办');
+	find(panel(),'at-quick-more').children[0].props.onClick();
+	main().onDefinition('A 的验收标准');
+	main().onQaRequired(true);
+	main().onQaChecklist('A 的 QA 清单');
+	await select(data.projects[1]);
+	assert.equal(main().mode,'discuss');
+	assert.equal(main().draft,'');
+	assert.equal(main().definition,'');
+	assert.equal(main().qaRequired,false);
+	assert.equal(main().qaChecklist,'');
+	main().onDraft('B 的主对话');
+	main().onAttach([{name:'B.txt',size:100,type:'text/plain'}]);
+	assert.equal(main().attachments[0].status,'uploading');
+	await select(data.projects[0]);
+	complete({ok:true,json:async()=>({block:{type:'file',attachment:{attachmentId:'B'}}})});
+	await tick();
+	assert.equal(main().attachments.length,0);
+	assert.equal(main().mode,'task');
+	assert.equal(main().draft,'A 的交办');
+	assert.equal(main().definition,'A 的验收标准');
+	assert.equal(main().qaRequired,true);
+	assert.equal(main().qaChecklist,'A 的 QA 清单');
+	await select(data.projects[1]);
+	assert.equal(main().draft,'B 的主对话');
+	assert.equal(main().attachments[0].block.attachment.attachmentId,'B');
+});
+
+test('a running goal plan keeps new dispatches in drafts, with a manual handoff and no false receipt',async()=>{
+	const {data,commands,open,update,editor,send,panel,find,tick}=await dispatchHarness({
+		setup(data){ data.planOptions={active:true}; },
+	});
+	open();
+	update(editor(),'核验订单');
+	assert.equal(send().disabled,true);
+	assert.match(JSON.stringify(panel()),/目标清单执行中/);
+	assert.match(JSON.stringify(panel()),/手动建卡/);
+	panel().props.onClose();
+	open();
+	assert.equal(editor().value,'核验订单');
+	assert.equal(commands.length,0);
+	assert.equal(find(panel(),'at-quick-receipt'),undefined);
+	data.planOptions.active=false;
+	send().onClick();
+	await tick();
+	assert.equal(commands[0].payload.body,'新任务：核验订单');
+});
+
+test('a lost quick receipt retains the retry key until the draft or attachment changes',async()=>{
+	const {data,open,update,editor,send,panel,find,commands,tick,idle}=await dispatchHarness({
+		setup(data){ data.planOptions={active:false}; },
+		post:()=>({ok:true,json:async()=>null}),
+	});
+	open();
+	update(editor(),'比较两组数据');
+	const submit=async()=>{send().onClick();await tick();};
+	await submit();
+	assert.match(JSON.stringify(panel()),/未收到交办回执/);
+	data.planOptions.active=true;
+	panel().props.onClose();
+	open();
+	assert.equal(send().disabled,false);
+	await submit();
+	assert.match(commands[0].correlationId,/^quick-.+/);
+	assert.deepEqual(commands[0],commands[1]);
+	update(editor(),'比较三组数据');
+	assert.equal(send().disabled,true);
+	data.planOptions.active=false;
+	await submit();
+	assert.notEqual(commands[1].correlationId,commands[2].correlationId);
+	editor().onPaste({clipboardData:{files:[{name:'数据.txt',size:10,type:'text/plain'}]},preventDefault:idle});
+	await tick();
+	await submit();
+	assert.notEqual(commands[2].correlationId,commands[3].correlationId);
+	find(panel(),'at-attachx').props.onClick();
+	await submit();
+	assert.notEqual(commands[3].correlationId,commands[4].correlationId);
+});
+
+test('a failed upload cannot be silently dropped, and the receipt follows exact reply links',async()=>{
+	const {data,open,update,editor,send,panel,find,commands,tick,idle}=await dispatchHarness({
+		upload:()=>({ok:false,status:500,json:async()=>({error:{message:'存储失败'}})}),
+		post:()=>({ok:true,json:async()=>({event:{id:'request',seq:101}})}),
+	});
+	open();
+	update(editor(),'比较数据');
+	editor().onPaste({clipboardData:{files:[{name:'数据.txt',size:10,type:'text/plain'}]},preventDefault:idle});
+	await tick();
+	assert.equal(find(panel(),'at-attach-error').props.title,'存储失败');
+	assert.equal(send().disabled,true);
+	find(panel(),'at-attachx').props.onClick();
+	send().onClick();
+	await tick();
+	assert.equal(commands.length,1);
+	data.tasks.push({id:'explicit',number:10,title:'比对数据',status:'pending'},{id:'other',number:11,title:'其他任务',status:'pending'});
+	data.stream.push({id:'reply',parentEventId:'request',taskIds:['explicit'],kind:'milestone',seq:102},
+		{id:'later',parentEventId:'other-request',taskIds:['other'],kind:'milestone',seq:103});
+	const receipt=find(panel(),'at-quick-receipt');
+	assert.match(JSON.stringify(receipt),/#10 比对数据/);
+	assert.doesNotMatch(JSON.stringify(receipt),/#11 其他任务/);
+});
+
+test('quick dispatch hands the lead one request with attachments, isolates drafts and follows the receipt',async()=>{
+	const {data,commands,uploads,render,find,panel,editor,update,send,open,select,tick,idle,MAX_ATTACHMENTS,MAX_FILE_BYTES}=await dispatchHarness();
+	for(const tab of ['board','center','situation','main']){
+		find(render(),'at-tab-'+tab).props.onClick();
+		assert.equal(find(render(),'at-quick-trigger').props['aria-haspopup'],'dialog');
+	}
+	update(find(render(),'textarea').props,'主对话草稿');
+	open();
+	assert.equal(editor().value,'');
+	assert.equal(editor()['data-modal-autofocus'],true);
+	assert.match(JSON.stringify(find(panel(),'at-quick-owner')),/青岚/);
+	update(editor(),'比较报表，验收时附上差异清单');
+	data.projects[0].runState='stopped';
+	assert.equal(send().disabled,true,'a paused project preserves the draft but cannot dispatch');
+	data.projects[0].runState='running';
+	data.agents[0].status='failed';
+	assert.equal(send().disabled,true,'a failed lead needs explicit recovery');
+	data.agents[0].status='idle';
+	panel().props.onClose();
+	assert.equal(find(render(),'textarea').props.value,'主对话草稿');
+	assert.equal(find(render(),'at-quick-trigger').props['data-draft'],true);
+	const switchTo=async project=>{
+		await select(project);
+		open();
+	};
+	await switchTo(data.projects[1]);
+	assert.equal(editor().value,'','a separate project never inherits the pending request');
+	panel().props.onClose();
+	await switchTo(data.projects[0]);
+	assert.match(editor().value,/差异清单/);
+	const file=name=>({name,size:100,type:'text/plain'});
+	const paste=files=>editor().onPaste({clipboardData:{files},preventDefault:idle});
+	paste(Array(MAX_ATTACHMENTS+1).fill(file('too many')));
+	paste([{...file('too big'),size:MAX_FILE_BYTES+1}]);
+	assert.equal(uploads.length,0);
+	assert.match(find(panel(),'at-quick-content').children.find(n=>n?.props?.role==='alert').children[0],new RegExp('最多 '+MAX_ATTACHMENTS+' 个附件'));
+	update(editor(),'比较报表，验收时附上差异清单');
+	panel().props.onClose();
+	open();
+	assert.equal(send().disabled,true);
+	editor().onKeyDown({key:'Enter',ctrlKey:true,preventDefault:idle});
+	assert.equal(commands.length,0,'rejected files cannot be silently omitted from a request');
+	find(panel(),'at-attachx').props.onClick();
+	assert.equal(send().disabled,false);
+	paste([file('in.txt')]);
+	find(panel(),'at-box').props.onDrop({dataTransfer:{files:[file('out.txt')]},preventDefault:idle});
+	assert.equal(send().disabled,true);
+	await tick();
+	assert.deepEqual(uploads,['in.txt','out.txt']);
+	assert.equal(send().disabled,false);
+	editor().onKeyDown({key:'Enter',preventDefault:idle});
+	assert.equal(commands.length,0,'plain Enter makes a new line');
+	editor().onKeyDown({key:'Enter',ctrlKey:true,preventDefault:idle});
+	await tick();
+	assert.match(editor().value,/差异清单/);
+	assert.match(JSON.stringify(panel()),/请稍后重试/);
+	const submit=send().onClick;
+	submit();submit();
+	await tick();
+	assert.equal(commands.length,2,'one failed request and one successful retry');
+	assert.deepEqual(commands[0],commands[1]);
+	assert.equal(commands[1].url,'/ai-team/api/projects/prj_t/commands');
+	assert.equal(commands[1].type,'stream.post');
+	assert.equal(commands[1].payload.body,'新任务：比较报表，验收时附上差异清单');
+	assert.deepEqual(commands[1].payload.attachments.map(item=>item.attachment.attachmentId),uploads);
+	assert.equal(editor().value,'');
+	const receipt=find(panel(),'at-quick-receipt');
+	assert.match(JSON.stringify(receipt),/#9 比较报表/);
+	find(receipt,'at-tasklink').props.onClick();
+	assert.equal(panel(),undefined);
+	assert.equal(find(render(),'ThreadPanel').props.task.id,'card');
+});
+
 test('headless render: workbench main path evaluates every component without reference errors', async () => {
 	const source = await readFile(new URL('../client.js', import.meta.url), 'utf8');
 	const bootstrap = structuredClone(BOOTSTRAP);
 	bootstrap.heapPressure = true;
+	bootstrap.board = { counts: { todo: 2, in_progress: 1, pending_acceptance: 1, done: 1 } };
+	bootstrap.overview = {
+		accepted: 1, sampleSize: 0, medianMinutes: null, cycleSamples: 0, metricTasks: { accepted: ['t3'] },
+		dayEnds: [now - 86400000, now],
+		collaboration: [{ memberId: 'a2', active: 1, deliveries: 1, reviews: 0, daily: [0, 1] }],
+		memberTasks: { a2: { active: ['t2'], daily: [[], ['t3']], reviews: [] } },
+	};
+	bootstrap.quadrants.q1.inboxIds = ['i1'];
+	bootstrap.quadrants.q1.count++;
+	bootstrap.quadrants.q1.items.push({ kind: 'inbox', id: 'i1', taskId: 't2', category: 'decision', title: '迁移脚本验收' });
 	bootstrap.planOptions = {limits:{title:200, steps:3, result:20, bytes:4096},assignees:['a1','a2']};
 	bootstrap.stream.find(entry => entry.id === 's2').delivery = 'workspace';
 	bootstrap.stream.find(entry => entry.id === 's3').delivery = 'delivered';
@@ -386,7 +802,7 @@ test('headless render: workbench main path evaluates every component without ref
 		},
 		EventSource: class { addEventListener() {} close() {} },
 		location: { href: 'http://127.0.0.1:28862/', pathname: '/', search: '' },
-		URL, URLSearchParams,
+		URL, URLSearchParams, AbortController,
 		requestAnimationFrame: callback => setTimeout(callback, 0),
 		setTimeout: () => 0, clearTimeout() {},
 		console: { log() {}, error() {}, warn() {} },
@@ -430,6 +846,22 @@ test('headless render: workbench main path evaluates every component without ref
 			if (path === '/ai-team/api/pending-acceptance') return ok(PENDING);
 			if (path === '/ai-team/api/risks') return ok(RISKS);
 			if (path === '/ai-team/api/people') return ok(PEOPLE);
+			if (path === '/ai-team/api/projects/prj_t/delivery-quality') return ok({
+				sessions: { available: true },
+				directUsage: {
+					groups:['manual','pmo'].map(source=>({source,calls:1,tokens:3,missing:0})),
+					recent:[
+						{id:2,source:'manual',stage:'prediction',at:now,project:'prj_other',task:'t3',session:'origin',total:3},
+						{id:1,source:'pmo',stage:'pmo',at:now,project:'prj_t',task:'t3',total:3},
+					],
+				},
+				week: {
+					usage:{project:{steps:1,total:12},unassigned:{steps:0,total:0},reasons:{},bySession:{project:[{sessionId:'delivered',steps:1,total:12}]}},
+					end: now, accepted: 1, covered: 1, metricTasks: { usage: ['t3'], wait: ['removed'] },
+					rows: [{ id: 't3', number: 3, title: '评审文档' }],
+					notices: { total: 1, recent: [{ seq: 5, lastTaskId: 'removed', taskId: 't2', unblockedBy: 't3', unblockedNumber: 3 }] },
+				},
+			});
 			if (path === '/ai-team/api/teams') return ok({ defaultTeam: 'default', teams: [
 				{ id: 'default', name: '内置预设', source: 'builtin', members: [] },
 				{ id: 'custom', name: '自建预设', source: 'user', members: [] },
@@ -507,17 +939,6 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.ok(flattened.includes('heapPressure'), 'show the reason dispatch is on hold');
 	assert.ok(flattened.includes('delivery_workspace') && flattened.includes('delivery_delivered'), 'show per-message delivery receipts');
 
-	const byClass = (tree, className) => {
-		const found = [];
-		const visit = (node) => {
-			if (Array.isArray(node)) { node.forEach(visit); return; }
-			if (node === null || typeof node !== 'object') return;
-			if (String(node.props?.className ?? '').split(' ').includes(className)) found.push(node);
-			visit(node.children);
-		};
-		visit(tree);
-		return found;
-	};
 	const memberProfile = () => byClass(mainRender(), 'at-modal').find((node) => node.props['aria-label'] === 'agentTeam.memberProfileTitle');
 	const closeMemberProfile = (profile) => {
 		const cancel = byClass(profile, 'at-btn').find((node) => node.children.flat().some((child) => child?.children?.includes('agentTeam.cancel')));
@@ -642,6 +1063,30 @@ test('headless render: workbench main path evaluates every component without ref
 	const tabButton = key => byClass(mainRender(),'at-tab').find(node=>node.props['data-tab']===key);
 	tabButton('center').props.onClick();
 	const search = () => byClass(mainRender(),'at-centerinput')[0].children[0];
+	const sliceButton = key => byClass(mainRender(),'at-slices')[0].children.flat().find(n=>n.props['data-slice']===key);
+	sliceButton('blocked').props.onClick();
+	const taskTitles=()=>byClass(byClass(mainRender(),'at-centertable')[0],'at-rowtitle').map(n=>n.children[0]);
+	assert.deepEqual(taskTitles(),['#4 等待迁移验收']);
+	waiting.blocked=false;
+	assert.deepEqual(taskTitles(),[],'an empty drill result never silently expands to all tasks');
+	waiting.blocked=true;
+	sliceButton('all').props.onClick();
+	assert.equal(taskTitles().length,5);
+	const initialOrder=bootstrap.tasks.map(row=>row.id);
+	const [four,five]=['t4','t5'].map(id=>bootstrap.tasks.find(row=>row.id===id));
+	four.createdAt=now-500;
+	five.createdAt=now-200;
+	assert.deepEqual(taskTitles().slice(0,2),['#5 根据评审交付','#4 等待迁移验收']);
+	four.lastReplyAt=now;
+	assert.deepEqual(taskTitles().slice(0,2),['#4 等待迁移验收','#5 根据评审交付']);
+	sliceButton('pending').props.onClick();
+	search().props.onChange({target:{value:'#'}});
+	assert.deepEqual(taskTitles(),['#4 等待迁移验收','#5 根据评审交付']);
+	five.updatedAt=now+1;
+	assert.deepEqual(taskTitles(),['#5 根据评审交付','#4 等待迁移验收']);
+	assert.deepEqual(bootstrap.tasks.map(row=>row.id),initialOrder);
+	delete four.createdAt;delete four.lastReplyAt;delete five.createdAt;delete five.updatedAt;
+	sliceButton('all').props.onClick();
 	search().props.onChange({target:{value:'登录'}});
 	const taskTable = byClass(mainRender(),'at-centertable')[0];
 	const assignee = byClass(taskTable,'at-tasklink').find(link=>byClass(link,'at-avatar').length);
@@ -712,6 +1157,12 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.equal(byClass(replay(),'at-replaysteps')[0].children.flat().length,3);
 	byClass(replay(),'at-btn')[0].props.onClick();
 	assert.match(JSON.stringify(replay()),/首次提交/);
+	const recordTab=key=>byClass(mainRender(),'at-recordnav')[0].children.flat().find(n=>n.props['data-records']===key);
+	recordTab('discussions').props.onClick();
+	assert.deepEqual(byClass(mainRender(),'at-historyitem').map(n=>n.props['data-event-id']),['post']);
+	recordTab('reviews').props.onClick();
+	assert.deepEqual(byClass(mainRender(),'at-historyitem').map(n=>n.props['data-event-id']),['sub','qa']);
+	recordTab('replay').props.onClick();
 	const replyBox = ()=>byClass(mainRender(),'at-rbox')[0].children[0];
 	const [original,related]=['t1','t3'].map(id=>bootstrap.tasks.find(row=>row.id===id));
 	const beforeReview=[original.status,related.status];
@@ -862,6 +1313,62 @@ test('headless render: workbench main path evaluates every component without ref
 	};
 	const button = (tree, key) => find(tree, (node) => node.type === 'button' && find(node.children, (child) =>
 		[].concat(child.children ?? []).includes('agentTeam.' + key)));
+	{
+		closeMemberProfile(memberProfile());
+		button(mainRender(), 'board').props.onClick();
+		const overview = () => tabButton('situation').props.onClick();
+		const center = () => find(mainRender(), node => node.type === 'TaskCenter').props;
+		overview();
+		const stats = byClass(mainRender(), 'at-overview-memberstats')[0].children.flat();
+		assert.deepEqual(Array.from(stats, node => node.type), ['button', 'button', 'span']);
+		stats[0].props.onClick();
+		assert.deepEqual(Array.from(center().initialIds), ['t2']);
+		assert.match(center().initialLabel, /墨渊/);
+		bootstrap.overview.memberTasks.a2.active = [];
+		assert.deepEqual(Array.from(center().initialIds), [], 'an empty live slice does not broaden to all tasks');
+		bootstrap.overview.memberTasks.a2.active = ['t2'];
+		overview();
+		await new Promise(resolve => setTimeout(resolve, 0));
+		const quality = find(mainRender(), node => node.type === 'DeliveryQuality');
+		const tiles = byClass(quality, 'at-overview-tile');
+		assert.equal(tiles[2].props.disabled, true, 'a sample containing only deleted cards cannot be opened');
+		assert.equal(byClass(byClass(quality, 'at-quality-details')[1], 'at-tasklink').length, 2, 'only target and prerequisite still exist');
+		find(quality,n=>n.props?.['data-usage']==='project').props.onClick();
+		byClass(byClass(mainRender(),'at-usage-session')[0],'at-tasklink')[0].props.onClick();
+		assert.equal(openedSessions.pop(),'delivered');
+		const direct=()=>byClass(mainRender(),'at-direct-details')[0];
+		assert.equal(byClass(direct(),'at-tasklink').length,2,'only one same-project task and one recorded session');
+		byClass(direct(),'at-slices')[0].children.flat()[0].props.onClick();
+		assert.equal(byClass(direct(),'at-tasklink').length,1);
+		byClass(direct(),'at-tasklink')[0].props.onClick();
+		assert.equal(openedSessions.pop(),'origin');
+		tiles[0].props.onClick();
+		assert.deepEqual(Array.from(center().initialIds), ['t3']);
+		overview();
+		const spark = byClass(mainRender(), 'at-overview-spark')[0];
+		assert.equal(byClass(spark, 'at-tasklink').length, 1, 'days without deliveries are not links');
+		byClass(spark, 'at-tasklink')[0].props.onClick();
+		assert.deepEqual(Array.from(center().initialIds), ['t3']);
+		overview();
+		byClass(mainRender(), 'at-qcount')[0].props.onClick();
+		const columns = byClass(mainRender(), 'at-colcount');
+		assert.deepEqual(columns.map(item => item.children[0]), [0, 0, 1, 0]);
+		columns[2].props.onClick();
+		assert.deepEqual(Array.from(center().initialIds), ['t2'], 'board counts preserve the quadrant filter');
+		overview();
+		bootstrap.inbox.push({ ...bootstrap.inbox[0], projectId: 'prj_other', ref: { title: '同编号的另一项目决策' } });
+		byClass(mainRender(), 'at-quad-q1').flatMap(q => byClass(q, 'at-qitem'))[1].props.onClick({});
+		assert.deepEqual(byClass(mainRender(), 'at-inboxtitle').map(item => item.children[0]), ['迁移脚本验收']);
+		byClass(mainRender(), 'at-boardbar')[0].children[1].props.onClick();
+		assert.equal(byClass(mainRender(), 'at-inboxtitle').length, 4);
+		bootstrap.inbox.pop();
+		button(mainRender(), 'people').props.onClick();
+		mainRender();
+		await new Promise(resolve => setTimeout(resolve, 0));
+		const active = byClass(mainRender(), 'at-peopletasks')[0];
+		await byClass(active, 'at-tasklink')[0].props.onClick();
+		assert.deepEqual(Array.from(center().initialIds), ['t1'], 'people view resolves a member to active cards once per task');
+	}
 	const teamNav = button(mainRender(), 'teamManagement');
 	assert.ok(teamNav, 'teams are discoverable in workbench navigation');
 	teamNav.props.onClick();
@@ -893,6 +1400,10 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.equal(teamPage.props.project.id, 'prj_t');
 	assert.deepEqual(Array.from(teamPage.props.projects, (project) => project.id), ['prj_t', 'prj_other'], 'archived projects cannot be selected here');
 	const teamMemberRow = byClass(teamPage, 'at-agent')[0];
+	byClass(teamMemberRow, 'at-agent-work')[0].props.onClick({});
+	assert.equal(byClass(mainRender(), 'at-membertask').length, 1, 'one card for owner and assignee together');
+	byClass(mainRender(), 'at-memberviewhead')[0].children[0].props.onClick();
+	assert.ok(find(mainRender(), node => node.type === 'TeamManagementPage'), 'member back returns to the team page');
 	await byClass(teamMemberRow, 'at-agentmain')[0].props.onClick();
 	assert.deepEqual(openedSessions, ['session-a1', 'session-a2', 'session-a1'], 'the team page uses the same session action');
 	byClass(teamMemberRow, 'at-agentmore')[0].props.onClick();

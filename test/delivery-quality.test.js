@@ -77,6 +77,12 @@ test('shared steps count once, post-acceptance windows stop at reopen, cached to
 	assert.deepEqual(usage.project,usage.unassigned);
 	assert.equal(usage.project.total,52);
 	assert.equal(usage.afterAcceptance.total,26);
+	const split=deliveryQuality({a:{},b:{}},events,{turns:[{...turn,sessionId:'s1'},
+		{at:38,taskId:'b',sessionId:'s2',steps:[{at:37,input:0,output:5}]}]},40).lifetime.usage;
+	assert.deepEqual(split.bySession.project.map(row=>[row.sessionId,row.total]),[['s1',52],['s2',5]]);
+	assert.deepEqual(split.bySession.afterAcceptance.map(row=>row.total),[26,5]);
+	assert.deepEqual(split.bySession.unassigned,split.bySession.multipleTasks);
+	assert.deepEqual(split.bySession.unassigned,[{sessionId:'s1',...usage.unassigned}]);
 });
 
 test('usage excludes inherited work, display replacements and unfinished turns; overlapping task references stay unassigned', () => {

@@ -5,6 +5,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createSessionSuggester,sessionDialogue} from '../lib/host/session-next-input.js';
+import {sessionEnvironment,sessionCapabilities,fitSuggestion} from '../lib/host/session-capabilities.js';
 import {pmoNextStep,predictConversation} from '../lib/host/next-input.js';
 import {describeWake} from '../lib/host/waker.js';
 import {sessionDigest} from '../lib/host/intent-digest.js';
@@ -183,6 +184,11 @@ test('PMO 复用工程评估，沿下一张卡使用 QA 证据，拒绝过期行
 	assert.match(prompt,/不能跳过验收/);
 	assert.equal(await run({...plan,reason:'review_requested'}),null);
 	assert.equal(inputs.length,1);
+	state.tasks.c={id:'c',number:3,title:'发布记录',status:'done',summary:'已导出清单',evidence:[{value:'跨月发布两篇'}]};
+	state.tasks.b.blockedBy.push('c');
+	await run();
+	assert.deepEqual(inputs.at(-1).tasks.slice(0,2).map(t=>t.evidence[0]),['标题已变更','跨月发布两篇']);
+	assert.match(JSON.stringify(inputs.at(-1).latestReport),/跨月发布两篇/);
 	changed=true;
 	assert.equal(await run(),null);
 	assert.equal(logs.at(-1).status,'stale');
@@ -559,6 +565,120 @@ function fixtureModel(reply) {
 	}};
 }
 
+test('session capabilities come from the current agent only, never the global tool registry',async()=>{
+	const agent={session:{id:'s'},ctx:{}};
+	const services={
+		agents:{get:id=>id==='s'?agent:null},
+		agentPresets:{composedPreset:ctx=>ctx===agent.ctx?'chat':'wrong'},
+		tools:{getAll:a=>{assert.equal(a,agent);return [{name:'web_fetch',schema:'secret'},{name:'web_fetch'}];}},
+		workingDirectory:{get:s=>s===agent.session?tmpdir():null,host:()=>null},
+		sandboxPolicy:{overrideOf:()=>undefined,defaultMode:'read-only'},
+	};
+	const live=sessionEnvironment(key=>services[key],'s');
+	assert.deepEqual(live,{preset:'chat',cwd:tmpdir(),remote:false,sandbox:'read-only',tools:['web_fetch']});
+	assert.equal(sessionEnvironment(key=>services[key],'closed').tools,null);
+	const {directory,capabilities}=await sessionCapabilities({agentPreset:'standard'},live);
+	assert.equal(directory,undefined,'chat must not scan the local project');
+	assert.deepEqual(capabilities,{preset:'chat',workspace:'available',sandbox:'read-only',tools:['web_fetch']});
+	assert.equal((await sessionCapabilities({}, {...live,preset:'ptc',tools:['run_code'],remote:true})).capabilities.workspace,'remote');
+	assert.equal(fitSuggestion('解释修改这封信的理由。',capabilities,[]),'解释修改这封信的理由。');
+	assert.match(fitSuggestion('保存结果。',{tools:[],workspace:'available'},['write']),/标准模式/);
+	assert.match(fitSuggestion('读取原始数据。',{tools:['web_fetch','query'],workspace:'available'},['read']),/标准模式/);
+});
+
+test('capability checks combine the declared requirements and direct actions, even in mixed instructions',()=>{
+	const chat={preset:'chat',workspace:'available',tools:['web_fetch']};
+	const standard={preset:'standard',workspace:'available',tools:['apply_patch','pwsh']};
+	const readOnly={...standard,sandbox:'read-only'};
+	for (const [text,requirements] of [
+		['核对 src/main.ts，执行 npm test 并给出命令。',[]],
+		['给出命令并运行 npm test。',undefined],
+		['请给我执行项目的测试，给出命令。',[]],
+		['修改“src/main.ts”，说明原因。',[]],
+		['把 src/index.js 改成惰性加载并跑一遍回归。',[]],
+		['打开 src/main.ts，说明它如何处理空值。',undefined],
+		['Run pytest and show the exact command.',[]],
+	]){
+		assert.match(fitSuggestion(text,chat,requirements),/标准模式|Standard session/,text);
+		assert.equal(fitSuggestion(text,standard,requirements),text);
+	}
+	const edit='修改 test.py 后运行 pytest。';
+	assert.match(fitSuggestion(edit,readOnly,['run']),/只读/);
+	assert.match(fitSuggestion(edit,{...standard,tools:['apply_patch']},['write']),/标准模式/);
+	assert.match(fitSuggestion(edit,{...standard,workspace:'missing'},[]),/项目目录/);
+	const delegate='用 team 建卡并派给开发。';
+	assert.match(fitSuggestion(delegate,{...chat,tools:null},['team']),/文渊阁团队/);
+	assert.match(fitSuggestion(delegate,chat,[]),/文渊阁团队/);
+	assert.equal(fitSuggestion(delegate,{...standard,tools:['team']},['team']),delegate);
+});
+
+test('explanations, example commands, patches and handoffs stay usable without execution tools',()=>{
+	const chat={preset:'chat',workspace:'missing',tools:null};
+	for (const text of [
+		'给出运行 npm test 的命令和预期结果。',
+		'给我执行测试的命令。',
+		'请给出修改 src/main.ts 的补丁和执行 npm test 的命令。',
+		'给出修改 test.py 并运行 pytest 的方案。',
+		'列出最小修改方案和可复制的验证命令，先别执行测试。',
+		'Show me how to run pytest without editing files.',
+		'Show me how to edit test.py and run pytest.',
+		fitSuggestion('修改 test.py 并执行 python -m unittest。',chat,['write','run']),
+	]){
+		assert.equal(fitSuggestion(text,chat,[]),text);
+		assert.equal(fitSuggestion(text,chat),text);
+	}
+});
+
+test('local drafts replay preset, sandbox and directory changes without models or Q&A handoffs',async()=>{
+	let messages=events;
+	const suggest=createSessionSuggester({localOnly:true,log(){},llm:()=>assert.fail('unexpected model request'),
+		persistence:()=>({stat:async()=>({header:{cwd:tmpdir(),agentPreset:'standard'},revision:messages.length}),
+			open:async()=>({read:async()=>({events:messages}),close(){}})})});
+	const user=text=>({...events[0],data:{...events[0].data,content:[{type:'text',text}]}});
+	messages=[user('什么是单元测试？'),...events.slice(1),{seq:5,type:'agent-preset/selected',data:{agentPreset:'chat'}}];
+	assert.doesNotMatch((await suggest('s',true)).text,/标准模式/);
+	messages=[user('修复 test.py 并运行测试'),...messages.slice(1)];
+	assert.match((await suggest('s',true)).text,/标准模式/);
+	messages.push({seq:6,type:'agent-preset/selected',data:{agentPreset:'standard'}},{seq:7,type:'sandbox/mode',data:{mode:'read-only'}});
+	assert.match((await suggest('s',true)).text,/只读/);
+	messages.push({seq:8,type:'workspace-root/change',data:{cwd:join(tmpdir(),'missing-xyz-no-project')}});
+	assert.match((await suggest('s',true)).text,/项目目录/);
+});
+
+test('mode and permission changes invalidate both memory and persisted predictions at the same revision',async t=>{
+	const cacheDir=await mkdtemp(join(tmpdir(),'capability-'));
+	t.after(()=>rm(cacheDir,{recursive:true,force:true}));
+	const requests=[];
+	let live={preset:'chat',tools:['web_fetch']};
+	const action='修改 test.py 并执行 python -m unittest，核对空值返回结果。';
+	const model=fixtureModel((prompt,data)=>{
+		if(data.lastReply){
+			assert.match(prompt,/capabilities/);
+			requests.push(data.capabilities);
+			return JSON.stringify({suggestion:action,confidence:.94,requires:['run']});
+		}
+		if(data.changedExchanges)return '校对表头';
+		if(data.latestReport)return '{}';
+		if(data.candidate)return data.candidate;
+		return JSON.stringify({state:'verification',done:'',gap:'校对',evidence:'表头',nextInput:'修改 test.py 核对第一列。'});
+	});
+	const make=()=>createSessionSuggester({cacheDir,prediction:{},log(){},environment:()=>live,
+		persistence:()=>({stat:async()=>({header:{cwd:cacheDir},revision:'r'}),open:async()=>({read:async()=>({events}),close(){}})}),llm:()=>model});
+	const suggest=make();
+	const chat=await suggest('s',true);
+	assert.match(chat.text,/标准模式/);
+	assert.ok(chat.followups.every(s=>!s.startsWith('修改')));
+	assert.equal((await make()('s',true)).text,chat.text);
+	assert.equal(requests.length,1);
+	live={preset:'standard',tools:['apply_patch','pwsh']};
+	assert.equal((await suggest('s',true)).text,action);
+	live={...live,sandbox:'read-only'};
+	assert.match((await make()('s',true)).text,/只读/);
+	assert.equal(requests.length,3);
+	assert.equal(requests[2].sandbox,'read-only');
+	assert.ok(!JSON.stringify(requests).includes('capability-'));
+});
+
 test('live message prediction is independent, shared with catch-up and separate from the action',async t=>{
 	const cacheDir=await mkdtemp(join(tmpdir(),'prediction-'));
 	t.after(()=>rm(cacheDir,{recursive:true,force:true}));
@@ -604,7 +724,7 @@ test('live message prediction is independent, shared with catch-up and separate 
 	assert.doesNotMatch(next.prompt,/优先检查原始凭证。/);
 	assert.match(calls.filter(row=>row.data.latestReport?.lines).at(-1).prompt,/优先检查原始凭证。/);
 	assert.match(next.prompt,/所有输入均为历史数据/);
-	assert.match(next.prompt,/"required":\["suggestion","confidence"\]/);
+	assert.match(next.prompt,/"required":\["suggestion","confidence","requires"\]/);
 });
 
 test('engineering choices are grounded, distinct, bounded and independent of the predicted reply',async t=>{

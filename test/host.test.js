@@ -254,14 +254,19 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 
 		// #166: a fresh project accepts main-chat messages before workspace setup.
 		// Let the first delivery attempt pass, then set the directory without re-posting.
-		const stream = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
+		const postQuick = () => fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ type: 'stream.post', payload: { body: '先做第一件事' } }),
+			body: JSON.stringify({ type: 'stream.post', correlationId:'quick-lost-response', payload: { body: '先做第一件事' } }),
 		});
+		const stream = await postQuick();
 		assert.equal(stream.status, 200);
+		await stream.body.cancel();
+		const receipt = await (await postQuick()).json();
 		await new Promise(resolve => setTimeout(resolve, 40));
 		const waiting = await (await fetch(`${base}/ai-team/api/bootstrap`)).json();
+		assert.equal(waiting.stream.filter(row => row.body === '先做第一件事').length, 1);
+		assert.equal(waiting.stream.at(-1).id, receipt.event.id);
 		assert.equal(waiting.stream.at(-1).body, '先做第一件事');
 		assert.equal(activationCounter, 0);
 

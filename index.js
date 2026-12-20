@@ -63,6 +63,7 @@ import { awaitActivationText } from './lib/skillopt/subagent-text.js';
 import { taskHistory } from './lib/host/task-history.js';
 import { pmoNextStep, predictInput, predictionAnchor } from './lib/host/next-input.js';
 import { createSessionSuggester, isPublicSessionReport } from './lib/host/session-next-input.js';
+import { capabilityEvent, sessionEnvironment } from './lib/host/session-capabilities.js';
 import { createSessionReader } from './lib/host/session-reader.js';
 import { HANDOFF_DIR, stepHandoff } from './lib/skillopt/handoff-answerer.js';
 import { execFile } from 'node:child_process';
@@ -73,7 +74,7 @@ import { createMemberPermissionGuard } from './lib/host/permission-guard.js';
 import { installFaultAdapter } from './lib/host/fault-adapter.js';
 import { buildModelCatalog, buildModelEfforts } from './lib/host/model-catalog.js';
 import { createTeamTool, createDeliveryToolScope } from './lib/host/member-tools.js';
-import { canDeliverWake, describeTaskContext, describeWake, planWakes } from './lib/host/waker.js';
+import { canDeliverWake, deliverByMember, describeTaskContext, describeWake, planWakes } from './lib/host/waker.js';
 import { describeCauseChain } from './lib/runtime/error-chain.js';
 import { classifyWakeFailure, deferredWakeKind, isCapacityError, isMalformedTurnError, observeTreeCapacity } from './lib/runtime/wake-failure.js';
 import { createDeferredWakes, isMessageWake } from './lib/runtime/deferred-wakes.js';
@@ -87,7 +88,7 @@ import { createPromptSettings } from './lib/host/prompt-settings.js';
 import { registerHostSessionGate } from './lib/runtime/host-session-gate.js';
 import { createActivationBudget } from './lib/runtime/activation-budget.js';
 import { blocksActivation, probeProviderRegistration } from './lib/runtime/subagent-probe.js';
-import { isRuntimeUnavailableFailure, resolveSubagentProviderName } from './lib/runtime/subagent-provider.js';
+import { describeSubagentProviders, isRuntimeUnavailableFailure, resolveSubagentProviderName } from './lib/runtime/subagent-provider.js';
 import { aggregatePeople, peopleProjectIsArchived } from './lib/host/people-view.js';
 import { riskView } from './lib/host/risk-view.js';
 import { weeklyView } from './lib/host/weekly-view.js';
@@ -807,6 +808,7 @@ export function apply(ctx, config = {}) {
 		const adviceModel = scope => modelUsage.meter(serviceOf(ctx, 'llm'), scope);
 		const suggestForSession = createSessionSuggester({
 			localOnly: !automaticAdvice,
+			environment: id => sessionEnvironment(name => serviceOf(ctx, name), id, row => diag.append(row)),
 			advicePrompt:prompts.values.advice,
 			prediction:config.predictionMode==='off'?null:{
 				model:config.predictionModel?.trim(),effort:config.predictionEffort==='auto'?undefined:config.predictionEffort,
@@ -831,7 +833,7 @@ export function apply(ctx, config = {}) {
 		function onIntentEvent(session,event){
 			if(!session?.id || heap.signal.aborted)return;
 			const human=event.type==='user/message' && event.data?.source?.kind==='user';
-			if(!human && event.type!=='goal/change' && event.type!=='turn/end' && !isPublicSessionReport(event))return;
+			if(!human && event.type!=='goal/change' && event.type!=='turn/end' && !capabilityEvent(event) && !isPublicSessionReport(event))return;
 			clearTimeout(intentTimers.get(session.id));
 			const timer=setTimeout(async()=>{
 				intentTimers.delete(session.id);
@@ -1427,15 +1429,18 @@ export function apply(ctx, config = {}) {
 			};
 			// #65：Human 消息里的图片/文件随唤醒一起交给成员会话（文字块 + 附件块）。
 			const wakeContent = async (plan, member, options = {}) => messageContent(await wakePrompt(plan, member, options), plan.attachments);
-			for (const plan of readyPlans) {
+			const capacity=treeCapacity.read(parentInfo.agent,subagents).capacity ?? HOST_SUBAGENT_LIMIT;
+			if(readyPlans.length>1)diag.append({ev:'wake.batch',projectId:projectRuntime.id,plans:readyPlans.length,
+				members:new Set(readyPlans.map(plan=>plan.memberId)).size,capacity});
+			return deliverByMember(readyPlans,capacity,async plan=>{
 				if (heap.active || (!human && paused(projectRuntime))) {
 					if (retry) return false;
 					deferredWakes.defer({ kind: 'inbox', projectId: projectRuntime.id, memberId: plan.memberId, plan: { ...plan, queueByTask: true } });
-					continue;
+					return;
 				}
-				if (wakeKeys.has(plan.key) || !canDeliverWake(projectRuntime.service.state, plan)) continue;
+				if (wakeKeys.has(plan.key) || !canDeliverWake(projectRuntime.service.state, plan)) return;
 				let member = projectRuntime.service.state.members?.[plan.memberId];
-				if (member === undefined) continue;
+				if (member === undefined) return;
 				// 无工作目录的项目不 wake（与 activate 的 fail-closed 同一不变量）：
 				// 冷恢复/直连唤醒都会在会话原 cwd 里干活，不该落到插件数据目录。
 				// 必须在占用去重键**之前**判定：这些键多数不带时间桶，跳过时若已占用，
@@ -1443,7 +1448,7 @@ export function apply(ctx, config = {}) {
 				const projectWorkspacePath = projectWorkspace(projectRuntime, member);
 				if (projectWorkspacePath === null || projectWorkspacePath.trim?.() === '') {
 					diag?.append({ ev: 'wake.skip', projectId: projectRuntime.id, memberId: plan.memberId, reason: 'E_WORKSPACE_REQUIRED' });
-					continue;
+					return;
 				}
 				// Reserve before the async delivery: the HTTP result and the ledger
 				// event both schedule the same plan, and only one may deliver it.
@@ -1540,7 +1545,7 @@ export function apply(ctx, config = {}) {
 					if (error?.code === 'E_PROJECT_PAUSED') {
 						if (retry) return false;
 						deferredWakes.defer({ kind: 'inbox', projectId: projectRuntime.id, memberId: plan.memberId, plan: { ...plan, queueByTask: true } });
-						continue;
+						return;
 					}
 					// 宿主暂时投不进，不是会话坏了：暂存，时机到了再投，不记失败。
 					// - 热重载后「旧树未散」：成员重载前开的回合仍挂在旧插件实例的宿主 Agent 下（il2c 11-19 04:47）。
@@ -1550,7 +1555,7 @@ export function apply(ctx, config = {}) {
 					treeCapacity.record(parentInfo.agent, error);
 					if (deferKind !== null && (deferKind !== 'stale-tree' || typeof deferMember?.sessionId === 'string')
 						&& deferredWakes.defer({ kind: deferKind, sessionId: deferMember?.sessionId ?? null, root: parentInfo.agent, projectId: projectRuntime.id, memberId: plan.memberId, plan, retry })) {
-						continue;
+						return;
 					}
 					const causeChain = describeCauseChain(error);
 					// 实机根因：成员会话的**写句柄没有释放**——`sessions.get()` 已取不到它，
@@ -1633,7 +1638,7 @@ export function apply(ctx, config = {}) {
 						}, projectRuntime.id);
 					} catch { /* ledger may be closed */ }
 				}
-			}
+			});
 		};
 		// 夜间 SkillOpt 环（handoff 后端）停在「有待回答的调用」时，由评审官身份的一次性
 		// 子代理逐题作答并重跑计划任务（lib/skillopt/handoff-answerer.js）。与 job 收割
@@ -1745,24 +1750,28 @@ export function apply(ctx, config = {}) {
 		// The periodic sweep and acceptance handoff share retry limits and deduplication.
 		const dispatchPending = async (projectRuntime, tasks, now, completedId = null) => {
 			const notified = new Set();
+			const taskIds = [];
+			const reservedScopes = [];
 			for (const { id } of tasks) {
 				const state = projectRuntime.service.state;
 				const project = state.projects?.[projectRuntime.id];
 				if (!project || paused(projectRuntime) || project.status === 'archived' || project.pmoAuto === false) return;
 				const task = state.tasks?.[id];
 				if (task?.status !== 'pending') continue;
-				if (completedId !== null && (!task.blockedBy?.includes(completedId) || notified.has(task.assigneeId ?? task.ownerId))) continue;
+				if (completedId !== null && !task.blockedBy?.includes(completedId)) continue;
 				if (project.blueprint && (!blueprintGuardReady || blocksBlueprintTask(state, id))) continue;
 				const last = pmoLastDispatch.get(id);
-				const memberId = planDispatch(task, state, { inTurn: (sessionId) => turnsInFlight.has(sessionId), last, now });
-				if (memberId === null) continue;
-				if (completedId !== null) notified.add(memberId);
+				const memberId = planDispatch(task, state, { inTurn: (sessionId) => turnsInFlight.has(sessionId), last, now, reservedScopes });
+				if (memberId === null || notified.has(memberId)) continue;
+				notified.add(memberId);
+				for (const scope of task.writeScopes ?? []) reservedScopes.push(scope);
 				const count = last?.memberId === memberId ? last.count + 1 : 1;
 				pmoLastDispatch.set(id, { at: now, count, memberId });
-				await wakeFromResult(projectRuntime, {
-					event: { type: 'pmo/dispatch', payload: { taskId: id, bucket: Math.floor(now / 60_000), completedId } },
-				}, {});
+				taskIds.push(id);
 			}
+			if(taskIds.length)await wakeFromResult(projectRuntime, {
+				event: { type: 'pmo/dispatch', payload: { taskIds, bucket: Math.floor(now / 60_000), completedId } },
+			}, {});
 		};
 		const pmoTick = async (projectRuntime) => {
 			if (!projectRuntime || heap.active) return;
@@ -2036,7 +2045,7 @@ export function apply(ctx, config = {}) {
 					// 惰性解析：ensureParent 在 apply 之后才定义（const TDZ），
 					// judge 只在 adopt 时调用，此处不能立即取值。
 					ensureParent: () => ensureParent(),
-					providerName: () => (serviceOf(ctx, 'subagents')?.list?.() ?? [])[0],
+					providerName: () => resolveSubagentProviderName(serviceOf(ctx, 'subagents'), config?.subagentProviderName),
 					votes: config.skilloptJudgeVotes ?? 3,
 					diag,
 				});
@@ -3607,17 +3616,7 @@ export function apply(ctx, config = {}) {
 								},
 								defaultModel: serviceOf(ctx, 'agentDefaultModel')?.currentSelection?.() ?? null,
 								llmProviders: serviceOf(ctx, 'llm')?.listProviders?.() ?? [],
-								providers: serviceOf(ctx, 'subagents')?.list?.() ?? [],
-								providerCaps: (serviceOf(ctx, 'subagents')?.list?.() ?? []).map((providerName) => {
-									const provider = serviceOf(ctx, 'subagents')?.getProvider?.(providerName);
-									return {
-										name: providerName,
-										capabilities: provider?.capabilities ?? null,
-										inheritsParentContext: provider?.inheritsParentContext ?? null,
-										continuable: typeof provider?.prepareContinuable === 'function',
-										start: typeof provider?.start === 'function',
-									};
-								}),
+								...describeSubagentProviders(serviceOf(ctx, 'subagents'), config?.subagentProviderName),
 								teamTool: serviceOf(ctx, 'tools')?.definitions?.().some((definition) => definition.name === 'team') ?? null,
 								skillsService: skillsService !== null && skillsService !== undefined,
 								skillNames: skillsService?.list
@@ -3768,7 +3767,7 @@ export function apply(ctx, config = {}) {
 								}),
 							runtime: {
 								defaultModel: serviceOf(ctx, 'agentDefaultModel')?.currentSelection?.() ?? null,
-								providers: serviceOf(ctx, 'subagents')?.list?.() ?? [],
+								providers: describeSubagentProviders(serviceOf(ctx, 'subagents'), config?.subagentProviderName).providers,
 							},
 						});
 					}

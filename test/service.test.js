@@ -62,6 +62,48 @@ test('TeamService blocks duplicate tasks and a second claim while QA is pending'
 	}
 });
 
+test('quick dispatch reuses only the same human request after concurrent retries and ledger reopen', async () => {
+	const dir = await mkdtemp(join(tmpdir(), 'ai-team-quick-'));
+	const projectId = 'prj_retry';
+	const open = () => openLedger({ dir, projectId, fsync: false });
+	let ledger = open();
+	try {
+		const service = new TeamService({ ledger });
+		for (const id of ['h1', 'h2', 'a1']) {
+			await service.dispatch({ type: 'member.add', actor: human, payload: { id, kind: id === 'a1' ? 'agent' : 'human', name: id } });
+		}
+		await service.dispatch({ type: 'project.create', actor: human, payload: { workspacePath: process.cwd(), name: 'Retry', ownerId: 'a1' } });
+		const messages = [];
+		ledger.onEvent = event => { if (event.type === 'stream/posted') messages.push(event.id); };
+		const file = attachmentId => ({ type: 'file', attachment: { attachmentId, bytes: 24, name: '输入.txt' } });
+		const payload = { body: '整理材料并复核', attachments: [file('doc')] };
+		const request = { type: 'stream.post', actor: human, projectId, correlationId: 'quick-retry', payload };
+		const [first, second] = await Promise.all([service.dispatch(request), service.dispatch(structuredClone(request))]);
+		assert.deepEqual(messages, [first.event.id], 'one event reaches the wake planner');
+		assert.deepEqual(second, first);
+		assert.equal(first.event.correlationId, request.correlationId);
+		for (const edit of [{ body: '另一件事' }, { attachments: [file('other')] }, { parentEventId: first.event.id }]) {
+			await assert.rejects(service.dispatch({ ...request, payload: { ...payload, ...edit } }), { code: 'E_CONFLICT' });
+		}
+		await assert.rejects(service.dispatch({ ...request, projectId: 'prj_other' }));
+		await assert.rejects(service.dispatch({ ...request, actor: { kind: 'human', memberId: 'a1' } }), { code: 'E_UNAUTHORIZED' });
+		assert.deepEqual(messages, [first.event.id]);
+		const another = await service.dispatch({ ...request, actor: { kind: 'human', memberId: 'h2' } });
+		assert.notEqual(another.event.id, first.event.id);
+		await service.dispatch({ ...request, correlationId: 'quick-new' });
+		for (let i=0; i<2; i++) await service.dispatch({ ...request, correlationId: undefined });
+		assert.equal(messages.length, 5, 'independent and ordinary messages with identical text are never merged');
+		ledger.close();
+		ledger = open();
+		const retry = await new TeamService({ ledger }).dispatch({ ...request, payload: { attachments: [file('doc')], body: payload.body } });
+		assert.deepEqual(retry, first, 'a retry is matched by its input, independent of object field order');
+		assert.equal(ledger.state.stream.length, 5);
+	} finally {
+		ledger.close();
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
 test('TeamService drives a real ledger from project setup to accepted task and thread', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'ai-team-service-'));
 	const ledger = openLedger({ dir: join(root, 'ledger'), projectId: 'prj_test', fsync: false });

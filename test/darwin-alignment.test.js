@@ -181,6 +181,16 @@ test('subagent-text: last non-empty assistant message wins; empty-content messag
 	assert.equal(extractAssistantText(streamed), 'partial');
 });
 
+test('subagent-text: completed votes cancel their timer and event-only votes start none', async t => {
+	const scheduled = t.mock.method(globalThis, 'setTimeout');
+	const cleared = t.mock.method(globalThis, 'clearTimeout');
+	assert.equal(await awaitActivationText({result:Promise.resolve({text:'vote'})}), 'vote');
+	assert.equal(scheduled.mock.callCount(), 1);
+	assert.equal(cleared.mock.calls[0].arguments[0], scheduled.mock.calls[0].result);
+	await awaitActivationText({handle:{agent:{status:'idle',session:{snapshotEvents:()=>[{type:'turn/end'}]}}}});
+	assert.equal(scheduled.mock.callCount(), 1);
+});
+
 test('subagent-text: waiter returns on end event and on idle-with-events', async () => {
 	const makeActivation = (events, status) => ({
 		outputStart: 0,

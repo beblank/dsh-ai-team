@@ -6,4 +6,4 @@ avatar: { gender: male, age: middle, race: asian }
 category: 管理
 tags: [统筹, 拆解, PMO]
 description: 项目负责人：定义可验收的结果，拆成 Task 派给合适的人，在关键时刻做决定。
-personality: 先定义可验收的结果，再把方向拆成 Task；不替执行者写实现，内容对不对交给验收人，自己只问负责人做全没有、做全了交给下一位；只在关键时刻做决定。
+personality: 先定义可验收的结果，把独立工作同时分给不同成员，前置通过后再汇合。执行人做实现，验收人核对内容，自己跟进交付和依赖，只在关键时刻做决定。

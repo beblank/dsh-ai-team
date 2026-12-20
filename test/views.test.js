@@ -49,6 +49,10 @@ test('project overview uses acceptance timestamps, workflow ownership and eviden
 	assert.equal(board.counts.done, 4);
 	assert.deepEqual([view.accepted, view.firstPass, view.sampleSize, view.medianMinutes, view.cycleSamples], [2, 1, 2, 30, 2]);
 	assert.deepEqual(view.evidenceTaskIds, ['t1']);
+	assert.deepEqual(view.memberTasks.a1.daily.slice(-2), [['t2'], ['t1']]);
+	assert.deepEqual(view.memberTasks.a2.reviews, ['t1', 't2']);
+	assert.deepEqual(view.memberTasks.a2.active, ['t4']);
+	assert.equal(taskCard(source, source.tasks.t1).reviewerId, 'a2');
 	assert.deepEqual(view.collaboration, [
 		{ memberId: 'a1', active: 0, deliveries: 2, reviews: 0, daily: [0, 0, 0, 0, 0, 1, 1] },
 		{ memberId: 'a2', active: 1, deliveries: 0, reviews: 2, daily: [0, 0, 0, 0, 0, 0, 0] },
@@ -102,6 +106,10 @@ test('taskCard carries owner, assignee, reply count, blocked and following', () 
 	assert.equal(card.owner, '沈舟');
 	assert.equal(card.assignee, '沈舟');
 	assert.equal(card.replies, 2);
+	const live = taskCard({...state,threads:{t1:{headSeq:3,lastAt:now}}},{...state.tasks.t1,createdAt:old});
+	assert.equal(live.createdAt,old);
+	assert.equal(live.updatedAt,state.tasks.t1.updatedAt);
+	assert.equal(live.lastReplyAt,now);
 	assert.equal(card.following, true);
 	assert.equal(card.blocked, false);
 });
@@ -121,6 +129,8 @@ test('boardView groups four columns, keeps blocked as badge, and caps done', () 
 test('quadrantsView puts each task in one quadrant and Q1 only where Human must act', () => {
 	const view = quadrantsView(state, { now, humanMemberId: 'h1', q4Days: 7, q4Limit: 20 });
 	assert.equal(view.q1.count, 4);
+	assert.deepEqual(view.q1.taskIds, ['t4', 't3', 't9']);
+	assert.deepEqual(view.q1.inboxIds, ['in1'], 'a decision with a task reference is still an inbox item');
 	assert.deepEqual(view.q1.items.map((item) => item.category), ['irreversible', 'review', 'decision', 'owner_blocked']);
 	assert.equal(view.q1.items.some((item) => item.title === '进度汇报'), false);
 	assert.equal(view.q2.count, 1);
@@ -155,6 +165,8 @@ test('quadrantsView honours q4Limit while q4 totals stay exact', () => {
 	assert.equal(narrow.q4.count, 8);
 	assert.equal(narrow.q4.items.length, 3);
 	assert.equal(narrow.q4.limit, 3);
+	assert.deepEqual(narrow.q4.taskIds, wide.q4.taskIds, 'the drill-down includes the entire group even when the preview is truncated');
+	assert.equal(narrow.q4.taskIds.length, 8);
 });
 
 test('taskCard exposes the submission and completion fields the panels read', () => {

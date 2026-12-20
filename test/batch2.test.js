@@ -80,6 +80,7 @@ test('people view: alias buckets merge different names into one person row with 
 	const merged = aggregatePeople(registry, [runtime], { aliases: { 'Qing Lan': 'person_qinglan', '青岚': 'person_qinglan' } });
 	assert.equal(merged.length, 1, 'alias binding merges two names into one person row');
 	assert.equal(merged[0].activeTasks, 4, 'a1 (3) + a2 (1) after merge');
+	assert.deepEqual(merged[0].projects[0].activeTaskIds, ['t1', 't2', 't3']);
 	assert.equal(merged[0].projects.length, 1, 'same project, two member ids merged by person');
 	assert.equal(merged[0].projects[0].inProgress, 2, 't1 counts twice: owner + assignee positions');
 	assert.equal(merged[0].projects[0].pendingAcceptance, 1);

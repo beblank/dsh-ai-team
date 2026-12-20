@@ -28,6 +28,16 @@ function stateWith({ taskStatus = 'pending', assigneeId = null, ownerStatus = un
 
 const dispatchEvent = (bucket = 7) => ({ type: 'pmo/dispatch', payload: { taskId: 't1', bucket } });
 
+test('PMO 补派只避让本批已预留的写范围，不阻塞独立任务', () => {
+	const state = stateWith({assigneeId:'a2'});
+	const task = state.tasks.t1;
+	task.writeScopes = ['src/api/schema.js'];
+	const options = {inTurn:()=>false,now};
+	assert.equal(planDispatch(task,state,{...options,reservedScopes:['src/api/**']}),null);
+	assert.equal(planDispatch(task,state,{...options,reservedScopes:['src/ui']}),'a2');
+	assert.equal(planDispatch(task,state,options),'a2');
+});
+
 test('pmo/dispatch wakes the assignee (fallback owner) for a pending task', () => {
 	const state = stateWith({ assigneeId: 'a2', ownerStatus: 'running', assigneeStatus: undefined });
 	const wakes = planWakes(state, { event: dispatchEvent() }, {});

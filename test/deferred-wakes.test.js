@@ -175,6 +175,41 @@ test('a failed transport keeps the inbox wait and retry backoff for its member',
 	h.wakes.dispose();
 });
 
+test('one QA retains separate review cards through capacity, stale tree, restart and acknowledgements', async t => {
+	const dir = mkdtempSync(join(tmpdir(), 'ai-team-qa-'));
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+	const store = deferredWakeStore(dir);
+	const h = harness();
+	const project = 'prj_1';
+	const member = 'mem_qa';
+	const review = (id, revision, kind = 'capacity') => queued(member, {
+		kind, plan: { memberId: member, taskId: id, reason: 'review_requested', revision, key: 'review-' + id + '-' + revision },
+	});
+	h.wakes.attach(project, store);
+	h.wakes.defer(review('a', 3));
+	h.wakes.defer(review('b', 3, 'stale-tree'));
+	h.wakes.defer(review('a', 3));
+	h.wakes.defer(queued(member));
+	h.wakes.defer(review('b', 5, 'stale-tree'));
+	h.wakes.defer(review('b', 3)); // 旧请求的宿主容量拒绝晚于新一版交单。
+	const waiting = () => store.read().map(row => row.plan.key);
+	assert.deepEqual(waiting(), ['review-a-3', 'review-b-5', 'task_assigned:mem_qa']);
+	h.wakes.dispose();
+
+	const resumed = harness({ redeliver: ({ plan }) => {
+		resumed.wakes.delivered(project, member, { reason: plan.reason, taskId: plan.taskId, planKey: plan.key });
+	} });
+	resumed.wakes.attach(project, store);
+	resumed.wakes.delivered(project, member, { reason: 'review_requested', taskId: 'b', planKey: 'review-b-3' });
+	assert.equal(waiting().length, 3);
+	await resumed.fire(resumed.live()[0]);
+	assert.deepEqual(waiting(), ['review-b-5', 'task_assigned:mem_qa']);
+	for (const timer of resumed.live()) await resumed.fire(timer);
+	assert.deepEqual(resumed.delivered.map(d => d.plan.key), ['review-a-3', 'review-b-5', 'task_assigned:mem_qa']);
+	assert.deepEqual(waiting(), []);
+	resumed.wakes.dispose();
+});
+
 test('deferred thread notices keep each card and the review handoff across restart', async t => {
 	const dir = mkdtempSync(join(tmpdir(), 'ai-team-threads-'));
 	t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -395,7 +430,7 @@ test('index.js defers both kinds instead of recording a failure, redelivers thro
 	assert.ok(catchAt > 0);
 	const catchBlock = index.slice(catchAt, catchAt + 500);
 	assert.match(catchBlock, /deferredWakes\.defer\(\{ kind: deferKind, sessionId: deferMember\?\.sessionId \?\? null, root: parentInfo\.agent, projectId: projectRuntime\.id, memberId: plan\.memberId, plan, retry \}\)/);
-	assert.match(catchBlock, /continue;/, '暂存后跳过失败记录');
+	assert.match(catchBlock, /plan, retry \}\)\) \{\s*return;\s*\}/, '暂存后退出本次投递，跳过失败记录');
 	assert.ok(catchAt < index.indexOf('const causeChain = describeCauseChain(error);'), '判定在失败记录之前');
 	assert.match(index, /await deliverWakePlans\(runtime, \[plan\], \{ retry: true \}\);/, '补投与规划同一份投递实现');
 	assert.match(index, /if \(paused\(runtime\)\) return false;/, '暂停期间保留待补投的计划');

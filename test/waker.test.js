@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canDeliverWake, describeWake, planWakes } from '../lib/host/waker.js';
+import { canDeliverWake, deliverByMember, describeWake, planWakes } from '../lib/host/waker.js';
 import { TASK_BATCH_EVENT, applyEvent } from '../lib/ledger/fold.js';
 import { createTeamTool } from '../lib/host/member-tools.js';
 
@@ -110,6 +110,43 @@ test('restart resumes unfinished Tasks once without timers', () => {
 	assert.match(plans[0].prompt, /DSH 已重启/);
 	assert.ok(plans.every((item) => item.key.startsWith('startup:')));
 	assert.equal(new Set(plans.map((item) => item.key)).size, plans.length, 'each recipient gets its own dedupe key');
+});
+
+test('startup restores every outstanding review to the same QA with PMO off, once per submission', async () => {
+	const qa = { id: 'qa', kind: 'agent', duty: 'qa', status: 'idle' };
+	const submitted = { ...state.tasks.t2, revision: 3, qaRequired: true };
+	const team = {
+		...state,
+		projects: { p1: { ...state.projects.p1, pmoAuto: false } },
+		members: { ...state.members, qa },
+		tasks: {
+			t1: { ...submitted, id: 't1', number: 1, goalPath: { title: '并行' } },
+			t2: { ...submitted, codeDelivery: true },
+			t3: { ...submitted, id: 't3', number: 3 },
+			done: { ...submitted, id: 'done', status: 'done' },
+			deleted: { ...submitted, id: 'deleted', tombstone: true },
+		},
+	};
+	const plan = event => planWakes(team, { event }, {}, { projectId: 'p1' });
+	const resume = () => plan({ type: 'team/startup' });
+	const submit = taskId => plan({ type: 'task/submitted', seq: 42, payload: { taskId } })[0];
+	const plans = resume();
+	assert.deepEqual(plans.map(w => [w.memberId, w.reason, w.taskId]), [
+		['qa', 'review_requested', 't1'], ['qa', 'review_requested', 't2'], ['qa', 'review_requested', 't3'],
+	]);
+	assert.equal(new Set(plans.map(w => w.key)).size, 3);
+	for (const wake of plans) assert.equal(wake.key, submit(wake.taskId).key);
+	const seen = [];
+	await deliverByMember(plans, 6, async wake => {
+		seen.push(wake.taskId);
+		await Promise.resolve();
+		assert.equal(seen.at(-1), wake.taskId);
+	});
+	assert.deepEqual(seen, ['t1', 't2', 't3']);
+	team.tasks.t1.revision += 2;
+	assert.equal(canDeliverWake(team, plans[0]), false);
+	assert.notEqual(submit('t1').key, plans[0].key);
+	assert.equal(resume()[0].key, submit('t1').key);
 });
 
 test('PMO review nudge wakes every QA member for a pending Task', () => {
@@ -232,6 +269,39 @@ test('a Human Main-stream message wakes the Agent Project owner', () => {
 	assert.equal(plans[0].streamSeq, 9);
 	assert.match(plans[0].prompt, /把回归清干净/);
 	assert.match(plans[0].prompt, /action=plan.*goals.*steps.*验收后才解锁/);
+	assert.match(plans[0].prompt, /after.*\[\]、\[\]、\[1,2\]/);
+	const schema=createTeamTool({getState:()=>state}).parameters.properties.goals.items.properties.steps.items;
+	assert.equal(schema.properties.after.items.minimum,1);
+});
+
+test('slow delivery only holds its own member, other members fill free slots in order', async()=>{
+	const a=Promise.withResolvers(), b=Promise.withResolvers();
+	const started=[];
+	const job=deliverByMember(['A','A','B','C'].map((memberId,i)=>({memberId,i})),2,async ({i})=>{
+		started.push(i);
+		if(i===0) await a.promise;
+		if(i===2) await b.promise;
+		if(i===3) return false;
+	});
+	assert.deepEqual(started,[0,2]);
+	b.resolve();
+	await new Promise(resolve=>setImmediate(resolve));
+	assert.deepEqual(started,[0,2,3]);
+	a.resolve();
+	assert.equal(await job,false);
+	assert.deepEqual(started,[0,2,3,1]);
+});
+
+test('startup and PMO dispatch reach all ready assignees after blocked cards, excluding unfinished joins',()=>{
+	const team={...state,members:{...state.members},tasks:{}};
+	for(let i=0;i<12;i++){
+		const id='m'+i;
+		team.members[id]={id,kind:'agent',status:'idle'};
+		team.tasks[id]={...state.tasks.t1,id,assigneeId:id,goalPath:{title:'并行'},blockedBy:i<5?['m5','m6']:[]};
+	}
+	for(const event of [{type:'team/startup'},{type:'pmo/dispatch',payload:{taskIds:Object.keys(team.tasks)}}]){
+		assert.deepEqual(planWakes(team,{event}).map(wake=>wake.taskId),['m5','m6','m7','m8','m9','m10','m11']);
+	}
 });
 
 test('wake prompt is a Task delta, not a repeated identity block', () => {

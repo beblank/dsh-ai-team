@@ -229,6 +229,52 @@ for (const mode of [undefined,'manual','auto']) test('普通会话打开、复�
 	});
 });
 
+test('独立技能评审和诊断在没有 list 的宿主上识别已注册的首选提供方', async t => {
+	await withHome(async root => {
+		const host = makeCtx();
+		const attempts = [];
+		const providers = new Map([['spawn', { continuable: true }], ['custom', { continuable: true }]]);
+		let judge;
+		const live = join(root, 'original.txt');
+		await writeFile(live, 'before', 'utf8');
+		await writeFile(join(root, 'candidate.md'), 'after', 'utf8');
+		await writeFile(join(root, 'manifest.json'), JSON.stringify({ live_skill_path: live }), 'utf8');
+		host.ctx.shell = { execute: async () => ({ stdout: JSON.stringify({ latest_staging: root }) }) };
+		host.ctx.tools = { register(tool) { if (tool.name === 'skillopt_judge') judge = tool; return () => {}; } };
+		host.ctx.agentDefaultModel = { currentSelection: () => ({ provider: 'test', model: 'local' }) };
+		host.ctx.agents = { create: async ({ sessionId }) => ({ agent: { id: sessionId } }) };
+		host.ctx.subagents = {
+			getProvider: name => providers.get(name),
+			async startActivation({ provider }) {
+				attempts.push(provider);
+				if (!providers.has(provider)) throw new Error('NO_PROVIDER');
+				return { result: Promise.resolve({ output: '{"better":"tie"}' }) };
+			},
+		};
+		apply(host.ctx, { diagLevel: 'off', subagentProviderName: 'custom' });
+		try {
+			const route = host.routes[0];
+			const workspace = await call(route, 'POST', '/ai-team/api/projects/prj_main/commands', {
+				type: 'project.workspace.update', payload: { workspacePath: root },
+			});
+			assert.equal(workspace.status, 200);
+			// 完成的评审不需等待长达两分钟的超时保护。
+			t.mock.timers.enable({ apis: ['setTimeout'] });
+			const verdict = await judge.execute({ project: root }, { agent: { id: 'ordinary' } });
+			assert.deepEqual(attempts, ['custom', 'custom', 'custom']);
+			assert.match(verdict, /tie=3 valid=3/);
+			const health = (await call(route, 'GET', '/ai-team/api/health')).body.runtime;
+			assert.deepEqual(health.providers, ['custom', 'spawn']);
+			assert.deepEqual(health.providerCaps.map(p => [p.name, p.continuable]), [['custom', true], ['spawn', true]]);
+			providers.delete('custom');
+			assert.deepEqual((await call(route, 'GET', '/ai-team/api/bootstrap')).body.runtime.providers, ['spawn']);
+		} finally {
+			t.mock.timers.reset();
+			await host.dispose();
+		}
+	});
+});
+
 test('a native user command confirms one team in its own workspace without starting PMO', async () => {
 	await withHome(async (root) => {
 		const workspace = join(root, '会话工作目录');

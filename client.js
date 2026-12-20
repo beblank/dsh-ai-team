@@ -67,6 +67,15 @@ window.__ModuleLoader__.load({
 			attachFailed: '「{name}」上传失败：{message}',
 			attachDrop: '松开即可添加图片或文件',
 			attachTaskMode: '附件随讨论发送；建卡模式下不带附件。',
+			quickTask: '派任务', quickHelp: '写清目标和验收标准，由项目负责人拆解并分派。',
+			quickPrompt: '描述目标和验收标准，可粘贴截图或拖入文件。例如：修复导出乱码，用中英文各一份文件验证。',
+			quickAttach: '添加附件', quickLimit: '最多 {count} 个附件，每个不超过 {size} MB。',
+			quickRejected: '本次附件未添加，请移除后重新选择。', quickMissingReceipt: '未收到交办回执，请重试。',
+			quickManual: '手动建卡', quickManualHint: '在主对话填写结果定义和检查清单。',
+			quickSent: '已交办', quickWaiting: '等待负责人回复或建卡', quickTrack: '查看交办记录',
+			quickPaused: '项目已暂停派发。', quickResume: '恢复派发', quickPilot: '当前项目处于首发试跑阶段。',
+			quickPlanBusy: '目标清单执行中。新交办会保留为草稿，请等清单结束后再发送。',
+			quickPrefix: '新任务：', quickDraft: '已保留草稿', quickFailed: '移除上传失败的附件后可重新添加。',
 			mentionList: '点名成员',
 			taskPlaceholder: '任务标题：要做什么',
 			taskDefinitionPlaceholder: '验收标准（必填）：怎样算完成、拿什么证据',
@@ -84,6 +93,10 @@ window.__ModuleLoader__.load({
 			closeThread: '关闭任务记录',
 			threadChat: '成员会话',
 			taskDetail: '任务详情',
+			centerAll:'全部', centerSlice:'按任务状态筛选', centerFiltered:'当前筛选中暂无匹配项', centerLinks:'任务关联',
+			centerReplies:'讨论 {n}', centerInputs:'来源 {n}', centerDepends:'前置 {n}', centerAfter:'后续 {n}', centerChecks:'验收明细',
+			centerNoRecords:'暂无这类记录', centerUpdated:'最后更新', centerReviewer:'验收人', centerNotChecked:'待核对',
+			centerLatest:'最近更新优先',
 			resultDefinition: '结果定义',
 			qaProgress: 'QA {done}/{total}',
 			updated: '更新',
@@ -264,6 +277,9 @@ window.__ModuleLoader__.load({
 			memberNoTasksBody: '在项目里创建或指派 Task 后，会出现在这里。',
 			taskOwner: '负责人',
 			taskAssignee: '执行',
+			personCount: '{n} 名成员',
+			personWork: '{name} 的活跃任务',
+			memberDetail: '查看 {name} 的任务',
 			teamPulseTitle: '团队动态',
 						teamPulseWorking: '成员已接单',
 			teamPulseStarting: '成员已唤醒，正在拆解任务…',
@@ -307,7 +323,10 @@ window.__ModuleLoader__.load({
 			flowExample: '改进新用户注册\n列出注册失败的原因和复现步骤\n修复问题并补充回归测试\n用新账号验证注册，附测试记录',
 			flowCheck: '第一行写目标（最多 {title} 字），至少再写一步。', flowAssign: '选择执行人',
 			flowLimit: '请拆分流程，每次最多 {steps} 步，每步最多 {result} 字。', flowDuplicate: '有两个相同的步骤，请写清各自要交付的结果。',
-			flowReview: '启动后会创建任务。第一步立即进入队列，后续步骤在上一步通过验收后依次放行。',
+			flowReview: '默认依次执行。只有互不依赖、不会改动同一文件的步骤才选并行。下一组会等上一组全部验收通过。',
+			flowParallel: '并行执行', flowTogether: '让第 {range} 步并行', flowSplit: '从第 {n} 步拆开', flowNeed: '并行需 {n} 名成员',
+			flowWait: '等待第 {range} 步验收', flowJoin: '汇合 · 等第 {range} 步全部验收', flowConflict: '请为同组并行步骤选择不同的执行人。',
+			flowRunning: '同时推进', flowReset: '步骤有变动，已恢复依次执行。请重新确认可以并行的步骤。',
 			flowBusy: '当前还有任务未收尾，可以先预览。请等任务完成或取消后再启动新流程。',
 			flowPaused: '请先恢复「项目运行」再启动流程。', flowNoAgent: '请先添加或恢复可接单的团队成员。', flowReady: '流程已创建',
 			flowUp: '上移', flowDown: '下移', flowSteps: '步骤', flowRemove: '移除步骤',
@@ -707,6 +726,15 @@ window.__ModuleLoader__.load({
 			attachFailed: 'Upload of “{name}” failed: {message}',
 			attachDrop: 'Drop to attach images or files',
 			attachTaskMode: 'Attachments go with discussion messages; task mode sends none.',
+			quickTask: 'Assign task', quickHelp: 'Describe the goal and acceptance criteria. The lead will break down and assign the work.',
+			quickPrompt: 'Describe the goal and how to verify it. Paste screenshots or drop files. For example, fix export encoding and verify one English and one Chinese file.',
+			quickAttach: 'Attach files', quickLimit: 'Up to {count} files, {size} MB each.',
+			quickRejected: 'Files were not added. Remove this warning and choose again.', quickMissingReceipt: 'No receipt received. Try again.',
+			quickManual: 'Create manually', quickManualHint: 'Specify the result and checklist in main chat.',
+			quickSent: 'Sent to the team', quickWaiting: 'Waiting for a reply or task', quickTrack: 'View request',
+			quickPaused: 'Project dispatch is paused.', quickResume: 'Resume dispatch', quickPilot: 'A pilot run is in progress.',
+			quickPlanBusy: 'A plan is in progress. Your new request stays in drafts until you send it after the plan ends.',
+			quickPrefix: 'New task: ', quickDraft: 'Draft saved', quickFailed: 'Remove failed uploads to attach them again.',
 			mentionList: 'Mention a member',
 			taskPlaceholder: 'Task title: what to do',
 			taskDefinitionPlaceholder: 'Definition of done (required): how it is accepted, with what evidence',
@@ -724,6 +752,10 @@ window.__ModuleLoader__.load({
 			closeThread: 'Close task record',
 			threadChat: 'Agent session',
 			taskDetail: 'Task details',
+			centerAll:'All', centerSlice:'Filter tasks by status', centerFiltered:'No matching tasks in this filter', centerLinks:'Task links',
+			centerReplies:'Replies {n}', centerInputs:'Sources {n}', centerDepends:'Prerequisites {n}', centerAfter:'Dependents {n}', centerChecks:'Acceptance checks',
+			centerNoRecords:'No records in this category yet', centerUpdated:'Last updated', centerReviewer:'Reviewer', centerNotChecked:'Not checked',
+			centerLatest:'Recently updated first',
 			resultDefinition: 'Definition of done',
 			qaProgress: 'QA {done}/{total}',
 			updated: 'Updated',
@@ -905,6 +937,9 @@ window.__ModuleLoader__.load({
 			memberNoTasksBody: 'Create or assign a Task in the Project and it appears here.',
 			taskOwner: 'Owner',
 			taskAssignee: 'Assignee',
+			personCount: '{n} members',
+			personWork: 'Active tasks for {name}',
+			memberDetail: 'View tasks for {name}',
 			teamPulseTitle: 'Team activity',
 						teamPulseWorking: 'Members picked up the work',
 			teamPulseStarting: 'Members are awake and breaking the work down…',
@@ -948,7 +983,10 @@ window.__ModuleLoader__.load({
 			flowExample: 'Improve registration\nDocument the failure and reproduction steps\nFix it and add regression tests\nVerify with a new account and attach the results',
 			flowCheck: 'Add a goal of up to {title} characters and at least one step.', flowAssign: 'Choose a member',
 			flowLimit: 'Split this workflow into at most {steps} steps of up to {result} characters each.', flowDuplicate: 'Two steps are identical. Give each one a distinct deliverable.',
-			flowReview: 'Starting creates tasks and queues the first step. Each later step waits for the previous one to pass review.',
+			flowReview: 'Steps run in order by default. Only run independent steps in parallel if they edit different files. All steps in a group must pass review before the next group starts.',
+			flowParallel: 'Parallel', flowTogether: 'Run steps {range} in parallel', flowSplit: 'Split before step {n}', flowNeed: 'Needs {n} members',
+			flowWait: 'Wait for step {range} to pass', flowJoin: 'Join after steps {range} pass', flowConflict: 'Choose different members for parallel steps.',
+			flowRunning: 'Running in parallel', flowReset: 'Steps changed. Review which steps can run in parallel again.',
 			flowBusy: 'Preview now. Finish or cancel outstanding tasks before starting a new workflow.',
 			flowPaused: 'Resume project dispatch before starting a workflow.', flowNoAgent: 'Add or restore an available team member first.', flowReady: 'Workflow created',
 			flowUp: 'Move up', flowDown: 'Move down', flowSteps: 'Steps', flowRemove: 'Remove step',
@@ -1362,6 +1400,11 @@ window.__ModuleLoader__.load({
 			vars && Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match
 		));
 		const taskNo = (task) => (task && task.number !== undefined && task.number !== null ? task.number : task?.id ?? '');
+		// 讨论会更新列表位置，不能把它当成任务状态变更或验收时间。
+		const activityAt = task => Math.max(task.updatedAt ?? 0, task.lastReplyAt ?? 0, task.createdAt ?? 0);
+		const recentFirst = (a,b) => activityAt(b)-activityAt(a) || (b.createdAt??0)-(a.createdAt??0) || (b.number??0)-(a.number??0);
+		const projectLead = (members,project) => members.find(m=>m.id===(project?.ownerMemberId??project?.owner))
+			?? (!project?.ownerMemberId && members.find(m=>m.name===project?.owner));
 		const fmtTime = (at) => {
 			if (!at) return '';
 			const d = new Date(at);
@@ -1419,21 +1462,37 @@ window.__ModuleLoader__.load({
 			return data?.quadrants ?? null;
 		}
 
-		/** Only the four board columns; `blocked` stays a badge, never a column. */
-		function matchesFilter(task, filter, humanId) {
-			if (Object.hasOwn(STATUS, filter)) return task.status === filter;
-			if (filter === 'q1') {
-				return task.status === 'pending_acceptance'
-					|| (task.ownerId === humanId && task.status === 'pending' && isBlocked(task));
-			}
-			if (filter === 'q2') return task.status === 'in_progress';
-			if (filter === 'q3') return task.status === 'pending' && isBlocked(task);
-			if (filter === 'q4') return task.status === 'done';
-			return true;
+		// 钻取复用宿主的分类结果，旧宿主只有预览时只关联已知卡片。
+		function boardTasks(tasks, filter, quadrants) {
+			if (filter === 'all') return tasks;
+			if (Object.hasOwn(STATUS, filter)) return tasks.filter(task => task.status === filter);
+			const block = quadrants?.[filter];
+			const ids = new Set(block?.taskIds ?? block?.items?.filter(item => item.kind !== 'inbox').map(item => item.taskId));
+			return tasks.filter(task => ids.has(task.id));
+		}
+		const hasQuadrantList = block => block?.count > 0 && (block.items?.length >= block.count
+			|| (block.taskIds?.length ?? 0) + (block.inboxIds?.length ?? 0) >= block.count);
+		function memberTasksFor(overview, memberId, key, day) {
+			const groups = overview?.memberTasks?.[memberId];
+			if (key === 'deliveries') return groups?.daily?.flat() ?? [];
+			if (key === 'daily') return groups?.daily?.[day] ?? [];
+			return groups?.[key] ?? [];
+		}
+		const memberOfTask = (task, id) => id && [task.ownerId, task.assigneeId, task.reviewerId].includes(id);
+		// 活跃集合按本次刷新重算。只有指定统计周期的样本保留取数时的任务清单。
+		function drillTasks(data, filter) {
+			if (!filter) return null;
+			if (filter.status) return boardTasks(data.tasks, filter.board, data.quadrants).filter(task => task.status === filter.status).map(task => task.id);
+			if (filter.memberId) return memberTasksFor(data.overview, filter.memberId, filter.key, filter.day);
+			if (filter.memberIds) return data.tasks.filter(task => ['pending','in_progress','pending_acceptance'].includes(task.status)
+				&& (filter.memberIds.includes(task.ownerId) || filter.memberIds.includes(task.assigneeId))).map(task => task.id);
+			if (filter.metric) return data.overview?.metricTasks?.[filter.metric] ?? [];
+			return filter.ids ?? [];
 		}
 
 		const CSS = `
-			[data-composer-card]:has(.at-session-copy) [data-composer-placeholder] { visibility:hidden; }
+			[data-composer-card]:has([contenteditable="true"]):has(.at-session-copy) [data-composer-placeholder] { visibility:hidden; }
+			[data-composer-card]:not(:has([contenteditable="true"])) .at-session-ghost { display:none; }
 			.at-session-ghost { position:absolute; z-index:1; inset:0; pointer-events:none; font:inherit; anchor-scope:--at-tools; --at-accent:var(--dsw-alias-state-business-primary); --at-tint:color-mix(in srgb,var(--at-accent) 10%,transparent); }
 			.at-session-copy { position:absolute; inset:12px 14px auto; color:var(--dsw-alias-label-caption); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 			.at-session-tools,.at-intent-review { pointer-events:auto; color:var(--dsw-alias-label-primary); background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l3,var(--dsw-alias-border-l2)); box-sizing:border-box; }
@@ -1479,14 +1538,46 @@ window.__ModuleLoader__.load({
 				.at-session-tools .at-choices:enabled { animation:at-tools-ready .8s ease-out; }
 				.at-intent-review:popover-open { animation:at-session-board-in .16s ease-out; }
 			}
-			.at-taskcenter { overflow-y:auto; padding:12px; }
+			.at-taskcenter { overflow-y:auto; scrollbar-gutter:stable; }
 			.at-centerinput { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
-			.at-centerinput input { flex:1; min-width:0; font:inherit; padding:8px; color:inherit; background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l2); border-radius:var(--dsw-radius-sm); }
-			.at-centertable { width:100%; border-collapse:collapse; font:inherit; }
-			.at-centertable th,.at-centertable td { padding:8px; text-align:start; border-bottom:1px solid var(--dsw-alias-border-l1); overflow-wrap:anywhere; }
+			.at-centerinput input { flex:1; min-width:0; font:inherit; padding:10px 14px; color:inherit; background:var(--dsw-alias-bg-layer-1); border:1px solid var(--dsw-alias-border-l2); border-radius:var(--dsw-radius-lg,12px); }
+			.at-centerinput input:focus { border-color:var(--at-ink); box-shadow:0 0 0 3px var(--at-wash); }
+			.at-scopebar,.at-slices,.at-rowlinks,.at-taskroles { display:flex; align-items:center; flex-wrap:wrap; gap:6px; color:var(--dsw-alias-label-secondary); }
+			.at-scopebar { justify-content:space-between; gap:6px; margin-bottom:10px; padding:6px 10px; font-size:12px; background:var(--at-wash); border-radius:var(--dsw-radius-md); overflow-wrap:anywhere; }
+			.at-slices button { display:inline-flex; align-items:center; gap:6px; padding:5px 9px; font:inherit; font-size:12px; color:inherit; cursor:pointer; border-radius:var(--dsw-radius-md); border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-1); }
+			.at-slices button span,.at-tabcount,.at-evidence-count { min-inline-size:1.6em; padding-inline:5px; text-align:center; border-radius:1em; background:var(--dsw-alias-interactive-bg-hover); font-variant-numeric:tabular-nums; }
+			.at-slices [data-slice="done"] { --slice-color:var(--dsw-alias-state-success-primary); }
+			.at-slices [data-slice="pending_acceptance"] { --slice-color:var(--dsw-alias-state-warning-primary); }
+			.at-slices [data-slice="blocked"] { --slice-color:var(--dsw-alias-state-error-primary); }
+			.at-slices button:enabled:is(:hover,[aria-pressed=true]) { color:var(--slice-color,var(--at-ink)); background:color-mix(in srgb,currentColor 9%,transparent); border-color:color-mix(in srgb,currentColor 36%,transparent); }
+			.at-slices button:disabled { color:var(--dsw-alias-label-caption); cursor:default; }
+			.at-slices [aria-pressed=true] { font-weight:600; }
+			.at-centertable { width:100%; border-spacing:0; font:inherit; }
+			.at-centertable th,.at-centertable td { padding:10px 8px; text-align:start; border-bottom:1px solid var(--dsw-alias-border-l1); overflow-wrap:anywhere; }
+			.at-centertable th { position:sticky; top:0; z-index:1; font-size:12px; font-weight:500; color:var(--dsw-alias-label-secondary); background:var(--dsw-alias-bg-layer-2); }
+			.at-centertable th:first-child { border-start-start-radius:var(--dsw-radius-md); }
+			.at-centertable th:last-child { border-start-end-radius:var(--dsw-radius-md); }
+			.at-centertable tbody tr:is(:hover,:focus-within) { background:var(--at-wash); }
+			.at-centertable .at-rowtitle { font-weight:550; color:var(--dsw-alias-label-primary); }
+			.at-centertable .at-rowtitle:hover { color:var(--at-ink); }
+			.at-rowlinks { gap:2px 10px; font-size:11px; }
+			.at-rowlinks:not(:empty) { margin-top:3px; }
+			.at-rowlinks .at-tasklink { color:inherit; display:inline-flex; align-items:center; gap:4px; }
+			.at-rowlinks .at-tasklink:hover { color:var(--at-ink); }
+			.at-taskroles { gap:6px 12px; font-size:12px; }
+			.at-taskroles button { display:inline-flex; align-items:center; gap:4px; vertical-align:middle; }
+			.at-taskchecks summary { cursor:pointer; font-size:12px; color:var(--at-ink); }
+			.at-taskchecks > div { display:flex; gap:6px; padding:4px 0; overflow-wrap:anywhere; }
+			.at-taskchecks [data-passed=true] span { color:var(--dsw-alias-state-success-primary); }
+			.at-taskchecks [data-passed=false] span,.at-statusjump small { color:var(--dsw-alias-state-error-primary); }
+			.at-centertable .at-evidence-count { padding:2px 9px; color:var(--at-ink); background:var(--at-wash); text-align:center; }
+			@container at-center (min-width:621px) {
+				.at-centertable th:first-child { width:42%; }
+				.at-centertable th:not(:first-child) { white-space:nowrap; }
+			}
 			.at-tasklink { font:inherit; padding:0; color:var(--dsw-alias-link); border:0; background:transparent; text-align:start; cursor:pointer; }
 			.at-mapbar,.at-nodehead,.at-nodefoot,.at-recordnav { display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:12px; line-height:1.5; color:var(--dsw-alias-label-secondary); }
-			.at-mapbar { margin-block:8px; gap:10px; }
+			.at-mapbar { margin-block:12px; gap:10px; font-variant-numeric:tabular-nums; }
 			.at-mapbar .at-mode button { min-height:30px; padding-inline:10px; font-size:12px; }
 			.at-mapbar .at-mode button[aria-pressed=true],.at-recordnav button[aria-pressed=true] { color:var(--dsw-alias-link); background:var(--dsw-alias-state-business-tertiary); }
 			.at-comparison,.at-mapgrid[data-flow=flat] .at-maplane { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); align-items:start; }
@@ -1537,6 +1628,13 @@ window.__ModuleLoader__.load({
 			.at-replay [data-activity=returned] { color:var(--dsw-alias-state-warn-label); }
 			.at-replay [data-activity=accepted] { color:var(--dsw-alias-state-success-primary); }
 			.at-historyitem { padding:6px 0; overflow-wrap:anywhere; }
+			.at-historyitem[open] { padding:9px 11px; background:var(--dsw-alias-bg-layer-1); border-radius:var(--dsw-radius-md); box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l1); }
+			.at-kv.at-evidence-file { align-items:center; margin:6px 0; }
+			.at-evidence-file > a { display:inline-flex; min-inline-size:0; align-items:center; gap:5px; padding:5px 9px; border-radius:var(--dsw-radius-sm); color:var(--at-ink); background:var(--at-wash); text-decoration:none; overflow-wrap:anywhere; }
+			.at-evidence-file > a:is(:hover,:focus-visible) { text-decoration:underline; }
+			.at-evidence-file > a svg { flex-shrink:0; }
+			.at-evidence-file > details { min-inline-size:0; overflow-wrap:anywhere; }
+			.at-evidence-file > details summary { cursor:pointer; font-size:11px; }
 			.at-historyitem summary { cursor:pointer; }
 			.at-historyitem summary .at-avatar,.at-centertable .at-avatar,.at-overview-cardtitle .at-avatar { display:inline-flex; vertical-align:middle; margin-inline-end:4px; }
 			.at-historyitem pre { white-space:pre-wrap; overflow-wrap:anywhere; }
@@ -1567,6 +1665,7 @@ window.__ModuleLoader__.load({
 				65%, 100% { box-shadow: 0 0 0 4px transparent; }
 			}
 			.at-root { height: 100%; min-width: 0; contain: layout; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); font-family: var(--dsw-font-family); font-size: 13px; line-height: 21px; container: at-wb / size; }
+			.at-root { --at-ink:var(--dsw-alias-state-business-primary); --at-wash:color-mix(in srgb,var(--at-ink) 8%,transparent); }
 			.at-root *, .at-root *::before, .at-root *::after { box-sizing: border-box; }
 			.at-toaststack { position: fixed; right: 18px; bottom: 18px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; max-width: min(360px, calc(100% - 36px)); pointer-events: none; }
 			.at-toast { pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 7px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-elevation-panel, 0 8px 24px var(--dsw-alias-bg-mask-2)); color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 18px; }
@@ -1677,6 +1776,9 @@ window.__ModuleLoader__.load({
 			.at-teampulseowner { flex: 0 0 auto; color: var(--dsw-alias-label-tertiary); font-size: 11px; }
 			.at-teampulsehint { color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }
 			.at-teampulseagents { margin-top: 6px; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }
+			.at-teampulseagents,.at-teampulsecount { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; }
+			.at-teampulseagents button { display:inline-flex; align-items:center; gap:4px; }
+			.at-agent-work { font-size:12px; overflow-wrap:anywhere; }
 			/* 保留来源面板及其草稿、筛选与滚动位置，返回时恢复原有节点。 */
 			.at-taskstage:has(> .at-memberview) > :not(.at-memberview,.at-detail-layer) { display: none; }
 			.at-memberview { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; padding: clamp(10px, 3cqi, 18px); }
@@ -1704,6 +1806,40 @@ window.__ModuleLoader__.load({
 			.at-project-title .at-title { display:block; }
 			.at-project-title .at-workspacepath { flex:1 1 35%; border-inline-start:1px solid var(--dsw-alias-border-l2); padding-inline-start:12px; margin-inline-start:4px; }
 			.at-project-title .at-project-controls { flex:none; gap:5px; }
+			.at-quick-trigger, .at-quick-dialog .at-send {
+				flex:none; display:inline-flex; align-items:center; justify-content:center; gap:5px;
+				background:var(--dsw-alias-state-business-primary); color:var(--dsw-alias-label-primary-inverted);
+				border:1px solid transparent; border-radius:999px; min-height:32px; padding:5px 14px; cursor:pointer;
+				font:inherit; font-size:13px; font-weight:600; line-height:20px; white-space:nowrap;
+			}
+			.at-quick-trigger:hover, .at-quick-dialog .at-send:enabled:hover { background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 88%,var(--dsw-alias-label-primary)); }
+			.at-quick-trigger[data-draft]::after { content:""; inline-size:6px; block-size:6px; background:currentColor; border-radius:50%; }
+			.at-quick-content { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; font-size:13px; line-height:1.55; }
+			.at-quick-owner { display:inline-flex; gap:5px; align-items:center; max-width:100%; overflow-wrap:anywhere; }
+			.at-quick-intro, .at-quick-more, .at-quick-receipt { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; color:var(--dsw-alias-label-secondary); }
+			.at-quick-intro b { color:var(--dsw-alias-label-primary); overflow-wrap:anywhere; }
+			.at-quick-dialog .at-composer { padding:0; }
+			.at-quick-dialog .at-box { padding:12px; border-radius:var(--dsw-radius-panel,14px); background:var(--dsw-alias-bg-base); }
+			.at-quick-dialog .at-box > textarea { min-height:min(7rem,26dvh); max-height:34dvh; font-size:14px; outline:none; }
+			.at-quick-dialog .at-attach { box-sizing:border-box; max-width:100%; }
+			.at-quick-dialog .at-barrow { margin-top:12px; }
+			.at-quick-dialog .at-attachbtn { gap:5px; padding-inline:10px; width:auto; height:32px; font:inherit; border-radius:999px; color:var(--dsw-alias-label-secondary); }
+			.at-quick-dialog .at-send { order:1; margin-inline-start:auto; }
+			.at-quick-dialog .at-hint { font-size:11px; }
+			.at-quick-more { font-size:12px; }
+			.at-quick-dialog [role=alert] { color:var(--dsw-alias-state-danger-primary); }
+			.at-quick-receipt { border-radius:var(--dsw-radius-md); padding:10px 12px; background:var(--dsw-alias-state-business-tertiary); }
+			.at-quick-receipt strong { color:var(--dsw-alias-state-business-primary); }
+			.at-quick-receipt .at-tasklink { white-space:normal; text-align:start; overflow-wrap:anywhere; }
+			@container at-center (max-width:25rem) {
+				.at-quick-trigger { gap:3px; padding-inline:8px; }
+			}
+			@media (prefers-reduced-motion:no-preference) {
+				.at-quick-trigger, .at-quick-dialog .at-send { transition:transform .15s ease,background .15s ease; }
+				.at-quick-trigger:active, .at-quick-dialog .at-send:enabled:active { transform:scale(.96); }
+				.at-quick-receipt { animation:at-quick-in .2s ease-out; }
+				@keyframes at-quick-in { from { opacity:0; transform:translateY(4px); } }
+			}
 			.at-project-controls .at-compact-label { display:none; }
 			.at-project-dialog .at-workspacepath { white-space:normal; overflow-wrap:anywhere; padding-block-end:10px; }
 			.at-action-row { display:flex; align-items:center; flex-wrap:wrap; gap:6px 16px; padding-block:12px; border-top:1px solid var(--dsw-alias-border-l1); }
@@ -1759,7 +1895,20 @@ window.__ModuleLoader__.load({
 			.at-flow-editor textarea { width:100%; resize:vertical; line-height:1.9; }
 			.at-flow-node { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px; border:1px solid var(--dsw-alias-border-l2); border-radius:var(--dsw-radius-sm); }
 			.at-flow-node > strong { display:grid; place-items:center; min-width:26px; height:26px; border-radius:50%; font-variant-numeric:tabular-nums; background:var(--dsw-alias-state-business-tertiary); color:var(--dsw-alias-state-business-primary); }
-			.at-flow-editor .at-flow-link { margin-inline-start:16px; height:24px; }
+			.at-flow-stage { display:grid; min-width:0; gap:8px; }
+			.at-flow-join, .at-flow-fork, .at-goal-running { display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:12px; color:var(--dsw-alias-label-secondary); }
+			.at-flow-join { margin-block-start:8px; }
+			.at-flow-join .at-btn { margin-inline-start:auto; }
+			.at-flow-stage .at-btn.at-flow-toggle { min-height:28px; padding:4px 8px; color:var(--dsw-alias-state-business-primary); white-space:normal; height:auto; }
+			.at-flow-branches { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr)); gap:8px; min-width:0; }
+			.at-flow-stage[data-parallel] .at-flow-branches { border-block:2px solid var(--dsw-alias-state-business-primary); padding-block:8px; }
+			.at-flow-stage[data-parallel] .at-flow-node { align-content:start; min-width:0; background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 5%,transparent); }
+			.at-flow-stage[data-parallel] .at-flow-node > span { flex-basis:calc(100% - 38px); }
+			.at-flow-stage[data-parallel] .at-flow-tools { width:100%; }
+			.at-flow-stage[data-parallel] .at-flow-tools select { flex:1; min-width:5em; }
+			.at-flow-fork, .at-goal-running { color:var(--dsw-alias-state-business-primary); }
+			.at-goal-running { margin-block-start:10px; }
+			.at-goalstep[data-running=true] { border-inline-start:3px solid var(--dsw-alias-state-business-primary); }
 			.at-flow-node > span { flex:1 1 12rem; min-width:0; overflow-wrap:anywhere; }
 			.at-flow-tools, .at-flow-footer { display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-width:0; }
 			.at-flow-tools { margin-inline-start:auto; }
@@ -1785,8 +1934,10 @@ window.__ModuleLoader__.load({
 			.at-workspacebar .at-project-action:last-child { color:var(--dsw-alias-label-secondary); }
 			.at-tabs { display: flex; flex-wrap:wrap; gap: 4px; margin-top: 8px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
 			.at-tab { min-height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
-			.at-tab:hover { color: var(--dsw-alias-label-primary); }
-			.at-tab.at-on { color: var(--dsw-alias-label-primary); border-bottom-color: var(--dsw-alias-state-business-primary); }
+			.at-tab { border-start-start-radius:var(--dsw-radius-md); border-start-end-radius:var(--dsw-radius-md); }
+			.at-tab:hover { color: var(--dsw-alias-label-primary); background:var(--dsw-alias-interactive-bg-hover); }
+			.at-tab.at-on { color:var(--at-ink); background:var(--at-wash); border-bottom-color:var(--at-ink); }
+			.at-tab.at-on .at-tabcount { color:inherit; background:color-mix(in srgb,currentColor 12%,transparent); }
 			.at-tabcount { color: var(--dsw-alias-label-caption); font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; }
 			.at-notewrap { flex: 0 0 auto; width: 100%; max-width: 760px; margin: 0 auto; padding: 8px 18px 0; }
 			.at-note { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-left: 2px solid var(--dsw-alias-state-business-primary); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
@@ -1845,7 +1996,9 @@ window.__ModuleLoader__.load({
 			.at-dep { color: var(--dsw-alias-label-secondary); font-size: 11px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 			.at-replies { margin-left: auto; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 			.at-ct { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 500; line-height: 21px; overflow-wrap: anywhere; }
-			.at-card-board .at-ct { font-size: 13px; }
+			.at-card-board .at-ct { font-size:13px; border:0; padding:0; text-align:start; background:transparent; cursor:pointer; }
+			.at-card-board .at-tasklink .at-avatar { display:inline-flex; vertical-align:middle; }
+			.at-card-board .at-tasklink:hover,.at-card-board .at-ct:hover,.at-overview-tile .at-tasklink:hover { text-decoration:underline; }
 			.at-cs { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
 			.at-cm { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }
 			.at-owner, .at-exec { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1927,6 +2080,9 @@ window.__ModuleLoader__.load({
 			.at-project-usage { margin-bottom: 12px; }
 			.at-project-usage caption { text-align: start; font-weight: 600; padding: 4px 6px; }
 			.at-project-usage .at-usage-reason th { padding-inline-start: 1.5em; font-weight: normal; }
+			.at-project-usage .at-usage-session { background:var(--at-wash); font-variant-numeric:tabular-nums; }
+			.at-project-usage .at-usage-session th { padding-inline-start:2em; font-weight:normal; }
+			.at-direct-details .at-slices { margin-block:8px; }
 			.at-overview-heading { margin: 0 0 6px; color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 20px; font-weight: 600; }
 			.at-overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); gap: 8px; min-width: 0; }
 			.at-overview-collaboration, .at-overview-evidence { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
@@ -1944,6 +2100,12 @@ window.__ModuleLoader__.load({
 			.at-overview-spark { height: 28px; margin: 4px 0 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; column-gap: 4px; list-style: none; padding: 0; }
 			.at-overview-spark li { min-width: 0; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--dsw-alias-border-l2); }
 			.at-overview-spark li[data-count]:not([data-count="0"]) { background: var(--dsw-alias-state-business-primary); }
+			.at-overview-spark li { position:relative; }
+			.at-overview-spark button { position:absolute; inset:auto 0 0; height:28px; border:0; padding:0; background:transparent; cursor:pointer; }
+			.at-overview-spark button:hover { outline:1px solid var(--dsw-alias-state-business-primary); }
+			.at-overview-tile:disabled { cursor:default; }
+			.at-memberviewsub { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+			.at-memberviewsub button[aria-pressed=true] { color:var(--dsw-alias-link); border-color:currentColor; }
 			.at-overview-caption.at-overview-excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 			.at-qmeta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: var(--dsw-alias-label-caption); font-size: 10px; line-height: 16px; }
 			.at-qmeta > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2280,6 +2442,19 @@ window.__ModuleLoader__.load({
 				.at-rh { flex-basis: 100%; }
 				.at-rhead { flex-wrap: wrap; }
 			}
+			@keyframes at-detail-enter { from { opacity:.45; transform:translateX(12px); } }
+			@keyframes at-count-change { from { opacity:.35; transform:translateY(2px); } }
+			@keyframes at-highlight { from { background:var(--dsw-alias-state-business-tertiary); } }
+			@media (prefers-reduced-motion:no-preference) {
+				.at-root :is(.at-card,.at-mapnode,.at-overview-tile,.at-tab,.at-btn,.at-navrow,.at-tasklink,.at-slices button,.at-recordnav button,.at-centerinput input,.at-centertable tr) {
+					transition:background-color .15s ease,color .15s ease,border-color .15s ease,box-shadow .18s ease;
+				}
+				.at-root :is(button.at-overview-tile:enabled,.at-card-board,.at-mapnode):is(:hover,:focus-within) { box-shadow:0 3px 12px var(--dsw-alias-border-l1),inset 0 0 0 1px color-mix(in srgb,var(--at-ink) 34%,transparent); }
+				.at-progress > span { transition:width .32s ease; }
+				.at-right { animation:at-detail-enter .18s ease-out; }
+				.at-memberview,.at-taskstage > [role=tabpanel],.at-tabcount,.at-slices button span,.at-historyitem[open] > p,.at-taskchecks[open] > div { animation:at-count-change .18s ease-out; }
+				.at-statusjump,.at-replaysteps [aria-current=step],.at-historyitem[open] summary { animation:at-highlight .55s ease-out; }
+			}
 			@media (prefers-reduced-motion: reduce) {
 				.at-session-board svg, .at-session-board[data-running]::after { animation: none; transition: none; }
 				.at-session-board:hover svg, .at-session-board:focus-visible svg { transform: none; }
@@ -2425,15 +2600,21 @@ window.__ModuleLoader__.load({
 			}, h(Ico, { name: following ? 'bell' : 'bellOff', size: 12 }), compact ? null : h('span', null, label));
 		}
 
-		function TaskCard({ t, card, tasks, variant, selected, following, onOpen, onToggleFollow }) {
+		function TaskCard({ t, card, tasks, variant, selected, following, onOpen, onToggleFollow, board }) {
 			const meta = statusMeta(card.status);
 			const no = taskNo(card);
 			const blocked = isBlocked(card);
 			const refs = dependencyRefs(card, tasks);
 			const dependencies = refs.length ? t('dependsOn') + ' ' + refs.join('、') : '';
 			const fromDiscussion = Array.isArray(card.originRefs) && card.originRefs.length > 0;
-			const ownerText = t('owner') + ' ' + (card.owner ?? t('unassigned'));
-			const execText = card.assignee ? t('executor') + ' ' + card.assignee : t('unassigned');
+			const owner = board?.agents.get(card.ownerId);
+			const assignee = board?.agents.get(card.assigneeId);
+			const ownerText = t('owner') + ' ' + (owner?.name ?? card.owner ?? t('unassigned'));
+			const execText = assignee || card.assignee ? t('executor') + ' ' + (assignee?.name ?? card.assignee) : t('unassigned');
+			const identity = (agent, text, cls) => agent
+				? h('button', { type:'button', className:'at-tasklink ' + cls, onClick:e => board.onMember(agent, e) },
+					h(Avatar, { name:agent.name, size:16 }), ' ', text)
+				: h('span', { className:cls }, text);
 			const replyLabel = tf(t, 'replyCount', { n: card.replies ?? 0 });
 			const time = fmtTime(card.updatedAt);
 			const aria = [
@@ -2448,6 +2629,7 @@ window.__ModuleLoader__.load({
 			].filter(Boolean).join('，');
 			const open = (event) => onOpen(card, event);
 			const onKeyDown = (event) => {
+				if (event.target !== event.currentTarget) return;
 				if (event.key === 'Enter' || event.key === ' ') {
 					event.preventDefault();
 					open(event);
@@ -2460,11 +2642,11 @@ window.__ModuleLoader__.load({
 			};
 			return h('div', {
 				className: cx('at-card', 'at-card-' + variant, selected && 'at-sel'),
-				role: 'button',
-				tabIndex: 0,
+				role: board ? 'group' : 'button',
+				tabIndex: board ? undefined : 0,
 				'aria-label': aria,
-				onClick: open,
-				onKeyDown,
+				onClick: board ? e => { if (!e?.target?.closest?.('button')) open(e); } : open,
+				onKeyDown: board ? undefined : onKeyDown,
 			},
 			h('div', { className: 'at-cardtop' },
 				fromDiscussion ? h('span', { className: 'at-origin', title: t('fromDiscussion'), 'aria-hidden': 'true' }, h(Ico, { name: 'reply', size: 12 })) : null,
@@ -2472,15 +2654,21 @@ window.__ModuleLoader__.load({
 				h(StatusPill, { t, status: card.status, needsHumanQa: card.needsHumanQa }),
 				card.irreversible ? h('span', { className: 'at-blocked', title: t('irreversibleBadge') }, t('irreversibleBadge')) : null,
 				blocked ? h('span', { className: 'at-blocked' }, h(Ico, { name: 'block', size: 12 }), t('blocked')) : null,
-				dependencies ? h('span', { className: 'at-dep', title: dependencies }, dependencies) : null,
-				h('span', { className: 'at-replies' }, replyLabel + (time ? ' · ' + time : '')),
+				!board && dependencies ? h('span', { className: 'at-dep', title: dependencies }, dependencies) : null,
+				h('span', { className: 'at-replies' }, board && card.replies > 0
+					? h('button',{type:'button',className:'at-tasklink',onClick:open},replyLabel) : replyLabel, time ? ' · ' + time : ''),
 			),
-			h('div', { className: 'at-ct', title: card.title }, card.title),
+			board ? h('button', { className: 'at-ct',type:'button', title: card.title, onClick:open, onKeyDown }, card.title)
+				: h('div', { className: 'at-ct', title: card.title }, card.title),
+			board && dependencies ? h(TaskLinks,{t,task:card,byId:board.byId,onOpen}) : null,
 			variant === 'rich' && card.summary ? h('div', { className: 'at-cs' }, card.summary) : null,
 			h('div', { className: 'at-cm' },
-				h('span', { className: 'at-owner' }, ownerText),
+				identity(owner, ownerText, 'at-owner'),
 				h('span', { className: 'at-sep', 'aria-hidden': 'true' }, '·'),
-				h('span', { className: 'at-exec' }, card.assignee ? h('span', { className: 'at-miniavatar', 'aria-hidden': 'true' }, String(card.assignee).slice(0, 1)) : null, execText),
+				!board && card.assignee ? h('span', {className:'at-exec'}, h('span',{className:'at-miniavatar','aria-hidden':'true'},String(card.assignee).slice(0,1)),execText)
+					: identity(assignee, execText, 'at-exec'),
+				board && card.evidenceCount > 0 ? h('button', { type:'button', className:'at-tasklink', onClick:e=>board.onEvidence(card, e) },
+					tf(t,'overviewEvidenceCount',{n:card.evidenceCount})) : null,
 				h(FollowToggle, { t, taskNo: no, following, onToggle: () => onToggleFollow(card), compact: variant === 'compact' }),
 			));
 		}
@@ -2714,7 +2902,79 @@ window.__ModuleLoader__.load({
 				}, t('blueprintAddOption')) : null);
 		}
 
-		function ProjectHeader({ t, title, project, goal, actions }) {
+		// A request stays attached to its stream event while the lead creates cards asynchronously.
+		const quickLimits={count:10,size:50}; // Same caps as normalizeAttachments and the upload route.
+		const isNewRequest=text=>/^(?:新任务|另起交办|new task)\s*[:：]/i.test(text);
+		function QuickDispatch({t,project,owner,tasks,stream,draft,blocked,update,onSend,onClose,onAttach,onRemove,onTrace,onTask,onOwner,onManual}) {
+			const [busy,setBusy]=React.useState(false);
+			const [error,setError]=React.useState('');
+			const sending=React.useRef(false);
+			const {text='',files=[],receipt}=draft ?? {};
+			const replies=receipt ? stream.filter(item=>item.parentEventId===receipt.id) : [];
+			const replyIds=new Set(replies.flatMap(item=>item.taskIds ?? []));
+			const linked=receipt ? tasks.filter(task=>task.originRefs?.includes(receipt.id) || replyIds.has(task.id)) : [];
+			const trace=receipt && (stream.find(item=>item.id===receipt.id) ?? replies.at(-1));
+			const limits=tf(t,'quickLimit',quickLimits);
+			const updateFiles=change=>update(prev=>({files:change(prev.files ?? []),correlationId:null}));
+			const attach=items=>{
+				if (sending.current) return;
+				if (files.length+items.length>quickLimits.count || items.some(item=>item.size>quickLimits.size*1024*1024)) {
+					const rejected={id:'att-limit',status:'error',name:t('quickRejected'),error:limits};
+					updateFiles(list=>[...list.filter(item=>item.id!==rejected.id),rejected]);
+					setError(limits);
+					return;
+				}
+				setError('');
+				onAttach(items,updateFiles);
+			};
+			async function submit() {
+				if (sending.current || blocked || !text.trim() || files.some(file=>file.status!=='ready')) return;
+				sending.current=true;
+				setBusy(true);
+				setError('');
+				// HTTP 回执丢失时允许同一份交办原样重试。编辑、增删附件或收到回执后才换键。
+				const correlationId=draft.correlationId ?? 'quick-'+(globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+				update(()=>({correlationId}));
+				try {
+					const event=await onSend(text.trim(),files,correlationId);
+					update(()=>({text:'',files:[],correlationId:null,receipt:{id:event.id,seq:event.seq,title:text.trim()}}));
+				} catch (err) {
+					setError(tf(t,'sendFailed',{message:err.message}));
+				} finally {
+					sending.current=false;
+					setBusy(false);
+				}
+			}
+			function leave(action) {
+				if (sending.current) return;
+				onClose();
+				action?.();
+			}
+			return h(Modal,{open:true,title:t('quickTask'),closeLabel:t('close'),onClose:()=>leave(),
+				className:'at-workbench-dialog at-quick-dialog',contentClassName:'at-dialog-content'},
+				h('div',{className:'at-quick-content'},
+				h('div',{className:'at-quick-intro'},h('b',null,project.name),
+					owner?h('button',{type:'button',className:'at-tasklink at-quick-owner',title:t('memberProfileTitle'),onClick:()=>leave(onOwner)},
+						h(Avatar,{name:owner.name,avatar:owner.avatar,size:20}),owner.name):null,t('quickHelp')),
+				blocked ? h('div',{className:'at-quick-more',role:'status'},t(blocked.reason),
+					blocked.action ? h('button',{type:'button',className:'at-tasklink',onClick:()=>leave(blocked.action)},t(blocked.label)) : null) : null,
+				h(Composer,{t,mode:'quick',draft:text,disabled:busy,blocked:!!blocked,attachments:files,
+					onDraft:value=>{update(()=>({text:value,correlationId:null}));setError('');},onSend:submit,onAttach:attach,
+					onRemoveAttachment:id=>{onRemove(id,updateFiles);setError('');}}),
+				error || files.some(file=>file.status==='error') ? h('div',{role:'alert'},error || t('quickFailed')) : null,
+				h('div',{className:'at-quick-more'},
+					onManual && (!blocked || blocked.reason==='quickPlanBusy') && !files.length ? h('button',{className:'at-tasklink',type:'button',disabled:busy,
+						title:t('quickManualHint'),onClick:()=>leave(()=>onManual(text))},t('quickManual')) : null,
+					h('span',{role:'status'},files.some(file=>file.status==='uploading') ? t('attachUploading') : limits)),
+				receipt ? h('div',{className:'at-quick-receipt',role:'status',key:receipt.id},
+					h('strong',null,t('quickSent')),h('span',{title:receipt.title},firstSentence(receipt.title)),
+					!linked.length && !replies.length ? t(trace?.delivery && trace.delivery!=='delivered'?'delivery_'+trace.delivery:'quickWaiting') : null,
+					linked.map(task=>h('button',{type:'button',key:task.id,className:'at-tasklink',onClick:()=>leave(()=>onTask(task.id))},
+						'#'+taskNo(task)+' '+task.title+' · '+t(statusMeta(task.status).label))),
+					trace ? h('button',{className:'at-tasklink',type:'button',onClick:()=>leave(()=>onTrace(trace.id))},t('quickTrack')) : null) : null));
+		}
+
+		function ProjectHeader({ t, title, project, goal, actions, onDispatch, hasDraft }) {
 			const [open, setOpen] = React.useState(false);
 			const [mutedTip, setMutedTip] = React.useState(null);
 			const close = () => setOpen(false);
@@ -2741,6 +3001,9 @@ window.__ModuleLoader__.load({
 			return h(React.Fragment, null,
 				h('div', { className:'at-project-title' },
 					h('div', { className:'at-title', title }, title), path,
+					project && onDispatch ? h('button',{type:'button',className:'at-quick-trigger','aria-haspopup':'dialog',
+						'data-draft':hasDraft || undefined,title:t(hasDraft?'quickDraft':'quickHelp'),onClick:onDispatch},
+						h(Ico,{name:'plus',size:16}),t('quickTask')) : null,
 					project ? h(Button, { className:'at-project-controls', size:'sm', variant:'outline', 'aria-haspopup':'dialog', onClick:()=>setOpen(true) },
 						h(Ico, {name:'help'}), h('span', {className:'at-help-label'}, t('projectHelp')),
 						h('span', {className:'at-compact-label'}, t('projectControls'), project.runState==='stopped' ? h(Tag,{tone:'warning'},t('statePaused')) : null)) : null),
@@ -2755,6 +3018,9 @@ window.__ModuleLoader__.load({
 			const [text, setText] = React.useState('');
 			const [title, setTitle] = React.useState('');
 			const [steps, setSteps] = React.useState([]);
+			// 仅记录用户亲自合并的相邻边。调整顺序或改写步骤后不可沿用旧编号。
+			const [joined,setJoined] = React.useState([]);
+			const [reset,setReset] = React.useState(false);
 			const [preview, setPreview] = React.useState(false);
 			const [error, setError] = React.useState('');
 			const [busy, setBusy] = React.useState(false);
@@ -2762,9 +3028,48 @@ window.__ModuleLoader__.load({
 			const { limits, assignees } = options;
 			const eligible = new Set(assignees);
 			const members = agents.filter(a => eligible.has(a.id));
+			const lead = projectLead(members,project);
 			const reason = active ? 'flowBusy' : project.runState === 'stopped' ? 'flowPaused'
 				: !project.workspacePath ? 'workspaceRequired' : !members.length ? 'flowNoAgent' : null;
-			const assigned = steps.every(step => eligible.has(step.assigneeId));
+			const stages=[];
+			steps.forEach((_,i)=>{
+				if (!joined.includes(i)) stages.push([]);
+				stages.at(-1).push(i);
+			});
+			const range=group=>group.length===1 ? group[0]+1 : (group[0]+1)+'–'+(group.at(-1)+1);
+			const conflict=stages.some(group=>new Set(group.map(i=>steps[i].assigneeId)).size!==group.length);
+			const assigned = !conflict && steps.every(step => eligible.has(step.assigneeId));
+			function revise(next) {
+				if (joined.length && (steps.length!==next.length || steps.some((step,i)=>step.resultDefinition!==next[i].resultDefinition))) {
+					setJoined([]);
+					setReset(true);
+				}
+				setSteps(next);
+				setError('');
+			}
+			function join(previous,group) {
+				const ids=[...previous,...group];
+				if (busy || ids.length>members.length) return;
+				// 优先保留已分配的不同执行人，补位优先使用执行成员，再用负责人或 QA。
+				const rank=m=>(m.duty==='qa'?3:m.id===lead?.id||m.duty==='lead'?2:m.duty==='executor'?0:1);
+				const choices=members.slice().sort((a,b)=>rank(a)-rank(b));
+				const used=new Set(), next=steps.slice();
+				const missing=ids.filter(i=>{
+					const id=steps[i].assigneeId;
+					if (!eligible.has(id) || used.has(id)) return true;
+					used.add(id);
+					return false;
+				});
+				for (const i of missing) {
+					const member=choices.find(m=>!used.has(m.id));
+					used.add(member.id);
+					next[i]={...steps[i],assigneeId:member.id};
+				}
+				setSteps(next);
+				setJoined([...joined,group[0]]);
+				setReset(false);
+				setError('');
+			}
 			function review() {
 				if (text.length > limits.bytes) { setError(tf(t,'flowLimit',limits)); return; }
 				const [goal, ...lines] = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
@@ -2772,28 +3077,31 @@ window.__ModuleLoader__.load({
 				if (lines.length > limits.steps || lines.some(line=>line.length > limits.result)) { setError(tf(t,'flowLimit',limits)); return; }
 				if (new Set(lines).size !== lines.length) { setError(t('flowDuplicate')); return; }
 				setTitle(goal);
-				const lead = members.find(m => m.id === project.owner || m.name === project.owner);
 				const fallback = lead?.id ?? (members.length === 1 ? members[0].id : '');
 				const previous = new Map(steps.map(s=>[s.resultDefinition,s.assigneeId]));
-				setSteps(lines.map(resultDefinition => ({
+				revise(lines.map(resultDefinition => ({
 					title: resultDefinition.length > 80 ? resultDefinition.slice(0, 79) + '…' : resultDefinition,
 					resultDefinition, assigneeId: previous.get(resultDefinition) ?? fallback,
 				})));
-				setError('');
 				setPreview(true);
 			}
 			function move(index, delta) {
 				const next = steps.slice();
 				const [step] = next.splice(index, 1);
 				if (delta) next.splice(index + delta, 0, step);
-				setSteps(next);
+				revise(next);
 			}
 			async function start() {
 				if (sending.current || reason || !assigned || !steps.length) return;
 				sending.current = true;
 				setBusy(true);
 				try {
-					await onPlan({ goals:[{title, steps}] });
+					// 全局步号从 1 开始。每组只依赖前一组的所有步骤，纯串行保持旧请求格式。
+					const planned=joined.length ? stages.flatMap((group,index)=>{
+						const after=(stages[index-1] ?? []).map(i=>i+1);
+						return group.map(i=>({...steps[i],after}));
+					}) : steps;
+					await onPlan({ goals:[{title, steps:planned}] });
 					onClose();
 				} catch (err) {
 					setError(err.message);
@@ -2810,24 +3118,24 @@ window.__ModuleLoader__.load({
 						onChange:e=>{ setText(e.target.value); setError(''); }})
 					: h('div', null,
 						h('div', {className:'at-flow-heading'}, h('strong', null, title), h(Tag, {tone:'info'}, t('flowSteps') + ' · ' + steps.length)),
-						steps.map((step, i) => {
-							const member = members.find(m => m.id === step.assigneeId);
-							const tool = (icon, label, delta, disabled) => h('button', {
-								type:'button', className:'at-btn', title:t(label), 'aria-label':t(label) + ' ' + (i+1),
-								disabled:busy || disabled, onClick:()=>move(i, delta),
-							}, h(Ico, {name:icon}));
-							return h('div', {key:i},
-								h('div', {className:'at-flow-link'}, h(Ico, {name:'down'})),
-								h('div', {className:'at-flow-node'}, h('strong', null, String(i+1).padStart(2,'0')), h('span', null, step.resultDefinition),
-									h('div', {className:'at-flow-tools'},
-										member ? h(Avatar, {name:member.name, avatar:member.avatar, size:20}) : null,
-										h('select', {value:member?.id ?? '', 'aria-label':t('taskAssignee') + ' ' + (i+1), disabled:busy,
-											onChange:e=>setSteps(steps.map(s => s === step ? {...s, assigneeId:e.target.value} : s))},
-											h('option', {value:'', disabled:true}, t('flowAssign')),
-											members.map(m=>h('option', {key:m.id, value:m.id}, m.name))),
-										tool('up','flowUp',-1,i===0), tool('down','flowDown',1,i===steps.length-1),
-										tool('close','flowRemove',0,steps.length===1))));
-						})),
+						reset ? h('p',{role:'status'},t('flowReset')) : null,
+						stages.map((group,index)=>{
+							const previous=stages[index-1];
+							const total=(previous?.length ?? 0)+group.length;
+							return h('section',{key:group[0],className:'at-flow-stage','data-parallel':group.length>1||undefined},
+								previous ? h('div',{className:'at-flow-join'},
+									h(Ico,{name:'down'}),
+									h('span',null,tf(t,previous.length>1?'flowJoin':'flowWait',{range:range(previous)})),
+									h('button',{type:'button',className:'at-btn at-flow-toggle',disabled:busy||total>members.length,
+										onClick:()=>join(previous,group)},withIco('flow',total>members.length ? tf(t,'flowNeed',{n:total})
+											:tf(t,'flowTogether',{range:range([...previous,...group])})))) : null,
+								group.length>1 ? h('div',{className:'at-flow-fork'},h(Ico,{name:'flow'}),
+									h('strong',null,t('flowParallel')+' · '+range(group)),
+									group.slice(1).map(i=>h('button',{key:i,type:'button',className:'at-btn at-flow-split',disabled:busy,
+										onClick:()=>{setJoined(joined.filter(n=>n!==i));setError('');}},tf(t,'flowSplit',{n:i+1})))) : null,
+								h('div',{className:'at-flow-branches'},group.map(i=>stepNode(i,group))));
+						}),
+						conflict ? h('p',{role:'alert'},t('flowConflict')):null),
 					reason ? h('p', {role:'status'}, t(reason)) : null,
 					error ? h('p', {role:'alert'}, error) : null,
 					h('div', {className:'at-flow-footer'},
@@ -2838,6 +3146,24 @@ window.__ModuleLoader__.load({
 						}}, t('flowEdit')) : null,
 						h('button', {type:'button', className:'at-btn at-btn-primary', disabled:busy || (preview && (!!reason || !assigned)),
 							onClick:preview ? start : review}, withIco('flow', t(busy ? 'working' : preview ? 'flowStart' : 'flowPreview'))))));
+			function stepNode(i,group) {
+				const step=steps[i];
+				const member = members.find(m => m.id === step.assigneeId);
+				const tool = (icon, label, delta, disabled) => h('button', {
+					type:'button', className:'at-btn', title:t(label), 'aria-label':t(label) + ' ' + (i+1),
+					disabled:busy || disabled, onClick:()=>move(i, delta),
+				}, h(Ico, {name:icon}));
+				return h('div', {className:'at-flow-node',key:i},
+					h('strong', null, String(i+1).padStart(2,'0')), h('span', null, step.resultDefinition),
+					h('div', {className:'at-flow-tools'},
+						member ? h(Avatar, {name:member.name, avatar:member.avatar, size:20}) : null,
+						h('select', {value:member?.id ?? '', 'aria-label':t('taskAssignee') + ' ' + (i+1), disabled:busy,
+							onChange:e=>revise(steps.map(s => s === step ? {...s, assigneeId:e.target.value} : s))},
+							h('option', {value:'', disabled:true}, t('flowAssign')),
+							members.map(m=>h('option', {key:m.id, value:m.id,disabled:group.some(j=>j!==i && steps[j].assigneeId===m.id)}, m.name))),
+						tool('up','flowUp',-1,i===0), tool('down','flowDown',1,i===steps.length-1),
+						tool('close','flowRemove',0,steps.length===1)));
+			}
 		}
 
 		function GoalList({ t, progress, tasks, project, agents, planOptions, onTask, onPlan }) {
@@ -2848,6 +3174,7 @@ window.__ModuleLoader__.load({
 			const close = () => setOffset(null);
 			const { goals, completed, focus, updatedAt } = progress;
 			const current = tasks.find(task => task.id === focus);
+			const running = tasks.filter(task=>task.status==='in_progress');
 			const count = completed + '/' + goals.length;
 			const byId = open ? new Map(tasks.map(task => [task.id, task])) : null;
 			// 全项目只挂载一页步骤及头像。初次展开保留当前步骤的上一项供核对。
@@ -2868,7 +3195,8 @@ window.__ModuleLoader__.load({
 						h(Ico, {name:'layers'}), h('span', null, t('goalList')), goals.length ? h(Tag, { tone: 'info' }, count) : null,
 						currentGoal ? meter(currentGoal.done, currentGoal.taskIds.length) : goals.length ? meter(completed, goals.length) : null,
 						currentGoal ? h('span', {className:'at-goalpreview'}, t('flowSteps') + ' ' + currentGoal.done + '/' + currentGoal.taskIds.length) : null,
-						h('span', { className: 'at-goalpreview' }, current ? t('goalFocus') + ' #' + taskNo(current) + ' · ' + current.title : project.goal || project.name),
+						h('span', { className: 'at-goalpreview' }, running.length>1 ? t('flowRunning')+' · '+running.length+' · '+running.map(task=>'#'+taskNo(task)).join(' ')
+							: current ? t('goalFocus') + ' #' + taskNo(current) + ' · ' + current.title : project.goal || project.name),
 						currentGoal?.blocker ? h(Tag, {tone:'warning'}, blockerLabel(currentGoal.blocker)) : null),
 					planOptions ? h(Button, {size:'sm', variant:'outline', className:'at-flow-trigger', 'aria-haspopup':'dialog', onClick:()=>setPlanning(true)},
 						withIco('flow',t('flowPlan'),15)) : null),
@@ -2878,6 +3206,11 @@ window.__ModuleLoader__.load({
 						h('div', { className: 'at-goalmeta' },
 							h('span', null, project.goal || project.name),
 							h('span', null, goals.length ? t('goalUpdated') + ' ' + fmtDateTime(updatedAt) : t('goalAwait'))),
+						running.length>1 ? h('div',{className:'at-goal-running'},h(Ico,{name:'flow'}),
+							h('strong',null,t('flowRunning')+' · '+running.length),
+							running.map(task=>h('button',{key:task.id,type:'button',className:'at-tasklink',title:task.title,
+								'aria-label':'#'+taskNo(task)+' '+task.title,onClick:()=>{close();onTask(task.id,{currentTarget:trigger.current});}},
+								'#'+taskNo(task)+(task.assignee?' '+task.assignee:'')))) : null,
 						ids.length > pageSize ? h('div', {className:'at-goal-pages'},
 							h('span', null, t('flowSteps') + ' ' + (first+1) + '–' + end + ' / ' + ids.length),
 							h('button', {type:'button', className:'at-btn', disabled:!first, onClick:()=>setOffset(Math.max(0,first-pageSize))}, t('flowPrevious')),
@@ -2904,6 +3237,7 @@ window.__ModuleLoader__.load({
 									return h('div', {key:id},
 										h(TaskLinks, { t, task, byId, onOpen:dep=>{ close(); onTask(dep.id, {currentTarget:trigger.current}); } }),
 										h(Button, { size: 'sm', variant: focus === id ? 'outline' : 'ghost', className: 'at-goalstep',
+										'data-running': running.length>1 && task.status==='in_progress' || undefined,
 										'aria-current': focus === id ? 'step' : undefined, title: task.resultDefinition,
 										onClick: () => { close(); onTask(id, { currentTarget: trigger.current }); } },
 										h(StateDot, { state: dot, appearance: 'step', size: 14 }),
@@ -3300,7 +3634,7 @@ window.__ModuleLoader__.load({
 			const picks = [byId.get(anchor),byId.get(second)].filter(Boolean);
 			const close = ()=>setSecond(null);
 			const layer = task => level.has(task.id) ? !task.blockedBy?.length && !outgoing.has(task.id) ? Infinity : level.get(task.id) : tasks.length+1;
-			const sorted = React.useMemo(()=>rows.slice().sort((a,b)=>layer(a)-layer(b) || a.number-b.number),[rows,level]);
+			const sorted = React.useMemo(()=>rows.slice().sort((a,b)=>layer(a)-layer(b) || recentFirst(a,b)),[rows,level]);
 			const current = sorted.findIndex(card=>card.status==='in_progress' || card.status==='pending_acceptance');
 			const start = offset < rows.length ? offset : 0, end = Math.min(start+24,rows.length);
 			const page = sorted.slice(start,end);
@@ -3350,8 +3684,9 @@ window.__ModuleLoader__.load({
 						h(Tag,{tone:'quiet'},cards.length)),cards.map(task=>node(task))))) : null);
 		}
 
-		function TaskCenter({ t, tasks, stream, decisions, onAnswer, selectedId, onOpen:open, onSend, onMember, initialIds, onClear }) {
+		function TaskCenter({ t, tasks, stream, decisions, onAnswer, selectedId, onOpen:open, onSend, onMember, initialIds, initialLabel, onClear }) {
 			const [query, setQuery] = React.useState('');
+			const [slice,setSlice] = React.useState('all');
 			const [map,setMap] = React.useState(false);
 			const [anchor,setAnchor] = React.useState(null);
 			const [context, setContext] = React.useState(null);
@@ -3372,7 +3707,7 @@ window.__ModuleLoader__.load({
 			const scoped = context ? tasks.filter(task => context.ids.includes(task.id) || task.originRefs?.includes(context.event)) : [];
 			const scopeKey = JSON.stringify(scoped.length ? scoped.map(task=>task.id).sort() : context?.event ?? null);
 			const numbered = [...text.matchAll(/[#＃](\d+)\b/g)].map(match => Number(match[1]));
-			const newRequest = /^(?:新任务|另起交办|new task)\s*[:：]/i.test(text);
+			const newRequest = isNewRequest(text);
 			const named = tasks.filter(task => numbered.length ? numbered.includes(Number(taskNo(task))) : task.title && text.includes(task.title.toLowerCase()));
 			const targets = newRequest ? [] : numbered.length ? named : scoped.length ? scoped : named;
 			const decision = decisions.find(item=>scoped.some(task=>task.id===item.ref?.taskId));
@@ -3389,12 +3724,42 @@ window.__ModuleLoader__.load({
 				if (task.status === 'pending_acceptance') return task.reviewRound ? 'centerRecheck' : 'centerFirst';
 				return task.changesRequested ? 'centerChanges' : null;
 			}
-			const candidates = initialIds ? tasks.filter(task => initialIds.includes(task.id)) : tasks;
-			const rows = candidates.filter(task => ['#' + taskNo(task), task.title, task.assignee, task.owner, t(statusMeta(task.status).label), reviewLabel(task) && t(reviewLabel(task))]
-				.some(value => String(value ?? '').toLowerCase().includes(text)));
+			const selection = initialIds && new Set(initialIds);
+			const candidates = selection ? tasks.filter(task=>selection.has(task.id)) : tasks;
+			const byId=new Map(tasks.map(task=>[task.id,task]));
+			const downstream=new Map();
+			for(const task of tasks)for(const id of task.blockedBy??[]){
+				if(!downstream.has(id)) downstream.set(id,[]);
+				downstream.get(id).push(task);
+			}
+			const matches=task=>!text || ['#'+taskNo(task),task.title,task.assignee,task.owner,task.acceptedBy,t(statusMeta(task.status).label),
+				reviewLabel(task) && t(reviewLabel(task))].some(value=>String(value??'').toLowerCase().includes(text));
+			const found=candidates.filter(matches);
+			const inSlice=(task,key)=>key==='all' || (key==='blocked'?task.blocked:task.status===key);
+			const rows = slice==='all'?found:found.filter(task=>inSlice(task,slice));
+			if(!map) rows.sort(recentFirst); // found 是筛选副本，保留原任务顺序和流程编排。
+			const outside=!!text && !rows.length && (found.length>0 || selection && tasks.some(matches));
+			const clearFilters=()=>{setSlice('all');if(selection)onClear();};
+			function links(task){
+				const at=activityAt(task);
+				const before=(task.blockedBy??[]).map(id=>byId.get(id)).filter(Boolean);
+				const after=downstream.get(task.id)??[];
+				const chip=(key,n,action,title)=>n>0?h('button',{key,type:'button',className:'at-tasklink',onClick:action,title},tf(t,key,{n})):null;
+				const related=(key,list)=>chip(key,list.length,e=>{
+					if(list.length===1)open(list[0],e);
+					else open(task,e);
+				},list.map(item=>'#'+taskNo(item)+' '+item.title).join('\n'));
+				return h('div',{className:'at-rowlinks','aria-label':t('centerLinks')},
+					chip('centerInputs',task.originRefs?.length,e=>open(task,e,'sources')),
+					chip('centerReplies',task.replies,e=>open(task,e,'discussions')),
+					related('centerDepends',before),related('centerAfter',after),
+					at ? h('button',{type:'button',className:'at-tasklink at-rowtime',title:t('centerUpdated')+' · '+fmtDateTime(at),onClick:e=>open(task,e,'timeline')},
+						h(Ico,{name:'clock',size:12}),fmtDateTime(at)) : null);
+			}
 			async function submit(event) {
 				event.preventDefault();
 				if (sending.current || !text) return;
+				if(outside && !answer && !newRequest){clearFilters();return;}
 				if (!answer && rows.length === 1) { open(rows[0], event); return; }
 				if (!answer && rows.length > 1) return;
 				// 版本校验只能检查卡片内容。沿依赖换卡后，旧草稿不能自动改投新任务。
@@ -3442,40 +3807,54 @@ window.__ModuleLoader__.load({
 						}
 						setQuery(e.target.value);
 					} }),
-					rows.length > 1 && !answer ? null : h('button', { type:'submit', className:'at-btn', disabled:busy || !text }, t(rows.length && !answer ? 'centerFind' : 'send'))),
+					rows.length > 1 && !answer ? null : h('button', { type:'submit', className:'at-btn', disabled:busy || !text }, t(!answer && (rows.length || outside) ? 'centerFind' : 'send'))),
 				context || receipt ? h('div',{className:'at-filternote',role:'status'},
 					scoped.map(task=>h('button',{key:task.id,type:'button',className:'at-tasklink',onClick:e=>open(task,e)},'#'+taskNo(task)+' '+task.title+' · '+t(statusMeta(task.status).label))),
 					receipt, latest?.body ? h('p',null,latest.body) : null,
 					decision && question ? h('p',null,question.text,' ',(question.options??[]).join(' / '),' ',t('centerAnswer')) : null,
 					scoped.length === 1 && scoped[0].status === 'pending_acceptance' ? h('p',null,t('centerReviewHint'),' ',(scoped[0].qaChecklist??[]).join(' · ')) : null,
 					context ? h('button',{type:'button',className:'at-btn at-btn-quiet',onClick:()=>{setContext(null);setReceipt('');}},t('centerNew')) : null) : null,
-				initialIds ? h('button',{type:'button',className:'at-tasklink',onClick:onClear},t('filterClear')) : null,
+				initialIds ? h('div',{className:'at-scopebar'},
+					h('span',null,initialLabel||t('centerRelated'),' · ',tf(t,'mapCount',{n:candidates.length})),
+					h('button',{type:'button',className:'at-tasklink',onClick:clearFilters},withIco('close',t('filterClear')))) : null,
+				h('div',{className:'at-slices',role:'group','aria-label':t('centerSlice')},
+					['all',...Object.keys(STATUS),'blocked'].map(key=>{
+						const n=key==='all'?found.length:found.filter(task=>inSlice(task,key)).length;
+						const active=slice===key;
+						const label=t(key==='all'?'centerAll':key==='blocked'?'blocked':STATUS[key].label);
+						return h('button',{key,type:'button','data-slice':key,'aria-pressed':active,disabled:!active && !n,
+							onClick:()=>setSlice(active?'all':key)},label,h('span',{key:n},n));
+					})),
 				h('div',{className:'at-mapbar'},
 					h('div',{className:'at-mode',role:'group','aria-label':t('centerTab')},
 						h('button',{type:'button','aria-pressed':!map,onClick:()=>setMap(false)},withIco('menu',t('centerList'))),
 						h('button',{type:'button','aria-pressed':map,onClick:()=>setMap(true)},withIco('flow',t('centerMap')))),
-					tf(t,'mapCount',{n:rows.length})),
+					h('span',{role:'status'},tf(t,'mapCount',{n:rows.length}),map?null:' · '+t('centerLatest'))),
 				map ? h(DependencyMap,{key:text,t,tasks,rows,selectedId,decisions,onOpen:open,onMember,anchor:tasks.some(task=>task.id===anchor)?anchor:null,onAnchor:setAnchor}) :
 				h('table', { className:'at-centertable' },
 					h('thead', null, h('tr', null, ['taskDetail','centerAgent','centerProgress','centerReview','centerEvidence'].map(k=>h('th',{key:k,scope:'col'},t(k))))),
 					h('tbody', null, rows.map(task => {
 						const review = reviewLabel(task);
 						const current = task.id === selectedId;
-						return h('tr',{key:task.id,'data-current':current || undefined},h('td',null,h('button',{type:'button',className:'at-tasklink','aria-expanded':current,'aria-controls':current ? 'at-task-inspector' : undefined,onClick:e=>open(task,e)},'#'+taskNo(task)+' '+task.title)),
+						return h('tr',{key:task.id,'data-current':current || undefined},h('td',null,
+							h('button',{type:'button',className:'at-tasklink at-rowtitle','aria-expanded':current,'aria-controls':current ? 'at-task-inspector' : undefined,onClick:e=>open(task,e)},'#'+taskNo(task)+' '+task.title),links(task)),
 							h('td',{'data-label':t('centerAgent')},task.assignee ? h('button',{type:'button',className:'at-tasklink',onClick:event=>onMember(task.assigneeId,event)},h(Avatar,{name:task.assignee,size:20,human:task.assigneeId==='mem_human'}),' ',task.assignee) : '—'),
-							h('td',{'data-label':t('centerProgress')},h(StatusPill,{t,status:task.status})),
+							h('td',{'data-label':t('centerProgress')},h('button',{type:'button',key:task.status,className:'at-tasklink at-statusjump',title:t('mapReplay'),onClick:e=>open(task,e,'replay')},
+								h(StatusPill,{t,status:task.status,needsHumanQa:task.needsHumanQa}),task.blocked?h('small',null,t('blocked')):null)),
 							h('td',{'data-label':t('centerReview')},review ? h('button',{type:'button',className:'at-tasklink',onClick:e=>open(task,e,'reviews')},t(review)) : '—'),
-							h('td',{'data-label':t('centerEvidence')},h('button',{type:'button',className:'at-tasklink',onClick:e=>open(task,e,'evidence')},String(task.evidenceCount ?? 0))));
-					}))),!rows.length ? h('p',{className:'at-filternote'},t(text?'centerDispatchHint':'emptyBoardTitle')) : null);
+							h('td',{'data-label':t('centerEvidence')},task.evidenceCount?h('button',{type:'button',className:'at-tasklink at-evidence-count',title:t('centerEvidence'),onClick:e=>open(task,e,'evidence')},task.evidenceCount):'—'));
+					}))),!rows.length ? h('p',{className:'at-filternote'},outside || !text && (initialIds || slice!=='all') ?
+						[t('centerFiltered'),' ',h('button',{key:'clear',type:'button',className:'at-tasklink',onClick:clearFilters},t('filterClear'))] : t(text?'centerDispatchHint':'emptyBoardTitle')) : null);
 		}
-		function BoardColumn({ t, status, items, tasks, selected, follows, doneOpen, onToggleDone, onOpen, onToggleFollow }) {
+		function BoardColumn({ t, status, items, tasks, selected, follows, doneOpen, onToggleDone, onOpen, onToggleFollow, board }) {
 			const meta = statusMeta(status);
 			const isDone = status === 'done';
 			const shown = isDone && !doneOpen ? [] : items;
 			return h('section', { className: cx('at-col', 'at-col-' + status), role: 'group', 'aria-label': tf(t, 'columnAria', { title: t(meta.label), n: items.length }) },
 				h('div', { className: 'at-colhead' },
 					h('span', { className: 'at-coltitle' }, t(meta.label)),
-					h('span', { className: 'at-colcount' }, items.length),
+					items.length ? h('button', { type:'button',className:'at-colcount at-tasklink', 'aria-label':tf(t,'columnAria',{title:t(meta.label), n:items.length}),
+						onClick: () => board.onStatus(status) }, items.length) : h('span',{className:'at-colcount'},0),
 					isDone && items.length ? h('button', { className: 'at-coltoggle', type: 'button', 'aria-expanded': doneOpen, onClick: onToggleDone }, doneOpen ? t('collapseDone') : t('expandDone')) : null,
 				),
 				!items.length ? h('div', { className: 'at-colempty' }, t('emptyColumn')) : null,
@@ -3485,6 +3864,7 @@ window.__ModuleLoader__.load({
 					card,
 					tasks,
 					variant: 'board',
+					board,
 					selected: selected === card.id,
 					following: follows(card),
 					onOpen,
@@ -3492,14 +3872,18 @@ window.__ModuleLoader__.load({
 				})));
 		}
 
-		function Board({ t, tasks, selected, follows, doneOpen, onToggleDone, onOpen, onToggleFollow, filter, onClearFilter, q1Extra, onBackMain, onOpenInbox, humanId }) {
-			const filtered = (filter === 'all' ? tasks : tasks.filter((task) => matchesFilter(task, filter, humanId)))
+		function Board({ t, tasks, selected, follows, doneOpen, onToggleDone, onOpen, onToggleFollow, filter, onClearFilter, q1Extra, onBackMain, onOpenInbox, agents, onMember, onEvidence, onDrill, quadrants }) {
+			const filtered = boardTasks(tasks, filter, quadrants)
 				.slice()
 				.sort((left, right) => (right.number ?? 0) - (left.number ?? 0));
 			const filterName = filter === 'all' ? '' : t(STATUS[filter]?.label ?? QUADRANTS.find((quadrant) => quadrant.key === filter)?.name ?? 'q4Title');
+			const board = {
+				agents: new Map(agents.map(agent=>[agent.id,agent])), byId:new Map(tasks.map(task=>[task.id,task])), onMember, onEvidence,
+				onStatus:status => onDrill({status, board:filter, label:[filter !== status && filterName, t(statusMeta(status).label)].filter(Boolean).join(' · ')}),
+			};
 			const bar = filter === 'all' ? null : h('div', { className: 'at-boardbar', role: 'status' },
 				h('span', { className: 'at-filterchip' }, tf(t, 'filterLabel', { name: filterName }) + ' · ' + tf(t, 'itemCount', { n: filtered.length })),
-				q1Extra > 0 ? h('span', { className: 'at-filternote' }, tf(t, 'filterInboxExtra', { n: q1Extra })) : null,
+				filter === 'q1' && q1Extra > 0 ? h('button', { type:'button',className: 'at-filternote at-tasklink',onClick:onOpenInbox }, tf(t, 'filterInboxExtra', { n: q1Extra })) : null,
 				h('button', { className: 'at-btn at-btn-quiet at-filterclear', type: 'button', onClick: onClearFilter }, t('filterClear')));
 			if (!filtered.length) {
 				return h('div', { className: 'at-boardwrap', role: 'tabpanel', id: 'at-panel-board', 'aria-labelledby': 'at-tab-board' },
@@ -3535,6 +3919,7 @@ window.__ModuleLoader__.load({
 					t,
 					status,
 					items: filtered.filter((task) => task.status === status),
+					board,
 					tasks,
 					selected,
 					follows,
@@ -3573,7 +3958,7 @@ window.__ModuleLoader__.load({
 			h('span', { className: 'at-prowtitle' }, project.name));
 		}
 
-		function AgentRow({ t, agent, onAgentMore, onAgentChat }) {
+		function AgentRow({ t, agent, onAgentMore, onAgentChat, onMember, taskCount }) {
 			const statusText = t(AGENT_STATUS[agent.status] ?? 'agentIdle');
 			const config = agent.config ?? null;
 			const model = config?.model ? config.model : t('agentDefaultModel');
@@ -3600,7 +3985,9 @@ window.__ModuleLoader__.load({
 						},
 							h('span', null, model + context + version),
 							failure ? h('span', { className: 'at-agentfail' }, t('agentFailureShort')) : null))),
-				h('span', { className: 'at-sr' }, statusText),
+				onMember ? h('button',{type:'button', className:'at-tasklink at-agent-work',onClick:e=>onMember(agent,e),
+					'aria-label':tf(t,'memberDetail',{name:agent.name})}, statusText, ' · ', tf(t,'itemCount',{n:taskCount}))
+					: h('span', { className: 'at-sr' }, statusText),
 				h('button', {
 					className: 'at-agentmore',
 					type: 'button',
@@ -3610,7 +3997,7 @@ window.__ModuleLoader__.load({
 				}, '⋯'));
 		}
 
-		function TeamPulse({ t, agents, tasks, onOpen, onCancelAllPending, cancelBusy }) {
+		function TeamPulse({ t, agents, tasks, onOpen, onCancelAllPending, cancelBusy, onStatus, onMember }) {
 			const active = tasks.filter((task) => ['pending', 'in_progress', 'pending_acceptance'].includes(task.status));
 			const pendingTasks = tasks.filter((task) => task.status === 'pending');
 			const running = agents.filter((agent) => agent.status === 'running');
@@ -3618,15 +4005,12 @@ window.__ModuleLoader__.load({
 			if (active.length === 0 && !starting) return null;
 			const counts = { in_progress: 0, pending: 0, pending_acceptance: 0 };
 			for (const task of active) counts[task.status] += 1;
-			const summary = [
-				counts.in_progress ? `${counts.in_progress} ${t('stInProgress')}` : '',
-				counts.pending ? `${counts.pending} ${t('stPending')}` : '',
-				counts.pending_acceptance ? `${counts.pending_acceptance} ${t('stPendingAcceptance')}` : '',
-			].filter(Boolean).join(' · ');
+			const summary = Object.keys(counts).filter(status=>counts[status]).map(status =>
+				h('button',{type:'button',key:status,className:'at-tasklink', onClick:()=>onStatus(status)},counts[status]+' '+t(statusMeta(status).label)));
 			return h('section', { className: 'at-teampulse', 'aria-label': t('teamPulseTitle') },
 				h('div', { className: 'at-teampulsehead' },
 					h('span', { className: 'at-teampulsetitle' }, t('teamPulseTitle')),
-					h('span', { className: 'at-teampulsecount' }, summary || t('teamPulseWorking')),
+					h('span', { className: 'at-teampulsecount' }, summary.length ? summary : t('teamPulseWorking')),
 					// P1b：批量取消——Human 无需逐卡点开（用户实证的取消体验痛点）。
 					pendingTasks.length > 0 && onCancelAllPending
 						? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onCancelAllPending(pendingTasks), disabled: cancelBusy === true, title: t('cancelAllHint') }, cancelBusy ? t('working') : tf(t, 'cancelAllPending', { n: pendingTasks.length }))
@@ -3643,7 +4027,9 @@ window.__ModuleLoader__.load({
 						h(StatusPill, { t, status: task.status, needsHumanQa: task.needsHumanQa }),
 						h('span', { className: 'at-teampulseowner' }, task.owner ?? ''))))
 					: h('div', { className: 'at-teampulsehint' }, t('teamPulseStarting')),
-				running.length ? h('div', { className: 'at-teampulseagents' }, t('teamPulseAgents').replace('{names}', running.map((agent) => agent.name).join('、'))) : null);
+				running.length ? h('div', { className: 'at-teampulseagents' }, t('teamPulseAgents').replace('{names}', ''),
+					running.map(agent=>h('button',{ key:agent.id,type:'button',className:'at-tasklink',onClick:e=>onMember(agent,e)},
+						h(Avatar,{name:agent.name,size:16}), ' ', agent.name))) : null);
 		}
 
 		function InboxDecision({ t, item, onSubmit }) {
@@ -3732,7 +4118,7 @@ window.__ModuleLoader__.load({
 		 * 人员池总览（全局层，11-管理视角 §2）：按"人"聚合各项目身份。
 		 * 数据 = GET /ai-team/api/people（各项目账本 members/tasks 的只读聚合）。
 		 */
-		function PeoplePage({ t, people, error, loading, onOpenProject, onRefresh, localNames, onOpenPerson, onChatPerson, onConfigModel, onBindAlias, aliasDraft }) {
+		function PeoplePage({ t, people, error, loading, onOpenProject, onRefresh, agents, projectId, onOpenPerson, onChatPerson, onWork, onConfigModel, onBindAlias, aliasDraft }) {
 			if (error) return h('div', { className: 'at-stream', role: 'alert' },
 				h('div', { className: 'at-streaminner' }, h(EmptyState, { t, icon: 'alert', title: t('peopleTitle'), body: tf(t, 'peopleLoadFailed', { message: error }) })));
 			// loading 用中心区域骨架（流内行），不用整页 Skeleton——本组件位于
@@ -3749,7 +4135,7 @@ window.__ModuleLoader__.load({
 			return h('div', { className: 'at-stream', role: 'region', 'aria-label': t('peopleTitle') },
 				h('div', { className: 'at-streaminner at-streamwide' },
 					h('div', { className: 'at-peoplehead' },
-						h('span', { className: 'at-peoplecount' }, loading ? t('loading') : tf(t, 'peopleProjects', { n: people.length })),
+						h('span', { className: 'at-peoplecount' }, loading ? t('loading') : tf(t, 'personCount', { n: people.length })),
 						onConfigModel ? h('button', { className: 'at-btn at-btn-small at-btn-accent', type: 'button', onClick: () => onConfigModel(people.map((person) => person.name)) }, withIco('layers', t('peopleModelBatch'), 12)) : null,
 						h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: onRefresh, disabled: loading }, withIco('sync', t('refresh'), 12))),
 					onBindAlias ? h('details', { className: 'at-aliasbox' },
@@ -3761,12 +4147,16 @@ window.__ModuleLoader__.load({
 							h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onBindAlias(aliasDraft?.target ?? '') }, t('aliasBind'))),
 						h('div', { className: 'at-modalmeta' }, t('aliasHint'))) : null,
 					h('div', { className: 'at-peoplegrid' }, people.map((person) => {
+						const load = row => row.activeTaskIds?.length ?? row.activeTasks;
 						const badges = [
 							tf(t, 'peopleProjects', { n: person.projects.length }),
-							tf(t, 'peopleActiveTasks', { n: person.activeTasks }),
+							tf(t, 'peopleActiveTasks', { n: person.projects.reduce((total,row)=>total+load(row),0) }),
 						];
 						if (person.failures > 0) badges.push(tf(t, 'peopleFailure', { n: person.failures }));
-						const localHere = localNames.has(person.name);
+						const local = person.projects.find(row=>row.projectId===projectId);
+						const localMembers = !local ? [] : agents.filter(agent => local.memberIds?.includes(agent.id)
+							?? (local.memberId ? local.memberId===agent.id : agent.name===person.name));
+						const localHere = localMembers.length === 1 ? localMembers[0] : null;
 						return h('div', { key: person.name, className: cx('at-pcard', person.failures > 0 && 'at-people-failed') },
 							h('div', { className: 'at-pcardhead' },
 								h(Avatar, { name: person.name, human: false, size: 40 }),
@@ -3775,19 +4165,26 @@ window.__ModuleLoader__.load({
 							h('div', { className: 'at-peoplebadges' }, badges.join(' · ')),
 							h('div', { className: 'at-peopleprojects' }, person.projects.map((row) => {
 								const failed = row.lastFailure !== undefined && row.lastFailure !== null;
+								const ids = row.memberIds ?? (row.memberId ? [row.memberId] : []);
+								const single = ids.length === 1 && !row.talentPool;
+								const count = load(row);
 								return h('div', { key: row.projectId, className: 'at-peopleproject' },
 									h('span', { className: 'at-peopleprojectname' }, row.projectName),
 									row.talentPool
 										? h('span', { className: 'at-peoplestate' }, t('talentPool'))
-										: h('span', { className: 'at-peoplestate' }, t(AGENT_STATUS[row.status] ?? 'agentIdle')),
-									h('span', { className: 'at-peopletasks' }, tf(t, 'peopleActiveTasks', { n: row.activeTasks })),
+										: single ? h('button',{type:'button',className:'at-tasklink',disabled:loading,onClick:e=>onWork(person,row,ids,e)},
+											t(AGENT_STATUS[row.status] ?? 'agentIdle'))
+											: h('span', { className: 'at-peoplestate' }, t(AGENT_STATUS[row.status] ?? 'agentIdle')),
+									h('span', { className: 'at-peopletasks' }, count > 0 && ids.length
+										? h('button',{type:'button',className:'at-tasklink',disabled:loading,onClick:()=>onWork(person,row,ids)},tf(t,'peopleActiveTasks',{n:count}))
+										: tf(t, 'peopleActiveTasks', { n: count })),
 									failed ? h('span', { className: 'at-peoplefail', title: row.lastFailure.message ?? '' }, failureHuman(t, row.lastFailure.category)) : null,
 									h('button', { className: 'at-btn at-btn-small at-iconbtn', type: 'button', title: t('peopleOpenProject'), 'aria-label': t('peopleOpenProject'), onClick: () => onOpenProject(row.projectId) }, h(Ico, { name: 'chevron', size: 12 })));
 							})),
 							h('div', { className: 'at-pcardfoot' },
 								// R-03 入口统一：在本项目内才能直达资料/私信（跨项目先切项目）。
-								localHere ? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onOpenPerson(person.name) }, withIco('user', t('memberProfileTitle'), 12)) : null,
-								localHere ? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onChatPerson(person.name) }, withIco('reply', t('agentChat'), 12)) : null,
+								localHere ? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onOpenPerson(localHere) }, withIco('user', t('memberProfileTitle'), 12)) : null,
+								localHere && localHere.status !== 'retired' ? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onChatPerson(localHere) }, withIco('reply', t('agentChat'), 12)) : null,
 								onConfigModel ? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onConfigModel([person.name]) }, withIco('layers', t('personModelBtn'), 12)) : null));
 					}))));
 		}
@@ -3813,10 +4210,15 @@ window.__ModuleLoader__.load({
 		}
 
 		function MemberView({ t, agent, tasks, onBack, onOpenTask, onOpenChat, onOpenProfile }) {
-			const recentTasks = tasks.slice().sort((left, right) => (right.number ?? 0) - (left.number ?? 0)).slice(0, 3);
+			const [status,setStatus] = React.useState('all');
+			const filtered = status === 'all' ? tasks : tasks.filter(task=>task.status===status);
+			const recentTasks = filtered.slice().sort((left, right) => (right.number ?? 0) - (left.number ?? 0)).slice(0, 3);
+			const roles = task => [['ownerId','taskOwner'],['assigneeId','taskAssignee'],['reviewerId','centerReviewer']]
+				.filter(([field])=>task[field]===agent.id).map(([,label])=>t(label)).join(' · ');
 			return h('div', { className: 'at-memberview' },
 				h('div', { className: 'at-memberviewhead' },
 					h('button', { className: 'at-btn at-btn-small', type: 'button', autoFocus: true, onClick: onBack }, '← ' + t('back')),
+					h(Avatar,{name:agent.name,size:30}),
 					h('span', { className: 'at-dot at-dot-' + (agent.status ?? 'idle'), 'aria-hidden': 'true' }),
 					h('div', { className: 'at-memberviewid' },
 						h('strong', null, agent.name),
@@ -3832,9 +4234,14 @@ window.__ModuleLoader__.load({
 						onClick: event => onOpenTask(task, event),
 					}, h('span', { className: 'at-agentbubbleno' }, '#' + taskNo(task)), h('span', { className: 'at-agentbubbletext' }, task.title), h(StatusPill, { t, status: task.status, needsHumanQa: task.needsHumanQa })))) : null,
 				h('div', { className: 'at-memberviewbody' },
-					h('div', { className: 'at-memberviewsub' }, t('memberTasks') + ' · ' + tasks.length),
-					tasks.length
-						? h('div', { className: 'at-membertasklist' }, tasks.map((task) => h('button', {
+					h('div', { className:'at-memberviewsub',role:'group','aria-label':t('memberTasks') }, ['all',...Object.keys(STATUS)].map(key=>{
+						const count = key==='all' ? tasks.length : tasks.filter(task=>task.status===key).length;
+						if (!count && key!=='all' && status!==key) return null;
+						return h('button',{key,type:'button', className:'at-btn at-btn-small','aria-pressed':status===key, onClick:()=>setStatus(key)},
+							t(key==='all'?'memberTasks':statusMeta(key).label)+' · '+count);
+					})),
+					filtered.length
+						? h('div', { className: 'at-membertasklist' }, filtered.map((task) => h('button', {
 							key: task.id,
 							className: 'at-membertask',
 							type: 'button',
@@ -3843,7 +4250,8 @@ window.__ModuleLoader__.load({
 							h('span', { className: 'at-membertaskno' }, '#' + taskNo(task)),
 							h('span', { className: 'at-membertasktitle' }, task.title),
 							h(StatusPill, { t, status: task.status, needsHumanQa: task.needsHumanQa }),
-							h('span', { className: 'at-membertaskmeta' }, task.ownerId === agent.id ? t('taskOwner') : t('taskAssignee')))))
+							h('span', { className: 'at-membertaskmeta' }, roles(task)))))
+						: status !== 'all' ? h('p',{className:'at-filternote'}, t('centerFiltered'))
 						: h(EmptyState, { t, title: t('memberNoTasks'), body: t('memberNoTasksBody'), compact: true })));
 		}
 
@@ -3980,7 +4388,7 @@ window.__ModuleLoader__.load({
 				error ? h('div',{role:'alert',className:'at-modalerror'},error) : null);
 		}
 
-		function TeamManagementPage({ t, project, projects, agents, switching, onProject, onAdd, onAgent, onChat, onRecruit, teams, selectedTeam, onSelectTeam, error, onLoad, onCompose, onDelete }) {
+		function TeamManagementPage({ t, project, projects, agents, tasks, onMember, switching, onProject, onAdd, onAgent, onChat, onRecruit, teams, selectedTeam, onSelectTeam, error, onLoad, onCompose, onDelete }) {
 			const [editingPrompts,setEditingPrompts] = React.useState(false);
 			const active = agents.filter((agent) => agent.status !== 'retired');
 			const retired = agents.filter((agent) => agent.status === 'retired');
@@ -3999,7 +4407,10 @@ window.__ModuleLoader__.load({
 							projects.map((candidate) => h('option', { key: candidate.id, value: candidate.id }, candidate.name)))),
 						switching ? h('div', { className: 'at-modalmeta', role: 'status' }, t('loading')) : project ? h(React.Fragment, null,
 							h('div', { className: 'at-tcpick' }, h('button', { className: 'at-btn at-btn-small at-btn-accent', type: 'button', onClick: onAdd }, withIco('plus', t('addAgent'), 12))),
-							active.length ? h('div', { role: 'list', 'aria-label': t('agentsAria') }, active.map((agent) => h(AgentRow, { key: agent.id, t, agent, onAgentMore: onAgent, onAgentChat: onChat }))) : h('div', { className: 'at-modalmeta' }, t('emptyColumn')),
+							active.length ? h('div', { role: 'list', 'aria-label': t('agentsAria') }, active.map((agent) => h(AgentRow, {
+								key: agent.id, t, agent, onAgentMore: onAgent, onAgentChat: onChat, onMember,
+								taskCount:tasks.filter(task=>memberOfTask(task,agent.id)).length,
+							}))) : h('div', { className: 'at-modalmeta' }, t('emptyColumn')),
 							retired.length ? h('details', { className: 'at-archived' },
 								h('summary', null, tf(t, 'talentPoolCount', { n: retired.length })),
 								retired.map((agent) => h('div', { key: agent.id, className: 'at-agent at-talented' },
@@ -4138,21 +4549,28 @@ window.__ModuleLoader__.load({
 				task.submission?.summary ? h('p', { className: 'at-donetext' }, task.submission.summary) : null);
 		}
 
-		function TaskDetail({ t, task }) {
+		function TaskDetail({ t, task, onLoadEvents, onMember }) {
 			const qa = Array.isArray(task.qaChecklist) ? task.qaChecklist : [];
-			const passed = Array.isArray(task.qaChecks) ? task.qaChecks.filter((item) => item.passed === true).length : 0;
+			const checks = new Map((task.qaChecks??[]).map(item=>[item.item,item.passed]));
+			const passed = qa.filter(item=>checks.get(item)===true).length;
+			const roles = [['taskOwner',task.ownerId,task.owner],['centerAgent',task.assigneeId,task.assignee],['centerReviewer',task.reviewerId,task.acceptedBy]];
 			return h('details', { className: 'at-taskdetail', open: task.status !== 'done' },
 				h('summary', { className: 'at-taskdetailsum' }, t('taskDetail')),
 				h('div', { className: 'at-taskdetailbody' },
+					h('div',{className:'at-taskroles'},roles.map(([role,id,name])=>name?h('span',{key:role},t(role),' ',
+						id && id!=='mem_human' && onMember ? h('button',{type:'button',className:'at-tasklink',onClick:e=>onMember(id,e)},
+							h(Avatar,{name,size:18,human:id==='mem_human'}),name) : name):null)),
 					h('div', { className: 'at-kv' },
 						h('span', { className: 'at-kvlabel' }, t('resultDefinition')),
 						h('div', { className: 'at-kvbody' }, task.resultDefinition || t('noSummary'))),
-					qa.length > 0 ? h('div', { className: 'at-kv' },
-						h('span', { className: 'at-kvlabel' }, t('qaChecklist')),
-						h('div', { className: 'at-kvbody' }, tf(t, 'qaProgress', { done: passed, total: qa.length }) + ' · ' + qa.join(' / '))) : null,
+					qa.length > 0 ? h('details', { className: 'at-taskchecks' },
+						h('summary', null,t('qaChecklist'),' · ', tf(t, 'qaProgress', { done: passed, total: qa.length })),
+						qa.map((item,i)=>h('div',{key:i,'data-passed':checks.get(item)},
+							h('span',{title:checks.has(item)?undefined:t('centerNotChecked')},checks.has(item)?checks.get(item)?'✓':'✕':'○'),item)),
+						onLoadEvents && checks.size ? h('button',{type:'button',className:'at-tasklink',onClick:()=>onLoadEvents(task.id,'reviews')},t('centerChecks')) : null) : null,
 					h('div', { className: 'at-kv' },
 						h('span', { className: 'at-kvlabel' }, t('updated')),
-						h('div', { className: 'at-kvbody' }, task.updatedAt ? fmtDateTime(task.updatedAt) : '—'))));
+						activityAt(task) && onLoadEvents ? h('button',{type:'button',className:'at-tasklink',onClick:()=>onLoadEvents(task.id,'timeline')},fmtDateTime(activityAt(task))) : '—')));
 		}
 
 		function TaskRelations({ t, task, tasks, onOpen }) {
@@ -4163,7 +4581,7 @@ window.__ModuleLoader__.load({
 				h(TaskLinks,{t,task,byId,onOpen}),h(TaskLinks,{t,task,byId,onOpen,downstream}));
 		}
 
-		function TaskReplay({t, steps, label, onLocate, renderEvidence}) {
+		function TaskReplay({t, steps, label, onLocate, renderEvidence, author}) {
 			const [cursor,setCursor] = React.useState(null);
 			if (!steps.length) return h('p',null,t('replayEmpty'));
 			const pos = Math.min(cursor ?? steps.length-1,steps.length-1);
@@ -4180,17 +4598,22 @@ window.__ModuleLoader__.load({
 				},(start+i+1)+' '+label(row)))),
 				h('div',{'aria-live':'polite','aria-atomic':true},
 					h('div',{className:'at-nodehead'},
-						event.author ? h(Avatar,{name:event.author,size:20,human:event.actor?.kind==='human'}) : null,
-						event.author,h('strong',{'data-activity':event.activity},label(event)),h('time',null,fmtDateTime(event.at))),
+						author(event),h('strong',{'data-activity':event.activity},label(event)),h('time',null,fmtDateTime(event.at))),
 					event.text ? h('p',null,event.text) : null,(event.evidence??[]).map(renderEvidence)),
 				h('div',{className:'at-nodefoot'},t('replayNote'),
 					h('button',{type:'button',className:'at-tasklink',onClick:()=>onLocate(event)},t('replayOriginal')+' #'+event.seq)));
 		}
 
-		function TaskRecords({t, task, history, onLoadEvents}) {
+		function TaskRecords({t, task, history, onLoadEvents, onMember}) {
 			const [filter,setFilter] = React.useState(history.focus ?? 'timeline');
 			const [target,setTarget] = React.useState(null);
 			const root = React.useRef(null);
+			// A live board update should not remount the record reader or reset its filter.
+			React.useEffect(()=>{
+				if(history.revision===task.revision && history.replies===task.replies)return;
+				const timer=setTimeout(()=>onLoadEvents(task.id,filter,true),180);
+				return ()=>clearTimeout(timer);
+			},[task.revision,task.replies]);
 			React.useEffect(()=>{
 				if (history.focus && history.focus!=='timeline') root.current?.querySelector('.at-recordnav')?.scrollIntoView({block:'nearest'});
 			},[history.focus]);
@@ -4205,47 +4628,70 @@ window.__ModuleLoader__.load({
 			const labels = {'task/created':'replayCreated','task/claimed':'replayClaimed','task/reassigned':'replayReassigned',
 				'task/reopened':'replayReopened','task/cancelled':'stCancelled',submitted:'replaySubmitted',accepted:'replayAccepted',returned:'replayReturned'};
 			const label = row => t(labels[row.activity ?? row.type]);
+			const author = row => {
+				const id=row.actor?.memberId;
+				if(!row.author)return null;
+				const avatar=h(Avatar,{name:row.author,size:20,human:row.actor?.kind==='human'});
+				return id && id!=='mem_human' && onMember
+					? h('button',{type:'button',className:'at-tasklink',onClick:e=>onMember(id,e)},avatar,' ',row.author)
+					: h('span',null,avatar,' ',row.author);
+			};
 			const relation = id => h('button',{key:id,type:'button',className:'at-tasklink',onClick:e=>history.openRelated(id,e)},
 				t('centerRelated')+' #'+(history.numbers[id]??id));
-			const renderEvidence = (item,index) => h('div',{key:index,className:'at-kv'},
-				item.url ? h('a',{href:item.url,target:'_blank',rel:'noopener noreferrer'},item.label) : h('span',null,item.label),
-				/^https?:\/\//i.test(item.ref) ? h('a',{href:item.ref,target:'_blank',rel:'noopener noreferrer'},item.ref) :
+			const renderEvidence = (item,index) => h('div',{key:index,className:'at-kv'+(item.url?' at-evidence-file':'')},
+				item.url ? h('a',{href:item.url,target:'_blank',rel:'noopener noreferrer'},withIco('file',item.label)) :
+					item.label!==item.ref ? h('span',null,item.label) : null,
+				!item.ref ? null : item.url && /^sha256:/i.test(item.ref) ? h('details',null,h('summary',null,'SHA-256'),h('code',null,item.ref)) :
+					/^https?:\/\//i.test(item.ref) ? h('a',{href:item.ref,target:'_blank',rel:'noopener noreferrer'},item.ref) :
 					history.numbers[item.ref] ? relation(item.ref) :
 					history.events.some(row=>row.id===item.ref) ? h('button',{type:'button',className:'at-tasklink',onClick:()=>locate(history.events.find(row=>row.id===item.ref))},t('centerReference')) : h('code',null,item.ref),
 				(item.taskIds??[]).filter(id=>id!==task.id).map(relation));
-			const shown = history.events.filter(event=>filter==='timeline' || (filter==='evidence' ? event.evidence?.length :
-				event.taskId===task.id && (filter==='replay' ? labels[event.activity ?? event.type] : event.activity || event.type.startsWith('review/'))));
-			const sessions = new Set([...(history.runs??[]),...(history.actions??[])].map(row=>row.sessionId));
+			const groups = {
+				timeline:history.events,
+				sources:history.events.filter(event=>event.source),
+				discussions:history.events.filter(event=>event.taskId===task.id && event.type==='thread/posted'),
+				replay:history.events.filter(event=>event.taskId===task.id && labels[event.activity ?? event.type]),
+				evidence:history.events.filter(event=>event.evidence?.length),
+				reviews:history.events.filter(event=>event.taskId===task.id && (event.activity || event.type.startsWith('review/'))),
+			};
+			const shown=groups[filter]??groups.timeline;
+			const sessions = new Set([...(history.runs??[]),...(history.actions??[])].map(row=>row.sessionId).filter(Boolean));
 			return h('details', {className:'at-events',open:true,ref:root},
 				h('summary',{className:'at-actiontitle'},t('eventHistoryTitle')+' · '+history.events.length),
-				h('div',{className:'at-recordnav'},[['timeline','replayAll'],['replay','mapReplay'],['evidence','centerEvidence'],['reviews','centerReview']].map(([key,name])=>
-					h('button',{key,type:'button','aria-pressed':key===filter,onClick:()=>{if(key!==filter){history.onRecord(null,false);setFilter(key);}}},t(name))),
+				h('div',{className:'at-recordnav'},[['timeline','replayAll'],['sources','centerSource'],['discussions','discuss'],['replay','mapReplay'],['evidence','centerEvidence'],['reviews','centerReview']].map(([key,name])=>
+					h('button',{key,type:'button','data-records':key,'aria-pressed':key===filter,onClick:()=>{if(key!==filter){history.onRecord(null,false);setFilter(key);}}},t(name),h('small',null,' ',groups[key].length))),
 					h('button',{type:'button',onClick:()=>onLoadEvents(task.id,filter)},t('refresh'))),
+				history.stale ? h('p',{role:'status'},t('centerHistoryError')):null,
 				filter==='timeline' && sessions.size ? h('details',null,h('summary',null,t('centerRuns')+' · '+sessions.size),
 					[...sessions].map(id=>h('div',{key:id},
 						h('button',{type:'button',className:'at-tasklink',onClick:()=>history.openSession(id)},t('centerRuns')+' '+id),
 						(history.actions??[]).filter(row=>row.sessionId===id).map((row,i)=>h('p',{key:i},fmtTime(row.at)+' · '+row.action)),
 						(history.runs??[]).filter(row=>row.sessionId===id && row.taskRefCount>1).map((row,i)=>h('p',{key:i},fmtTime(row.at)+' · '+t('centerSharedRun')))))) : null,
 				filter==='timeline' && history.incompleteSessions ? h('p',null,t('centerSessionGap')) : null,
-				filter==='replay' ? h(TaskReplay,{t,steps:shown,label,onLocate:locate,renderEvidence}) :
-				!shown.length ? h('p',null,'—') : shown.map((event,i)=>{
+				filter==='replay' ? h(TaskReplay,{t,steps:shown,label,onLocate:locate,renderEvidence,author}) :
+				!shown.length ? h('p',null,t('centerNoRecords')) : shown.map((event,i)=>{
 					const submitted = event.submissionId && history.events.find(row=>row.id===event.submissionId && row.activity==='submitted' && row.taskId===event.taskId);
 					return h('details',{key:filter+'-'+event.seq+'-'+i,className:'at-historyitem','data-event-id':event.id,
 						onToggle:e=>{ if(e.currentTarget===e.target) history.onRecord(event,e.currentTarget.open); }},
 						h('summary', null, event.author ? h(Avatar,{name:event.author,size:20,human:event.actor?.kind==='human'}) : null,
 							(event.author??'')+' · #'+event.seq+' '+(event.source?t('centerSource'):labels[event.activity ?? event.type]?label(event):event.type==='thread/posted'?t('notifyThread'):event.type)+' · '+fmtTime(event.at)),
+						event.actor?.memberId && event.actor.kind!=='human' ? author(event) : null,
 						h('p',null,event.text), (event.relatedTasks??[]).map(relation),
 						(event.refs ?? []).map(id => {
 							const record = history.events.find(row => row.id === id);
 							return record ? h('button',{key:id,type:'button',className:'at-tasklink',onClick:()=>locate(record)},t('centerReference')+' #'+record.seq) : null;
 						}),
+						(event.qaChecks??[]).map((check,i)=>h('p',{key:'qa-'+i},check.passed?'✓ ':'✕ ',check.item)),
+						(Array.isArray(event.questions)?event.questions:[]).map((q,i)=>h('p',{key:'q-'+i},q.text,' ',q.options?.join(' / '))),
+						(event.verification?.run?.gates??[]).map((gate,i)=>h('p',{key:'gate-'+i},gate.name,' · ',gate.actual??t('centerNotChecked'))),
+						(event.verification?.issues??[]).map((issue,i)=>h('p',{key:'issue-'+i},issue)),
 						event.verification || event.questions || event.decision || event.qaChecks ? h('details', null,
 							h('summary',null,t('centerRecordDetail')), h('pre',null,JSON.stringify({verification:event.verification,questions:event.questions,decision:event.decision,qaChecks:event.qaChecks},null,2))) : null,
 						submitted ? h('button',{type:'button',className:'at-tasklink',onClick:()=>locate(submitted)},t(event.submissionInferred?'centerPreviousSubmission':'notifyTaskSubmitted')+' #'+submitted.seq) : null,
 						(event.evidence??[]).map(renderEvidence));
 				}));
 		}
-		function ThreadPanel({ t, task, tasks, onOpen, thread, project, following, onToggleFollow, onClose, onChat, converting, convert, reply, onReplyChange, onReplySend, replyBase, onContinue, note, onDismissNote, acceptChecked, onAcceptChecked, qaChecks, onQaCheck, onAccept, onChanges, actions, panelRef, replyRef, taskEventsData, onLoadEvents }) {
+		function ThreadPanel({ t, task, tasks, onOpen, onMember, thread, project, following, onToggleFollow, onClose, onChat, converting, convert, reply, onReplyChange, onReplySend, replyBase, onContinue, note, onDismissNote, acceptChecked, onAcceptChecked, qaChecks, onQaCheck, onAccept, onChanges, actions, panelRef, replyRef, taskEventsData, onLoadEvents }) {
 			const headSeq = thread?.headSeq ?? thread?.entries?.length ?? 0;
 			const stale = replyBase !== null && replyBase !== undefined && headSeq > replyBase;
 			const entries = Array.isArray(thread?.entries) ? thread.entries : [];
@@ -4274,7 +4720,7 @@ window.__ModuleLoader__.load({
 					: h('div', { className: 'at-rbody', ref: threadFollow.ref, onScroll: threadFollow.onScroll },
 						stale ? h(ConflictBanner, { t, thread, baseSeq: replyBase, headSeq, onContinue }) : null,
 						task.status === 'done' ? h(DoneSummary, { t, task }) : null,
-						h(TaskDetail, { t, task }),
+						h(TaskDetail, { t, task, onMember, onLoadEvents }),
 						h(TaskRelations,{t,task,tasks,onOpen}),
 						entries.length
 							? h('div', { className: 'at-tmsgs' }, entries.map((message, index) => h('div', { key: message.seq ?? index, className: 'at-tmsg' },
@@ -4312,7 +4758,7 @@ window.__ModuleLoader__.load({
 								onClick: () => onLoadEvents(task.id),
 							}, t('eventHistoryTitle'))) : null,
 						taskEventsData?.error && taskEventsData.taskId === task.id ? h('div',{role:'status'},t('centerHistoryError')) : null,
-						taskEventsData && !taskEventsData.error && taskEventsData.taskId === task.id ? h(TaskRecords,{key:task.id+':'+taskEventsData.request,t,task,history:taskEventsData,onLoadEvents}) : null),
+						taskEventsData && !taskEventsData.error && taskEventsData.taskId === task.id ? h(TaskRecords,{key:task.id+':'+taskEventsData.request,t,task,history:taskEventsData,onLoadEvents,onMember}) : null),
 				!converting ? h(JumpToLatest, { t, unseen: threadFollow.unseen, onJump: threadFollow.jump }) : null,
 				!converting ? h('div', { className: 'at-rfoot' },
 					h('div', { className: 'at-box at-rbox' },
@@ -4336,11 +4782,14 @@ window.__ModuleLoader__.load({
 							h('button', { className: 'at-send', type: 'button', disabled: !reply.trim(), onClick: onReplySend }, t('send'))))) : null);
 		}
 
-		function Composer({ t, mode, draft, definition, qaChecklist, disabled, qaRequired, onQaRequired, onDefinition, onQaChecklist, onMode, onDraft, onSend, inputRef, agents, attachments, onAttach, onRemoveAttachment, prediction, onPrediction }) {
+		function Composer({ t, mode, draft, definition, qaChecklist, disabled, blocked, qaRequired, onQaRequired, onDefinition, onQaChecklist, onMode, onDraft, onSend, inputRef, agents, attachments, onAttach, onRemoveAttachment, prediction, onPrediction }) {
 			const pending = Array.isArray(attachments) ? attachments : [];
 			const discuss = mode !== 'task';
+			const quick = mode === 'quick';
+			const keyboardHint=quick?'at-quick-keyboard-hint':'at-composer-keyboard-hint';
 			const ready = discuss && pending.some((item) => item.status === 'ready');
-			const canSend = !disabled && (draft.trim() !== '' || ready)
+			const canSend = !disabled && !blocked && (draft.trim() !== '' || (!quick && ready))
+				&& !(quick && pending.some(item=>item.status!=='ready'))
 				&& !(mode === 'task' && (!draft.trim() || !definition.trim() || (qaRequired && !qaChecklist.trim())));
 			const send = () => {
 				if (!canSend) return;
@@ -4369,7 +4818,7 @@ window.__ModuleLoader__.load({
 			};
 			const attach = (files) => {
 				const list = Array.from(files ?? []);
-				if (list.length > 0 && discuss && typeof onAttach === 'function') onAttach(list);
+				if (!disabled && list.length > 0 && discuss && typeof onAttach === 'function') onAttach(list);
 			};
 			return h('div', { className: 'at-composer' },
 				h('div', { className: 'at-composerinner' },
@@ -4394,9 +4843,10 @@ window.__ModuleLoader__.load({
 							value: draft,
 							rows: 2,
 							disabled,
-							placeholder: hint || (mode === 'task' ? t('taskPlaceholder') : t('composer')),
-							'aria-label': t('composerAria'),
-							'aria-describedby': 'at-composer-keyboard-hint',
+							placeholder: hint || t(quick?'quickPrompt':mode === 'task'?'taskPlaceholder':'composer'),
+							'aria-label': t(quick?'quickTask':'composerAria'),
+							'data-modal-autofocus':quick || undefined,
+							'aria-describedby': keyboardHint,
 							onChange: (event) => {
 								if (hint) onPrediction(prediction, false);
 								if (prediction) setDismissed(prediction.id);
@@ -4430,7 +4880,7 @@ window.__ModuleLoader__.load({
 								if (hint && event.key === 'Tab' && !modified && !event.altKey && !event.shiftKey) {
 									event.preventDefault(); setDismissed(prediction.id); onPrediction(prediction, true); onDraft(hint); return;
 								}
-								if ((modified && event.key === 'Enter') || (discuss && plainEnter)) {
+								if ((modified && event.key === 'Enter') || (discuss && !quick && plainEnter)) {
 									event.preventDefault();
 									send();
 								}
@@ -4443,8 +4893,8 @@ window.__ModuleLoader__.load({
 						},
 							item.preview ? h('img', { src: item.preview, alt: item.name }) : h(Ico, { name: 'file' }),
 							h('span', { className: 'at-attachname' }, item.name),
-							h('span', { className: 'at-attachsize' }, item.status === 'uploading' ? '…' : fmtBytes(item.size)),
-							h('button', { type: 'button', className: 'at-attachx', 'aria-label': tf(t, 'attachRemove', { name: item.name }), onClick: () => onRemoveAttachment?.(item.id) }, '×')))) : null,
+							item.size != null ? h('span', { className: 'at-attachsize' }, item.status === 'uploading' ? '…' : fmtBytes(item.size)) : null,
+							h('button', { type: 'button', className: 'at-attachx', disabled:quick && disabled, 'aria-label': tf(t, 'attachRemove', { name: item.name }), onClick: () => onRemoveAttachment?.(item.id) }, '×')))) : null,
 						pending.length > 0 && !discuss ? h('div', { className: 'at-hint' }, t('attachTaskMode')) : null,
 						mode === 'task' ? h('div', { className: 'at-taskfields' },
 							h('textarea', {
@@ -4466,25 +4916,27 @@ window.__ModuleLoader__.load({
 								onChange: (event) => onQaChecklist(event.target.value),
 							}) : null) : null,
 						h('div', { className: 'at-barrow' },
-							h('button', { className: 'at-send', type: 'button', disabled: !canSend, onClick: send }, discuss ? t('send') : t('createTask')),
+							h('button', { className: 'at-send', type: 'button', disabled: !canSend, onClick: send }, t(quick ? disabled?'working':'quickTask' : discuss?'send':'createTask')),
 							onMode ? h('div', { className: 'at-mode', role: 'group', 'aria-label': t('modeAria') },
 								h('button', { type: 'button', 'aria-pressed': mode === 'discuss', onClick: () => onMode('discuss') }, t('discuss')),
 								h('button', { type: 'button', 'aria-pressed': mode === 'task', onClick: () => onMode('task') }, t('taskMode'))) : null,
-							discuss ? h('button', { className: 'at-attachbtn', type: 'button', title: t('attachAdd'), 'aria-label': t('attachAdd'), disabled, onClick: () => fileRef.current?.click() }, h(Ico, { name: 'clip' })) : null,
+							discuss ? h('button', { className: 'at-attachbtn', type: 'button', title: t('attachAdd'), 'aria-label': t('attachAdd'), disabled, onClick: () => fileRef.current?.click() }, h(Ico, { name: 'clip' }),quick?t('quickAttach'):null) : null,
 							h('input', { ref: fileRef, type: 'file', multiple: true, hidden: true, onChange: (event) => { attach(event.target.files); event.target.value = ''; } }),
 							mode === 'task' ? h('label', { className: 'at-qacheck' },
 								h('input', { type: 'checkbox', checked: qaRequired, onChange: (event) => onQaRequired(event.target.checked) }),
 								h('span', null, t('qaRequired'))) : null,
-							h('span', { id: 'at-composer-keyboard-hint', className: 'at-hint' }, t(discuss ? 'discussEnterHint' : 'enterHint'))))));
+							h('span', { id: keyboardHint, className: 'at-hint' }, t(discuss && !quick ? 'discussEnterHint' : 'enterHint'))))));
 		}
 
 		function QuadrantCard({ t, meta, quadrant, tasks, items, count, onItem, onViewAll }) {
 			const shown = (Array.isArray(items) ? items : []).slice(0, 5);
+			const canList = hasQuadrantList(meta);
 			const title = t(quadrant.name);
 			return h('section', { className: cx('at-quad', 'at-quad-' + quadrant.key), role: 'group', 'aria-label': title + '，' + tf(t, 'itemCount', { n: count }) },
 				h('div', { className: 'at-quadhead' },
 					h('span', { className: 'at-qname' }, title),
-					h('span', { className: 'at-qcount' }, count)),
+					canList ? h('button',{type:'button',className:'at-qcount at-tasklink', 'aria-label':title + ' · ' + t('viewAll'), onClick:()=>onViewAll(quadrant.key)},count)
+						: h('span', { className: 'at-qcount' }, count)),
 				h('div', { className: 'at-qdef' }, t(quadrant.def)),
 				quadrant.key === 'q4' && meta && meta.total > meta.count ? h('div', { className: 'at-qtotal' }, tf(t, 'q4Total', { n: meta.count, m: meta.total })) : null,
 				shown.length
@@ -4530,17 +4982,18 @@ window.__ModuleLoader__.load({
 					}))
 					: h('div', { className: 'at-qempty' }, t(quadrant.empty)),
 				h('div', { className: 'at-qfoot' },
-					h('button', { className: 'at-qmore', type: 'button', disabled: count === 0, onClick: () => onViewAll(quadrant.key) }, t('viewAll'))));
+					h('button', { className: 'at-qmore', type: 'button', disabled: !canList, onClick: () => onViewAll(quadrant.key) }, t('viewAll'))));
 		}
 
-		function ProjectUsage({ t, usage, numeric, onTask }) {
+		function ProjectUsage({ t, usage, numeric, taskLink, onSession }) {
+			const [scope,setScope]=React.useState(null);
 			if (!usage) return h('p', { className: 'at-overview-caption' }, t('usageEmpty'));
 			const reasonLabels = { noTaskReference: 'usageNoRef', multipleTasks: 'usageMulti', unknownTask: 'usageUnknown', incomplete: 'usageIncomplete' };
 			const rows = [
-				['usageProject', usage.project],
-				['usageUnassigned', usage.unassigned],
-				...Object.entries(reasonLabels).filter(([reason]) => usage.reasons[reason]).map(([reason, label]) => [label, usage.reasons[reason]]),
-				...(usage.afterAcceptance ? [['usageAfter',usage.afterAcceptance]] : []),
+				['usageProject', usage.project,'project'],
+				['usageUnassigned', usage.unassigned,'unassigned'],
+				...Object.entries(reasonLabels).filter(([reason]) => usage.reasons[reason]).map(([reason, label]) => [label, usage.reasons[reason],reason]),
+				...(usage.afterAcceptance ? [['usageAfter',usage.afterAcceptance,'afterAcceptance']] : []),
 			];
 			const value = (label, group, unit) => {
 				const count = numeric(group[unit]);
@@ -4550,16 +5003,25 @@ window.__ModuleLoader__.load({
 			return h('div', { className: 'at-quality-scroll at-project-usage' }, h('table', null,
 				h('caption', null, t('usageTitle')),
 				h('thead', null, h('tr', null, ['usageScope', 'usageSteps', 'qualityInput', 'qualityOutput','usageCached','usageSum'].map(key => h('th', { key, scope: 'col' }, t(key))))),
-				h('tbody', null, rows.map(([label, group], i) => h('tr', { key: label, className: i > 1 ? 'at-usage-reason' : undefined },
-					h('th', { scope: 'row' }, t(label)), h('td', null, numeric(group.steps)),
-					h('td', null, value(label, group, 'input')), h('td', null, value(label, group, 'output')),
-					h('td',null,numeric(group.cached)),h('td',null,numeric(group.total)))))),
+				h('tbody', null, rows.flatMap(([label, group, key], i) => {
+					const sessions=usage.bySession?.[key]??[];
+					const expanded=scope===key;
+					const cells=row=>['steps','input','output','cached','total'].map(unit=>h('td',{key:unit},
+						row===group && ['input','output'].includes(unit)?value(label,row,unit):numeric(row[unit])));
+					const summary=h('tr',{key,className:i>1?'at-usage-reason':undefined},
+						h('th',{scope:'row'},sessions.length ? h('button',{type:'button',className:'at-tasklink','aria-expanded':expanded,
+							'data-usage':key,onClick:()=>setScope(expanded?null:key)},expanded?'▾ ':'▸ ',t(label),' · ',sessions.length) : t(label)),cells(group));
+					return expanded ? [summary,...sessions.map(row=>h('tr',{key:key+':'+row.sessionId,className:'at-usage-session'},
+						h('th',{scope:'row'},h('button',{type:'button',className:'at-tasklink',title:row.sessionId,
+							onClick:()=>onSession(row.sessionId)},t('centerRuns'),' · ',row.sessionId.slice(0,8))),cells(row)))] : [summary];
+				}))),
 				usage.shared?.length ? h('details',{className:'at-quality-details'},h('summary',null,t('usageShared')),
 					usage.shared.map(group=>h('p',{key:group.taskIds.join(',')},numeric(group.total)+' Token · ',
-						group.taskIds.map(id=>h('button',{key:id,className:'at-tasklink',onClick:e=>onTask(id,e)},id))))) : null);
+						group.taskIds.map(id=>h('span',{key:id},taskLink(id,id),' '))))) : null);
 		}
 
-		function DirectUsage({ t, usage, numeric }) {
+		function DirectUsage({ t, usage, numeric, onSession, projectId, taskLink }) {
+			const [source,setSource]=React.useState(null);
 			if (usage === undefined) return null;
 			if (!usage) return h('p', { className:'at-overview-caption' }, t('directUnavailable'));
 			const label = key => t('direct_' + key);
@@ -4570,23 +5032,28 @@ window.__ModuleLoader__.load({
 			const total = usage.groups.reduce((sum, row) => ({
 				calls:sum.calls + row.calls, tokens:row.tokens == null ? sum.tokens : (sum.tokens ?? 0) + row.tokens, missing:sum.missing + row.missing,
 			}), { calls:0, tokens:null, missing:0 });
-			return h('details', { className:'at-quality-details' },
+			const recent=source?usage.recent.filter(row=>row.source===source):usage.recent;
+			return h('details', { className:'at-quality-details at-direct-details' },
 				h('summary', null, t('directUsage'), ' · ', total.calls ? summary(total) : t('directEmpty')),
 				h('p', { className:'at-overview-caption' }, t('directScope')),
-				...usage.groups.map(group => h('p', { key:group.source }, label(group.source), ' · ', summary(group))),
-				usage.recent.length ? h('div', { className:'at-quality-scroll at-direct-usage' }, h('table', null,
+				h('div',{className:'at-slices'},usage.groups.map(group=>h('button',{key:group.source,type:'button',
+					'aria-pressed':source===group.source,onClick:()=>setSource(source===group.source?null:group.source)},
+					label(group.source),' · ',summary(group)))),
+				recent.length ? h('div', { className:'at-quality-scroll at-direct-usage' }, h('table', null,
 					h('thead', null, h('tr', null, ...columns.map(key => h('th', { key, scope:'col' }, header(key))))),
-					h('tbody', null, usage.recent.map(row => h('tr', { key:row.id },
-						cell('directWhen', new Date(row.at).toLocaleString()),
-						cell('directSource', row.source === row.stage ? label(row.source) : label(row.source) + ' · ' + label(row.stage),
+					h('tbody', null, recent.map(row => h('tr', { key:row.id },
+						cell('directWhen', row.session ? h('button',{type:'button',className:'at-tasklink',title:t('centerRuns')+' · '+row.session,
+							onClick:()=>onSession(row.session)},new Date(row.at).toLocaleString()) : new Date(row.at).toLocaleString()),
+						cell('directSource', h('span',null,row.source === row.stage ? label(row.source) : label(row.source) + ' · ' + label(row.stage),
+							row.task && row.project===projectId ? taskLink(row.task,' ↗ '+t('taskDetail')) : null),
 							[row.project,row.task,row.session].filter(Boolean).join(' / ')),
 						cell('directModel', row.model, row.provider),
 						cell('directInput', numeric(row.input)), cell('qualityOutput', numeric(row.output)),
 						cell('directCache', numeric(row.cacheRead)), cell('directWrite', numeric(row.cacheWrite)),
-						cell('Token', numeric(row.total)), cell('directMs', numeric(row.ms)), cell('directStatus', row.status)))))) : null);
+						cell('Token', numeric(row.total)), cell('directMs', numeric(row.ms)), cell('directStatus', row.status)))))) : h('p',null,t('centerNoRecords')));
 		}
 
-		function DeliveryQuality({ t, projectId, onSample, onTask }) {
+		function DeliveryQuality({ t, projectId, tasks, onSample, onTask, onSession }) {
 			const [data, setData] = React.useState(null);
 			const [revision, setRevision] = React.useState(0);
 			const [period, setPeriod] = React.useState('week');
@@ -4604,6 +5071,9 @@ window.__ModuleLoader__.load({
 				return () => controller.abort();
 			}, [projectId, revision]);
 			const stats = data?.[period];
+			const taskIds = new Set(tasks.map(task=>task.id));
+			const taskLink = (id,text) => taskIds.has(id)
+				? h('button',{type:'button',className:'at-tasklink',onClick:e=>onTask(id,e)},text) : text;
 			const numeric = value => value == null ? '—' : Math.round(value).toLocaleString();
 			const minutes = ms => ms == null ? '—' : tf(t, 'overviewMinutes', { minutes: Number((ms / 60000).toFixed(1)) });
 			const coverage = stats && tf(t, 'qualityCoverage', { n: stats.covered, total: stats.accepted });
@@ -4621,48 +5091,52 @@ window.__ModuleLoader__.load({
 					h('button', { className: 'at-qmore', type: 'button', disabled: data === null, onClick: () => setRevision(n => n + 1) }, t(data === false ? 'retry' : 'refresh'))),
 				stats ? h(React.Fragment, null,
 					h('div', { className: 'at-overview-grid' }, metrics.map(([key, value, caption, sample]) =>
-						h('button', { type:'button', className:'at-overview-tile', key, disabled:!stats.metricTasks?.[sample]?.length, onClick:()=>onSample(stats.metricTasks[sample]) }, h('span', { className: 'at-overview-label' }, t(key)),
+						h('button', { type:'button', className:'at-overview-tile', key, disabled:!stats.metricTasks?.[sample]?.some(id=>taskIds.has(id)),
+							onClick:()=>onSample(stats.metricTasks[sample], t(key) + ' · ' + t({week:'qualityWeek',previous:'qualityPrevious',lifetime:'qualityLifetime'}[period])) }, h('span', { className: 'at-overview-label' }, t(key)),
 							h('strong', { className: 'at-overview-value' }, value), h('span', { className: 'at-overview-caption' }, caption)))),
 					h('p', { className: 'at-overview-caption' }, tf(t, 'qualityRange', { date: new Date(stats.end).toLocaleString() }), ' · ',
 						data.sessions.available ? tf(t, 'qualitySources', { ...data.sessions, missingSteps: numeric(stats.missingUsageSteps) }) : t('qualityOffline')),
 					stats.missingTimeouts > 0 ? h('p', { className: 'at-overview-caption' }, tf(t,'usageTimeouts',{n:numeric(stats.missingTimeouts)})) : null,
-					data.sessions.available && stats.usage !== undefined ? h(ProjectUsage, { t, usage: stats.usage, numeric, onTask }) : null,
-					h(DirectUsage, { t, usage:data.directUsage, numeric }),
+					data.sessions.available && stats.usage !== undefined ? h(ProjectUsage, { key:period, t, usage:stats.usage, numeric, taskLink, onSession }) : null,
+					h(DirectUsage, { t, usage:data.directUsage, numeric, projectId, taskLink, onSession }),
 					stats.notices?.total ? h('details', { className: 'at-quality-details' },
 						h('summary', null, t('noticesTitle')),
 						h('p', { className: 'at-overview-caption' }, tf(t, 'noticesCoverage', stats.notices), ' ', t('noticeReadRule')),
 						h('div', { className: 'at-quality-scroll' }, h('table', null,
 							h('thead', null, h('tr', null, ['noticeFocus','noticeTarget','noticeReason','noticeNext','noticeDelay'].map(k => h('th', { key: k, scope: 'col' }, t(k))))),
 							h('tbody', null, stats.notices.recent.map(row => h('tr', { key: row.seq },
-								h('td', null, row.lastTaskId ? h('button',{type:'button',className:'at-tasklink',onClick:e=>onTask(row.lastTaskId,e)},row.lastTaskNumber != null ? '#' + row.lastTaskNumber : row.lastTaskId) : t('noticeUnknown')),
-								h('th', { scope: 'row' }, h('button',{type:'button',className:'at-tasklink',onClick:e=>onTask(row.taskId,e)},row.number != null ? '#' + row.number : row.taskId)),
-								h('td', null, t('notice_' + row.reason), row.unblockedBy ? h('small', null, tf(t, 'noticeReleased', { n: row.unblockedNumber ?? row.unblockedBy })) : row.dependenciesDone === false ? h('small', null, t('noticeBlocked')) : null),
+								h('td', null, row.lastTaskId ? taskLink(row.lastTaskId,row.lastTaskNumber != null ? '#' + row.lastTaskNumber : row.lastTaskId) : t('noticeUnknown')),
+								h('th', { scope: 'row' }, taskLink(row.taskId,row.number != null ? '#' + row.number : row.taskId)),
+								h('td', null, t('notice_' + row.reason), row.unblockedBy ? h('small', null, taskLink(row.unblockedBy,tf(t, 'noticeReleased', { n: row.unblockedNumber ?? row.unblockedBy }))) : row.dependenciesDone === false ? h('small', null, t('noticeBlocked')) : null),
 								h('td', null, row.firstAction?.action ?? t('noticeUnknown')), h('td', null, minutes(row.firstAction ? row.firstAction.at - row.at : null)))))))) : null,
 					h('details', { key: period, className: 'at-quality-details' },
 						h('summary', null, tf(t, 'qualityDetails', { n: stats.accepted })), h('p', { className: 'at-overview-caption' }, t('qualityRule')),
 						stats.rows.length ? h('div', { className: 'at-quality-scroll' }, h('table', null,
 							h('thead', null, h('tr', null, ['qualityTask','qualityInput','qualityOutput','qualityWait','qualityRework'].map(k => h('th', { key: k, scope: 'col' }, t(k))))),
 							h('tbody', null, stats.rows.slice(0, limit).map(row => h('tr', { key: row.id },
-								h('th', { scope: 'row' }, h('button',{type:'button',className:'at-tasklink',onClick:e=>onTask(row.id,e)},(row.number == null ? '' : '#' + row.number + ' ') + row.title),
+								h('th', { scope: 'row' }, taskLink(row.id,(row.number == null ? '' : '#' + row.number + ' ') + row.title),
 									row.missingSteps ? h('small', null, tf(t, 'qualityPartial', { n: row.missingSteps })) : null),
 								h('td', null, numeric(row.input)), h('td', null, numeric(row.output)), h('td', null, minutes(row.firstWaitMs)), h('td', null, row.submissions ? Math.round(100 * row.returns / row.submissions) + '% (' + row.returns + '/' + row.submissions + ')' : '—')))))) : null,
 						stats.rows.length > limit ? h('button', { className: 'at-qmore', type: 'button', onClick: () => setLimit(n => n + 20) }, t('qualityMore')) : null))
 					: h('p', { role: 'status', className: 'at-overview-caption' }, t(data === false ? 'qualityFail' : 'loading')));
 		}
 
-		function ProjectOverview({ t, overview, counts, quadrants, tasks, agents, onViewAll, onTask, onAgent }) {
+		function ProjectOverview({ t, overview, counts, quadrants, tasks, agents, onViewAll, onTask, onAgent, onDrill }) {
 			const metrics = [
 				{ key: 'accepted', label: 'overviewAccepted', value: overview.accepted },
 				{ key: 'firstPass', label: 'overviewFirstPass', value: overview.sampleSize ? Math.round(100 * overview.firstPass / overview.sampleSize) + '%' : '—', samples: overview.sampleSize },
 				{ key: 'cycle', label: 'overviewCycle', value: overview.medianMinutes === null ? '—' : tf(t, 'overviewMinutes', { minutes: overview.medianMinutes }), samples: overview.cycleSamples },
-				{ key: 'attention', label: 'overviewAttention', value: quadrants.q1.count, onClick: () => onViewAll('q1') },
+				{ key: 'attention', label: 'overviewAttention', value: quadrants.q1.count, onClick: hasQuadrantList(quadrants.q1) ? () => onViewAll('q1') : null },
 			];
-			for (const metric of metrics) if (overview.metricTasks?.[metric.key]) metric.onClick = () => onViewAll(metric.key);
 			const flow = [['pending', counts.todo], ['in_progress', counts.in_progress], ['pending_acceptance', counts.pending_acceptance], ['done', counts.done]];
 			const members = new Map(agents.map((agent) => [agent.id, agent]));
-			const peak = Math.max(1, ...overview.collaboration.flatMap((row) => row.daily));
+			const collaboration = overview.collaboration ?? [];
+			const peak = Math.max(1, ...collaboration.flatMap((row) => row.daily ?? []));
 			const taskById = new Map(tasks.map((task) => [task.id, task]));
-			const evidence = overview.evidenceTaskIds.map((id) => taskById.get(id)).filter(Boolean);
+			for (const metric of metrics) if (overview.metricTasks?.[metric.key]?.some(id=>taskById.has(id))) {
+				metric.onClick = () => onDrill({metric:metric.key,label:t(metric.label)});
+			}
+			const evidence = (overview.evidenceTaskIds ?? []).map((id) => taskById.get(id)).filter(Boolean);
 			return h(React.Fragment, null,
 				h('div', { className: 'at-overview-section at-overview-grid', 'aria-label': t('tabSituation') }, metrics.map((metric) =>
 					h(metric.onClick ? 'button' : 'div', { key: metric.key, className: 'at-overview-tile', 'data-overview-metric': metric.key,
@@ -4672,32 +5146,43 @@ window.__ModuleLoader__.load({
 				h('section', { className: 'at-overview-section', 'aria-labelledby': 'at-overview-delivery' },
 					h('h2', { className: 'at-overview-heading', id: 'at-overview-delivery' }, t('overviewDelivery')),
 					h('div', { className: 'at-overview-grid' }, flow.map(([status, count]) => h('button', {
-						key: status, type: 'button', className: 'at-overview-tile at-overview-flow', 'data-status': status, onClick: () => onViewAll(status),
+						key: status, type: 'button', className: 'at-overview-tile at-overview-flow', 'data-status': status, disabled: !count, onClick: () => onViewAll(status),
 					}, h('span', { className: 'at-overview-label' }, t(statusMeta(status).label)), h('strong', { className: 'at-overview-value' }, count))))),
-				overview.collaboration.length ? h('section', { className: 'at-overview-section', 'aria-labelledby': 'at-overview-collaboration' },
+				collaboration.length ? h('section', { className: 'at-overview-section', 'aria-labelledby': 'at-overview-collaboration' },
 					h('h2', { className: 'at-overview-heading', id: 'at-overview-collaboration' }, t('overviewCollaboration')),
-					h('div', { className: 'at-overview-grid at-overview-collaboration' }, overview.collaboration.map((row) => {
+					h('div', { className: 'at-overview-grid at-overview-collaboration' }, collaboration.map((row) => {
 						const agent = members.get(row.memberId);
 						if (!agent) return null;
 						const skills = (agent.skills ?? []).join('、');
-						return h('button', { key: agent.id, type: 'button', className: 'at-overview-tile', onClick: event => onAgent(agent,event) },
-							h('span', { className: 'at-overview-cardtitle' }, h(Avatar,{name:agent.name,size:20}), ' ', agent.name),
+						const drill = (key, label, scope, day) => memberTasksFor(overview,agent.id,key,day).some(id=>taskById.has(id))
+							? { type:'button', className:'at-tasklink', 'aria-label':agent.name + ' · ' + label,
+								onClick:()=>onDrill({memberId:agent.id, key, day, label:agent.name+' · '+scope}) } : null;
+						return h('div', { key: agent.id, className: 'at-overview-tile' },
+							h('button', {type:'button',className:'at-tasklink at-overview-cardtitle', onClick:event=>onAgent(agent,event)},
+								h(Avatar,{name:agent.name,size:20}), ' ', agent.name),
 							agent.role && agent.role !== agent.name ? h('span', { className: 'at-overview-caption' }, agent.role) : null,
 							h('span', { className: 'at-overview-caption at-overview-memberstats' },
-								h('span', null, tf(t, 'overviewActive', { n: row.active })), h('span', null, tf(t, 'overviewDelivered', { n: row.deliveries })), h('span', null, tf(t, 'overviewReviewed', { n: row.reviews }))),
-							h('ol', { className: 'at-overview-spark', 'aria-label': t('overviewDaily') }, row.daily.map((count, index) => {
-								const at = overview.dayEnds[index];
+								[['active','overviewActive'],['deliveries','overviewDelivered'],['reviews','overviewReviewed']].map(([key,name])=>{
+									const text = tf(t,name,{n:row[key]});
+									const props = drill(key,text,tf(t,name,{n:''}).trim());
+									return h(props?'button':'span',{key,...props},text);
+								})),
+							h('ol', { className: 'at-overview-spark', 'aria-label': t('overviewDaily') }, (row.daily ?? []).map((count, index) => {
+								const at = overview.dayEnds?.[index];
+								if (!Number.isFinite(at)) return null;
 								const date = new Date(at).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' });
 								const label = tf(t, 'overviewDailyValue', { date, n: count });
-							return h('li', { key: index, title: label, 'aria-label': label, 'data-count': count, style: { height: (100 * count / peak) + '%' } });
+								const props = drill('daily',label,date+' · '+tf(t,'overviewDelivered',{n:''}).trim(),index);
+								return h('li', { key: index, title: label, 'aria-label': label, 'data-count': count, style: { height: (100 * count / peak) + '%' } },
+									props ? h('button',props) : null);
 							})),
 							skills ? h('span', { className: 'at-overview-caption at-overview-excerpt', title: skills }, tf(t, 'overviewSkills', { skills })) : null);
 					}))) : null,
 				h('section', { className: 'at-overview-section', 'aria-labelledby': 'at-overview-evidence' },
 					h('h2', { className: 'at-overview-heading', id: 'at-overview-evidence' }, t('overviewEvidence')),
 					evidence.length ? h('div', { className: 'at-overview-grid at-overview-evidence' }, evidence.map((task) => {
-						const entry = task.submission?.evidence.find((item) => item.label.trim() || item.ref.trim());
-						const excerpt = entry?.label.trim() || entry?.ref.trim();
+						const entry = task.submission?.evidence?.find((item) => item.label?.trim() || item.ref?.trim());
+						const excerpt = entry?.label?.trim() || entry?.ref?.trim();
 						const meta = [task.acceptedBy ? tf(t, 'acceptedBy', { name: task.acceptedBy }) : '', tf(t, 'overviewEvidenceCount', { n: task.evidenceCount })].filter(Boolean);
 						return h('button', { key: task.id, type: 'button', className: 'at-overview-tile', onClick: (event) => onTask(task, event) },
 							h('span', { className: 'at-overview-cardtitle' }, '#' + (task.number ?? task.id) + ' ' + task.title),
@@ -4706,7 +5191,7 @@ window.__ModuleLoader__.load({
 					})) : h('div', { className: 'at-overview-caption' }, t('overviewEmptyEvidence'))));
 		}
 
-		function Situation({ t, projectId, quadrants, tasks, overview, counts, agents, onItem, onViewAll, onTask, onAgent }) {
+		function Situation({ t, projectId, quadrants, tasks, overview, counts, agents, onItem, onViewAll, onTask, onAgent, onDrill, onSession }) {
 			if (!quadrants) {
 				return h('div', { className: 'at-situation', role: 'tabpanel', id: 'at-panel-situation', 'aria-labelledby': 'at-tab-situation' },
 					h('div', { className: 'at-situationinner' },
@@ -4725,8 +5210,8 @@ window.__ModuleLoader__.load({
 					h('div', { className: 'at-qmeta' },
 						h('span', null, mood),
 						h('span', null, tf(t, 'overviewAsOf', { time: fmtTime(quadrants.generatedAt) }))),
-					overview && counts ? h(ProjectOverview, { t, overview, counts, quadrants, tasks, agents, onViewAll, onTask, onAgent }) : null,
-					projectId ? h(DeliveryQuality, { key: projectId, t, projectId, onTask:(taskId,e)=>onItem({taskId},e), onSample:ids=>onViewAll('sample',ids) }) : null,
+					overview && counts ? h(ProjectOverview, { t, overview, counts, quadrants, tasks, agents, onViewAll, onTask, onAgent, onDrill }) : null,
+					projectId ? h(DeliveryQuality, { key: projectId, t, projectId, tasks, onSession, onTask:(taskId,e)=>onItem({taskId},e), onSample:(ids,label)=>onDrill({ids,label}) }) : null,
 					h('h2', { className: 'at-overview-heading' }, t('overviewAttentionTitle')),
 					h('div', { className: 'at-quadrants' }, QUADRANTS.map((quadrant) => {
 						const block = quadrants[quadrant.key] ?? { count: 0, items: [] };
@@ -5652,6 +6137,15 @@ window.__ModuleLoader__.load({
 			return new Error(label + '. ' + t('bootUnknown503'));
 		}
 
+		// 异步上传和交办回执沿用发起时的项目，不得把 A 的草稿写到当前打开的 B。
+		function useProjectValue(projectId, initial) {
+			const [values, setValues] = React.useState({});
+			const read = all => Object.hasOwn(all, projectId) ? all[projectId] : initial;
+			return [read(values), change => setValues(prev => ({
+				...prev, [projectId]: typeof change === 'function' ? change(read(prev)) : change,
+			}))];
+		}
+
 		function Workbench({ t, ctx, initialBoardProject = '' }) {
 			const [phase, setPhase] = React.useState('loading');
 			const [data, setData] = React.useState(null);
@@ -5661,11 +6155,11 @@ window.__ModuleLoader__.load({
 			const [tab, setTab] = React.useState(initialBoardProject ? 'board' : 'main');
 			const [selected, setSelected] = React.useState('');
 			const [threadOpen, setThreadOpen] = React.useState(false);
-			const [draftMode, setMode] = React.useState('discuss');
-			const [qaTask, setQaTask] = React.useState(false);
-			const [taskDefinition, setTaskDefinition] = React.useState('');
-			const [qaChecklistText, setQaChecklistText] = React.useState('');
-			const [draft, setDraft] = React.useState('');
+			const [draftMode, setMode] = useProjectValue(projectId, 'discuss');
+			const [qaTask, setQaTask] = useProjectValue(projectId, false);
+			const [taskDefinition, setTaskDefinition] = useProjectValue(projectId, '');
+			const [qaChecklistText, setQaChecklistText] = useProjectValue(projectId, '');
+			const [draft, setDraft] = useProjectValue(projectId, '');
 			const [note, setNote] = React.useState('');
 			const [toasts, setToasts] = React.useState([]);
 			const [rightNote, setRightNote] = React.useState('');
@@ -5763,21 +6257,28 @@ window.__ModuleLoader__.load({
 			// 人员池拉取序号：并发/乱序响应只认最新一次。
 			const peopleSeqRef = React.useRef(0);
 			// 风险清单（R-07）：进入收件箱时拉取当前项目三类风险。
-			const [risksData, setRisksData] = React.useState(null);
+			const [riskSnapshot, setRiskSnapshot] = React.useState(null);
+			const risksData = riskSnapshot?.projectId === projectId ? riskSnapshot?.risks : null;
 			// R-18 任务事件历史。
 			const [taskEventsData, setTaskEventsData] = React.useState(null);
 			const riskSeqRef = React.useRef(0);
 			// R-18 任务事件历史（只读）。
-			function openTaskEvents(taskId, focus = 'timeline') {
+			function openTaskEvents(taskId, focus = 'timeline', background = false) {
 				const seq = ++historyRequest.current;
+				const task=data?.tasks?.find(row=>row.id===taskId);
 				fetch(`/ai-team/api/projects/${encodeURIComponent(projectId || '')}/tasks/${encodeURIComponent(taskId)}/events`, { headers: { accept: 'application/json' } })
 					.then(async (response) => {
 						const payload = await response.json().catch(() => null);
 						if (!response.ok) throw new Error(payload?.error?.message ?? ('HTTP ' + response.status));
-						if(seq===historyRequest.current) setTaskEventsData({ projectId,taskId,focus,request:seq, events:payload.events??[],
-							runs:payload.runs??[],actions:payload.actions??[],incompleteSessions:payload.incompleteSessions });
+						if(seq!==historyRequest.current)return;
+						setTaskEventsData(previous=>{
+							if(background && (previous?.taskId!==taskId || previous.projectId!==projectId))return previous;
+							return {...(background?previous:{projectId,taskId,focus,request:seq}),revision:task?.revision,replies:task?.replies,stale:false,
+								events:payload.events??[],runs:payload.runs??[],actions:payload.actions??[],incompleteSessions:payload.incompleteSessions};
+						});
 					})
-					.catch(() => { if(seq===historyRequest.current) setTaskEventsData({projectId,taskId,error:true}); });
+					.catch(() => { if(seq===historyRequest.current) setTaskEventsData(previous=>background?
+						previous?.taskId===taskId && previous.projectId===projectId ? {...previous,stale:true}:previous :{projectId,taskId,error:true}); });
 			}
 			// R-09 待验收跨项目队列。
 			const [pendingRows, setPendingRows] = React.useState(null);
@@ -5793,16 +6294,16 @@ window.__ModuleLoader__.load({
 					})
 					.catch((error) => setPendingError(error?.message ?? String(error)));
 			}
-			function loadRisks() {
+			function loadRisks(target = projectId) {
 				const seq = ++riskSeqRef.current;
-				fetch('/ai-team/api/risks' + (projectId ? '?project=' + encodeURIComponent(projectId) : ''), { headers: { accept: 'application/json' } })
+				fetch('/ai-team/api/risks' + (target ? '?project=' + encodeURIComponent(target) : ''), { headers: { accept: 'application/json' } })
 					.then(async (response) => {
 						const payload = await response.json().catch(() => null);
 						if (!response.ok) throw new Error(payload?.error?.message ?? ('HTTP ' + response.status));
 						if (seq !== riskSeqRef.current) return;
-						setRisksData(payload?.risks ?? null);
+						setRiskSnapshot({projectId:payload?.projectId ?? target, risks:payload?.risks});
 					})
-					.catch(() => { if (seq === riskSeqRef.current) setRisksData(null); })
+					.catch(() => { if (seq === riskSeqRef.current) setRiskSnapshot(null); })
 					.finally(() => { /* 风险区自带空态，不复用 people 的 loading */ });
 			}
 			// 最新 scope 镜像：SSE 回调在 effect 闭包里拿不到最新值。
@@ -5874,7 +6375,7 @@ window.__ModuleLoader__.load({
 			const jumpToLatest = mainFollow.jump;
 			// R-08 快捷键：composer 聚焦句柄 + `?` 帮助浮层开关。
 			const composerInputRef = React.useRef(null);
-			const [pendingFiles, setPendingFiles] = React.useState([]);
+			const [pendingFiles, setPendingFiles] = useProjectValue(projectId, []);
 			const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
 			const gPrefixRef = React.useRef(0);
 			// Latest-data mirror for effects that must react to `selected` alone,
@@ -6027,6 +6528,7 @@ window.__ModuleLoader__.load({
 					setProjectId(active?.id ?? data.projects[0]?.id ?? '');
 				}
 				if (selected && !data.tasks.some((task) => task.id === selected)) {
+					setThreadOpen(false);
 					setSelected(data.tasks[0]?.id ?? '');
 				}
 				if (!selected && data.tasks[0]) setSelected(data.tasks[0].id);
@@ -6137,8 +6639,14 @@ window.__ModuleLoader__.load({
 			}, []);
 
 			const historyRequest = React.useRef(0);
-			const predictionUsed = React.useRef(null);
+			const [predictionUsed,setPredictionUsed] = useProjectValue(projectId, null);
+			const [quickFor,setQuickFor]=React.useState('');
+			const [quickDraft,setQuickDraft]=useProjectValue(projectId, {});
+			const previews=React.useRef(new Set());
+			React.useEffect(()=>()=>{for(const url of previews.current) URL.revokeObjectURL?.(url);},[]);
+			React.useEffect(()=>{setQuickFor('');},[projectId,scope]);
 			const [centerFilter,setCenterFilter] = React.useState(null);
+			const [decisionFilter, setDecisionFilter] = React.useState(null);
 			if (phase === 'error' && !data) {
 				return h('div', { className: 'at-root', role: 'alert' },
 					h('div', { className: 'at-empty' },
@@ -6156,7 +6664,6 @@ window.__ModuleLoader__.load({
 			};
 			const blueprintProgress = data.project?.id === project?.id ? data.blueprint ?? null : null;
 			const mode = blueprintProgress ? 'discuss' : draftMode;
-			const humanId = (data.members ?? []).find((member) => member.kind === 'human')?.id ?? null;
 			const tasks = data.tasks;
 			const blueprintTask = blueprintProgress ? tasks.find((task) => task.id === blueprintProgress.taskId) : null;
 			const blueprintDecisions = blueprintProgress ? data.inbox.filter((item) => item.projectId === project.id
@@ -6164,7 +6671,7 @@ window.__ModuleLoader__.load({
 				&& (item.state === 'unread' || item.state === 'read')) : [];
 			const blueprintDecision = blueprintDecisions.find((item) => item.ref.humanOnly) ?? blueprintDecisions[0];
 			const boardTaskCount = tasks.filter((task) => ['pending', 'in_progress', 'pending_acceptance', 'done'].includes(task.status)).length;
-			const selectedTask = tasks.find((task) => task.id === selected) ?? tasks[0] ?? null;
+			const selectedTask = tasks.find((task) => task.id === selected) ?? (!selected ? tasks[0] : null) ?? null;
 			const thread = threadFor(data, selectedTask?.id);
 			const quadrants = deriveQuadrants(data);
 			// P1b：批量取消全部待处理（逐卡 task.cancel，Human-only；汇总结果）。
@@ -6271,11 +6778,23 @@ window.__ModuleLoader__.load({
 				return age > 72 * 60 * 60 * 1000 ? 'at-inboxstale2' : age > 24 * 60 * 60 * 1000 ? 'at-inboxstale' : '';
 			};
 			const inboxUnread = inboxItems.filter((item) => item.state === 'unread').length;
-			const q1Extra = inboxItems.filter((item) => item.requiresDecision === true && item.state === 'unread').length;
+			const decisionIds = new Set(quadrants?.q1?.inboxIds ?? quadrants?.q1?.items?.filter(item=>item.kind==='inbox').map(item=>item.id));
+			const projectDecisions = inboxItems.filter(item => (item.projectId ?? projectId) === projectId && decisionIds.has(item.id));
+			const decisionScope = decisionFilter?.projectId === projectId ? decisionFilter : null;
+			const visibleInbox = !decisionScope ? inboxItems : decisionScope.id
+				? projectDecisions.filter(item => item.id === decisionScope.id) : projectDecisions;
+			const centerScope = centerFilter?.projectId === projectId ? centerFilter : null;
 			const threadHead = thread?.headSeq ?? thread?.entries?.length ?? 0;
 			const followingOf = (card) => (Object.prototype.hasOwnProperty.call(follows, card.id) ? follows[card.id] : Boolean(card.following));
 
 			function say(text) { setNote(text); }
+			async function openRecordedSession(id) {
+				try {
+					const service=ctx?.get?.('uiWorkspace')??ctx?.uiWorkspace;
+					if(service?.openSession){await service.openSession(id);return;}
+				} catch { /* An archived or removed session may no longer open. */ }
+				say(t('agentChatUnavailable'));
+			}
 			function sayRight(text) {
 				setRightNote(text);
 				// 右侧提示只在 Thread 面板打开时可见：交接文档路径、归档失败、批量取消
@@ -6333,25 +6852,32 @@ window.__ModuleLoader__.load({
 			}
 			function openQuadrantItem(item, event) {
 				if (!item) return;
+				if (item.kind === 'inbox') {
+					if (projectDecisions.some(entry => entry.id === item.id)) showDecisions(item.id);
+					else say(t('quadrantMissing'));
+					return;
+				}
 				if (item.taskId) {
 					openTaskById(item.taskId, event);
 					return;
 				}
-				if (item.kind === 'inbox') {
-					closeMobile();
-					setScope('inbox');
-					setThreadOpen(false);
-					setNote(t('inboxTitle'));
-					return;
-				}
 				say(t('quadrantMissing'));
 			}
-			function viewQuadrant(key, sample) {
-				const ids = key === 'sample' ? sample : data.overview?.metricTasks?.[key];
-				if (ids) { setCenterFilter({projectId,ids}); setTab('center'); return; }
+			function drill(filter) {
+				setCenterFilter({projectId, ...filter});
+				selectTab('center');
+			}
+			function openEvidence(task, event) {
+				openTask(task, event);
+				openTaskEvents(task.id, 'evidence');
+			}
+			function viewQuadrant(key) {
+				if (key === 'q1' && projectDecisions.length && !boardTasks(tasks,key,quadrants).length) {
+					showDecisions();
+					return;
+				}
 				setBoardFilter(key);
-				setTab('board');
-				setNote('');
+				selectTab('board');
 				if (key === 'q4' || key === 'done') setDoneOpen(true);
 			}
 			function goConversation() {
@@ -6366,8 +6892,16 @@ window.__ModuleLoader__.load({
 				const node = mobileRef.current;
 				if (node) node.open = false;
 			}
+			function showDecisions(id) {
+				setDecisionFilter({projectId,id});
+				setMemberView(null);
+				setThreadOpen(false);
+				setScope('inbox');
+				setNote('');
+			}
 			function switchInbox() {
 				closeMobile();
+				setDecisionFilter(null);
 				setMemberView(null);
 				setScope('inbox');
 				setThreadOpen(false);
@@ -6431,14 +6965,17 @@ window.__ModuleLoader__.load({
 				if (nextScope === 'team') setTeamSwitching(true);
 				try {
 					await runCommand('project.activate', { projectId: next.id }, projectId || next.id);
-					if (nextScope !== 'team' || scopeRef.current === 'team') setScope(nextScope);
+					if (nextScope === 'project' || scopeRef.current === nextScope) setScope(nextScope);
 					setTab('main');
 					setMemberView(null);
 					setBoardFilter('all');
+					setCenterFilter(null);
+					setDecisionFilter(null);
 					setThreadOpen(false);
 					setReplies({});
 					await reloadData(next.id);
 					setProjectId(next.id);
+					if (nextScope === 'inbox' && scopeRef.current === 'inbox') loadRisks(next.id);
 					say(next.archived ? t('archivedNote') : t('projectSwitched'));
 					return true;
 				} catch (error) {
@@ -6603,7 +7140,6 @@ window.__ModuleLoader__.load({
 					setNewOpen(false);
 					setScope('project');
 					setTab('main');
-					setMode('discuss');
 					await reloadData(next.id);
 					setProjectId(next.id);
 					if (nBlueprintMode) setBlueprintOpen(next.id);
@@ -6645,12 +7181,12 @@ window.__ModuleLoader__.load({
 				// A stale response (superseded by a newer load) must not land.
 				if (next && seq === loadSeqRef.current) applyData(next);
 			}
-			async function runCommand(type, payload, targetProject = projectId) {
+			async function runCommand(type, payload, targetProject = projectId, correlationId) {
 				if (!targetProject) throw new Error(t('noProject'));
 				const response = await fetch('/ai-team/api/projects/' + encodeURIComponent(targetProject) + '/commands', {
 					method: 'POST',
 					headers: { 'content-type': 'application/json', accept: 'application/json' },
-					body: JSON.stringify({ type, payload }),
+					body: JSON.stringify({ type, payload, correlationId }),
 				});
 				const body = await response.json().catch(() => null);
 				if (!response.ok) {
@@ -6875,9 +7411,9 @@ window.__ModuleLoader__.load({
 					setMBusy(false);
 				}
 			}
-			function openMemberView(agent, event) {
+			function openMemberView(agent, event, target = projectId) {
 				closeMobile();
-				setMemberView({ id: agent.id, trigger: event?.currentTarget });
+				setMemberView({ projectId:target, id: agent.id, trigger: event?.currentTarget });
 				setThreadOpen(false);
 				setNote('');
 			}
@@ -7153,16 +7689,19 @@ window.__ModuleLoader__.load({
 				return [...people, ...cards];
 			}
 			async function openInboxTask(item) {
-				if (item.projectId && item.projectId !== projectId) {
-					const switched = await switchProject({ id: item.projectId, name: item.projectName });
+				const target = item.projectId ?? projectId;
+				const id = item.ref?.taskId;
+				if (!id) { say(t('quadrantMissing')); return; }
+				if (target !== projectId) {
+					const switched = await switchProject({ id: item.projectId, name: item.projectName }, 'inbox');
 					// 切换失败（含 project.activate 被拒）时中止：不把 selected 指向
 					// 本项目里不存在的任务卡（否则 effect 会误开第一张卡）。
 					if (!switched) return;
 				}
-				setScope('project');
-				setSelected(item.ref?.taskId ?? '');
-				setThreadOpen(true);
-				setRightNote('');
+				const current = dataRef.current;
+				const card = current?.project?.id === target && current.tasks.find(task => task.id === id);
+				if (!card) { say(t('quadrantMissing')); return; }
+				if (scopeRef.current === 'inbox') openTask(card);
 			}
 			async function answerDecision(item, answers, note) {
 				try {
@@ -7212,35 +7751,53 @@ window.__ModuleLoader__.load({
 				}
 			}
 			/** #65：选中/粘贴/拖入的文件立即上传进 DSH 附件存储；发送时只带已上传好的块。 */
-			function attachFiles(files) {
+			function attachFiles(files,change=setPendingFiles) {
 				for (const file of files) {
 					const id = 'att-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
 					const kind = attachmentKind(file);
 					const preview = kind === 'image' && typeof URL?.createObjectURL === 'function' ? URL.createObjectURL(file) : null;
 					const name = file.name || (kind === 'image' ? 'image' : 'file');
-					setPendingFiles((list) => [...list, { id, kind, name, size: file.size, preview, status: 'uploading', block: null, error: '' }]);
+					if (preview) previews.current.add(preview);
+					change((list) => [...list, { id, kind, name, size: file.size, preview, status: 'uploading', block: null, error: '' }]);
 					const query = new URLSearchParams({ kind, name, ...(kind === 'image' ? { type: file.type } : {}) });
 					fetch('/ai-team/api/attachments?' + query.toString(), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: file })
 						.then(async (response) => {
 							const body = await response.json().catch(() => null);
 							if (!response.ok || !body?.block) throw new Error(body?.error?.message ?? ('HTTP ' + response.status));
-							setPendingFiles((list) => list.map((item) => item.id === id ? { ...item, status: 'ready', block: body.block } : item));
+							change((list) => list.map((item) => item.id === id ? { ...item, status: 'ready', block: body.block } : item));
 						})
 						.catch((error) => {
 							const message = error?.message ?? String(error);
-							setPendingFiles((list) => list.map((item) => item.id === id ? { ...item, status: 'error', error: message } : item));
-							say(tf(t, 'attachFailed', { name, message }));
+							change((list) => list.map((item) => item.id === id ? { ...item, status: 'error', error: message } : item));
+							if (change===setPendingFiles) say(tf(t, 'attachFailed', { name, message }));
 						});
 				}
 			}
-			function removeAttachment(id) {
-				setPendingFiles((list) => {
+			function releasePreview(item) {
+				if (item?.preview && previews.current.delete(item.preview)) URL.revokeObjectURL?.(item.preview);
+			}
+			function removeAttachment(id,change=setPendingFiles) {
+				change((list) => {
 					const gone = list.find((item) => item.id === id);
-					if (gone?.preview && typeof URL?.revokeObjectURL === 'function') URL.revokeObjectURL(gone.preview);
+					releasePreview(gone);
 					return list.filter((item) => item.id !== id);
 				});
 			}
+			function updateQuick(change) {
+				setQuickDraft(prev=>({...prev,...change(prev)}));
+			}
+			async function dispatchQuick(text,files,correlationId) {
+				if (projectSwitchRef.current || dataRef.current?.project?.id!==projectId) throw new Error(t('projectSwitched'));
+				const body=isNewRequest(text)?text:t('quickPrefix')+text;
+				const blocks=files.map(file=>file.block);
+				const result=await runCommand('stream.post',{body,taskIds:[],...(blocks.length?{attachments:blocks}:{})},projectId,correlationId);
+				if (!result?.event?.id) throw new Error(t('quickMissingReceipt'));
+				files.forEach(releasePreview);
+				if (dataRef.current?.project?.id===projectId) void reloadData().catch(error=>say(error.message));
+				return result.event;
+			}
 			async function send() {
+				if (projectSwitchRef.current || dataRef.current?.project?.id!==projectId) return;
 				const text = draft.trim();
 				const withFiles = mode !== 'task' && pendingFiles.some((item) => item.status === 'ready');
 				if (!text && !withFiles) return;
@@ -7276,13 +7833,14 @@ window.__ModuleLoader__.load({
 						setQaChecklistText('');
 					} else {
 						const blocks = pendingFiles.filter((item) => item.status === 'ready').map((item) => item.block);
-						const feedback = predictionUsed.current;
+						const feedback = predictionUsed;
 						await runCommand('stream.post', { body: text, ...(feedback?.predictionId === data.nextInput?.id ? feedback : {}), ...(blocks.length > 0 ? { attachments: blocks } : {}) });
-						predictionUsed.current = null;
-						for (const item of pendingFiles) if (item.preview && typeof URL?.revokeObjectURL === 'function') URL.revokeObjectURL(item.preview);
+						setPredictionUsed(null);
+						pendingFiles.forEach(releasePreview);
 						setPendingFiles([]);
 					}
 					setDraft('');
+					if (projectSwitchRef.current || dataRef.current?.project?.id!==projectId) return;
 					say(mode === 'task' ? t('taskSent') : t('discussSent'));
 					await reloadData();
 				} catch (error) {
@@ -7477,8 +8035,17 @@ window.__ModuleLoader__.load({
 			const inPeople = scope === 'people';
 			const inTeam = scope === 'team';
 			const teamProject = project && project.id === projectId && data.project?.id === projectId && !project.archived ? project : null;
-			const memberViewAgent = data.agents.find((agent) => agent.id === memberView?.id) ?? null;
-			const memberViewTasks = memberViewAgent === null ? [] : tasks.filter((task) => task.ownerId === memberViewAgent.id || task.assigneeId === memberViewAgent.id);
+			const quickOwner=projectLead(data.agents,project);
+			const quickBlock=blueprintProgress ? {reason:'quickPilot',label:'blueprintViewRecord',action:()=>setBlueprintOpen(projectId)}
+				: runStopped ? {reason:'quickPaused',label:'quickResume',action:toggleRunState}
+				: !project?.workspacePath ? {reason:'workspaceRequired',label:'workspaceChoose',action:openWorkspaceEditor}
+				: quickOwner?.status==='failed' ? {reason:'delivery_failed',label:'memberProfileTitle',action:()=>openProfile(quickOwner)}
+				: quickOwner?.status==='retired' || !data.agents.some(a=>a.status!=='retired') ? {reason:'flowNoAgent',label:'addAgent',action:openAddAgent}
+				: data.heapPressure ? {reason:'heapPressure'}
+				: data.planOptions?.active && !quickDraft?.correlationId ? {reason:'quickPlanBusy', label:'taskDetail',
+					action:data.goalProgress?.focus ? ()=>openTaskById(data.goalProgress.focus) : null} : null;
+			const memberViewAgent = memberView?.projectId === projectId ? data.agents.find((agent) => agent.id === memberView.id) : null;
+			const memberViewTasks = memberViewAgent ? tasks.filter(task=>memberOfTask(task,memberViewAgent.id)) : [];
 			const headerTitle = inTeam ? t('teamManagement') : inPeople ? t('peopleTitle') : inInbox ? t('inboxTitle') : project ? '# ' + project.name : t('noProject');
 			// 只拿到名字的地方（消息、人员池、批量配置）按这张表找成员的头像参数。
 			rememberAvatars(data?.agents, talents);
@@ -7509,6 +8076,7 @@ window.__ModuleLoader__.load({
 			const body = inTeam
 				? h(TeamManagementPage, {
 					t, project: teamProject, projects: data.projects.filter((entry) => !entry.archived), agents: teamProject ? data.agents : [],
+					tasks, onMember:openMemberView,
 					switching: teamSwitching, onProject: (next) => switchProject(next, 'team'),
 					onAdd: openAddAgent, onAgent: openProfile, onChat: openAgentChat, onRecruit: recruit,
 					teams: teamList?.filter((entry) => !entry.broken) ?? null, selectedTeam, error: teamLoadError, onSelectTeam: setNTeam,
@@ -7521,14 +8089,22 @@ window.__ModuleLoader__.load({
 					error: peopleError,
 					loading: peopleLoading,
 					onRefresh: loadPeople,
-					localNames: new Set((data.agents ?? []).map((agent) => agent.name)),
-					onOpenPerson: (personName) => {
-						const agent = data.agents.find((candidate) => candidate.name === personName);
-						if (agent) { closeMobile(); openProfile(agent); } else say(t('quadrantMissing'));
-					},
-					onChatPerson: (personName) => {
-						const agent = data.agents.find((candidate) => candidate.name === personName);
-						if (agent) { closeMobile(); void openAgentChat(agent); } else say(t('quadrantMissing'));
+					agents:data.agents, projectId, onOpenPerson:openProfile, onChatPerson:openAgentChat,
+					onWork:async (person,row,memberIds,event)=>{
+						const next = data.projects.find(p=>p.id===row.projectId && !p.archived);
+						if (!next) { say(t('quadrantMissing')); return; }
+						const trigger = event?.currentTarget;
+						if (next.id !== projectId && !await switchProject(next,'people')) return;
+						const current = dataRef.current;
+						if (current?.project?.id !== next.id || scopeRef.current!=='people') return;
+						if (event) {
+							const agent = current.agents.find(a=>a.id===memberIds[0]);
+							if (agent) openMemberView(agent,{currentTarget:trigger},next.id);
+							else say(t('quadrantMissing'));
+							return;
+						}
+						setScope('project');
+						drill({projectId:next.id,memberIds,label:tf(t,'personWork',{name:person.name})});
 					},
 					onOpenProject: (targetId) => {
 						const target = data.projects.find((project) => project.id === targetId);
@@ -7543,9 +8119,11 @@ window.__ModuleLoader__.load({
 				? h('div', { className: 'at-stream', role: 'region', 'aria-label': t('inboxTitle') },
 					h('div', { className: 'at-streaminner' },
 						// 失败必须可见：不能把「拉取失败」渲染成「没有待验收」。
-						pendingError !== '' ? h('div', { className: 'at-peoplefail', role: 'status' }, tf(t, 'loadFailedBody') + (pendingError ? '（' + pendingError + '）' : '')) : null,
+						decisionScope ? h('div', {className:'at-boardbar'},h('span',{className:'at-filterchip'},project?.name+' · '+tf(t,'itemCount',{n:visibleInbox.length})),
+							h('button',{type:'button',className:'at-tasklink',onClick:switchInbox},t('filterClear'))) : null,
+						!decisionScope && pendingError !== '' ? h('div', { className: 'at-peoplefail', role: 'status' }, tf(t, 'loadFailedBody') + (pendingError ? '（' + pendingError + '）' : '')) : null,
 			// R-09 待验收跨项目队列。
-						pendingRows !== null && pendingRows.length > 0
+						!decisionScope && pendingRows !== null && pendingRows.length > 0
 							? h('details', { className: 'at-people', open: true },
 								h('summary', { className: 'at-peoplesum' },
 									h('span', { className: 'at-peoplename' }, t('pendingTitle')),
@@ -7558,7 +8136,7 @@ window.__ModuleLoader__.load({
 										h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => openInboxTask({ ref: { taskId: row.taskId }, projectId: row.projectId }) }, t('inboxOpenTask'))))))
 							: null,
 						// R-07 风险分区（三类需要 Human 注意的风险，进入收件箱时拉取）。
-						risksData && (risksData.counts.blocked + risksData.counts.failures + risksData.counts.staleDecisions) > 0
+						!decisionScope && risksData && (risksData.counts.blocked + risksData.counts.failures + risksData.counts.staleDecisions) > 0
 							? h('details', { className: 'at-people', open: true },
 								h('summary', { className: 'at-peoplesum' },
 									h('span', { className: 'at-peoplename' }, t('riskTitle')),
@@ -7577,7 +8155,7 @@ window.__ModuleLoader__.load({
 										h('span', { className: 'at-peopleprojectname' }, row.name),
 										h('span', { className: 'at-peoplefail', title: row.message ?? '' }, failureHuman(t, row.category ?? 'unknown')),
 										h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => {
-											const agent = data.agents.find((candidate) => candidate.name === row.name);
+											const agent = data.agents.find((candidate) => row.memberId ? candidate.id === row.memberId : candidate.name === row.name);
 											if (agent) { closeMobile(); openProfile(agent); } else say(t('quadrantMissing'));
 										} }, t('memberProfileTitle')))),
 									risksData.staleDecisions.map((row) => h('div', { key: 's' + row.itemId, className: 'at-peopleproject' },
@@ -7585,8 +8163,8 @@ window.__ModuleLoader__.load({
 										h('span', { className: 'at-peoplefail' }, tf(t, 'riskStaleHours', { n: row.waitingHours })),
 										row.taskId ? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => openInboxTask({ ref: { taskId: row.taskId }, projectId: projectId }) }, t('inboxOpenTask')) : null))))
 							: null,
-						inboxItems.length
-							? inboxItems.map((item) => h('div', { key: item.id, className: cx('at-inboxitem', inboxAge(item), item.state !== 'unread' && 'at-inboxdone') },
+						visibleInbox.length
+							? visibleInbox.map((item) => h('div', { key: (item.projectId ?? projectId)+':'+item.id, className: cx('at-inboxitem', inboxAge(item), item.state !== 'unread' && 'at-inboxdone') },
 								h('div', { className: 'at-inboxbody' },
 									h('div', { className: 'at-inboxtitle' },
 										item.type === 'decision_required'
@@ -7625,7 +8203,7 @@ window.__ModuleLoader__.load({
 									item.state === 'unread' && !(item.type === 'decision_required' && Array.isArray(item.ref?.questions) && item.ref.questions.length)
 										? h('button', { className: 'at-btn at-btn-small at-btn-primary', type: 'button', onClick: () => ackInbox(item) }, t('inboxAck'))
 										: null)))
-							: h(EmptyState, {
+							: decisionScope ? h('p',{className:'at-filternote',role:'status'},t('centerFiltered')) : h(EmptyState, {
 								t,
 								icon: 'inbox',
 								title: t('inboxEmptyTitle'),
@@ -7635,7 +8213,7 @@ window.__ModuleLoader__.load({
 				: tab === 'center' ? h(TaskCenter, { key:projectId, t, tasks, stream:data.stream, selectedId:threadOpen ? selected : null, onOpen:(task,event,focus)=>{ openTask(task,event); openTaskEvents(task.id,focus); },
 					decisions:inboxItems.filter(item=>item.requiresDecision && ['read','unread'].includes(item.state) && (!item.projectId || item.projectId===projectId)),
 					onAnswer:async (itemId,answers)=>{await runCommand('decision.answer',{itemId,answers});await reloadData();},
-					initialIds:centerFilter?.projectId === projectId ? centerFilter.ids : null, onClear:()=>setCenterFilter(null),
+					initialIds:drillTasks(data,centerScope), initialLabel:centerScope?.label, onClear:()=>setCenterFilter(null),
 					onMember:(id,event)=>{const member=data.agents.find(a=>a.id===id); if(member) openMemberView(member,event); else setCenterFilter({projectId,ids:tasks.filter(x=>x.assigneeId===id).map(x=>x.id)});},
 					onSend:async (body,targets,parentEventId,draftRevisions)=>{
 						const taskIds = targets.map(task=>task.id);
@@ -7674,17 +8252,17 @@ window.__ModuleLoader__.load({
 						onToggleFollow: toggleFollow,
 						filter: boardFilter,
 						onClearFilter: () => setBoardFilter('all'),
-						q1Extra,
-						onOpenInbox: switchInbox,
+						q1Extra:projectDecisions.length,
+						onOpenInbox: () => showDecisions(),
 						onBackMain: () => setTab('main'),
-						humanId,
+						agents:data.agents, onMember:openMemberView, onEvidence:openEvidence, onDrill:drill, quadrants,
 					})
 					: tab === 'situation'
 						? h(Situation, { t, projectId: project?.id, quadrants, tasks, overview: data.overview, counts: data.board?.counts, agents: data.agents,
-							onItem: openQuadrantItem, onViewAll: viewQuadrant, onTask: openTask, onAgent: openMemberView })
+							onItem: openQuadrantItem, onViewAll: viewQuadrant, onTask: openEvidence, onAgent: openMemberView, onDrill:drill, onSession:openRecordedSession })
 						: h(React.Fragment, null, h('div', { className: 'at-stream', role: 'tabpanel', id: 'at-panel-main', 'aria-labelledby': 'at-tab-main', ref: streamRef, onScroll: onStreamScroll },
 							h('div', { className: 'at-streaminner', role: 'log', 'aria-live': 'polite', 'aria-label': t('streamAria') },
-								blueprintProgress ? null : h(TeamPulse, { t, agents: data.agents, tasks, onOpen: openTask, onCancelAllPending: cancelAllPending, cancelBusy: cancelAllBusy }),
+								blueprintProgress ? null : h(TeamPulse, { t, agents: data.agents, tasks, onOpen: openTask, onCancelAllPending: cancelAllPending, cancelBusy: cancelAllBusy, onStatus:viewQuadrant, onMember:openMemberView }),
 								data.stream.length
 									? data.stream.map((item) => h(StreamMessage, {
 										key: item.id,
@@ -7726,6 +8304,23 @@ window.__ModuleLoader__.load({
 						h('div', { className: 'at-mobilepop' }, h(LeftPanel, leftProps))),
 					h('span', { className: 'at-topproject', title: headerTitle }, inInbox ? t('inboxTitle') + (unread ? ' · ' + unread : '') : inTeam ? t('teamManagement') : (project?.name ?? ''))),
 				h(ToastStack, { t, toasts, onClose: (id) => setToasts((prev) => prev.filter((toast) => toast.id !== id)) }),
+				teamProject && quickFor===projectId && scope==='project' ? h(QuickDispatch,{
+					key:projectId,t,project:teamProject,owner:quickOwner,onOwner:()=>openProfile(quickOwner),tasks,stream:data.stream,blocked:quickBlock,
+					draft:quickDraft,update:updateQuick,onClose:()=>setQuickFor(''),onSend:dispatchQuick,
+					onAttach:attachFiles,onRemove:removeAttachment,onTask:openTaskById,
+					onTrace:id=>{
+						goConversation();
+						setStreamHighlight(id);
+						requestAnimationFrame(()=>streamRef.current?.querySelector('.at-msg-highlight')?.scrollIntoView({block:'nearest'}));
+					},
+					onManual:!draft && !pendingFiles.length && !taskDefinition && !qaChecklistText ? text=>{
+						goConversation();
+						setMode('task');
+						setDraft(text);
+						updateQuick(()=>({text:'',correlationId:null}));
+						requestAnimationFrame(()=>composerInputRef.current?.focus({preventScroll:true}));
+					}:null,
+				}):null,
 				h('div', { className: cx('at-grid', threadOpen && selectedTask && 'at-withthread') },
 					h('aside', { className: 'at-left', role: 'region', 'aria-label': t('projectsAria') }, h(LeftPanel, leftProps)),
 					h('main', { className: 'at-center' },
@@ -7733,6 +8328,8 @@ window.__ModuleLoader__.load({
 						h('header', { className: 'at-chead' },
 							h(ProjectHeader, {
 								key:project?.id, t, title:headerTitle, project:inInbox || inPeople || inTeam ? null : project,
+								onDispatch:teamProject?()=>setQuickFor(projectId):null,
+								hasDraft:!!(quickDraft?.text || quickDraft?.files?.length),
 								goal:teamProject && data.goalProgress && !inInbox && !inPeople && !inTeam
 									? h(GoalList, { key: teamProject.id, t, progress: data.goalProgress, tasks, project: teamProject, agents:data.agents, planOptions:data.planOptions, onTask: openTaskById,
 										onPlan:async payload=>{
@@ -7802,10 +8399,11 @@ window.__ModuleLoader__.load({
 								h('button', { className: 'at-noteclose', type: 'button', 'aria-label': t('dismiss'), title: t('dismiss'), onClick: () => setNote('') }, h(Ico, { name: 'close', size: 12 })))) : null,
 						h('div', {className:'at-taskstage'}, body,
 						memberViewAgent ? h(MemberView, {
-							t, agent: memberViewAgent, tasks: memberViewTasks, onBack: closeMemberView,
+							key:projectId+':'+memberViewAgent.id, t, agent: memberViewAgent, tasks: memberViewTasks, onBack: closeMemberView,
 							onOpenTask: openTask, onOpenChat: openAgentChat, onOpenProfile: openProfile,
 						}) : null,
 						scope === 'project' && tab === 'main' && !memberViewAgent ? h(Composer, {
+							key:projectId,
 							t,
 							mode,
 							draft,
@@ -7820,7 +8418,7 @@ window.__ModuleLoader__.load({
 							onQaChecklist: setQaChecklistText,
 							onMode: blueprintProgress ? null : setMode,
 							prediction: data.nextInput,
-							onPrediction: (p,adopted)=>{ predictionUsed.current={predictionId:p.id,predictionAdopted:adopted}; },
+							onPrediction: (p,adopted)=>setPredictionUsed({predictionId:p.id,predictionAdopted:adopted}),
 							onDraft: setDraft,
 							onSend: send,
 							inputRef: composerInputRef,
@@ -7866,10 +8464,7 @@ window.__ModuleLoader__.load({
 						panelRef: rightRef,
 						replyRef,
 						taskEventsData: taskEventsData?.projectId === projectId ? {...taskEventsData,openRelated:openTaskById,numbers:Object.fromEntries(tasks.map(task=>[task.id,task.number])),
-							openSession:id=>{
-								const service = ctx?.get?.('uiWorkspace') ?? ctx?.uiWorkspace;
-								if (service?.openSession) service.openSession(id); else say(t('agentChatUnavailable'));
-							},
+							openSession:openRecordedSession,
 							onRecord:(record,open)=>setTaskEventsData(previous=>{
 								if(previous?.taskId!==selectedTask.id || previous.projectId!==projectId) return previous;
 								if(!record) return {...previous,active:null};
@@ -7878,6 +8473,12 @@ window.__ModuleLoader__.load({
 								return {...previous,active:open?{id:record.id,seq:record.seq}:null};
 							})} : null,
 						onLoadEvents: openTaskEvents,
+						onMember:(id,event)=>{
+							const member=data.agents.find(row=>row.id===id);
+							if(!member){sayRight(t('quadrantMissing'));return;}
+							setThreadOpen(false);
+							openMemberView(member,event);
+						},
 					})) : null)),
 					addOpen ? h(ModalBack, { busy: mBusy, onClose: () => setAddOpen(false) },
 						h('form', {
@@ -8171,7 +8772,8 @@ window.__ModuleLoader__.load({
 			return h('span', { style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'inherit' } }, h(PavilionMark, { size: 18 }));
 		}
 
-		function SessionSuggestion({sessionId,useSession,useInput,inputActions,t}) {
+		const suggestionSlot='conversation.input.placeholder';
+		function SessionSuggestion({sessionId,useSession,useInput,inputActions,t,slots}) {
 			const loaded = useSession(s=>s.openState==='open' && !s.removed);
 			const hasContent = useSession(s=>!s.blank);
 			const busy = useSession(s=>!!(s.running || s.awaitingFirstTurn || s.pendingSubmissions.length));
@@ -8255,38 +8857,55 @@ window.__ModuleLoader__.load({
 				return ()=>{controller.abort();clearTimeout(timer);};
 			},[sessionId,loaded,hasContent,busy,empty,compact,revision,inputActions,committed,visible]);
 			const shown = loaded && hasContent && (empty || compact) && hint?.busy===busy && hint.revision===revision ? hint : null;
+			// The overlay owns the only request. DSH elects the inline text only for
+			// editable, empty composers, and unmounts it to show its queue/lock hint.
+			const nativeText=slots && !compact ? shown?.text : null;
+			const [nativeCopy,setNativeCopy]=React.useState(null);
+			React.useLayoutEffect(()=>{
+				if (!nativeText) return;
+				return slots.register({
+					name:suggestionSlot,
+					select:owner=>owner.sessionId===sessionId?nativeText:null,
+				},({matched})=>h('span',{ref:setNativeCopy},matched));
+			},[slots,sessionId,nativeText]);
 			const accept = React.useCallback((text=shown?.text)=>{
 				if (!shown || !text) return false;
+				if (nativeText && (!nativeCopy?.isConnected || nativeCopy.textContent!==nativeText)) return false;
 				const span=compact?{...shown.span,start:shown.span.end}:shown.span;
 				if (!inputActions.insertText(text,span)) return false;
 				dismissed.current=shown.seq;
 				setHint(null);
 				return true;
-			},[shown,compact,inputActions]);
+			},[shown,compact,inputActions,nativeText,nativeCopy]);
 			React.useLayoutEffect(()=>{
 				if (!shown?.text || compact) return;
-				const ghost=copy.current;
+				const ghost=slots?nativeCopy:copy.current;
 				const card=ghost?.closest('[data-composer-card]');
-				const overlay=ghost?.closest('[data-composer-overlay]');
-				const placeholder=card?.querySelector('[data-composer-placeholder]');
-				if (!card || !overlay || !placeholder) return;
-				function align() {
-					const from=overlay.getBoundingClientRect();
-					const to=placeholder.getBoundingClientRect();
-					ghost.style.inset=(to.top-from.top)+'px '+(from.right-to.right)+'px auto '+(to.left-from.left)+'px';
+				if (!card) return;
+				let size;
+				if (!slots) {
+					const overlay=ghost.closest('[data-composer-overlay]');
+					const placeholder=card.querySelector('[data-composer-placeholder]');
+					if (!overlay || !placeholder) return;
+					function align() {
+						const from=overlay.getBoundingClientRect();
+						const to=placeholder.getBoundingClientRect();
+						ghost.style.inset=(to.top-from.top)+'px '+(from.right-to.right)+'px auto '+(to.left-from.left)+'px';
+					}
+					align();
+					size=new ResizeObserver(align);
+					size.observe(card);
+					size.observe(placeholder);
 				}
-				align();
-				const size=new ResizeObserver(align);
-				size.observe(card);
-				size.observe(placeholder);
 				function key(event) {
 					if (event.key!=='Tab' || event.defaultPrevented || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey
 						|| event.isComposing || !event.target.closest?.('[contenteditable="true"]')) return;
 					if (accept()) {event.preventDefault();event.stopPropagation();}
 				}
 				card.addEventListener('keydown',key,true);
-				return ()=>{size.disconnect();card.removeEventListener('keydown',key,true);};
-			},[shown,compact,accept]);
+				return ()=>{size?.disconnect();card.removeEventListener('keydown',key,true);};
+			},[shown,compact,accept,slots,nativeCopy]);
+			if (nativeText && !nativeCopy) return null;
 			if (!shown && !(loaded && hasContent && empty)) return null;
 			const count=shown?.followups?.length || 0;
 			const evaluating=!!shown?.refining;
@@ -8309,7 +8928,7 @@ window.__ModuleLoader__.load({
 					...children);
 			}
 			return h('div',{className:'at-session-ghost',role:shown?undefined:'status'},
-				!compact && shown?.text?h('span',{className:'at-session-copy',ref:copy},shown.text):null,
+				!slots && !compact && shown?.text?h('span',{className:'at-session-copy',ref:copy},shown.text):null,
 				h('div',{className:'at-session-tools'},
 					shown?.text?h('button',{type:'button',className:'at-session-accept',title:t('acceptNextInput')+' · '+shown.text,
 						'aria-label':t('acceptNextInput')+' · '+shown.text,onMouseDown:keepFocus,onClick:()=>accept()},
@@ -8402,9 +9021,12 @@ window.__ModuleLoader__.load({
 				name: 'sidebar.panellist', id: 'ai-team', order: 25, label: () => ctx.locale.bind(NS)('panel'),
 			}, PanelIcon));
 			ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: 'ai-team' }, () => h(TeamPanel)));
-			ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
-				name:'conversation.input.overlay',id:'ai-team-next-input',order:10,
-			}, props=>props.sessionId && h(SessionSuggestion,{...props,key:props.sessionId,t})));
+			ctx.slots.inject('conversation.input.overlay', () => {
+				const slots=ctx.slots.spec?.(suggestionSlot)?.kind==='chain'?ctx.slots:null;
+				return ctx.slots.register({
+					name:'conversation.input.overlay',id:'ai-team-next-input',order:10,
+				}, props=>props.sessionId && h(SessionSuggestion,{...props,key:props.sessionId,t,slots}));
+			});
 			ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
 				name: 'conversation.session.header.actions', id: 'ai-team-board', order: 25,
 			}, (props) => typeof layout()?.selectPanel === 'function' && h(SessionBoardShortcut, { ...props, t, openBoard })));

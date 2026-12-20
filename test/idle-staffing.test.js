@@ -28,6 +28,25 @@ test('idle developers each get a distinct claimable card in join order; the rest
 	assert.equal(plan.repeats, 0);
 });
 
+test('同批派活跳过写入冲突，后面的独立卡仍分派，等待释放的成员不再催主理人拆卡', () => {
+	const state = team([agent('a','开发','1'),agent('b','开发','2'),agent('c','开发','3')], [
+		task('first',1,{writeScopes:['src/auth/**']}),
+		task('wait',2,{writeScopes:['SRC/Auth/login.js']}),
+		task('other',3,{writeScopes:['src/other.js']}),
+	]);
+	const original = structuredClone(state);
+	const plan = idleNow(state);
+	assert.deepEqual(plan.claims, [{memberId:'a',taskId:'first'},{memberId:'b',taskId:'other'}]);
+	assert.deepEqual(plan.spare, []);
+	const wakes = planWakes(state, {event:{type:'pmo/staffing', payload:plan}});
+	assert.deepEqual(wakes.map(wake => [wake.memberId, wake.reason]), [['a','pmo_claim'],['b','pmo_claim']]);
+	assert.deepEqual(state,original,'规划不提前认领或改写看板');
+	for (const {taskId,memberId} of plan.claims) Object.assign(state.tasks[taskId],{status:'in_progress',assigneeId:memberId});
+	assert.equal(idleNow(state),null,'冲突卡仍在等待写范围释放');
+	state.tasks.first.status='pending_acceptance';
+	assert.deepEqual(idleNow(state).claims,[{memberId:'c',taskId:'wait'}]);
+});
+
 test('not idle: lead, QA, a developer holding any open card (incl. awaiting acceptance), one in a turn, failed members; empty board is left to continue/wave_done', () => {
 	const members = [
 		agent('dev1', '编程', '1', { sessionId: 's1' }), agent('dev2', '编程', '2'), agent('dev3', '编程', '3'), agent('gone', '编程', '4', { status: 'failed' }),

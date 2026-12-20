@@ -57,6 +57,26 @@ test('only the PMO speaks in the Main stream, as a milestone that never reads as
 	});
 });
 
+test('执行清单期间允许重取原交办回执，拒绝无法建卡的新交办，收尾后再发送可开新清单', async () => {
+	await withTeam(async ({service}) => {
+		const command = (type, payload, correlationId) => service.dispatch({type, projectId:'prj_v', actor:human, payload, correlationId});
+		const dispatch = key => command('stream.post', {body:'新任务：核验订单'}, key);
+		const sent = await dispatch('quick-first');
+		const plan = await command('project.plan', {goals:[{title:'订单',steps:[{title:'复核',assigneeId:'coder',resultDefinition:'完成核对'}]}]});
+		assert.equal(service.bootstrap('prj_v').planOptions.active, true);
+		assert.deepEqual(await dispatch('quick-first'), sent);
+		await assert.rejects(dispatch('quick-second'), {code:'E_TASK_BLOCKED'});
+		assert.equal(service.state.stream.length, 1);
+		await command('stream.post', {body:'请补充中文样例'});
+		assert.equal(service.state.goalPlanLocked, true);
+		const [task] = plan.tasks;
+		await command('task.cancel', {taskId:task.id, expectedRevision:task.revision, note:'本轮已结束'});
+		assert.equal(service.bootstrap('prj_v').planOptions.active, false);
+		await dispatch('quick-second');
+		assert.equal(service.state.goalPlanLocked, false);
+	});
+});
+
 test('开工整批列目标，验收前不越过焦点，返工与重放按原卡保留进度', async () => {
 	await withTeam(async ({ service, tool, as }) => {
 		const projectId = 'prj_v';
@@ -132,6 +152,63 @@ test('开工整批列目标，验收前不越过焦点，返工与重放按原�
 		assert.equal((await lead({ action: 'create', ...step('跳过第二轮清单') })).error.code, 'E_INVALID_STATE');
 		assert.equal((await lead(plan)).ok, true);
 		assert.equal(progress().goals.length, 4);
+	});
+});
+
+test('目标编排按全局序号并行开工，显式前置验收即解锁，省略前置汇合全部分支', async () => {
+	await withTeam(async ({service, tool, as}) => {
+		const command = (type, payload, actor = human) => service.dispatch({type, projectId:'prj_v', actor, payload});
+		await command('member.add', {id:'writer', name:'文案', kind:'agent'});
+		const step = (title, assigneeId, after) => ({title, assigneeId, after, writeScopes:[title], resultDefinition:'交付'+title});
+		const before = service.ledger.events.length;
+		const result = await tool.execute({action:'plan', goals:[
+			{title:'开发', steps:[step('接口','coder'), step('文档','writer',[])]},
+			{title:'验证', steps:[step('接口测试','lead',[1,1]), step('联调','coder'), step('交付','lead')]},
+		]}, as('s-lead'));
+		assert.equal(result.ok, true, JSON.stringify(result));
+		assert.equal(service.ledger.events.length, before + 1);
+		const [api, docs, check, integrate] = result.tasks;
+		assert.deepEqual(result.tasks.map(task => task.blockedBy), [[], [], [api.id], [docs.id,check.id], [integrate.id]]);
+		const wakes = planWakes(service.state, {event:service.ledger.events.at(-1)});
+		assert.deepEqual(wakes.map(wake => wake.taskId), [api.id,docs.id]);
+		const act = (action, task, memberId) => command('task.'+action, {
+			taskId:task.id, expectedRevision:service.state.tasks[task.id].revision,
+			summary:'提交', evidence:['result.md'], note:'验收',
+		}, memberId ? {kind:'agent', memberId} : human);
+		await Promise.all([act('claim',api,'coder'), act('claim',docs,'writer')]);
+		await act('submit',api,'coder');
+		await assert.rejects(act('claim',check,'lead'), {code:'E_TASK_BLOCKED'});
+		await act('accept',api);
+		await act('claim',check,'lead');
+		assert.equal(service.state.tasks[docs.id].status, 'in_progress');
+		await act('submit',check,'lead');
+		await act('accept',check);
+		await assert.rejects(act('claim',integrate,'coder'), {code:'E_TASK_BLOCKED'});
+		await act('submit',docs,'writer');
+		await act('accept',docs);
+		await act('claim',integrate,'coder');
+		assert.deepEqual(fold(service.ledger.events).tasks, service.state.tasks);
+	});
+});
+
+test('编排拒绝非法前置且整批不落账，同人和写入冲突只等待实际相关的分支', async () => {
+	await withTeam(async ({service}) => {
+		const command = (type, payload) => service.dispatch({type, projectId:'prj_v', actor:human, payload});
+		for (const id of ['web','api']) await command('member.add',{id,name:id,kind:'agent'});
+		const step = (title, assigneeId, scope, after) => ({title, assigneeId, writeScopes:[scope], resultDefinition:title, after});
+		const plan = steps => command('project.plan', {goals:[{title:'功能联调', steps}]});
+		const one = step('准备接口','coder','src/api/**');
+		const before = service.ledger.events.length;
+		for (const invalid of [null, '1', 1, [0], [-1], [1.5], ['1'], [2], [1,3]]) {
+			await assert.rejects(plan([one, step('页面','web','web/',invalid)]), {code:'E_INVALID_ARGUMENT'});
+		}
+		assert.equal(service.ledger.events.length, before);
+		assert.deepEqual(service.state.tasks,{});
+		const {tasks} = await plan([one, step('页面','web','web/',[]), step('补全接口','api','SRC/API/user.js',[]),
+			step('更新说明','coder','README.md',[]), step('串联','lead','web/app.js',[3]),
+			step('核对','lead','checks',[]), step('验收','coder','test')]);
+		const [a,b,c,d,e,f] = tasks;
+		assert.deepEqual(tasks.map(task=>task.blockedBy), [[],[],[a.id],[a.id],[b.id,c.id],[e.id],[d.id,f.id]]);
 	});
 });
 
