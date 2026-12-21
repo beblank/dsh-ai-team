@@ -25,7 +25,7 @@
 
 把一句话交给团队，在同一张任务卡里看谁在做、交了什么、凭什么通过。主理人拆任务，执行人提交实物，验收人按约定复核。
 
-[![新版工作区总览，查看最近交付、待你处理的事项和任务依赖](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.202/site/screens/overview.png)](https://suifei.github.io/dsh-ai-team/gallery.html#10)
+[![新版工作区总览，查看最近交付、待你处理的事项和任务依赖](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.203/site/screens/overview.png)](https://suifei.github.io/dsh-ai-team/gallery.html#10)
 
 从总览点指标查看对应的任务，按 **G** 再按 **F** 搜索项目、成员和卡片。点击截图可看原图，左右方向键切换场景。
 
@@ -39,14 +39,14 @@
 
 在项目的主对话、看板、任务中心或总览，点右上角 **＋ 派任务**。写一句「修复订单导出乱码，用中文和英文订单各验一次，附上结果」，可直接粘贴截图或拖入文件。点 **派任务** 或按 **Ctrl / ⌘ + Enter**，项目负责人会收到交办，无需 @ 成员。回执里可以打开原消息，团队关联任务后可直接点卡号跟进。
 
-[![快速派任务，在一个输入框里说明修复目标和中英文验收标准，附上两份演示文件](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.202/site/screens/dispatch.png)](https://suifei.github.io/dsh-ai-team/gallery.html#22)
+[![快速派任务，在一个输入框里说明修复目标和中英文验收标准，附上两份演示文件](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.203/site/screens/dispatch.png)](https://suifei.github.io/dsh-ai-team/gallery.html#22)
 
 **跟进时打开任务中心。** 搜索任务名、成员或进度，点状态筛选。点「来源」找回附件，点「进度」看协作回放，点「审查」查退回原因。清单按最近活动倒序排列，旧任务有了新讨论也会回到前面。总览的交付指标和成员的每日交付都能查到对应任务。[查看数据与钻取清单](./GUIDE.md#工作台数据与钻取清单)
 
 <details>
 <summary>查看任务卡里的原始指令和两份附件</summary>
 
-[![任务详情中的来源指令，附有交办时上传的样例和说明](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.202/site/screens/source.png)](https://suifei.github.io/dsh-ai-team/gallery.html#23)
+[![任务详情中的来源指令，附有交办时上传的样例和说明](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.203/site/screens/source.png)](https://suifei.github.io/dsh-ai-team/gallery.html#23)
 
 点证据数回看当轮提交。宽窗口在清单右侧展开详情，窄窗口从下方展开。按 Esc 回到原行，保留搜索词和阅读位置。在某条记录下提问时，回复会带上引用。
 
@@ -60,7 +60,7 @@
 
 | 在工作区继续对话 | 编辑这位成员的资料 |
 | --- | --- |
-| [![成员对话中追问订单导出的复验方法，回复出现在同一窗口](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.202/site/screens/member-chat.png)](https://suifei.github.io/dsh-ai-team/gallery.html#25) | [![新版成员资料展示职责、工作方式和备忘，可直接切回对话或任务](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.202/site/screens/member-profile.png)](https://suifei.github.io/dsh-ai-team/gallery.html#26) |
+| [![成员对话中追问订单导出的复验方法，回复出现在同一窗口](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.203/site/screens/member-chat.png)](https://suifei.github.io/dsh-ai-team/gallery.html#25) | [![新版成员资料展示职责、工作方式和备忘，可直接切回对话或任务](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.203/site/screens/member-profile.png)](https://suifei.github.io/dsh-ai-team/gallery.html#26) |
 
 点成员旁的铅笔或对话顶部的 **成员资料**，就能调整职责、模型和技能。复制成员、重置会话和离开团队收在 **协作与管理**。两张图来自隔离的 DSH 和受控模型，订单、对话和工作区均为演示数据。点图查看原图，或阅读[成员使用手册](https://suifei.github.io/dsh-ai-team/teams.html)。
 
@@ -68,7 +68,7 @@
 
 在 **任务中心 → 依赖图** 拖动画布，用滚轮或双指缩放。点「适应画布」查看全部任务，点「定位当前任务」回到正在做的那张卡。顺着橙色连线找出还没完成的前置步骤，点编号打开原卡。
 
-[![工作流画布，三列任务按依赖排列，橙色连线指向尚在等待的任务](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.202/site/screens/workflow.png)](https://suifei.github.io/dsh-ai-team/gallery.html#13)
+[![工作流画布，三列任务按依赖排列，橙色连线指向尚在等待的任务](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.203/site/screens/workflow.png)](https://suifei.github.io/dsh-ai-team/gallery.html#13)
 
 大项目示例包含 535 张任务卡和 500 条连线。可对照查看[当前步骤](https://suifei.github.io/dsh-ai-team/gallery.html#14)、[全局分布](https://suifei.github.io/dsh-ai-team/gallery.html#15)和[深色小窗口](https://suifei.github.io/dsh-ai-team/gallery.html#20)。
 
@@ -88,11 +88,11 @@
 
 **只有一名 QA，其他任务要排队吗？** 普通卡优先交给默认验收人。忙时，其他空闲 QA、评审或未认领过该卡的同事可以分担。每人一次验一张，每版只派给一人。在下面这次隔离实测中，9 张普通卡分给 9 位成员，最多 8 人同时验收，最终 9 张都通过了验收。
 
-[![多 Agent 并行验收，审查列显示每张卡的验收人，顶部显示占用和排队人数](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.202/site/screens/parallel-review.png)](https://suifei.github.io/dsh-ai-team/gallery.html#4)
+[![多 Agent 并行验收，审查列显示每张卡的验收人，顶部显示占用和排队人数](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.203/site/screens/parallel-review.png)](https://suifei.github.io/dsh-ai-team/gallery.html#4)
 
 **指定独立 QA 时怎么办？** 只有符合条件的 QA 才能接单。出现积压时，点 **并发 → 增加一名 QA**，为当前项目正式增员。新增成员用默认模型，工作时占用名额并产生相应的模型用量。原验收人继续手里的任务。对照[增员前](https://suifei.github.io/dsh-ai-team/gallery.html#1)与[增员后](https://suifei.github.io/dsh-ai-team/gallery.html#3)，可以看到同一批 9 张卡从单人验收变成两人并行，最后全部通过。不可逆操作仍须你亲自确认。
 
-[![增加第二名 QA 后，2 人同时核对不同的卡，7 张卡等待合格验收人](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.202/site/screens/add-qa.png)](https://suifei.github.io/dsh-ai-team/gallery.html#2)
+[![增加第二名 QA 后，2 人同时核对不同的卡，7 张卡等待合格验收人](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.203/site/screens/add-qa.png)](https://suifei.github.io/dsh-ai-team/gallery.html#2)
 
 <details>
 <summary>对比运行名额排队与任务依赖，查看 6、8、12 人并发记录</summary>
@@ -324,6 +324,8 @@ dsh --profile web --no-open --port 33271
 <!-- readme: contributors -end -->
 
 ## 最近更新
+
+**0.4.203**　文渊阁不再自动收起 DSH 侧栏。macOS 手动收起侧栏后，左上角的窗口按钮和文渊阁标题分开显示。[查看展开和收起效果](https://suifei.github.io/dsh-ai-team/gallery.html#27)
 
 **0.4.202**　点头像就能在工作区继续成员对话，切换任务时保留草稿。点铅笔打开新版成员资料。[查看对话](https://suifei.github.io/dsh-ai-team/gallery.html#25) · [查看资料](https://suifei.github.io/dsh-ai-team/gallery.html#26)
 
