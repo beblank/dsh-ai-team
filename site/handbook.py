@@ -80,7 +80,7 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
 
     install = readme["快速开始"]
     task = readme["从一句话到一张任务卡"]
-    main_chat = _part(guide["按窗口宽度阅读主对话"], "主对话的消息区")
+    main_chat = guide["按窗口宽度阅读主对话"]
     parallel = readme["怎么看哪些 Agent 正在同时执行？"]
     suggestions = readme["DSH 会话里的下一步建议"]
     delivery = guide["对比优化前后的交付"]

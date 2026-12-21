@@ -35,6 +35,7 @@ window.__ModuleLoader__.load({
 		// </form-controls>
 		const NS = 'agentTeam';
 		const PKG = '@suifei/dsh-ai-team';
+		const WEBSITE = 'https://suifei.github.io/dsh-ai-team/index.html';
 
 		const zh = {
 			acceptNextInput: '采纳下一步建议',
@@ -180,6 +181,7 @@ window.__ModuleLoader__.load({
 			spike: 'AI Team',
 			spikeTitle: '文渊阁 AI Team 工作台：修书、校勘、纂辑；方向、验收与账本。',
 			navAria: '页面导航',
+			websiteGuide: '官网与手册',
 			menu: '目录',
 			menuAria: '打开项目与成员目录',
 			projectsAria: '项目',
@@ -875,6 +877,7 @@ window.__ModuleLoader__.load({
 			spike: 'AI Team',
 			spikeTitle: 'Wenyuan Pavilion AI Team workbench: compile, collate, edit; direction, acceptance and ledger.',
 			navAria: 'Page navigation',
+			websiteGuide: 'Website & guide',
 			menu: 'Menu',
 			menuAria: 'Open the project and member menu',
 			projectsAria: 'Projects',
@@ -1885,6 +1888,7 @@ window.__ModuleLoader__.load({
 			.at-nav { display: flex; flex-direction: column; gap: 1px; }
 			.at-navrow { width: 100%; min-height: 35px; display: flex; align-items: center; gap: 10px; padding: 0 8px; border: 0; border-radius: var(--dsw-radius-md); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 13px; line-height: 18px; text-align: left; cursor: pointer; }
 			.at-navrow svg { width:16px; height:16px; color:inherit; }
+			a.at-navrow { text-decoration:none; }
 			.at-navrow:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
 			.at-navrow.at-on,.at-prow.at-on { background:var(--dsw-alias-bg-layer-1); box-shadow:var(--at-lift); color:var(--dsw-alias-label-primary); font-weight:600; }
 			.at-navrow.at-on svg { color:var(--at-ink); }
@@ -5253,6 +5257,8 @@ window.__ModuleLoader__.load({
 						onClick: onTeam,
 					}, h(Ico, { name: 'users' }), h('span', null, t('teamManagement')),
 						local ? h('span',{className:'at-count'},tf(t,'memberAll',{n:activeAgents.length})) : null),
+					h('a', { className:'at-navrow', 'data-nav':'website', href:WEBSITE, target:'_blank', rel:'noopener noreferrer' },
+						h(Ico, { name:'external' }), h('span', null, t('websiteGuide'))),
 				),
 				h(ProjectList, { t, projects, archived, activeId:projectId, onProject, onNewProject, onFindOpen }),
 				shortcuts.length ? h('div', { className:'at-h' }, t('memberShortcuts')) : null,

@@ -1152,7 +1152,13 @@ test('workspace keeps one full member roster, team tabs and a project return pat
 		for (let n=3;n<=8;n++) data.agents.push({id:'a'+n,name:'协作者'+n,role:'设计',status:n===8?'retired':'running'});
 	}});
 	const current=cls=>find(render(),cls);
-	assert.deepEqual(byClass(render(),'at-navrow').map(node=>node.props['data-nav']),['inbox','team']);
+	const navRows = byClass(render(),'at-navrow');
+	assert.deepEqual(navRows.map(node=>node.props['data-nav']),['inbox','team','website']);
+	const website = navRows[2];
+	assert.equal(website.type,'a');
+	assert.equal(website.props.href,'https://suifei.github.io/dsh-ai-team/index.html');
+	assert.equal(website.props.target,'_blank');
+	assert.equal(website.props.rel,'noopener noreferrer');
 	assert.equal(current('at-pending').children[0],'未读 · 1');
 	assert.equal(byClass(current('at-member-shortcuts'),'at-agent').length,3);
 	assert.equal(current('at-roster'),undefined);
@@ -1161,6 +1167,8 @@ test('workspace keeps one full member roster, team tabs and a project return pat
 	const menu=current('at-mobile').props, node={open:true};
 	menu.onToggle({currentTarget:node,target:node});
 	assert.ok(find(current('at-mobilepop'),'at-members-all'));
+	assert.equal(byClass(current('at-mobilepop'),'at-navrow').find(row=>row.props['data-nav']==='website').props.href,
+		website.props.href);
 	node.open=false;
 	menu.onToggle({currentTarget:node,target:node});
 	current('at-teampulseowner').props.onClick({});
