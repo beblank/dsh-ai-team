@@ -75,7 +75,7 @@
       $('.viewer h1').textContent = title;
       document.title = title + ' · 文渊阁界面导览';
       $('#note').textContent = note;
-      const origin = image.startsWith('mac-') ? 'DSH Web · 模拟 macOS 布局'
+      const origin = image === 'conversation' || image.startsWith('mac-') ? 'DSH Web · 模拟 macOS 布局'
         : current <= 4 || current >= 22 ? 'DSH 实测 · 受控模型' : '界面演示 · 虚构数据';
       $('#source').textContent = group + '  /  ' + origin;
       $('#manual').href = doc + '.html';

@@ -57,7 +57,7 @@ def layout(slug, title, content, kind):
 
 
 def home():
-    tabs = [(10, "项目总览"), (13, "工作流画布"), (4, "并行验收"), (11, "团队管理"), (25, "成员对话"), (26, "成员资料")]
+    tabs = [(10, "项目总览"), (13, "工作流画布"), (4, "并行验收"), (5, "主对话"), (25, "成员对话"), (26, "成员资料")]
     demo = "".join(f'<button type="button" data-demo="{i}" aria-pressed="{str(i==10).lower()}">{label}</button>'
                    for i, label in tabs)
     intro = [

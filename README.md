@@ -33,6 +33,16 @@
 
 [验收分流](https://suifei.github.io/dsh-ai-team/gallery.html#1) · [工作区](https://suifei.github.io/dsh-ai-team/gallery.html#5) · [团队管理](https://suifei.github.io/dsh-ai-team/gallery.html#11) · [依赖画布](https://suifei.github.io/dsh-ai-team/gallery.html#13) · [小窗口与深色](https://suifei.github.io/dsh-ai-team/gallery.html#18) · [交办与回放](https://suifei.github.io/dsh-ai-team/gallery.html#22)
 
+### 主对话随工作区宽度变化
+
+消息区和输入框共用工作区的左右边距。窗口变窄时，顶部先保留项目名，工作目录让出空间，操作按钮按需换行。
+
+| 侧栏收起 · 宽窗口 | 侧栏展开 · 项目名完整显示 |
+| --- | --- |
+| [![宽窗口下消息区和输入框随工作区展开](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.203/site/screens/conversation.png)](https://suifei.github.io/dsh-ai-team/gallery.html#5) | [![侧栏展开后仍完整显示项目名和常用操作](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.203/site/screens/mac-main-expanded.png)](https://suifei.github.io/dsh-ai-team/gallery.html#29) |
+
+也可查看[窄窗布局](https://suifei.github.io/dsh-ai-team/gallery.html#30)。三张图来自隔离的 DSH Web，使用 macOS 布局模拟和虚构数据。
+
 ## 从一句话到一张任务卡
 
 第一次打开文渊阁，点 **新建项目**，写下想完成的事。确认工作目录后点 **创建并交办**，插件会根据目标取名并把首条消息交给新团队。想先看看团队配置，可以展开「名称和团队」或选择「仅创建项目」。
