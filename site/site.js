@@ -64,7 +64,7 @@
     function show() {
       const id = Number(location.hash.slice(1));
       current = Number.isInteger(id) && id >= 1 && id <= shots.length ? id : 1;
-      const [group, title, , note, doc] = shots[current - 1];
+      const [group, title, image, note, doc] = shots[current - 1];
       enlarge(false);
       img.onload = () => {
         img.classList.toggle('landscape', img.naturalWidth > img.naturalHeight);
@@ -75,7 +75,9 @@
       $('.viewer h1').textContent = title;
       document.title = title + ' · 文渊阁界面导览';
       $('#note').textContent = note;
-      $('#source').textContent = group + '  /  ' + (current <= 4 || current >= 22 ? 'DSH 实测 · 受控模型' : '界面演示 · 虚构数据');
+      const origin = image.startsWith('mac-') ? 'DSH Web · 模拟 macOS 布局'
+        : current <= 4 || current >= 22 ? 'DSH 实测 · 受控模型' : '界面演示 · 虚构数据';
+      $('#source').textContent = group + '  /  ' + origin;
       $('#manual').href = doc + '.html';
       $('#count').textContent = current + ' / ' + shots.length;
       index.forEach((link, i) => {

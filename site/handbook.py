@@ -132,6 +132,7 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
 
     add("workspace", "工作区与任务详情",
         _part(guide["工作台数据与钻取清单"], "工作台围绕", "从一次交办"),
+        "[侧栏展开](gallery.html#27) · [手动收起](gallery.html#28)（DSH Web 模拟 macOS 布局）",
         "[快速查找](gallery.html#7) · [任务清单](gallery.html#9) · [总览](gallery.html#10) · [查看关联流程图](./GUIDE.md#工作台数据与钻取清单)",
         "## 从交办到任务", guide["从交办到任务"],
         "## 从任务查明细", guide["从任务查明细"],

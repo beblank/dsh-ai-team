@@ -29,6 +29,8 @@
 
 从总览点指标查看对应的任务，按 **G** 再按 **F** 搜索项目、成员和卡片。点击截图可看原图，左右方向键切换场景。
 
+打开或离开文渊阁时，DSH 侧栏保持原样。想给工作区多留些空间，可以手动收起。对比[侧栏展开](https://suifei.github.io/dsh-ai-team/gallery.html#27)和[手动收起](https://suifei.github.io/dsh-ai-team/gallery.html#28)的效果（DSH Web 模拟 macOS 布局）。
+
 [验收分流](https://suifei.github.io/dsh-ai-team/gallery.html#1) · [工作区](https://suifei.github.io/dsh-ai-team/gallery.html#5) · [团队管理](https://suifei.github.io/dsh-ai-team/gallery.html#11) · [依赖画布](https://suifei.github.io/dsh-ai-team/gallery.html#13) · [小窗口与深色](https://suifei.github.io/dsh-ai-team/gallery.html#18) · [交办与回放](https://suifei.github.io/dsh-ai-team/gallery.html#22)
 
 ## 从一句话到一张任务卡

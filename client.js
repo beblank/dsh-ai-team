@@ -1831,6 +1831,17 @@ window.__ModuleLoader__.load({
 				0% { box-shadow: 0 0 0 0 var(--dsw-alias-state-business-primary); }
 				65%, 100% { box-shadow: 0 0 0 4px transparent; }
 			}
+			/* DSH owns the title bar. Keep the workbench (including fixed panels) in its
+			   own row below it. Only the free part of the strip can drag the window. */
+			.at-window { display:contents; }
+			html[data-platform="darwin"] :is([data-sidebar-collapsed], [data-sidebar-drawer]) .at-window {
+				display:grid; height:100%; min-height:0; min-width:0;
+				grid-template:var(--dsh-frame-top-clearance, 48px) minmax(0, 1fr) / minmax(0, 1fr);
+			}
+			html[data-platform="darwin"] :is([data-sidebar-collapsed], [data-sidebar-drawer]) .at-window::before {
+				content:""; margin-inline-start:var(--dsh-frame-leading-clearance, 0px);
+				-webkit-app-region:drag;
+			}
 			.at-root { height: 100%; min-width: 0; contain: layout; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); font-family: var(--dsw-font-family); font-size: 13px; line-height: 21px; container: at-wb / size; }
 			.at-root { --at-ink:var(--dsw-alias-state-business-primary); --at-wash:color-mix(in srgb,var(--at-ink) 8%,transparent);
 				--at-surface:color-mix(in srgb,var(--at-ink) 3.5%,var(--dsw-alias-bg-base));
@@ -7090,40 +7101,8 @@ window.__ModuleLoader__.load({
 			return [snapshot?.text ?? '', text => set({ text }), () => set(current => current === snapshot ? null : current)];
 		}
 
-		// The layout service exposes a toggle, not a getter. Read the shell's public
-		// state marker once. Never drive the narrow-screen navigation drawer.
-		function enterWorkspace(ctx, root) {
-			const layout=ctx?.get?.('layout');
-			const frame=root?.closest?.('[data-global-panel]')?.closest?.(':has(> [data-shell-bottom]):has(> [data-shell-overlay])');
-			if (!frame || typeof layout?.toggleSidebar!=='function' || typeof MutationObserver!=='function') return;
-			const wide=()=>window.innerWidth>=1024;
-			const collapsed=()=>frame.hasAttribute('data-sidebar-collapsed');
-			let observer;
-			const handle=requestAnimationFrame(()=>{
-				if (!root.isConnected || !wide() || collapsed() || layout.panelInfo?.getSnapshot?.().activePanelId!=='ai-team') return;
-				// A subsequent user toggle wins, including an expand followed by a collapse.
-				observer=new MutationObserver(records=>{
-					if (records.some(record=>record.oldValue!==null)) {
-						observer?.disconnect();
-						observer=null;
-					}
-				});
-				observer.observe(frame,{attributes:true,attributeOldValue:true,attributeFilter:['data-sidebar-collapsed']});
-				layout.toggleSidebar();
-			});
-			return ()=>{
-				cancelAnimationFrame(handle);
-				const restore=observer && frame.isConnected && wide() && collapsed() &&
-					!observer.takeRecords().some(record=>record.oldValue!==null);
-				observer?.disconnect();
-				if (restore) layout.toggleSidebar();
-			};
-		}
-
 		function Workbench({ t, ctx, initialBoardProject = '' }) {
 			const [phase, setPhase] = React.useState('loading');
-			const workspaceRef=React.useRef(null);
-			React.useEffect(()=>phase==='ready'?enterWorkspace(ctx,workspaceRef.current):undefined,[ctx,phase]);
 			const [data, setData] = React.useState(null);
 			const [loadError, setLoadError] = React.useState('');
 			const [projectId, setProjectId] = React.useState(initialBoardProject);
@@ -9414,7 +9393,7 @@ window.__ModuleLoader__.load({
 									}))),
 							h(JumpToLatest, { t, unseen: streamUnseen, onJump: jumpToLatest }));
 
-			return h('div', { className: 'at-root', ref:workspaceRef, role: 'region', 'aria-label': t('panel') },
+			return h('div', { className: 'at-root', role: 'region', 'aria-label': t('panel') },
 				h('div', { className: 'at-top' },
 					h('details', { className: 'at-mobile', ref: mobileRef, onToggle:e=>{
 						if (e.target === e.currentTarget) setMenuOpen(e.currentTarget.open);
@@ -10131,7 +10110,8 @@ window.__ModuleLoader__.load({
 				React.useEffect(() => {
 					if (entry === boardEntry) boardEntry = null;
 				}, [entry]);
-				return h(Boundary, { t }, h(Workbench, { t, ctx, initialBoardProject: entry?.projectId }));
+				return h('div', { className: 'at-window' },
+					h(Boundary, { t }, h(Workbench, { t, ctx, initialBoardProject: entry?.projectId })));
 			}
 			ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
 				name: 'sidebar.panellist', id: 'ai-team', order: 25, label: () => ctx.locale.bind(NS)('panel'),

@@ -73,7 +73,7 @@ def home():
   <div class="wrap"><div class="intro">
     <a class="version" href="changes.html"><span>v{VERSION}</span>DeepSeek Harness 插件 {ARROW}</a>
     <h1>一句话，调动<br><em>一支 AI 团队。</em></h1>
-    <p>把目标交给文渊阁。多位 Agent 并行执行、独立验收，<br class="wide">每一步都有据可查。</p>
+    <p>多位 Agent 并行执行、独立验收。<br class="wide">在同一个工作区看进度、与成员对话、核对交付。</p>
     <div class="ctas"><a class="gold" href="start.html">快速开始 {ARROW}</a><a class="outline" href="gallery.html#5">浏览界面</a></div>
   </div></div>
 </section>

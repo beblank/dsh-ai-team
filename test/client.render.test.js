@@ -1715,6 +1715,7 @@ test('headless render: workbench main path evaluates every component without ref
 	// function body and props expression runs here.
 	const tree1 = mainRender();
 	assert.ok(tree1, 'render must return an element tree');
+	assert.equal(byClass(tree1, 'at-window').length, 1, 'loading respects the window controls');
 
 	// Let the async bootstrap fetch resolve, then re-render with data.
 	await new Promise((resolve) => setTimeout(resolve, 20));
@@ -1724,6 +1725,7 @@ test('headless render: workbench main path evaluates every component without ref
 	// inbox rows, pending queue, event history all evaluate now.
 	const tree2 = mainRender();
 	assert.ok(tree2, 're-render must return an element tree');
+	assert.equal(byClass(byClass(tree2, 'at-window')[0], 'at-root').length, 1, 'panels stay inside the safe area after bootstrap');
 	const dump2 = [];
 	const collect2 = (node) => {
 		if (typeof node === 'string') dump2.push(node);

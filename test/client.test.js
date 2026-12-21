@@ -3,55 +3,16 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 
-test('wide workbench borrows host sidebar space once and respects subsequent user toggles', async () => {
+test('workbench leaves sidebar ownership to DSH and separates macOS controls from its content', async () => {
 	const source = await readFile(new URL('../client.js', import.meta.url), 'utf8');
-	const setup = ({ width=1366, active='ai-team', collapsed=false }={}) => {
-		let frameCallback, listener, toggles=0;
-		const records=[];
-		const layout={
-			panelInfo:{getSnapshot:()=>({activePanelId:active})},
-			toggleSidebar(){
-				records.push({oldValue:collapsed ? '' : null});
-				collapsed=!collapsed;
-				toggles++;
-			},
-		};
-		const frame={hasAttribute:()=>collapsed,isConnected:true};
-		const enter=vm.runInNewContext(source.slice(source.indexOf('function enterWorkspace('), source.indexOf('function Workbench('))+'; enterWorkspace',{
-			window:{innerWidth:width},
-			requestAnimationFrame(cb){frameCallback=cb;return 1;},
-			cancelAnimationFrame(){frameCallback=undefined;},
-			MutationObserver:class {
-				constructor(callback){listener=callback;}
-				observe(target,options){assert.equal(target,frame);assert.equal(options.attributeOldValue,true);}
-				takeRecords(){return records.splice(0);}
-				disconnect(){listener=null;}
-			},
-		});
-		const leave=enter({get:()=>layout},{isConnected:true,closest:()=>({closest:()=>frame})});
-		return {leave,frame:()=>frameCallback?.(),flush:()=>listener?.(records.splice(0)),
-			toggle:()=>layout.toggleSidebar(),read:()=>[collapsed,toggles]};
-	};
-	for(const options of [{width:720},{collapsed:true},{active:'chat'}]){
-		const ui=setup(options);
-		ui.frame();ui.leave();
-		assert.equal(ui.read()[1],0);
-	}
-	const cancelled=setup();
-	cancelled.leave();cancelled.frame();
-	assert.deepEqual(cancelled.read(),[false,0]);
-	const normal=setup();
-	normal.frame();normal.flush();
-	assert.deepEqual(normal.read(),[true,1]);
-	normal.leave();
-	assert.deepEqual(normal.read(),[false,2]);
-	for(const flush of [true,false]){
-		const manual=setup();
-		manual.frame();manual.toggle();manual.toggle();
-		if(flush) manual.flush();
-		manual.leave();
-		assert.deepEqual(manual.read(),[true,3]);
-	}
+	assert.doesNotMatch(source, /\btoggleSidebar\b/, 'opening, resizing and leaving must not drive the host sidebar');
+	const selector = 'html[data-platform="darwin"] :is([data-sidebar-collapsed], [data-sidebar-drawer]) .at-window';
+	const [base, frame, strip] = source.split(selector);
+	assert.match(base, /\.at-window\s*\{\s*display:contents/);
+	assert.match(frame, /grid-template:\s*var\(--dsh-frame-top-clearance, 48px\) minmax\(0, 1fr\)/);
+	assert.ok(strip.startsWith('::before'));
+	assert.match(strip, /margin-inline-start:\s*var\(--dsh-frame-leading-clearance, 0px\)/);
+	assert.match(strip, /-webkit-app-region:\s*drag/);
 });
 
 test('client source contains the situation (four-quadrant) view', async () => {
