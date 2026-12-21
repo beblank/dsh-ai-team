@@ -70,4 +70,8 @@ test('editing settings is not a Human instruction: the autonomy budget and PMO n
 	assert.equal(next.pmoRoundsUsed, 2);
 	assert.equal(next.pmoFreeWave, false);
 	assert.equal(next.pmoNews, false);
+	const direct = applyEvent(next, {seq:7,type:'member/message',actor:human,at:now,payload:{memberId:'a1',direct:true,body:'解释一下这个步骤'}});
+	assert.equal(direct.pmoRoundsUsed,2);
+	assert.equal(direct.pmoFreeWave,false);
+	assert.equal(direct.pmoNews,false);
 });

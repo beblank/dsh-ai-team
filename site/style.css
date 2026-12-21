@@ -207,6 +207,11 @@ th:first-child { min-width:7em }
   article { padding-top:24px; font-size:15px }
 }
 /* On tall phones, use the space below a wide screenshot for browsing its index. */
+@media(max-width:510px) {
+  .tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; border:0 }
+  .tabs button { border:0; margin:0; border-radius:7px }
+  .tabs [aria-pressed=true] { background:#edf4fc }
+}
 @media(max-width:540px) and (min-height:680px) {
   .gallery main:has(figure:not(.full) .landscape) { grid-template-rows:min(68vw + 176px, 72dvh) minmax(0,1fr) }
   .gallery main:has(figure:not(.full) .landscape) .viewer { grid-row:1 }

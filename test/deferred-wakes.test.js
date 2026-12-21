@@ -182,6 +182,24 @@ test('a resume racing a held delivery retries promptly and a paused project cons
 	h.wakes.dispose();
 });
 
+test('暂停仍能补投用户与成员的直接对话，内存或目录门禁保留所有消息',async()=>{
+	const h = harness();
+	h.wakes.setPaused('prj_1', true);
+	const root = {};
+	h.wakes.defer(queued('mem_coder',{root,plan:{...plan('member_message'),directSeq:7}}));
+	h.wakes.defer(queued('mem_other',{kind:'inbox',plan:plan('member_message','mem_other')}));
+	h.wakes.capacityReleased(root);
+	assert.equal(h.live().length,0);
+	h.wakes.setPaused('prj_1', true, true);
+	assert.equal(h.live().length,1);
+	await h.fire(h.live()[0]);
+	assert.deepEqual(h.delivered.map(e=>e.plan.directSeq),[7]);
+	assert.equal(h.live().length,0);
+	h.wakes.setPaused('prj_1', false);
+	await h.fire(h.live()[0]);
+	assert.deepEqual(h.delivered.map(e=>e.memberId),['mem_coder','mem_other']);
+});
+
 test('message inbox keeps different source events, deduplicates a repeated event and serializes member deliveries', async t => {
 	const dir = mkdtempSync(join(tmpdir(), 'ai-team-inbox-'));
 	t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -733,10 +751,10 @@ test('index.js defers both kinds instead of recording a failure, redelivers thro
 	assert.match(catchBlock, /deferredWakes\.defer\(\{ kind: deferKind, sessionId: deferMember\?\.sessionId \?\? null, root: parentInfo\.agent, projectId: projectRuntime\.id, memberId: plan\.memberId, plan, retry \}\)/);
 	assert.match(catchBlock, /if \(deferKind === 'capacity' && !retry\)\s*\{\s*deferredWakes\.fillAvailable\(/, '初次入队核对是否错过释放事件');
 	assert.match(catchBlock, /return;\s*\}\s*$/, '暂存后退出本次投递，跳过失败记录');
-	assert.match(index, /await deliverWakePlans\(runtime, \[plan\], \{ retry: true, capacityRetry: kind === 'capacity' \}\);/, '只有已排队的容量补投可使用预留名额');
+	assert.match(index, /await deliverWakePlans\(runtime, \[plan\], \{ retry: true, capacityRetry: kind === 'capacity', human: !!plan.directSeq \}\);/, '只有已排队的容量补投可使用预留名额');
 	assert.match(index, /deferredWakes\.bindRoot\(projectId, value\.agent\)/, '恢复后按本项目的真实父代理绑定容量队列');
 	assert.match(index, /deferredWakes\.hasCapacityWaiter\(root, remainingSlots\)/, '新投递不能插队');
-	assert.match(index, /if \(paused\(runtime\)\) return false;/, '暂停期间保留待补投的计划');
+	assert.match(index, /if \(heap.active \|\| \(!plan.directSeq && paused\(runtime\)\)\) return false;/, '暂停期间保留自动派发计划，内存紧张时连直接对话一起暂存');
 	assert.match(index, /deferredWakes\.delivered\(projectRuntime\.id, plan\.memberId, /);
 	assert.match(index, /try \{ deferredWakes\.observe\(session, event\); \}/);
 	assert.match(index, /ctx\.on\('subagent\/end'/);

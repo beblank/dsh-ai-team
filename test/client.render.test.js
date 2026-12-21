@@ -456,7 +456,7 @@ function byClass(tree, className) {
 	return found;
 }
 
-async function dispatchHarness({upload,post,setup,browser,onFrame,get,bootstrap,teams,onRiskRequest,onKey}={}) {
+async function dispatchHarness({upload,post,setup,browser,onFrame,get,bootstrap,teams,onRiskRequest,onKey,history}={}) {
 	const source=await readFile(new URL('../client.js',import.meta.url),'utf8');
 	const data=structuredClone(BOOTSTRAP),React=makeReact(),commands=[],uploads=[];
 	data.projects[0].owner='a1';
@@ -475,6 +475,7 @@ async function dispatchHarness({upload,post,setup,browser,onFrame,get,bootstrap,
 		fetch:async(url,options)=>{
 			const ok=body=>({ok:true,json:async()=>body});
 			if (url.startsWith('/ai-team/api/bootstrap')) return bootstrap ? bootstrap(url,data) : ok(data);
+			if (history && url.includes('/members/') && url.includes('/history')) return history(url,options);
 			if (url.startsWith('/ai-team/api/risks') && onRiskRequest) { onRiskRequest(url); return ok(RISKS); }
 			if (url==='/ai-team/api/teams' && teams) return ok({teams:await teams});
 			if (url==='/ai-team/api/session-frame') { onFrame(JSON.parse(options.body).id); return ok({}); }
@@ -524,6 +525,121 @@ async function dispatchHarness({upload,post,setup,browser,onFrame,get,bootstrap,
 	};
 	return {data,commands,uploads,render,find,panel,editor,update,send,open,select,tick,idle,MAX_ATTACHMENTS,MAX_FILE_BYTES};
 }
+
+test('成员对话只读打开、向前翻页，按当前成员的回合事件刷新并保留早期记录',async()=>{
+	const frames={},reads=[];
+	let latest=[{seq:48,role:'user',text:'我提交的原文'},{seq:50,role:'assistant',text:'当前答复'}];
+	const {render,find,commands,tick}=await dispatchHarness({
+		browser:{EventSource:class {addEventListener(key,fn){frames[key]=fn;} close(){}}},
+		setup(data){data.agents[0].sessionId='session-a1';},
+		history(url){
+			reads.push(url);
+			const older=url.includes('?before=');
+			return {ok:true,json:async()=>({projectId:'prj_t',memberId:'a1',sessionId:'session-a1',
+				messages:older?[{seq:8,role:'assistant',text:'上一次的交付'}]:latest,nextBefore:older?null:'session-a1:46'})};
+		},
+	});
+	const chat=()=>find(render(),'at-memberchat');
+	const messages=()=>byClass(chat(),'at-msgt').map(el=>el.children[0]);
+	find(render(),'at-agentmain').props.onClick({});
+	chat();await tick();
+	assert.deepEqual(reads,['/ai-team/api/projects/prj_t/members/a1/history']);
+	assert.deepEqual(messages(),['我提交的原文','当前答复']);
+	assert.equal(find(chat(),'at-attachbtn'),undefined);
+	find(chat(),'at-chatolder').props.onClick();await tick();
+	assert.ok(reads[1].endsWith('?before=session-a1%3A46'));
+	assert.deepEqual(messages(),['上一次的交付','我提交的原文','当前答复']);
+	frames['member-history']({data:JSON.stringify({memberId:'a2'})});await tick();
+	assert.equal(reads.length,2);
+	latest=[...latest,{seq:53,role:'assistant',text:'下一条答复'}];
+	frames['member-history']({data:JSON.stringify({memberId:'a1'})});await tick();
+	assert.deepEqual(messages(),['上一次的交付','我提交的原文','当前答复','下一条答复']);
+	assert.deepEqual(commands,[]);
+});
+
+test('新成员对话只发给所选成员，失败保留正文，同一条重试复用标识，双击只投一次',async()=>{
+	let accepted=false;
+	const {render,find,commands,tick,update}=await dispatchHarness({
+		history:()=>({ok:true,json:async()=>({projectId:'prj_t',memberId:'a1',sessionId:null,messages:[]})}),
+		post:async()=>accepted ? {ok:true,json:async()=>({event:{seq:3}})} : {ok:false,json:async()=>({error:{message:'离线'}})},
+	});
+	find(render(),'at-agentmain').props.onClick({});
+	const control=k=>find(find(render(),'at-memberchat'),k).props;
+	const body='请先回答我。'+'细节'.repeat(900);
+	control('textarea');await tick();
+	update(control('textarea'),'长'.repeat(16001));
+	assert.equal(control('at-send').disabled,true);
+	update(control('textarea'),body);
+	const send=control('at-send').onClick;
+	send();send();await tick();
+	assert.equal(commands.length,1);
+	assert.equal(commands[0].type,'member.message');
+	assert.deepEqual(commands[0].payload,{memberId:'a1',sessionId:null,body,direct:true});
+	assert.equal(control('textarea').value,body);
+	assert.match(commands[0].correlationId,/^direct-/);
+	accepted=true;
+	control('at-send').onClick();await tick();
+	assert.equal(commands[1].correlationId,commands[0].correlationId);
+	assert.equal(control('textarea').value,'');
+	update(control('textarea'),body);
+	control('at-send').onClick();await tick();
+	assert.notEqual(commands[2].correlationId,commands[1].correlationId);
+});
+
+test('项目切换时同编号成员不能打开旧资料或对话，旧回调和迟到的备忘不能影响新成员',async()=>{
+	let resume, finishNote;
+	const {render,find,commands,tick,update,data}=await dispatchHarness({
+		bootstrap(url,state) {
+			const next=structuredClone(state);
+			const switching=next.project.id==='prj_other';
+			if(switching)next.agents[0].name='云帆';
+			const response={ok:true,json:async()=>next};
+			if(switching && !resume)return new Promise(resolve=>{resume=()=>resolve(response);});
+			return response;
+		},
+		post:cmd=>cmd.type==='member.note' ? new Promise(resolve=>{
+			finishNote=()=>resolve({ok:true,json:async()=>({member:{id:'a1',name:'青岚',notes:['旧项目备忘']}})});
+		}) : {ok:true,json:async()=>({})},
+	});
+	const current=key=>find(render(),key);
+	const profile=()=>current('at-profile-editor');
+	const click=key=>current(key).props.onClick({});
+	click('at-agentmain');
+	update(find(current('at-memberchat'),'textarea').props,'旧项目草稿');
+	const send=find(current('at-memberchat'),'at-send').props.onClick;
+	click('at-memberback');
+	click('at-agentmore');
+	const save=profile().props.onSubmit;
+	update(find(find(profile(),'at-inlineadd'),'input').props,'旧项目备忘');
+	find(find(profile(),'at-inlineadd'),'button').props.onClick();
+	find(find(profile(),'at-modalactions'),'button').props.onClick();
+	const switching=current('ProjectRow').props.onSelect(data.projects[1]);
+	await tick();
+	assert.equal(typeof resume,'function');
+	click('at-agentmore');
+	assert.equal(profile(),undefined);
+	click('at-agentmain');
+	assert.equal(current('at-memberview'),undefined);
+	send();
+	save({preventDefault(){}});
+	resume();
+	await switching;
+	await tick();
+	click('at-agentmore');
+	assert.equal(find(profile(),'input').props.value,'云帆');
+	finishNote();
+	await tick();
+	assert.match(find(profile(),'at-modaltitle').children.flat().join(''),/云帆/);
+	assert.equal(find(profile(),'at-notesbox'),undefined);
+	send();
+	save({preventDefault(){}});
+	await tick();
+	assert.deepEqual(commands.map(c=>c.type),['member.note']);
+	profile().props.onSubmit({preventDefault(){}});
+	await tick();
+	assert.equal(commands[1].url,'/ai-team/api/projects/prj_other/commands');
+	assert.equal(commands[1].payload.name,'云帆');
+});
 
 test('新建项目选团队后仍能直接交办，重试分别复用创建和交办凭据，刷新失败只重新读取',async()=>{
 	const next={id:'prj_next',name:'登录验收',workspacePath:'E:/demo'},events=[];
@@ -1486,6 +1602,7 @@ test('headless render: workbench main path evaluates every component without ref
 	const plans = [];
 	const verdicts = [];
 	const openedSessions = [];
+	const activations = [];
 	const React = makeReact();
 	const sandboxBox = { captured: null };
 	const sandbox = {
@@ -1536,7 +1653,7 @@ test('headless render: workbench main path evaluates every component without ref
 					return ok({});
 				}
 				if (command.type === 'member.activate') {
-					assert.equal(command.payload.memberId, 'a2');
+					activations.push(command.payload.memberId);
 					return ok({ sessionId: 'session-a2' });
 				}
 				assert.deepEqual(command, { type: 'project.activate', payload: { projectId: 'prj_other' } });
@@ -1729,9 +1846,12 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.equal(byClass(sessionButton, 'at-agentconfig').length, 1);
 	assert.equal(byClass(sessionButton, 'at-avatar').length, 1);
 	sessionButton.props.onClick();
-	assert.deepEqual(openedSessions, ['session-a1']);
+	assert.deepEqual(openedSessions, []);
+	assert.equal(byClass(mainRender(),'at-memberchat').length,1);
+	byClass(mainRender(),'at-memberoriginal')[0].props.onClick();
+	assert.deepEqual(openedSessions,['session-a1'],'only the explicit external action opens DSH');
 	assert.equal(byClass(mainRender(), 'at-modal').length, 0);
-	assert.equal(moreButton.props['aria-label'], 'agentTeam.moreActions');
+	assert.equal(moreButton.props['aria-label'], 'agentTeam.memberProfileTitleName');
 	moreButton.props.onClick();
 	assert.deepEqual(openedSessions, ['session-a1'], 'more actions must not open the session');
 	const profile = memberProfile();
@@ -1740,7 +1860,10 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.equal(byClass(mainRender(), 'at-modal').length, 0);
 	const newSessionButton = byClass(byClass(tree3, 'at-agent')[1], 'at-agentmain')[0];
 	await newSessionButton.props.onClick();
-	assert.deepEqual(openedSessions, ['session-a1', 'session-a2'], 'a member without a session is activated and then opened');
+	assert.deepEqual(openedSessions, ['session-a1']);
+	assert.deepEqual(activations, [], 'browsing a member must not wake it or send an introduction');
+	assert.equal(byClass(mainRender(),'at-memberoriginal').length,0);
+	byClass(mainRender(),'at-memberviewhead')[0].children[0].props.onClick();
 
 	assert.match(byClass(tree3, 'at-groupsummary')[0].children.join(''), /blocked=1\b/);
 	byClass(tree3, 'at-groupmore')[0].props.onClick();
@@ -2161,7 +2284,9 @@ test('headless render: workbench main path evaluates every component without ref
 	byClass(mainRender(), 'at-memberviewhead')[0].children[0].props.onClick();
 	assert.ok(find(mainRender(), node => node.type === 'TeamManagementPage'), 'member back returns to the team page');
 	await byClass(teamMemberRow, 'at-agentmain')[0].props.onClick();
-	assert.deepEqual(openedSessions, ['session-a1', 'session-a2', 'session-a1'], 'the team page uses the same session action');
+	assert.deepEqual(openedSessions, ['session-a1'], 'the team page stays inside the plugin too');
+	assert.ok(byClass(mainRender(),'at-memberchat').length);
+	byClass(mainRender(),'at-memberviewhead')[0].children[0].props.onClick();
 	byClass(teamMemberRow, 'at-agentmore')[0].props.onClick();
 	const teamProfile = memberProfile();
 	assert.ok(teamProfile, 'existing profile entry is available from the team page');

@@ -300,7 +300,13 @@ window.__ModuleLoader__.load({
 			agentOpen: '与 {name} 对话',
 			moreActions: '更多操作',
 			agentChat: '直接对话',
-			agentChatOpening: '正在打开对话…',
+			memberOriginal: '在 DSH 打开', memberEarlier: '查看更早的消息', memberChatTab: '对话',
+			memberDiscard: '资料有未保存的修改。放弃修改并继续？',
+			memberStart: '和 {name} 开始对话', memberStartHint: '直接提问或交代工作，发送后才会唤醒这位成员。',
+			memberEmpty: '这段会话还没有可显示的对话。', memberReadError: '暂时读不到会话记录，请重试。',
+			memberFailed: '成员当前不可用，请在成员资料中重试。', memberPaused: '项目已暂停，发送只会唤醒这位成员。',
+			memberLimit: '消息长度不能超过 16,000 个字符。', memberSettings: '成员管理',
+			memberDelivery_queued: '等待投递', memberDelivery_delivered: '已送达', memberDelivery_failed: '未送达，请检查成员状态后重发',
 			agentChatUnavailable: '宿主没有可用的 Session 打开能力。',
 			memberTasks: '成员任务',
 			memberNoTasks: '这位成员还没有任务',
@@ -400,7 +406,7 @@ window.__ModuleLoader__.load({
 			pmoLabel: 'PMO 自动',
 			pmoHint: '项目负责人会代做常规决策并继续派活。想自己决定时关闭，待决事项会送到收件箱。',
 			pmoEnable: '不想每一步都手动确认时开启，让项目负责人代做常规决策并继续派活。',
-			routingHint: '成员由 DSH 作为子智能体管理：在 DSH「管理的子智能体」面板中进入该成员会话可直接对话（保留上下文）；此处私信写入同一会话，成员下一轮回复。',
+			routingHint: '在工作区继续这位成员的 DSH 会话，查看历史和任务。',
 			runLabel: '项目运行',
 			runStateHint: '想暂停派发新任务时点这里。正在执行的回合仍能完成并提交结果。',
 			runResumeHint: '准备继续工作时点这里，恢复自动派发并补发仍有效的任务通知。',
@@ -515,7 +521,7 @@ window.__ModuleLoader__.load({
 			avatarTitle: '头像', avatarGender: '性别', avatarAge: '年龄', avatarRace: '种族', avatarArt: '画风', avatarHint: '头像按名字在本机生成（hash-avatar，自动更新到 npm 最新版）；改名会换一张脸，参数不变。',
 			avatar_southasian: '南亚人', avatar_seasian: '东南亚人', avatar_mideast: '中东人', avatar_latino: '拉丁裔', avatar_indigenous: '原住民', avatar_pacific: '太平洋岛民', avatar_elf: '精灵', avatar_orc: '兽人', avatar_goblin: '哥布林', avatar_troll: '巨魔', avatar_vampire: '吸血鬼', avatar_zombie: '僵尸', avatar_mummy: '木乃伊', avatar_oni: '鬼', avatar_tengu: '天狗', avatar_demon: '恶魔', avatar_angel: '天使', avatar_fairy: '仙子', avatar_mermaid: '人鱼', avatar_jinn: '灯神', avatar_dragon: '龙', avatar_kitsune: '九尾狐', avatar_qilin: '麒麟', avatar_phoenix: '凤凰', avatar_unicorn: '独角兽', avatar_nian: '年兽', avatar_tanuki: '狸猫', avatar_yeti: '雪怪', avatar_werewolf: '狼人', avatar_golem: '魔像', avatar_ghost: '幽灵', avatar_skeleton: '骷髅', avatar_slime: '史莱姆', avatar_cat: '猫', avatar_dog: '狗', avatar_fox: '狐狸', avatar_wolf: '狼', avatar_tiger: '老虎', avatar_lion: '狮子', avatar_leopard: '豹', avatar_panda: '熊猫', avatar_redpanda: '小熊猫', avatar_bear: '熊', avatar_koala: '考拉', avatar_raccoon: '浣熊', avatar_rabbit: '兔子', avatar_mouse: '老鼠', avatar_hamster: '仓鼠', avatar_hedgehog: '刺猬', avatar_capybara: '水豚', avatar_monkey: '猴子', avatar_ox: '牛', avatar_horse: '马', avatar_zebra: '斑马', avatar_giraffe: '长颈鹿', avatar_deer: '鹿', avatar_goat: '山羊', avatar_sheep: '绵羊', avatar_pig: '猪', avatar_elephant: '大象', avatar_snake: '蛇', avatar_frog: '青蛙', avatar_octopus: '章鱼', avatar_owl: '猫头鹰', avatar_penguin: '企鹅', avatar_rooster: '公鸡', avatar_chick: '小鸡', avatar_duck: '鸭子', avatar_parrot: '鹦鹉', avatar_bee: '蜜蜂', avatar_cyborg: '赛博格', avatar_android: '仿生人', avatar_hologram: '全息影像', avatar_robot: '机器人', avatar_ai: 'AI', avatar_alien: '外星人', avatar_insectoid: '虫族', avatar_mushroom: '蘑菇', avatar_pumpkin: '南瓜', avatar_snowman: '雪人', avatar_cactus: '仙人掌', avatar_star: '星星', avatar_any: '随机', avatar_art_flat: '扁平', avatar_art_pixel: '像素', avatar_art_ink: '水墨', avatar_art_comic: '漫画', avatar_art_sketch: '素描', avatar_art_neon: '霓虹', avatar_art_pop: '波普', avatar_art_mood: '心情', avatar_art_watercolor: '水彩', avatar_art_glitch: '故障', avatar_group_human: '人类', avatar_group_fantasy: '奇幻与神话', avatar_group_animal: '动物', avatar_group_scifi: '科幻与奇物', avatar_group_other: '其它',
 			avatar_male: '男', avatar_female: '女', avatar_neutral: '中性', avatar_baby: '婴儿', avatar_teen: '少年', avatar_youth: '青年', avatar_middle: '中年', avatar_old: '老年', avatar_asian: '黄种人', avatar_white: '白人', avatar_black: '黑人', avatar_brown: '棕色人种', avatar_auto: '不指定',
-			profileTabBasic: '资料', profileTabModel: '模型', profileTabSkills: '技能', profileTabCollab: '协作', profileNotes: '备忘', profileNotesEmpty: '还没有备忘。', profileSkillsEmpty: '还没装技能；在下面填技能名加一个，或到人才市场招已带技能的人才。',
+			profileTabBasic: '资料', profileTabModel: '模型', profileTabSkills: '技能', profileTabCollab: '协作与管理', profileNotes: '备忘', profileNotesEmpty: '还没有备忘。', profileSkillsEmpty: '还没装技能；在下面填技能名加一个，或到人才市场招已带技能的人才。',
 			teamPickDetail: '人才简介', teamPickDetailEmpty: '选择一位人才查看简介，再点「加入」添加到团队。', teamLeadMark: '负责人', projectTeamMembers: '团队成员 · {n} 位',
 			peopleModelBatch: '批量配置模型', peopleModelTitle: '配置模型', peopleModelHint: '选中的成员在其所在的全部项目里改用这个模型；之后仍可在成员资料里单独改。', peopleModelPick: '应用到 {n} 位', peopleModelAll: '全选', peopleModelNone: '全不选', peopleModelApply: '应用', peopleModelNeed: '先选模型', peopleModelDone: '已为 {people} 位成员配置 {model}（成功 {done} 处，失败 {failed} 处）。',
 			talentOfficial: '在线', catalogNone: '在线人才库：未同步（当前用插件内置）', catalogAt: '在线人才库：v{version} · {time} 同步', catalogSync: '同步在线库', catalogSyncing: '同步中…', catalogSyncHint: '从官方在线人才库（npmmirror / jsDelivr）取最新的人才与团队；逐文件校验，失败不影响现有的。你自建或改过的人才不受影响。', catalogUpdated: '已同步到 v{version}（{files} 个文件）。', catalogLatest: '已是最新 v{version}。', catalogFailed: '同步失败：{error}', catalogClear: '退回内置', catalogClearConfirm: '删掉本机的在线人才库，退回插件内置版本？你自建或改过的人才不受影响。',
@@ -583,9 +589,7 @@ window.__ModuleLoader__.load({
 			qaChecklist: 'QA 检查清单',
 			notePlaceholder: '加一条备忘…',
 			skillPlaceholder: '加一个技能，如 nuwa-skill',
-			messagePlaceholder: '给这位成员发私信…',
-			sendMessage: '发私信',
-			messageSent: '私信已发送并唤醒成员。',
+			messagePlaceholder: '发消息给 {name}，无需 @…',
 			addNote: '加备忘',
 			addSkill: '加技能',
 			retry: '重试',
@@ -991,7 +995,13 @@ window.__ModuleLoader__.load({
 			agentOpen: 'Chat with {name}',
 			moreActions: 'More actions',
 			agentChat: 'Direct chat',
-			agentChatOpening: 'Opening conversation…',
+			memberOriginal: 'Open in DSH', memberEarlier: 'Load earlier messages', memberChatTab: 'Chat',
+			memberDiscard: 'Discard unsaved profile changes and continue?',
+			memberStart: 'Chat with {name}', memberStartHint: 'Ask a question or give instructions. Sending your message wakes this teammate.',
+			memberEmpty: 'No visible messages in this session yet.', memberReadError: 'Could not load this conversation. Please retry.',
+			memberFailed: 'This member is unavailable. Retry from their profile.', memberPaused: 'Project paused. Sending wakes only this member.',
+			memberLimit: 'Messages cannot exceed 16,000 characters.', memberSettings: 'Manage member',
+			memberDelivery_queued: 'Queued', memberDelivery_delivered: 'Delivered', memberDelivery_failed: 'Not delivered. Check member status before resending.',
 			agentChatUnavailable: 'This host cannot open a Session.',
 			memberTasks: 'Their tasks',
 			memberNoTasks: 'No Task belongs to this member yet',
@@ -1091,7 +1101,7 @@ window.__ModuleLoader__.load({
 			pmoLabel: 'PMO auto',
 			pmoHint: 'The project lead makes routine decisions and assigns follow-up work. Turn off to review decisions in your inbox.',
 			pmoEnable: 'Turn on to let the project lead make routine decisions and assign follow-up work without waiting for you at each step.',
-			routingHint: 'Members are managed by DSH as subagents: open the subagent from the DSH managed-subagents panel to chat in that session directly (context preserved); a DM here is written into the same session and answered next round.',
+			routingHint: 'Continue this member’s DSH conversation and view their tasks in the workspace.',
 			runLabel: 'Project run',
 			runStateHint: 'Click to pause automatic dispatch. Active turns can still finish and submit their results.',
 			runResumeHint: 'Click to resume automatic dispatch and deliver outstanding task notifications that still apply.',
@@ -1206,7 +1216,7 @@ window.__ModuleLoader__.load({
 			avatarTitle: 'Avatar', avatarGender: 'Gender', avatarAge: 'Age', avatarRace: 'Kind', avatarArt: 'Style', avatarHint: 'Drawn locally from the name (hash-avatar, kept at the latest npm release); renaming gives a new face with the same settings.',
 			avatar_art_flat: 'Flat', avatar_art_pixel: 'Pixel', avatar_art_ink: 'Ink', avatar_art_comic: 'Comic', avatar_art_sketch: 'Sketch', avatar_art_neon: 'Neon', avatar_art_pop: 'Pop', avatar_art_mood: 'Mood', avatar_art_watercolor: 'Watercolor', avatar_art_glitch: 'Glitch', avatar_group_human: 'Human', avatar_group_fantasy: 'Fantasy', avatar_group_animal: 'Animal', avatar_group_scifi: 'Sci-fi', avatar_group_other: 'Other',
 			avatar_male: 'Male', avatar_female: 'Female', avatar_neutral: 'Neutral', avatar_baby: 'Baby', avatar_teen: 'Teen', avatar_youth: 'Young', avatar_middle: 'Middle-aged', avatar_old: 'Senior', avatar_asian: 'Asian', avatar_white: 'White', avatar_black: 'Black', avatar_brown: 'Brown', avatar_auto: 'Any',
-			profileTabBasic: 'Profile', profileTabModel: 'Model', profileTabSkills: 'Skills', profileTabCollab: 'Collaboration', profileNotes: 'Notes', profileNotesEmpty: 'No notes yet.', profileSkillsEmpty: 'No skills yet; add one by name below, or hire a talent that comes with skills.',
+			profileTabBasic: 'Profile', profileTabModel: 'Model', profileTabSkills: 'Skills', profileTabCollab: 'Manage', profileNotes: 'Notes', profileNotesEmpty: 'No notes yet.', profileSkillsEmpty: 'No skills yet; add one by name below, or hire a talent that comes with skills.',
 			teamPickDetail: 'Talent details', teamPickDetailEmpty: 'Pick a talent to see their details. Select Add to include them on the team.', teamLeadMark: 'Lead', projectTeamMembers: 'Team members · {n}',
 			peopleModelBatch: 'Set model for many', peopleModelTitle: 'Set model', peopleModelHint: 'The selected members switch to this model in every project they are in; each can still be changed in its profile.', peopleModelPick: 'Apply to {n}', peopleModelAll: 'All', peopleModelNone: 'None', peopleModelApply: 'Apply', peopleModelNeed: 'Pick a model first', peopleModelDone: 'Set {model} for {people} members ({done} ok, {failed} failed).',
 			talentOfficial: 'Online', catalogNone: 'Online catalog: not synced (using the built-in one)', catalogAt: 'Online catalog: v{version} · synced {time}', catalogSync: 'Sync online catalog', catalogSyncing: 'Syncing…', catalogSyncHint: 'Fetch the latest talents and teams from the official online catalog (npmmirror / jsDelivr); every file is verified, and a failed sync leaves the current one untouched. Your own and edited talents are not affected.', catalogUpdated: 'Synced to v{version} ({files} files).', catalogLatest: 'Already up to date (v{version}).', catalogFailed: 'Sync failed: {error}', catalogClear: 'Use built-in', catalogClearConfirm: 'Delete the local online catalog and go back to the built-in one? Your own and edited talents are not affected.',
@@ -1274,9 +1284,7 @@ window.__ModuleLoader__.load({
 			qaChecklist: 'QA checklist',
 			notePlaceholder: 'Add a note…',
 			skillPlaceholder: 'Add a skill, e.g. nuwa-skill',
-			messagePlaceholder: 'Message this member…',
-			sendMessage: 'Send message',
-			messageSent: 'Message sent and member woken.',
+			messagePlaceholder: 'Message {name} directly…',
 			addNote: 'Add note',
 			addSkill: 'Add skill',
 			retry: 'Retry',
@@ -2010,14 +2018,57 @@ window.__ModuleLoader__.load({
 			.at-agent-work:hover { background:var(--at-wash); }
 			/* 保留来源面板及其草稿、筛选与滚动位置，返回时恢复原有节点。 */
 			.at-taskstage:has(> .at-memberview) > :not(.at-memberview,.at-detail-layer) { display: none; }
-			.at-memberview { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; padding: clamp(10px, 3cqi, 18px); }
-			.at-memberviewhead,.at-memberviewbody { max-width:54rem; margin-inline:auto; }
-			.at-memberviewhead { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px; border:1px solid var(--dsw-alias-border-l1); border-radius:var(--dsw-radius-lg,12px); background:var(--dsw-alias-bg-layer-2); }
-			.at-memberviewid { display:flex; flex-direction:column; min-width:0; flex:1 1 7rem; }
-			.at-memberviewid strong { font-size: 15px; line-height: 22px; }
-			.at-memberviewid span { color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }
-			.at-memberviewactions { display: flex; gap: 6px; flex-wrap: wrap; }
-			.at-memberviewbody { padding-top:14px; }
+			.at-memberview { min-width:0; min-height:0; flex:1; display:flex; flex-direction:column; overflow-wrap:anywhere; }
+			.at-memberviewhead { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:12px clamp(12px,2cqi,24px); border-bottom:1px solid var(--dsw-alias-border-l1); }
+			.at-memberviewhead .at-agentphoto { position:relative; flex:none; }
+			.at-memberviewid { display:flex; flex-direction:column; min-width:0; flex:1; }
+			.at-memberviewid strong,.at-memberviewid span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+			.at-memberviewid strong { font-size:15px; line-height:22px; }
+			.at-memberviewid span { color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
+			.at-memberviewactions { display:flex; gap:6px; }
+			.at-memberviewhead .at-btn { min-height:30px; }
+			.at-memberviewhead .at-memberback { width:30px; padding:0; box-shadow:none; }
+			.at-memberviewbody { width:100%; max-width:58rem; padding:16px; margin-inline:auto; min-height:0; overflow:auto; overscroll-behavior:contain; }
+			.at-agent:has(.at-agentmain[aria-current=true]) { background:var(--at-wash); box-shadow:inset 2px 0 var(--at-ink); }
+			.at-agentmain[aria-current=true] .at-agentname { color:var(--at-ink); }
+			.at-memberchat { flex:1; display:flex; flex-direction:column; min-height:0; min-width:0; }
+			.at-chatlog { min-height:0; flex:1; overflow:auto; overscroll-behavior:contain; overflow-anchor:none; padding:0 clamp(12px,3cqi,24px); }
+			.at-chatlines,.at-memberchat .at-composerinner { max-width:52rem; margin-inline:auto; }
+			.at-chatlines { min-height:100%; display:flex; flex-direction:column; padding-bottom:18px; }
+			.at-chatbar { display:flex; align-items:center; justify-content:space-between; min-height:36px; }
+			.at-chatbar .at-chatrefresh { color:var(--dsw-alias-label-tertiary); padding:6px; }
+			.at-chatempty { margin:auto; padding-block:18px; display:grid; justify-items:center; gap:8px; color:var(--dsw-alias-label-secondary); font-size:13px; text-align:center; }
+			.at-chatempty strong { font-size:18px; margin-top:6px; color:var(--dsw-alias-label-primary); }
+			.at-chatrow { display:flex; align-items:flex-start; gap:12px; padding-block:12px; }
+			.at-chatmine { justify-content:flex-end; }
+			.at-chatcontent { min-width:0; }
+			.at-chatmeta { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 8px; color:var(--dsw-alias-label-tertiary); font-size:11px; line-height:20px; margin-bottom:4px; }
+			.at-chatmeta strong { color:var(--dsw-alias-label-primary); font-size:13px; font-weight:600; }
+			.at-chatrow .at-msgt { max-width:100%; font-size:14px; line-height:1.75; color:var(--dsw-alias-label-primary); }
+			.at-chatmine .at-chatcontent { max-width:86%; }
+			.at-chatmine .at-chatmeta { justify-content:flex-end; }
+			.at-chatmine .at-msgt { padding:10px 16px; background:var(--at-wash); border-radius:16px 4px 16px 16px; }
+			.at-chatnotice { display:flex; justify-content:center; gap:6px; padding:4px 12px; color:var(--dsw-alias-label-secondary); font-size:12px; }
+			.at-profileavatar summary { display:flex; align-items:center; cursor:pointer; gap:6px; color:var(--at-ink); font-size:12px; width:fit-content; }
+			.at-profileavatar[open] summary { margin-bottom:8px; }
+			.at-profile-tools .at-modalmeta { margin-inline-start:auto; }
+			.at-modal.at-profile-editor { --at-modal-width:56rem; gap:10px 0; }
+			.at-profile-editor .at-permbadge { justify-self:start; max-width:100%; }
+			.at-profile-editor .at-profileavatar:not([open]) { justify-self:start; }
+			.at-memberchat .at-send { order:1; margin-inline-start:auto; }
+			.at-memberchat .at-send:enabled { background:var(--dsw-alias-state-business-primary); }
+			.at-memberchat .at-barrow .at-hint { font-size:11px; }
+			.at-memberchat .at-chatnotice.at-agentfail { color:var(--dsw-alias-state-error-primary); }
+			@container at-center (max-width:46rem) {
+				.at-memberviewactions .at-btn span { display:none; }
+				.at-memberviewactions .at-btn { width:30px; padding:0; }
+			}
+			@container at-center (max-width:34rem) {
+				.at-memberviewhead { gap:8px; padding:8px 12px; }
+				.at-memberviewhead .at-membernav { order:1; flex-basis:100%; }
+				.at-membernav button { flex:1; justify-content:center; }
+				.at-chatmine .at-chatcontent { max-width:94%; }
+			}
 			.at-memberviewsub { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
 			.at-memberviewsub button[aria-pressed=true] { color:var(--at-ink); border-color:currentColor; background:var(--at-wash); }
 			.at-membertasklist { display: flex; flex-direction: column; gap: 6px; }
@@ -2029,7 +2080,6 @@ window.__ModuleLoader__.load({
 			@container at-center (max-width:34rem) {
 				.at-membertask { grid-template-columns:auto minmax(0,1fr) auto; }
 				.at-membertaskmeta { grid-column:2 / -1; }
-				.at-memberviewactions { flex-basis:100%; }
 			}
 			.at-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 			.at-chead { flex: 0 0 auto; padding: 14px 18px 0; min-width: 0; }
@@ -2829,6 +2879,7 @@ window.__ModuleLoader__.load({
 				'aria-hidden': 'true',
 				focusable: 'false',
 			};
+			if (name === 'external') return h('svg',common,h('path',{d:'M9 2.5h4.5V7M13.5 2.5 7 9M6 3H3v10h10v-3'}));
 			if (name === 'back') return h('svg', common, h('path', { d: 'M10 3 5 8l5 5' }));
 			if (name === 'search') return h('svg', common, h('circle',{cx:6.75,cy:6.75,r:4.75}),h('path',{d:'m10.5 10.5 4 4'}));
 			if (name === 'chat') return h('svg',common,h('path',{d:'M4 2.5h8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7l-4 2.5v-2.8a2 2 0 0 1-1-1.7v-5a2 2 0 0 1 2-2ZM5 6h6M5 8.5h3'}));
@@ -3094,7 +3145,7 @@ window.__ModuleLoader__.load({
 						h('time', { dateTime: iso(item.at) }, fmtTime(item.at)),
 						human && item.delivery ? h('span', { role: 'status' }, t('delivery_' + item.delivery)) : null,
 						human && item.delivery === 'workspace' ? h('button', { className: 'at-workspacebtn', type: 'button', onClick: onWorkspace }, t('workspaceChoose')) : null,
-						// 私信直达：Human 的话经同一通道写入该成员会话（原生会话只读）。
+						// 成员对话在工作区内打开，保留主对话的阅读位置。
 						agent && onChat ? h('button', { className: 'at-workspacebtn', type: 'button', title: t('routingHint'), onClick: () => onChat(agent) }, t('agentChat')) : null,
 					),
 					h('div', { className: 'at-msgt' }, item.body),
@@ -4714,7 +4765,7 @@ window.__ModuleLoader__.load({
 			active ? h(Ico, { name:'check', size:13 }) : null);
 		}
 
-		function AgentRow({ t, agent, onAgentMore, onAgentChat, onMember, taskCount }) {
+		function AgentRow({ t, agent, selected, onAgentMore, onAgentChat, onMember, taskCount }) {
 			const statusText = t(AGENT_STATUS[agent.status] ?? 'agentIdle');
 			const config = agent.config ?? null;
 			const model = config?.model ? config.model : t('agentDefaultModel');
@@ -4727,7 +4778,8 @@ window.__ModuleLoader__.load({
 					type: 'button',
 					'aria-label': tf(t, 'agentOpen', { name: agent.name }),
 					title: [tf(t,'agentOpen',{name:agent.name}),statusText,model+context+version].join(' · '),
-					onClick: () => onAgentChat(agent),
+					'aria-current': selected ? 'true' : undefined,
+					onClick: (event) => onAgentChat(agent, event),
 				},
 					h('span',{className:'at-agentphoto'},h(Avatar, { name: agent.name, avatar:agent.avatar, size:onMember?38:30 }),
 						h('span', { className: 'at-dot at-dot-' + (agent.status ?? 'idle'), 'aria-hidden': 'true' })),
@@ -4749,16 +4801,16 @@ window.__ModuleLoader__.load({
 				h('button', {
 					className: 'at-agentmore',
 					type: 'button',
-					'aria-label': t('moreActions'),
-					title: t('moreActions'),
+					'aria-label': tf(t, 'memberProfileTitleName', { name: agent.name }),
+					title: tf(t, 'memberProfileTitleName', { name: agent.name }),
 					onClick: () => onAgentMore(agent),
-				}, '⋯'));
+				}, h(Ico, { name:'pen', size:14 })));
 		}
 
-		function AgentList({t,agents,tasks,onAgentChat,onAgentMore,onMember}) {
+		function AgentList({t,agents,tasks,activeId,onAgentChat,onAgentMore,onMember}) {
 			const open = onMember ? tasks.filter(openWork) : [];
 			return h('div',{className:onMember?'at-roster':'at-member-shortcuts',role:'list','aria-label':t(onMember?'agentsAria':'memberShortcuts')},
-				agents.map(agent=>h(AgentRow,{key:agent.id,t,agent,onAgentChat,onAgentMore,onMember,
+				agents.map(agent=>h(AgentRow,{key:agent.id,t,agent,selected:activeId===agent.id,onAgentChat,onAgentMore,onMember,
 					taskCount:onMember ? open.filter(task=>memberOfTask(task,agent.id)).length : undefined})));
 		}
 
@@ -4971,23 +5023,167 @@ window.__ModuleLoader__.load({
 					h('button', { className:cx('at-btn at-btn-small',workspace && count > 0 && 'at-btn-primary'), type:'button', onClick:onExample }, withIco('pen', t('obFill')))));
 		}
 
-		function MemberView({ t, agent, tasks, onBack, onOpenTask, onOpenChat, onOpenProfile }) {
+		// 账本投递前后 seq 可能变化。优先使用同一条人工消息的幂等键。
+		const chatKey = row => row.correlationId ? 'direct:'+row.correlationId : 'session:'+row.seq;
+		function MemberChat({ t, agent, projectId, drafts, runCommand, isCurrentProject, feed, paused, blocked }) {
+			const key = JSON.stringify([projectId,agent.id]);
+			const [history,setHistory] = React.useState(null);
+			const [reading,setReading] = React.useState(false);
+			const [failed,setFailed] = React.useState(false);
+			const [draft,setDraft] = React.useState(()=>drafts.get(key) ?? {text:''});
+			const box = React.useRef(null);
+			const anchor = React.useRef(null);
+			const rows = history?.messages ?? [];
+			const follow = useFollowLatest({key:history?.sessionId,shown:true,count:rows.length-(history?.prepended ?? 0),
+				tail:rows.length ? chatKey(rows[rows.length-1]) : ''});
+			React.useLayoutEffect(()=>{
+				const el = follow.ref.current;
+				if (anchor.current && el) {
+					el.scrollTop = anchor.current.top + el.scrollHeight - anchor.current.height;
+					follow.onScroll({currentTarget:el});
+				}
+				anchor.current = null;
+			},[history]);
+			// 只在当前成员页读取。后台事件合并到下一次读取，不打断正在翻页的用户。
+			React.useEffect(()=>{
+				const url = '/ai-team/api/projects/'+encodeURIComponent(projectId)+'/members/'+encodeURIComponent(agent.id)+'/history';
+				const controller = new AbortController();
+				let current = null, busy = false, again = false;
+				async function read(before) {
+					if (busy) { if (!before) again = true; return; }
+					busy = true;
+					setReading(true);
+					try {
+						const response = await fetch(url+(before?'?before='+encodeURIComponent(before):''),{
+							headers:{accept:'application/json'},cache:'no-store',signal:controller.signal,
+						});
+						if (response.status===409 && before) { current=null; setHistory(null); again=true; return; }
+						if (!response.ok) throw new Error('HTTP '+response.status);
+						const next = await response.json();
+						if (controller.signal.aborted) return;
+						if (next.projectId!==projectId || next.memberId!==agent.id || !Array.isArray(next.messages)) throw new Error('history mismatch');
+						if (current && next.sessionId===current.sessionId) {
+							if (before) {
+								const known = new Set(current.messages.map(chatKey));
+								const older = next.messages.filter(row=>!known.has(chatKey(row)));
+								const el = follow.ref.current;
+								if (el) anchor.current = {top:el.scrollTop,height:el.scrollHeight};
+								next.messages = older.concat(current.messages);
+								next.prepended = (current.prepended ?? 0)+older.length;
+							} else {
+								const first = next.messages[0];
+								const overlap = first ? current.messages.findIndex(row=>chatKey(row)===chatKey(first)) : -1;
+								if (overlap>=0) {
+									const visible = new Set(next.messages.map(chatKey));
+									next.messages = current.messages.slice(0,overlap).filter(row=>!visible.has(chatKey(row))).concat(next.messages);
+									next.prepended = current.prepended;
+									next.nextBefore = current.nextBefore;
+								}
+							}
+						}
+						current = next;
+						setHistory(next);
+						setFailed(false);
+					} catch {
+						if (!controller.signal.aborted) setFailed(true);
+					} finally {
+						busy = false;
+						if (!controller.signal.aborted) {
+							if (again) { again=false; void read(); }
+							else setReading(false);
+						}
+					}
+				}
+				feed.current = {read, box, notify(project,member){
+					if (project!==projectId || member && member!==agent.id) return;
+					setDraft(drafts.get(key) ?? {text:''});
+					void read();
+				}};
+				void read();
+				return ()=>{ controller.abort(); feed.current=null; };
+			},[key,agent.sessionId]);
+
+			const edit = text => {
+				const value = {text};
+				drafts.set(key,value);
+				setDraft(value);
+			};
+			const tooLong = draft.text.trim().length>16000;
+			async function send() {
+				const body = draft.text.trim();
+				if (!body || blocked || tooLong || drafts.get(key)?.busy || !isCurrentProject()) return;
+				const correlationId = draft.correlationId ?? requestKey('direct');
+				const request = {text:draft.text,correlationId,busy:true};
+				drafts.set(key,request);
+				setDraft(request);
+				try {
+					await runCommand('member.message',{memberId:agent.id,sessionId:history ? history.sessionId : agent.sessionId ?? null,
+						body,direct:true},projectId,correlationId);
+					drafts.delete(key);
+				} catch (error) {
+					drafts.set(key,{text:draft.text,correlationId,error:tf(t,'sendFailed',{message:error?.message ?? String(error)})});
+				}
+				// 回执可能在切换成员、返回工作台或重新进入同一成员后到达。
+				feed.current?.notify(projectId,agent.id);
+				requestAnimationFrame(()=>{
+					if (!document.querySelector(modalSelector) && document.activeElement===document.body) box.current?.focus({preventScroll:true});
+				});
+			}
+			const error = draft.error || (tooLong ? t('memberLimit') : blocked);
+			return h('section',{className:'at-memberchat','aria-label':tf(t,'agentOpen',{name:agent.name})},
+				h('div',{className:'at-chatlog',ref:follow.ref,onScroll:follow.onScroll,role:'log','aria-busy':reading},
+					h('div',{className:'at-chatlines'},
+						h('div',{className:'at-chatbar'},
+							h('span',null,history?.nextBefore ? h('button',{className:'at-tasklink at-chatolder',type:'button',disabled:reading,
+								onClick:()=>feed.current?.read(history.nextBefore)},t('memberEarlier')) : null),
+							h('button',{className:'at-tasklink at-chatrefresh',type:'button',disabled:reading,title:t('refresh'),'aria-label':t('refresh'),
+								onClick:()=>feed.current?.read()},h(Ico,{name:'sync',size:14}))),
+						!rows.length && !failed ? h('div',{className:'at-chatempty'},history ? [
+							h(Avatar,{key:'avatar',name:agent.name,avatar:agent.avatar,size:56}),
+							h('strong',{key:'name'},tf(t,'memberStart',{name:agent.name})),
+							h('span',{key:'hint'},t(history.sessionId?'memberEmpty':'memberStartHint')),
+						] : t('loading')) : null,
+						rows.map(row=>{
+							const human = row.role==='user';
+							return h('article',{key:chatKey(row),className:cx('at-chatrow', human && 'at-chatmine')},
+								human ? null : h(Avatar,{name:agent.name,avatar:agent.avatar,size:32}),
+								h('div',{className:'at-chatcontent'},
+									h('div',{className:'at-chatmeta'},
+										h('strong',null,human ? t('you') : agent.name),
+										h('time',{dateTime:iso(row.at)},fmtDateTime(row.at)),
+										human && row.delivery ? h('span',{className:row.delivery==='failed'?'at-agentfail':undefined},t('memberDelivery_'+row.delivery)) : null),
+									h('div',{className:'at-msgt'},row.text)));
+						}))),
+				h(JumpToLatest,{t,unseen:follow.unseen,onJump:follow.jump}),
+				failed ? h('div',{className:'at-chatnotice',role:'alert'},t('memberReadError'),
+					h('button',{className:'at-tasklink',type:'button',disabled:reading,onClick:()=>feed.current?.read()},t('retry'))) : null,
+				error || paused ? h('div',{className:cx('at-chatnotice',error && 'at-agentfail'),role:error?'alert':'status'},error || t('memberPaused')) : null,
+				h(Composer,{t,mode:'member',recipient:agent.name,draft:draft.text,inputRef:box,onDraft:edit,onSend:send,
+					disabled:!!blocked || !!draft.busy,blocked:tooLong}));
+		}
+
+		function MemberView({ t, agent, tasks, project, page, onPage, chat, onBack, onOpenTask, onSession, onOpenProfile }) {
 			const [status,setStatus] = React.useState('all');
-			const filtered = tasks.filter(task=>status==='all' || task.status===status)
-				.sort((left,right)=>(right.number ?? 0) - (left.number ?? 0));
+			const filtered = tasks.filter(task=>status==='all' || task.status===status).sort(recentFirst);
 			const roles = task => [task.ownerId===agent.id && t('taskOwner'),task.assigneeId===agent.id && t('taskAssignee'),
 				(task.reviewTargetId===agent.id || task.reviewerId===agent.id) && t('centerReviewer')].filter(Boolean).join(' · ');
+			const meta = [project?.name,agent.role,agent.qa && 'QA',t(AGENT_STATUS[agent.status] ?? 'agentIdle'),agent.config?.model].filter(Boolean).join(' · ');
 			return h('div', { className: 'at-memberview' },
 				h('div', { className: 'at-memberviewhead' },
-					h('button', { className: 'at-btn at-btn-small', type: 'button', autoFocus: true, onClick: onBack }, withIco('back',t('back'))),
-					h(Avatar,{name:agent.name,avatar:agent.avatar,size:36}),
-					h('span', { className: 'at-dot at-dot-' + (agent.status ?? 'idle'), 'aria-hidden': 'true' }),
+					h('button', { className:'at-btn at-btn-small at-memberback',type:'button',autoFocus:page!=='chat' || !!chat.blocked,onClick:onBack,'aria-label':t('back'),title:t('back') },h(Ico,{name:'back'})),
+					h('span',{className:'at-agentphoto'},h(Avatar,{name:agent.name,avatar:agent.avatar,size:36}),
+						h('span',{className:'at-dot at-dot-'+(agent.status ?? 'idle'),'aria-hidden':'true'})),
 					h('div', { className: 'at-memberviewid' },
-						h('strong', null, agent.name),
-						h('span', null, [agent.role,agent.qa && 'QA',t(AGENT_STATUS[agent.status] ?? 'agentIdle')].filter(Boolean).join(' · '))),
-					h('div', { className: 'at-memberviewactions' },
-						h('button', { className: 'at-btn at-btn-small at-btn-primary', type: 'button', onClick: () => onOpenChat(agent) }, t('agentChat')),
-						h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onOpenProfile(agent) }, t('memberProfileTitle')))),
+						h('strong',{title:agent.name},agent.name),h('span',{title:meta},meta)),
+					h('div',{className:'at-mode at-membernav',role:'group','aria-label':agent.name},
+						[['chat','chat',t('memberChatTab')],['tasks','board',t('memberTasks')+' '+tasks.length]].map(([id,icon,name])=>
+							h('button',{type:'button',key:id,'data-member-page':id,'aria-pressed':page===id,onClick:()=>onPage(id)},withIco(icon,name,14)))),
+					h('div',{className:'at-memberviewactions'},
+						h('button',{className:'at-btn at-btn-small at-memberprofile',type:'button',onClick:()=>onOpenProfile(agent),title:t('memberProfileTitle'),'aria-label':t('memberProfileTitle')},
+							h(Ico,{name:'user'}),h('span',null,t('memberProfileTitle'))),
+						agent.sessionId ? h('button',{className:'at-btn at-btn-small at-memberoriginal',type:'button',onClick:()=>onSession(agent.sessionId),title:t('memberOriginal'),'aria-label':t('memberOriginal')},
+							h(Ico,{name:'external'}),h('span',null,t('memberOriginal'))) : null)),
+				page==='chat' ? h(MemberChat,{key:agent.sessionId ?? '',t,agent,...chat}) :
 				h('div', { className: 'at-memberviewbody' },
 					h('div', { className:'at-memberviewsub',role:'group','aria-label':t('memberTasks') }, ['all',...Object.keys(STATUS)].map(key=>{
 						const count = key==='all' ? tasks.length : tasks.filter(task=>task.status===key).length;
@@ -5010,7 +5206,7 @@ window.__ModuleLoader__.load({
 						: h(EmptyState, { t, title: t('memberNoTasks'), body: t('memberNoTasksBody'), compact: true })));
 		}
 
-		function LeftPanel({ t, data, projectId, scope, inboxUnread, onInbox, teamActive, onTeam, onProject, onNewProject, onFindOpen, onAgentMore, onAgentChat }) {
+		function LeftPanel({ t, data, projectId, activeId, scope, inboxUnread, onInbox, teamActive, onTeam, onProject, onNewProject, onFindOpen, onAgentMore, onAgentChat }) {
 			const projects = data.projects.filter((project) => !project.archived);
 			// 完整名册和人才池只在团队管理。项目内保留正在协作的成员直达会话。
 			const local = scope==='project' && projectId && data.project?.id===projectId && !data.project.archived;
@@ -5042,7 +5238,7 @@ window.__ModuleLoader__.load({
 				),
 				h(ProjectList, { t, projects, archived, activeId:projectId, onProject, onNewProject, onFindOpen }),
 				shortcuts.length ? h('div', { className:'at-h' }, t('memberShortcuts')) : null,
-				shortcuts.length ? h(AgentList,{t,agents:shortcuts,onAgentMore,onAgentChat}) : null);
+				shortcuts.length ? h(AgentList,{t,agents:shortcuts,activeId,onAgentMore,onAgentChat}) : null);
 		}
 
 		function PromptEditor({ t, onClose }) {
@@ -5494,11 +5690,12 @@ window.__ModuleLoader__.load({
 							h('button', { className: 'at-send', type: 'button', disabled: !reply.trim(), onClick: onReplySend }, t('send'))))) : null);
 		}
 
-		function Composer({ t, mode, draft, definition, qaChecklist, disabled, blocked, qaRequired, onQaRequired, onDefinition, onQaChecklist, onMode, onDraft, onSend, inputRef, agents, attachments, onAttach, onRemoveAttachment, prediction, onPrediction }) {
+		function Composer({ t, mode, recipient, draft, definition, qaChecklist, disabled, blocked, qaRequired, onQaRequired, onDefinition, onQaChecklist, onMode, onDraft, onSend, inputRef, agents, attachments, onAttach, onRemoveAttachment, prediction, onPrediction }) {
 			const pending = Array.isArray(attachments) ? attachments : [];
 			const discuss = mode !== 'task';
 			const quick = mode === 'quick';
-			const keyboardHint=quick?'at-quick-keyboard-hint':'at-composer-keyboard-hint';
+			const direct = mode === 'member';
+			const keyboardHint=direct?'at-member-keyboard-hint':quick?'at-quick-keyboard-hint':'at-composer-keyboard-hint';
 			const ready = discuss && pending.some((item) => item.status === 'ready');
 			const canSend = !disabled && !blocked && (draft.trim() !== '' || (!quick && ready))
 				&& !(quick && pending.some(item=>item.status!=='ready'))
@@ -5536,7 +5733,7 @@ window.__ModuleLoader__.load({
 				h('div', { className: 'at-composerinner' },
 					h('div', {
 						className: cx('at-box', mode === 'task' && 'at-taskmode', dragging && 'at-dropping'),
-						onDragOver: (event) => { if (discuss && event.dataTransfer?.types?.includes?.('Files')) { event.preventDefault(); setDragging(true); } },
+						onDragOver: (event) => { if (discuss && event.dataTransfer?.types?.includes?.('Files')) { event.preventDefault(); if (!direct) setDragging(true); } },
 						onDragLeave: () => setDragging(false),
 						onDrop: (event) => { setDragging(false); if (!discuss) return; event.preventDefault(); attach(event.dataTransfer?.files); },
 					},
@@ -5555,8 +5752,9 @@ window.__ModuleLoader__.load({
 							value: draft,
 							rows: 2,
 							disabled,
-							placeholder: hint || t(quick?'quickPrompt':mode === 'task'?'taskPlaceholder':'composer'),
-							'aria-label': t(quick?'quickTask':'composerAria'),
+							autoFocus: direct,
+							placeholder: direct ? tf(t,'messagePlaceholder',{name:recipient}) : hint || t(quick?'quickPrompt':mode === 'task'?'taskPlaceholder':'composer'),
+							'aria-label': direct ? tf(t,'agentOpen',{name:recipient}) : t(quick?'quickTask':'composerAria'),
 							'data-modal-autofocus':quick || undefined,
 							'aria-describedby': keyboardHint,
 							onChange: (event) => {
@@ -5569,7 +5767,7 @@ window.__ModuleLoader__.load({
 							onBlur: () => setMention(null),
 							onPaste: (event) => {
 								const files = Array.from(event.clipboardData?.files ?? []);
-								if (files.length > 0 && discuss) { event.preventDefault(); attach(files); }
+								if (files.length > 0 && discuss && !direct) { event.preventDefault(); attach(files); }
 							},
 							onKeyDown: (event) => {
 								if (composingKey(event)) return;
@@ -5632,8 +5830,8 @@ window.__ModuleLoader__.load({
 							onMode ? h('div', { className: 'at-mode', role: 'group', 'aria-label': t('modeAria') },
 								h('button', { type: 'button', 'aria-pressed': mode === 'discuss', onClick: () => onMode('discuss') }, t('discuss')),
 								h('button', { type: 'button', 'aria-pressed': mode === 'task', onClick: () => onMode('task') }, t('taskMode'))) : null,
-							discuss ? h('button', { className: 'at-attachbtn', type: 'button', title: t('attachAdd'), 'aria-label': t('attachAdd'), disabled, onClick: () => fileRef.current?.click() }, h(Ico, { name: 'clip' }),quick?t('quickAttach'):null) : null,
-							inputControl({ ref: fileRef, type: 'file', multiple: true, hidden: true, onChange: (event) => { attach(event.target.files); event.target.value = ''; } }),
+							discuss && !direct ? h('button', { className: 'at-attachbtn', type: 'button', title: t('attachAdd'), 'aria-label': t('attachAdd'), disabled, onClick: () => fileRef.current?.click() }, h(Ico, { name: 'clip' }),quick?t('quickAttach'):null) : null,
+							direct ? null : inputControl({ ref: fileRef, type: 'file', multiple: true, hidden: true, onChange: (event) => { attach(event.target.files); event.target.value = ''; } }),
 							mode === 'task' ? h('label', { className: 'at-qacheck' },
 								inputControl({ type: 'checkbox', checked: qaRequired, onChange: (event) => onQaRequired(event.target.checked) }),
 								h('span', null, t('qaRequired'))) : null,
@@ -6986,7 +7184,15 @@ window.__ModuleLoader__.load({
 			const [mOwner, setMOwner] = React.useState(false);
 			const [mBusy, setMBusy] = React.useState(false);
 			const [mError, setMError] = React.useState('');
-			const [profileAgent, setProfileAgent] = React.useState(null);
+			const [profile, setProfile] = React.useState(null);
+			const profileAgent = profile?.projectId===projectId && data?.project?.id===projectId ? profile.agent : null;
+			// 不同项目可复用同一成员编号。旧弹窗的异步回执只能更新原来打开的资料。
+			function setProfileAgent(agent) {
+				setProfile(current=>{
+					if (!current || current.token!==profile?.token) return current;
+					return agent ? {...current,agent} : null;
+				});
+			}
 			const [pName, setPName] = React.useState('');
 			const [pRole, setPRole] = React.useState('');
 			const [pAvatar, setPAvatar] = React.useState(null);
@@ -6998,7 +7204,8 @@ window.__ModuleLoader__.load({
 			const [pEffort, setPEffort] = React.useState('');
 			const [pNote, setPNote] = React.useState('');
 			const [pSkill, setPSkill] = React.useState('');
-			const [pMessage, setPMessage] = React.useState('');
+			const memberFeed = React.useRef(null);
+			const memberDrafts = React.useRef(new Map());
 			const [pEvolve, setPEvolve] = React.useState('');
 			const [pTab, setPTab] = React.useState('basic');
 			// 人员池「配置模型」弹窗：选中的成员名（null = 关）。
@@ -7178,6 +7385,7 @@ window.__ModuleLoader__.load({
 				if (latest?.seq !== loadSeqRef.current || latest?.projectId !== next.project?.id) {
 					concurrencyFeed.current.latest = {projectId:next.project?.id,stats:next.concurrency};
 				}
+				if (dataRef.current?.project?.id !== next.project?.id) setProfile(null);
 				dataRef.current = next;
 				setData(next);
 				// 首次使用：默认项目没有工作目录时，插件还不完整可用——直接把「工作
@@ -7272,6 +7480,14 @@ window.__ModuleLoader__.load({
 							if (typeof requestIdleCallback === 'function') requestIdleCallback(ack, {timeout:3000});
 							else ack();
 						}));
+					});
+					source.addEventListener('member-history', raw => {
+						if (!alive || stream !== source) return;
+						try { memberFeed.current?.notify(projectId, JSON.parse(raw.data).memberId); }
+						catch (error) { console.error(PKG + ': malformed member frame', error); }
+					});
+					source.addEventListener('ready', () => {
+						if (alive && stream === source) memberFeed.current?.notify(projectId);
 					});
 					source.addEventListener('change', (raw) => {
 						// A late event from the previous project must not supersede the switch request.
@@ -7399,7 +7615,7 @@ window.__ModuleLoader__.load({
 			React.useEffect(() => {
 				if (!threadOpen && !memberView) return undefined;
 				const onKey = (event) => {
-					if (event.key !== 'Escape') return;
+					if (event.key !== 'Escape' || composingKey(event)) return;
 					// Host overlays handle Escape first (defaultPrevented); don't swallow.
 					if (event.defaultPrevented) return;
 					// 插件自身的模态（确认/表单）是更上层：让位，先关模态。
@@ -7430,7 +7646,7 @@ window.__ModuleLoader__.load({
 					if (event.key === '/') {
 						event.preventDefault();
 						event.stopPropagation();
-						if (composerInputRef.current && typeof composerInputRef.current.focus === 'function') composerInputRef.current.focus();
+						(memberFeed.current?.box.current ?? composerInputRef.current)?.focus?.();
 						return;
 					}
 					if (event.key === '?') {
@@ -8298,9 +8514,10 @@ window.__ModuleLoader__.load({
 					setMBusy(false);
 				}
 			}
-			function openMemberView(agent, event, target = projectId) {
+			function openMemberView(agent, event, target = projectId, page = 'tasks') {
+				if (!isCurrentProject(target)) return;
 				closeMobile();
-				setMemberView({ projectId:target, id: agent.id, trigger: event?.currentTarget });
+				setMemberView({ projectId:target, id: agent.id, page, trigger: event?.currentTarget ?? memberView?.trigger });
 				setThreadOpen(false);
 				setNote('');
 			}
@@ -8309,40 +8526,8 @@ window.__ModuleLoader__.load({
 				setMemberView(null);
 				setThreadOpen(false);
 			}
-			async function openAgentChat(agent) {
-				closeMobile();
-				if (blueprintProgress && agent.duty !== 'lead') {
-					say(t('blueprintLeadContact'));
-					openProfile(agent);
-					return;
-				}
-				const service = ctx?.get?.('uiWorkspace') ?? ctx?.uiWorkspace;
-				if (service?.openSession === undefined) {
-					say(t('agentChatUnavailable'));
-					openProfile(agent);
-					return;
-				}
-				if (agent.sessionId) {
-					try {
-						service.openSession(agent.sessionId);
-					} catch (error) {
-						say(tf(t, 'sendFailed', { message: error?.message ?? String(error) }));
-						openProfile(agent);
-					}
-					return;
-				}
-				try {
-					say(t('agentChatOpening'));
-					const activated = await runCommand('member.activate', {
-						memberId: agent.id,
-						prompt: '你正在与 Human 直接对话。先简要说明你是谁、当前负责什么；不要创建 Task，除非 Human 明确要求。',
-					});
-					await reloadData();
-					if (activated?.sessionId) service.openSession(activated.sessionId);
-				} catch (error) {
-					say(tf(t, 'sendFailed', { message: error?.message ?? String(error) }));
-					openProfile(agent);
-				}
+			function openAgentChat(agent, event) {
+				openMemberView(agent, event, projectId, 'chat');
 			}
 			function openTaskAgentChat(task) {
 				const memberId = task?.assigneeId ?? task?.ownerId;
@@ -8354,7 +8539,8 @@ window.__ModuleLoader__.load({
 				void openAgentChat(agent);
 			}
 			function openProfile(agent) {
-				setProfileAgent(agent);
+				if (!isCurrentProject()) return;
+				setProfile({projectId,agent,token:Symbol()});
 				setPEvolve('');
 				setPTab('basic');
 				setPName(agent.name ?? '');
@@ -8368,13 +8554,23 @@ window.__ModuleLoader__.load({
 				setPEffort(agent.config?.reasoningEffort ?? '');
 				setPNote('');
 				setPSkill('');
-				setPMessage('');
 				const successor = (data?.agents ?? []).find((candidate) => candidate.id !== agent.id && candidate.status !== 'retired');
 				setPSuccessor(successor?.id ?? '');
 				setPError('');
 			}
+			async function profilePage(page) {
+				if (!profileAgent || !isCurrentProject()) return;
+				const a=profileAgent, c=a.config ?? {};
+				const edited = pName!==(a.name ?? '') || pRole!==(a.role ?? '') || pPersonality!==(a.personality ?? '') ||
+					pPreset!==(c.preset ?? a.preset ?? 'standard') || pProvider!==(c.provider ?? '') || pModel!==(c.model ?? '') ||
+					String(pMaxTokens)!==String(c.maxTokens ?? '') || pEffort!==(c.reasoningEffort ?? '') || pNote.trim() || pSkill.trim() ||
+					Object.entries(pAvatar ?? {}).some(([key,value])=>memberAvatarOf(a,talents)?.[key]!==value);
+				if (edited && !await askConfirm(t('memberProfileTitle'), t('memberDiscard'))) return;
+				setProfileAgent(null);
+				openMemberView(a, undefined, projectId, page);
+			}
 			async function saveProfile() {
-				if (!profileAgent || pBusy) return;
+				if (!profileAgent || pBusy || !isCurrentProject()) return;
 				setPBusy(true);
 				setPError('');
 				try {
@@ -8412,35 +8608,25 @@ window.__ModuleLoader__.load({
 					setPBusy(false);
 				}
 			}
-			async function sendMemberMessage() {
-				if (!profileAgent || !pMessage.trim()) return;
-				try {
-					await runCommand('member.message', { memberId: profileAgent.id, body: pMessage.trim() });
-					setPMessage('');
-					say(t('messageSent'));
-					await reloadData();
-				} catch (error) {
-					setPError(error?.message ?? String(error));
-				}
-			}
 			async function addNote() {
-				if (!profileAgent || !pNote.trim()) return;
+				if (!profileAgent || !pNote.trim() || !isCurrentProject()) return;
 				try {
 					const result = await runCommand('member.note', { memberId: profileAgent.id, text: pNote.trim() });
-					setPNote('');
+					if (!isCurrentProject()) return;
+					setPNote(text=>text===pNote ? '' : text);
 					setProfileAgent(result.member);
 					await reloadData();
 				} catch (error) {
-					setPError(error?.message ?? String(error));
+					if (isCurrentProject()) setPError(error?.message ?? String(error));
 				}
 			}
 			async function addSkill(name) {
 				const memberId = profileAgent?.id;
 				name = name.trim();
-				if (!memberId || !name) return false;
+				if (!memberId || !name || !isCurrentProject()) return false;
 				setPError('');
 				const result = await runCommand('member.skill', { memberId, name });
-				setProfileAgent((current) => current?.id === memberId ? result.member : current);
+				setProfileAgent(result.member);
 				void reloadData().catch((error) => setPError(error?.message ?? String(error)));
 				return true;
 			}
@@ -8685,8 +8871,8 @@ window.__ModuleLoader__.load({
 				if (dataRef.current?.project?.id===target) void reloadData(target).catch(error=>say(error.message));
 				return result.event;
 			}
-			function isCurrentProject() {
-				return !projectSwitchRef.current && dataRef.current?.project?.id === projectId;
+			function isCurrentProject(target = projectId) {
+				return !projectSwitchRef.current && dataRef.current?.project?.id === target;
 			}
 			function refreshAfterSubmit() {
 				// 命令已成功，不应让刷新失败触发重发，或让读取阻塞下一条输入。
@@ -8957,7 +9143,7 @@ window.__ModuleLoader__.load({
 				: data.heapPressure ? {reason:'heapPressure'}
 				: data.planOptions?.active && !quickDraft?.correlationId ? {reason:'quickPlanBusy', label:'taskDetail',
 					action:data.goalProgress?.focus ? ()=>openTaskById(data.goalProgress.focus) : null} : null;
-			const memberViewAgent = memberView?.projectId === projectId ? data.agents.find((agent) => agent.id === memberView.id) : null;
+			const memberViewAgent = memberView?.projectId===projectId && data.project?.id===projectId ? data.agents.find((agent) => agent.id === memberView.id) : null;
 			const memberViewTasks = memberViewAgent ? tasks.filter(task=>memberOfTask(task,memberViewAgent.id)) : [];
 			const headerTitle = inTeam || inPeople ? t('teamManagement') : inInbox ? t('inboxTitle') : project?.name ?? t('noProject');
 			// 只拿到名字的地方（消息、人员池、批量配置）按这张表找成员的头像参数。
@@ -8984,7 +9170,7 @@ window.__ModuleLoader__.load({
 					switchProject(next, scope==='team' && !next.archived ? 'team' : 'project'),
 				onNewProject: projectId ? () => { closeMobile(); openNewProject(); } : null,
 				onAgentMore: (agent) => { closeMobile(); openProfile(agent); },
-				onAgentChat: openAgentChat,
+				onAgentChat: openAgentChat, activeId:memberViewAgent?.id,
 			};
 
 			function renderInbox() {
@@ -9269,7 +9455,7 @@ window.__ModuleLoader__.load({
 						h(LeftPanel,leftProps)),
 					h('main', { className: 'at-center' },
 						data.heapPressure ? h('div', { className: 'at-banner', role: 'status' }, h('b', null, t('heapPressure'))) : null,
-						h('header', { className: 'at-chead' },
+						memberViewAgent ? null : h('header', { className: 'at-chead' },
 							h(ProjectHeader, {
 								key:project?.id, t, title:headerTitle, project:scope==='project' ? project : null,
 								back:scope!=='project' && project ? {name:project.name,title:tf(t,'projectBack',{name:project.name}),onClick:returnToProject} : null,
@@ -9317,7 +9503,11 @@ window.__ModuleLoader__.load({
 						h('div', {className:'at-taskstage'}, body, workspacePanel,
 						memberViewAgent ? h(MemberView, {
 							key:projectId+':'+memberViewAgent.id, t, agent: memberViewAgent, tasks: memberViewTasks, onBack: closeMemberView,
-							onOpenTask: openTask, onOpenChat: openAgentChat, onOpenProfile: openProfile,
+							project, page:memberView.page, onPage:page=>setMemberView(view=>view && {...view,page}),
+							onOpenTask:openTask, onOpenProfile:openProfile, onSession:openRecordedSession,
+							chat:{ projectId, feed:memberFeed, drafts:memberDrafts.current, runCommand, isCurrentProject, paused:runStopped,
+								blocked:blueprintProgress && memberViewAgent.duty!=='lead' ? t('blueprintLeadContact')
+									: memberViewAgent.status==='failed' ? t('memberFailed') : !project?.workspacePath ? t('workspaceRequired') : '' },
 						}) : null,
 						project && scope === 'project' && tab === 'main' && !memberViewAgent ? h(Composer, {
 							key:projectId,
@@ -9466,33 +9656,24 @@ window.__ModuleLoader__.load({
 								h('button', { className: 'at-btn at-btn-primary', type: 'submit', disabled: mBusy || !mName.trim() }, withIco('userPlus', mBusy ? t('memberAdding') : t('memberCreate'))))])) : null,
 					profileAgent ? h(ModalBack, { busy: pBusy, onClose: () => setProfileAgent(null) },
 						h('form', {
-							className: 'at-modal at-modal-wide',
+							className: 'at-modal at-profile-editor',
 							role: 'dialog',
 							'aria-modal': 'true',
 							'aria-label': t('memberProfileTitle'),
 							onSubmit: (event) => { event.preventDefault(); saveProfile(); },
 						},
-							h('h2', { className: 'at-modaltitle' }, h(Avatar, { name: profileAgent.name, size: 28 }), tf(t, 'memberProfileTitleName', { name: profileAgent.name })),
+							h('h2', { className: 'at-modaltitle' }, h(Avatar, { name: profileAgent.name, avatar:pAvatar, size: 32 }), tf(t, 'memberProfileTitleName', { name: profileAgent.name })),
 							h('div', { className: 'at-profile-tools' },
-								h('button', { className: 'at-btn at-btn-small', type: 'button', disabled: pBusy, onClick: () => { const target = profileAgent; setProfileAgent(null); openMemberView(target); } }, withIco('board', t('memberTasks'), 12)),
-								h('button', { className: 'at-btn at-btn-small', type: 'button', disabled: pBusy, onClick: () => { const target = profileAgent; setProfileAgent(null); void openAgentChat(target); } }, withIco('reply', t('agentChat'), 12)),
-								h('span', { className: 'at-actsep', 'aria-hidden': 'true' }),
-								h('button', { className: 'at-btn at-btn-small at-btn-accent', type: 'button', onClick: () => { const source = profileAgent; setProfileAgent(null); openCopyAgent(source); }, disabled: pBusy }, withIco('copy', t('memberCopy'), 12)),
-								h('button', { className: 'at-btn at-btn-small at-btn-accent', type: 'button', onClick: () => { const source = profileAgent; setProfileAgent(null); void openSaveAsTalent(source); }, disabled: pBusy }, withIco('store', t('memberSaveAsTalent'), 12)),
-								h('span', { className: 'at-actsep', 'aria-hidden': 'true' }),
+								h('button', { className: 'at-btn at-btn-small at-btn-accent', type: 'button', disabled: pBusy, onClick: () => profilePage('chat') }, withIco('chat', t('agentChat'), 14)),
+								h('button', { className: 'at-btn at-btn-small', type: 'button', disabled: pBusy, onClick: () => profilePage('tasks') }, withIco('board', t('memberTasks'), 14)),
 								profileAgent.status === 'failed' ? h('button', { className: 'at-btn at-btn-small at-btn-warn', type: 'button', onClick: retryProfile, disabled: pBusy }, withIco('sync', t('retry'), 12)) : null,
-								profileAgent.sessionId ? h('button', { className: 'at-btn at-btn-small at-btn-warn', type: 'button', title: t('reseatConfirm'), onClick: reseatProfile, disabled: pBusy }, withIco('undo', t('reseatSession'), 12)) : null,
-								h('button', { className: 'at-btn at-btn-small at-btn-warn', type: 'button', onClick: distillProfile, disabled: pBusy }, withIco('spark', t('redistill'), 12)),
-								h('button', { className: 'at-btn at-btn-small at-btn-danger', type: 'button', onClick: leaveProfile, disabled: pBusy }, withIco('block', t('leaveTeam'), 12))),
+								h('span', { className:'at-modalmeta' }, tf(t, 'memberProfileMeta', {
+									status:t(AGENT_STATUS[profileAgent.status] ?? 'agentIdle'),
+									version:profileAgent.profileVersion ?? 1, distill:profileAgent.distillVersion ?? 0,
+								}))),
 							h('div', { className: 'at-modalactions' },
 								h('button', { className: 'at-btn', type: 'button', onClick: () => setProfileAgent(null), disabled: pBusy }, withIco('close', t('cancel'))),
 								h('button', { className: 'at-btn at-btn-primary', type: 'submit', disabled: pBusy || !pName.trim() }, withIco('check', pBusy ? t('saving') : t('save')))),
-							h('div', { className: 'at-modalmeta' },
-								tf(t, 'memberProfileMeta', {
-									status: t(AGENT_STATUS[profileAgent.status] ?? 'agentIdle'),
-									version: profileAgent.profileVersion ?? 1,
-									distill: profileAgent.distillVersion ?? 0,
-								})),
 							// R-02 权限可见性：把守卫背后的运行事实亮给用户（P6 诚实边界）。
 							h('div', { className: 'at-permbadge', title: t('permissionNote') },
 								t('permissionBadge') + ' @ ' + (project?.workspacePath || '—')),
@@ -9508,7 +9689,9 @@ window.__ModuleLoader__.load({
 									onClick: () => setPTab(id),
 								}, withIco(icon, t(key), 12)))),
 							pTab === 'basic' ? [
-								h(AvatarPicker, { key: 'av', t, value: pAvatar, seed: avatarSeed(pName.trim() || profileAgent.name), onChange: setPAvatar }),
+								h('details',{key:'av',className:'at-profileavatar'},
+									h('summary',null,withIco('pen',t('avatarTitle'),12)),
+									h(AvatarPicker, { key: 'av', t, value: pAvatar, seed: avatarSeed(pName.trim() || profileAgent.name), onChange: setPAvatar })),
 								h('div', { key: 'nr', className: 'at-fieldrow' },
 									h('label', { className: 'at-field' }, h('span', null, t('memberName')),
 										inputControl({ value: pName, onChange: (event) => setPName(event.target.value), 'data-modal-autofocus': true })),
@@ -9566,15 +9749,12 @@ window.__ModuleLoader__.load({
 										h('option', { value: '' }, t('noSuccessor')),
 										(data?.agents ?? []).filter((candidate) => candidate.id !== profileAgent.id && candidate.status !== 'retired')
 											.map((candidate) => h('option', { key: candidate.id, value: candidate.id }, candidate.name + (candidate.qa ? ' · QA' : ''))))),
-								h('div', { key: 'msg', className: 'at-inlineadd' },
-									inputControl({
-										value: pMessage,
-										onChange: (event) => setPMessage(event.target.value),
-										placeholder: t('messagePlaceholder'),
-									}),
-									h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: sendMemberMessage, disabled: !pMessage.trim() }, withIco('reply', t('sendMessage'), 12))),
-								// 成员作为 DSH 子智能体管理：从「管理的子智能体」面板可直接对话；
-								// 此私信写入同一会话，成员下一轮回复。
+								h('div',{key:'manage',className:'at-profile-tools',role:'group','aria-label':t('memberSettings')},
+									h('button', { className: 'at-btn at-btn-small at-btn-accent', type: 'button', onClick: () => { const source = profileAgent; setProfileAgent(null); openCopyAgent(source); }, disabled: pBusy }, withIco('copy', t('memberCopy'), 12)),
+									h('button', { className: 'at-btn at-btn-small at-btn-accent', type: 'button', onClick: () => { const source = profileAgent; setProfileAgent(null); void openSaveAsTalent(source); }, disabled: pBusy }, withIco('store', t('memberSaveAsTalent'), 12)),
+									profileAgent.sessionId ? h('button', { className: 'at-btn at-btn-small at-btn-warn', type: 'button', title: t('reseatConfirm'), onClick: reseatProfile, disabled: pBusy }, withIco('undo', t('reseatSession'), 12)) : null,
+									h('button', { className: 'at-btn at-btn-small at-btn-warn', type: 'button', onClick: distillProfile, disabled: pBusy }, withIco('spark', t('redistill'), 12)),
+									h('button', { className: 'at-btn at-btn-small at-btn-danger', type: 'button', onClick: leaveProfile, disabled: pBusy }, withIco('block', t('leaveTeam'), 12))),
 								h('div', { key: 'hint', className: 'at-modalmeta' }, t('routingHint')),
 							] : null)) : null,
 					workspaceOpen ? h(ModalBack, { busy: workspaceBusy, onClose: () => setWorkspaceOpen(false) },

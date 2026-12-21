@@ -5,6 +5,8 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { apply, Config, inject, name } from '../index.js';
+import { memberMessages } from '../lib/host/member-messages.js';
+import { fold } from '../lib/ledger/fold.js';
 
 test('the live plugin setting follows the host by default and accepts only safe nonnegative integers', () => {
 	assert.equal(Config({}).maxConcurrentAgents.get(), 0);
@@ -765,6 +767,136 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		const runningRenew = await renewCall('project.team.renew');
 		assert.equal(runningRenew.status, 409, 'a running project cannot renew its team sessions');
 		assert.equal((await renewCall('project.runState')).status, 200);
+		// A user's direct conversation remains available with automatic dispatch off.
+		// Exercise real commands, queue, first activation, resumed prompt and ledger receipts.
+		{
+			const memberId = 'direct_agent';
+			const post = async (type, payload, correlationId) => {
+				const response = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
+					method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({type,payload,correlationId}),
+				});
+				return {status:response.status, ...await response.json()};
+			};
+			const send = (key,body,sessionId) => post('member.message',{memberId,body,direct:true,sessionId},key);
+			const read = async () => (await readFile(ledgerFile,'utf8')).trim().split('\n').map(line => JSON.parse(line));
+			const receipt = async key => {
+				for (let i=0; i<150; i++) {
+					const row = memberMessages(await read(), memberId).find(row=>row.event.correlationId===key);
+					if (row?.receipt) return row;
+					await new Promise(resolve=>setTimeout(resolve,20));
+				}
+				assert.fail('未收到会话投递结果 ' + key);
+			};
+			assert.equal((await post('member.add',{id:memberId,name:'直接对话',kind:'agent',status:'idle'})).status,200);
+			const switchModel = (provider,model) => post('member.config.update',{memberId,patch:{provider,model}});
+			assert.equal((await switchModel('p1','m1')).routeChanged,true);
+			// 在激活准备阶段再换一次模型，确认实际投递用的是启动瞬间的配置。
+			const originalGet = ctx.get, prompts = [];
+			let changedDuringSetup = false;
+			ctx.get = id => id !== 'skills' ? originalGet(id) : {list: async options => {
+				ctx.get = originalGet;
+				changedDuringSetup = (await switchModel('p2','m2')).routeChanged;
+				return originalGet(id).list(options);
+			}};
+			const long = '会'.repeat(2000) + '请直接回答最后一个问题。';
+			const [first,second] = await Promise.all([send('direct-a',long,null), send('direct-a',long,null)]);
+			assert.equal(first.status,200);
+			assert.equal(second.event.seq,first.event.seq);
+			assert.equal(first.event.payload.sessionId,null);
+			const initial = await receipt('direct-a');
+			assert.equal(initial.receipt.type,'wake/delivered');
+			assert.ok(initial.binding);
+			assert.equal(initial.receipt.payload.sessionId,initial.binding);
+			assert.equal(activationSpecs.filter(spec=>spec.label==='直接对话').length,1);
+			const spec = activationSpecs.find(spec=>spec.label==='直接对话');
+			assert.equal(changedDuringSetup,true);
+			assert.equal(spec.agentOptions.provider,'p2');
+			assert.equal(spec.agentOptions.model,'m2');
+			assert.ok(spec.prompt[0].text.includes(long));
+			assert.match(spec.prompt[0].text,/当前会话用正文直接回答/);
+			assert.equal((await send('direct-a','不同内容')).status,409);
+			assert.equal((await send('direct-b','过期的会话','old')).status,409);
+			assert.ok((await send('direct-b','过长'.repeat(8001))).status>=400);
+			memberSessions.get(initial.binding).header = {id:initial.binding,origin:'subagent',parentSession:spec.parent.id};
+			ctx.get = id => id !== 'subagents' ? originalGet(id) : {...originalGet(id),prompt:async request=>{
+				prompts.push(request);
+				if (request.requestId==='direct-error') throw Object.assign(new Error('投递被拒'),{code:'REJECTED'});
+				return {messageId:'inbox-'+request.requestId};
+			}};
+			try {
+				assert.equal((await send('direct-b','继续上次对话',initial.binding)).status,200);
+				const next = await receipt('direct-b');
+				assert.equal(next.receipt.payload.messageId,'inbox-direct-b');
+				assert.equal(next.receipt.payload.directSeq,next.event.seq);
+				assert.equal(prompts[0].childSessionId,initial.binding);
+				assert.equal(prompts[0].delivery,'queue');
+				assert.deepEqual(prompts[0].content,[{ type:'text', text:'继续上次对话' }]);
+				assert.equal((await send('direct-error','这条不会被接收')).status,200);
+				const failure = await receipt('direct-error');
+				assert.equal(failure.receipt.type,'wake/failed');
+				assert.equal(failure.receipt.payload.error,'REJECTED');
+				assert.equal((await send('direct-error','这条不会被接收')).event.seq,failure.event.seq);
+				memberSessions.get(initial.binding).header.parentSession = 'wrong-project';
+				assert.equal((await send('direct-wrong','不能投到别的项目')).status,200);
+				assert.equal((await receipt('direct-wrong')).receipt.payload.error,'E_SESSION_CHANGED');
+				memberSessions.get(initial.binding).header.parentSession = spec.parent.id;
+				assert.equal(prompts.length,2);
+				assert.equal(memberMessages(await read(),memberId).length,4);
+			} finally { ctx.get = originalGet; }
+			assert.equal((await send('direct-relay','兼容旧版宿主')).status,200);
+			assert.equal((await receipt('direct-relay')).receipt.type,'wake/delivered');
+			assert.equal(wakeCalls.at(-1).targetId,initial.binding);
+			assert.match(wakeCalls.at(-1).content[0].text,/当前会话用正文直接回答[\s\S]+兼容旧版宿主$/);
+			// 在宿主容量耗尽时入队，等候期间改模型。腾出名额后不能误投给旧会话，也不能自动重置。
+			const previousCalls = wakeCalls.length;
+			ctx.get = id => id !== 'subagents' ? originalGet(id) : {...originalGet(id),capacityOf:()=>({running:12,limit:12})};
+			try {
+				assert.equal((await send('direct-queued','等待并发名额',initial.binding)).status,200);
+				for (let i=0; ; i++) {
+					const {concurrency} = await (await fetch(base+'/ai-team/api/bootstrap')).json();
+					if (concurrency.queue.some(row=>row.memberId===memberId && row.reason==='capacity')) break;
+					assert.ok(i<100,'未进入容量等待队列');
+					await new Promise(resolve=>setTimeout(resolve,20));
+				}
+				assert.equal((await switchModel('p1','m1')).routeChanged,true);
+			} finally { ctx.get = originalGet; }
+			changeLimit([['maxConcurrentAgents']]);
+			const queued = await receipt('direct-queued');
+			assert.equal(queued.receipt.payload.error,'E_SESSION_CHANGED');
+			assert.equal(queued.receipt.payload.sessionId,initial.binding);
+			assert.equal(wakeCalls.length,previousCalls);
+			const stale = await send('direct-stale','不能继续向旧模型发送',initial.binding);
+			assert.equal(stale.status,409);
+			assert.match(stale.error.message,/成员资料.*协作与管理.*重置会话/);
+			assert.equal(memberMessages(await read(),memberId).length,6);
+			assert.equal(activationSpecs.filter(spec=>spec.label==='直接对话').length,1);
+			// 宿主已经接到 p1 的启动请求，返回 childId 前用户又改为 p2。旧回执不能清掉新配置的过期标记。
+			let switchedInFlight = false;
+			ctx.get = id => id !== 'subagents' ? originalGet(id) : {...originalGet(id),startActivation:async spec=>{
+				const started = await originalGet(id).startActivation(spec);
+				if (spec.label==='直接对话' && spec.agentOptions.provider==='p1') {
+					switchedInFlight = (await switchModel('p2','m2')).routeChanged;
+				}
+				return started;
+			}};
+			let late;
+			try { late = await post('member.activate',{memberId,force:true}); }
+			finally { ctx.get = originalGet; }
+			assert.equal(late.status,200);
+			assert.equal(switchedInFlight,true);
+			assert.equal(late.member.routeStale,true);
+			assert.equal(fold(await read()).members[memberId].routeStale,true,'重放账本后仍保护已改模型的会话');
+			assert.equal((await send('direct-late','不能把新消息投给 p1',late.member.sessionId)).status,409);
+			assert.equal(memberMessages(await read(),memberId).length,6);
+			const reset = await post('member.activate',{memberId,force:true});
+			assert.equal(reset.status,200);
+			assert.equal(reset.member.routeStale,false);
+			assert.equal(activationSpecs.findLast(spec=>spec.label==='直接对话').agentOptions.provider,'p2');
+			assert.equal((await send('direct-late','改投新会话',reset.member.sessionId)).status,200);
+			const afterReset = await receipt('direct-late');
+			assert.equal(afterReset.receipt.type,'wake/delivered');
+			assert.equal(afterReset.receipt.payload.sessionId,reset.member.sessionId);
+		}
 		const oldHost = [...memberAgents.keys()].find((id) => id.startsWith('session-team-host'));
 		const renew = await renewCall('project.team.renew');
 		assert.equal(renew.status, 200, await renew.clone().text());

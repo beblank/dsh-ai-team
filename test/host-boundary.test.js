@@ -141,6 +141,58 @@ test('团队提示词分配置保存，保留已有建议，防止并发覆盖�
 	});
 });
 
+test('工作区按当前项目和成员只读会话，不接收任意会话 ID，不唤醒、不推理、不借用其他子会话', async () => {
+	await withHome(async root => {
+		const projectId = 'prj_main', memberId = 'mem_lead';
+		const runtime = await ProjectRuntime.open({ rootDir: join(root, 'ai-team', 'test'), projectId, pmoAuto: false });
+		try {
+			await runtime.service.bindHostSession('team-host', projectId);
+			await runtime.service.bindMemberSession({ projectId, actor: { kind: 'human', memberId: 'mem_human' } },
+				{ memberId, sessionId: 'child' });
+		} finally { runtime.close(); }
+		const host = makeCtx();
+		const reads = [];
+		const header = { id: 'child', origin: 'subagent', parentSession: 'team-host' };
+		const get = host.ctx.get;
+		host.ctx.get = name => name === 'sessionPersistence' ? {
+			stat: async id => { reads.push(['stat', id]); return { header, eventCount: 2 }; },
+			open: async (id, mode) => {
+				reads.push(['open', id, mode]);
+				return { header, read: async () => ({ events: [
+					{ type: 'system/message', seq: 0, data: { content: '不可显示' } },
+					{ type: 'assistant/message', seq: 1, time: 42, data: { message: { content: '成员回复' } } },
+				] }), close: () => reads.push(['close']) };
+			},
+			list() { throw new Error('不得扫描会话库'); },
+		} : get(name);
+		apply(host.ctx, { diagLevel: 'off', suggestionMode: 'auto' });
+		try {
+			const route = host.routes[0];
+			const path = '/ai-team/api/projects/prj_main/members/mem_lead/history';
+			await call(route, 'GET', '/ai-team/api/health');
+			reads.length = 0;
+			const boot = await call(route, 'GET', '/ai-team/api/bootstrap');
+			assert.ok(!JSON.stringify(boot.body).includes('成员回复'));
+			assert.equal((await call(route, 'GET', path, undefined, { signal: { aborted: true } })).status, 401);
+			for (const target of [path.replace(projectId, 'unknown'), path.replace(memberId, 'mem_human'),
+				path.replace(memberId, '__proto__'), path.replace(memberId, 'unknown')]) {
+				assert.equal((await call(route, 'GET', target)).status, 404);
+			}
+			const empty = await call(route, 'GET', path.replace(memberId, 'mem_check'));
+			assert.deepEqual(empty.body, { projectId, memberId: 'mem_check', sessionId: null, messages: [], nextBefore: null });
+			assert.deepEqual(reads, []);
+			const page = await call(route, 'GET', path + '?session=unrelated');
+			assert.equal(page.status, 200, JSON.stringify(page.body.error));
+			assert.deepEqual(page.body, { projectId, memberId, sessionId: 'child', nextBefore: null,
+				messages: [{ role: 'assistant', seq: 1, text: '成员回复', at: 42 }] });
+			assert.deepEqual(reads, [['stat', 'child'], ['open', 'child', 'read'], ['close']]);
+			header.parentSession = 'unrelated';
+			assert.equal((await call(route, 'GET', path)).status, 409);
+			assert.deepEqual(reads.slice(3), [['stat', 'child']]);
+		} finally { await host.dispose(); }
+	});
+});
+
 test('回合事件只通知订阅者，输入框实际取建议时才读日志', async () => {
 	await withHome(async () => {
 		const host = makeCtx();
