@@ -16,7 +16,7 @@
  * Colors come from `--dsw-alias-*` only; radii/font steps from host tokens.
  */
 window.__ModuleLoader__.load({
-	id: '@suifei/dsh-ai-team',
+	id: '@beblank/dsh-ai-team-english',
 	factory(require) {
 		const React = require('react');
 		// 0.2 shared components were exported by the host directly; 0.3 split them into the /client entry.
@@ -34,7 +34,7 @@ window.__ModuleLoader__.load({
 		const selectControl = (props,...options) => h('select',{...props,'data-at-control':'select'},...options);
 		// </form-controls>
 		const NS = 'agentTeam';
-		const PKG = '@suifei/dsh-ai-team';
+		const PKG = '@beblank/dsh-ai-team-english';
 		const WEBSITE = 'https://suifei.github.io/dsh-ai-team/index.html';
 
 
@@ -7583,7 +7583,7 @@ window.__ModuleLoader__.load({
 			React.useEffect(() => {
 				let alive = true;
 				const controller = typeof AbortController === 'function' ? new AbortController() : null;
-				// The package is @suifei/dsh-ai-team; the Host prefix is /ai-team.
+				// The package is @beblank/dsh-ai-team-english; the Host prefix is /ai-team.
 				// Avatar parameters come from the member's source talent: fetch the talent list when entering the workbench (switching projects) (old members with no avatar set rely on it).
 				void loadTalents();
 				// Avatar library version and allowed values (on first start the server waits for the library download, up to 15 seconds).

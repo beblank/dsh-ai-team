@@ -87,7 +87,7 @@ Inspection reuses existing staffing suggestions and cooldown rules and records s
 
 ### 503 after opening Wenyuan Pavilion
 
-First confirm that the plugin is installed in the profile used by the current entry point. For the desktop app, run `dsh plugin --profile desktop list "@suifei/dsh-ai-team" --depth 0` to read back the version. For the web entry point, replace `desktop` with `web` in the command and open the full URL printed by the current web process.
+First confirm that the plugin is installed in the profile used by the current entry point. For the desktop app, run `dsh plugin --profile desktop list "@beblank/dsh-ai-team-english" --depth 0` to read back the version. For the web entry point, replace `desktop` with `web` in the command and open the full URL printed by the current web process.
 
 If it still reports 503, check whether an ordinary workspace or settings can open on the same entry point. In the issue, note the operating system, DSH and Wenyuan Pavilion versions, install command, and launch method, and attach the request path without query parameters and `error.code`, or one line of redacted startup log. Before submitting, remove tokens, cookies, and personal paths.
 

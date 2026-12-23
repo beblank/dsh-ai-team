@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@suifei/dsh-ai-team"><img alt="npm" src="https://img.shields.io/npm/v/@suifei/dsh-ai-team?color=2f6feb&label=npm"></a>
+  <a href="https://www.npmjs.com/package/@beblank/dsh-ai-team-english"><img alt="npm" src="https://img.shields.io/npm/v/@beblank/dsh-ai-team-english?color=2f6feb&label=npm"></a>
   <a href="https://github.com/suifei/dsh-ai-team/releases"><img alt="release" src="https://img.shields.io/github/v/release/suifei/dsh-ai-team?color=2f6feb"></a>
   <a href="./LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-2f6feb"></a>
   <img alt="dsh" src="https://img.shields.io/badge/DeepSeek%20Harness-plugin-6f42c1">
@@ -294,13 +294,13 @@ Use in a trusted workspace. The plugin sets the sandbox of the profile it is ins
 **Desktop** First open DSH once to initialize `desktop`, quit completely, then install with the bundled `dsh` and reopen the desktop app.
 
 ```powershell
-dsh plugin --profile desktop add "@suifei/dsh-ai-team"
+dsh plugin --profile desktop add "@beblank/dsh-ai-team-english"
 ```
 
 **Web** Install and launch with the built-in `web` profile, then open the full URL printed in the terminal.
 
 ```powershell
-dsh plugin --profile web add "@suifei/dsh-ai-team"
+dsh plugin --profile web add "@beblank/dsh-ai-team-english"
 dsh --profile web --no-open --port 33271
 ```
 

@@ -16,7 +16,7 @@ VERSION = json.loads((ROOT / "package.json").read_bytes())["version"]
 SHOTS = json.loads((SITE / "screens.json").read_bytes())
 PAGES = articles(ROOT, VERSION)
 TITLES = {key: title for key, title, _ in PAGES}
-NPM = "https://www.npmjs.com/package/@suifei/dsh-ai-team"
+NPM = "https://www.npmjs.com/package/@beblank/dsh-ai-team-english"
 ARROW = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>'
 STAR = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3 6.4 7 1-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 7-1Z"/></svg>'
 LOGO = (ROOT / "icon.svg").read_text(encoding="utf8").replace('role="img" aria-label="Wenyuan Pavilion"', 'aria-hidden="true"')

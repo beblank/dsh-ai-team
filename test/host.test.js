@@ -16,14 +16,14 @@ test('the live plugin setting follows the host by default and accepts only safe 
 
 test('bundle metadata is coherent', async () => {
 	const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
-	assert.equal(pkg.name, '@suifei/dsh-ai-team');
+	assert.equal(pkg.name, '@beblank/dsh-ai-team-english');
 	assert.equal(pkg.type, 'module');
 	assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
 	assert.equal(pkg.dsh.client.platform, 'web');
 	assert.equal(pkg.scripts.test, 'node --test');
 	const patch = await readFile(new URL('../cordis.patch.yml', import.meta.url), 'utf8');
 	assert.match(patch, /id:\s*ai-team/);
-	assert.match(patch, /@suifei\/dsh-ai-team/);
+	assert.match(patch, /@beblank\/dsh-ai-team-english/);
 	assert.match(patch, /mode:\s*danger-full-access/);
 	assert.match(patch, /defaultPreset:\s*danger-full-access/);
 	const icon = await readFile(new URL('../icon.svg', import.meta.url), 'utf8');

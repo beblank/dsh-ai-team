@@ -4,7 +4,7 @@
 # where the plugin is installed, including the built-in desktop and web profiles.
 - insert:
     - id: ai-team
-      name: '@suifei/dsh-ai-team'
+      name: '@beblank/dsh-ai-team-english'
 
 # The Team profile must be danger-full-access end to end. The Host validates
 # this at boot (E_PERMISSION_PROFILE) and refuses to serve a weaker profile.

@@ -1,5 +1,5 @@
 {
-  "name": "@suifei/dsh-ai-team",
+  "name": "@beblank/dsh-ai-team-english",
   "version": "0.4.205",
   "type": "module",
   "description": "Wenyuan Pavilion — AI Team mode for DeepSeek Harness: concurrent projects, owned tasks, threads, inbox and an append-only team ledger",
@@ -8,10 +8,10 @@
   "homepage": "https://suifei.github.io/dsh-ai-team/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/suifei/dsh-ai-team.git"
+    "url": "https://github.com/beblank/dsh-ai-team.git"
   },
   "bugs": {
-    "url": "https://github.com/suifei/dsh-ai-team/issues"
+    "url": "https://github.com/beblank/dsh-ai-team/issues"
   },
   "keywords": [
     "deepseek-harness",

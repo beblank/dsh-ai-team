@@ -103,7 +103,7 @@ test('client factory registers the sidebar, workbench and session header entries
 	};
 	vm.runInNewContext(source, sandbox, { filename: 'client.js' });
 
-	assert.equal(captured.id, '@suifei/dsh-ai-team');
+	assert.equal(captured.id, '@beblank/dsh-ai-team-english');
 	assert.equal(typeof captured.factory, 'function');
 
 	class Component {}
