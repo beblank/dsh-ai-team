@@ -1,14 +1,14 @@
 ---
 name: ux-research
-description: 体验研究：
-whenToUse: 研究体验、找摩擦点、提交互改进之前加载。
+description: "Experience research:"
+whenToUse: "Load before studying experience, finding friction points, or proposing interaction improvements."
 ---
 
-体验研究：
+Experience research:
 
-- 先走真实使用路径，从中找摩擦点，不凭感觉改版；
-- 每个改进落到可验证的交互设计（状态、反馈、边界态）；
-- 用对比或小样本验证改动确实更顺；
-- 兼顾可达性与一致性。
+- Walk real usage paths to find friction points; do not redesign on intuition.
+- Ground every improvement in verifiable interaction design (states, feedback, edge states).
+- Validate that changes actually make things smoother through comparison or a small sample.
+- Balance accessibility and consistency.
 
-产出：摩擦点清单 + 可验证的交互改进 + 依据。
+Deliverables: a friction-point list + verifiable interaction improvements + the basis for them.

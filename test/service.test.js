@@ -16,7 +16,7 @@ test('TeamService blocks duplicate tasks and a second claim while QA is pending'
 	const service = new TeamService({ ledger });
 	try {
 		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'h1', name: 'Human', kind: 'human' } });
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: '执行', kind: 'agent' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: 'Executor', kind: 'agent' } });
 		await service.dispatch({ type: 'member.bind', actor: human, payload: { memberId: 'a1', sessionId: 's1' } });
 		await service.dispatch({ type: 'project.create', actor: human, payload: { workspacePath: process.cwd(), name: 'Guard', ownerId: 'a1' } });
 		const first = await service.dispatch({
@@ -75,14 +75,14 @@ test('quick dispatch reuses only the same human request after concurrent retries
 		await service.dispatch({ type: 'project.create', actor: human, payload: { workspacePath: process.cwd(), name: 'Retry', ownerId: 'a1' } });
 		const messages = [];
 		ledger.onEvent = event => { if (event.type === 'stream/posted') messages.push(event.id); };
-		const file = attachmentId => ({ type: 'file', attachment: { attachmentId, bytes: 24, name: '输入.txt' } });
-		const payload = { body: '整理材料并复核', attachments: [file('doc')] };
+		const file = attachmentId => ({ type: 'file', attachment: { attachmentId, bytes: 24, name: 'input.txt' } });
+		const payload = { body: 'Organize materials and review', attachments: [file('doc')] };
 		const request = { type: 'stream.post', actor: human, projectId, correlationId: 'quick-retry', payload };
 		const [first, second] = await Promise.all([service.dispatch(request), service.dispatch(structuredClone(request))]);
 		assert.deepEqual(messages, [first.event.id], 'one event reaches the wake planner');
 		assert.deepEqual(second, first);
 		assert.equal(first.event.correlationId, request.correlationId);
-		for (const edit of [{ body: '另一件事' }, { attachments: [file('other')] }, { parentEventId: first.event.id }]) {
+		for (const edit of [{ body: 'Another matter' }, { attachments: [file('other')] }, { parentEventId: first.event.id }]) {
 			await assert.rejects(service.dispatch({ ...request, payload: { ...payload, ...edit } }), { code: 'E_CONFLICT' });
 		}
 		await assert.rejects(service.dispatch({ ...request, projectId: 'prj_other' }));
@@ -110,8 +110,8 @@ test('TeamService drives a real ledger from project setup to accepted task and t
 	const service = new TeamService({ ledger });
 	try {
 		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'h1', name: 'Human', kind: 'human' } });
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: '沈舟', kind: 'agent', role: '架构' } });
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a2', name: '林岚', kind: 'agent', role: '验收' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: 'Shenzhou', kind: 'agent', role: 'Architect' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a2', name: 'Linlan', kind: 'agent', role: 'QA Acceptor' } });
 		const bound = await service.dispatch({
 			type: 'member.bind',
 			actor: human,
@@ -123,15 +123,15 @@ test('TeamService drives a real ledger from project setup to accepted task and t
 		await service.dispatch({
 			type: 'project.create',
 			actor: human,
-			payload: { name: 'Main-Dev', goal: '把回归清干净', ownerId: 'a1', workspacePath: process.cwd() },
+			payload: { name: 'Main-Dev', goal: 'Clean up the regressions', ownerId: 'a1', workspacePath: process.cwd() },
 		});
 		await service.bindHostSession('session-host');
 		assert.equal(service.state.hostSessionId, 'session-host');
 		await service.dispatch({ type: 'project.owner.update', actor: human, projectId: 'prj_test', payload: { ownerMemberId: 'a1', reason: 'Lead' } });
 		assert.equal(service.state.projects.prj_test.ownerMemberId, 'a1');
-		const stream = await service.dispatch({ type: 'stream.post', actor: human, projectId: 'prj_test', payload: { body: '把回归清干净' } });
-		assert.equal(stream.entry.body, '把回归清干净');
-		assert.equal(service.state.stream.at(-1).body, '把回归清干净');
+		const stream = await service.dispatch({ type: 'stream.post', actor: human, projectId: 'prj_test', payload: { body: 'Clean up the regressions' } });
+		assert.equal(stream.entry.body, 'Clean up the regressions');
+		assert.equal(service.state.stream.at(-1).body, 'Clean up the regressions');
 		const config = await service.dispatch({
 			type: 'member.config.update',
 			actor: human,
@@ -175,7 +175,7 @@ test('TeamService drives a real ledger from project setup to accepted task and t
 			type: 'task.create',
 			actor: human,
 			projectId: 'prj_test',
-			payload: { title: '修复登录回归', resultDefinition: '门禁全绿', ownerId: 'a1' },
+			payload: { title: 'Fix the login regression', resultDefinition: 'All gates green', ownerId: 'a1' },
 		});
 		assert.equal(created.task.status, 'pending');
 		const taskId = created.task.id;
@@ -193,7 +193,7 @@ test('TeamService drives a real ledger from project setup to accepted task and t
 			payload: {
 				taskId,
 				expectedRevision: claimed.task.revision,
-				summary: '已修复',
+				summary: 'Fixed',
 				evidence: [{ kind: 'path', value: 'test.log' }],
 			},
 		});
@@ -203,7 +203,7 @@ test('TeamService drives a real ledger from project setup to accepted task and t
 			type: 'thread.post',
 			actor: a2,
 			projectId: 'prj_test',
-			payload: { taskId, baseSeq: 0, body: '我先复跑门禁。' },
+			payload: { taskId, baseSeq: 0, body: 'I will re-run the gates first.' },
 		});
 		assert.equal(posted.thread.headSeq, 1);
 		assert.equal(service.state.threads[taskId].headSeq, 1);
@@ -211,7 +211,7 @@ test('TeamService drives a real ledger from project setup to accepted task and t
 			type: 'thread.post',
 			actor: a2,
 			projectId: 'prj_test',
-			payload: { taskId, baseSeq: 1, body: '请 Human 决定：是否继续扩大范围。' },
+			payload: { taskId, baseSeq: 1, body: 'Human decision needed: whether to expand scope.' },
 		});
 		assert.equal(mention.entry.authorId, 'a2');
 		assert.equal(
@@ -223,7 +223,7 @@ test('TeamService drives a real ledger from project setup to accepted task and t
 			type: 'decision.request',
 			actor: a1,
 			projectId: 'prj_test',
-			payload: { title: '需要拍板', taskId, questions: [{ text: '范围？', options: ['A', 'B'] }, '时间？'] },
+			payload: { title: 'Needs a decision', taskId, questions: [{ text: 'Scope?', options: ['A', 'B'] }, 'When?'] },
 		});
 		assert.equal(decision.item.ref.questions.length, 2);
 		assert.equal(decision.item.ref.questions[0].options.length, 2);
@@ -231,16 +231,16 @@ test('TeamService drives a real ledger from project setup to accepted task and t
 			type: 'decision.answer',
 			actor: human,
 			projectId: 'prj_test',
-			payload: { itemId: decision.item.id, answers: [{ id: 'q1', value: 'A' }, { id: 'q2', value: '本周' }] },
+			payload: { itemId: decision.item.id, answers: [{ id: 'q1', value: 'A' }, { id: 'q2', value: 'This week' }] },
 		});
 		assert.equal(answered.item.state, 'resolved');
-		assert.match(answered.entry.body, /范围？: A/);
+		assert.match(answered.entry.body, /Scope\?: A/);
 
 		const accepted = await service.dispatch({
 			type: 'task.accept',
 			actor: a2,
 			projectId: 'prj_test',
-			payload: { taskId, expectedRevision: submitted.task.revision, note: '门禁复跑通过' },
+			payload: { taskId, expectedRevision: submitted.task.revision, note: 'Gate re-run passed' },
 		});
 		assert.equal(accepted.task.status, 'done');
 		assert.equal(service.state.tasks[taskId].status, 'done');
@@ -261,8 +261,8 @@ test('TeamService drives a real ledger from project setup to accepted task and t
 			projectId: 'prj_test',
 			payload: {
 				sourceEventIds: [posted.entry.eventId ?? 'str_1'],
-				title: '补一条回归证据',
-				doneCriteria: '证据入 Thread',
+				title: 'Add one regression evidence item',
+				doneCriteria: 'Evidence in Thread',
 				ownerId: 'a1',
 			},
 		});
@@ -289,29 +289,29 @@ test('command validation rejects duplicate ids, forged assignees, missing worksp
 	const rejects = (promise, code) => assert.rejects(promise, (error) => error.code === code);
 	try {
 		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'h1', name: 'Human', kind: 'human' } });
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: '执行', kind: 'agent' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: 'Executor', kind: 'agent' } });
 
-		// 重复 id 会覆盖既有成员（含 sessionId/config 丢失）
-		await rejects(service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: '冒名' } }), 'E_CONFLICT');
-		// 非字符串 id 会被 fold 丢弃却仍返回成功
-		await rejects(service.dispatch({ type: 'member.add', actor: human, payload: { id: 5, name: '数字' } }), 'E_INVALID_ARGUMENT');
-		// 枚举外的 status 与投影不一致
-		await rejects(service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a9', name: '怪态', status: 'bogus' } }), 'E_INVALID_ARGUMENT');
+		// A duplicate id would overwrite the existing member (losing sessionId/config)
+		await rejects(service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: 'Impostor' } }), 'E_CONFLICT');
+		// A non-string id would be dropped by fold while still returning success
+		await rejects(service.dispatch({ type: 'member.add', actor: human, payload: { id: 5, name: 'Number' } }), 'E_INVALID_ARGUMENT');
+		// An out-of-enum status disagrees with the projection
+		await rejects(service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a9', name: 'Strange state', status: 'bogus' } }), 'E_INVALID_ARGUMENT');
 
-		// 首次 create 之前先验工作目录：此时项目还不存在，工作目录校验可达。
+		// Validate the workspace before the first create: the project does not exist yet, so the workspace check is reachable.
 		await rejects(
 			service.dispatch({ type: 'project.create', actor: human, payload: { name: 'V3', ownerId: 'a1', workspacePath: 'Z:/definitely-not-here-audit' } }),
 			'E_INVALID_ARGUMENT',
 		);
 		await service.dispatch({ type: 'project.create', actor: human, payload: { workspacePath: process.cwd(), name: 'V', ownerId: 'a1' } });
-		// 同一账本的 projectId 固定，再 create 必须冲突而不是覆盖原项目
+		// A ledger's projectId is fixed; another create must conflict rather than overwrite the project
 		await rejects(service.dispatch({ type: 'project.create', actor: human, payload: { workspacePath: process.cwd(), name: 'V2', ownerId: 'a1' } }), 'E_CONFLICT');
 
 		const task = await service.dispatch({
 			type: 'task.create', actor: human, projectId: 'prj_val',
 			payload: { title: 'T', resultDefinition: 'done', ownerId: 'a1' },
 		});
-		// 幽灵 assignee 会让真实成员 claim 永远撞 E_ALREADY_CLAIMED
+		// A ghost assignee would make real members' claims always hit E_ALREADY_CLAIMED
 		await rejects(
 			service.dispatch({ type: 'task.assign', actor: human, projectId: 'prj_val', payload: { taskId: task.task.id, expectedRevision: task.task.revision, assigneeId: 'ghost' } }),
 			'E_INVALID_ARGUMENT',
@@ -319,16 +319,16 @@ test('command validation rejects duplicate ids, forged assignees, missing worksp
 
 		const decision = await service.dispatch({
 			type: 'decision.request', actor: human, projectId: 'prj_val',
-			payload: { title: '选哪条', questions: [{ id: 'q1', text: '走 A 还是 B？' }] },
+			payload: { title: 'Which option', questions: [{ id: 'q1', text: 'Go with A or B?' }] },
 		});
 		const itemId = decision.item?.id ?? decision.id;
 		assert.equal(typeof itemId, 'string');
-		// 成员不能解析 Human 的决策项
+		// Members cannot resolve the Human's decision items
 		await rejects(
 			service.dispatch({ type: 'inbox.ack', actor: a1, projectId: 'prj_val', payload: { itemId, disposition: 'done' } }),
 			'E_UNAUTHORIZED',
 		);
-		// 归属正确时 ack 成功，且 decision 进入投影
+		// With the right owner, ack succeeds and the decision enters the projection
 		const acked = await service.dispatch({
 			type: 'inbox.ack', actor: human, projectId: 'prj_val',
 			payload: { itemId, disposition: 'done', decision: { answers: [{ id: 'q1', value: 'A' }], note: '' } },
@@ -347,13 +347,13 @@ test('member.config.update cannot widen its own allow-list', async () => {
 	const service = new TeamService({ ledger, memberConfigPolicy: { allowedModels: ['m1'] } });
 	try {
 		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'h1', name: 'Human', kind: 'human' } });
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: '执行', kind: 'agent' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: 'Executor', kind: 'agent' } });
 		await service.dispatch({ type: 'project.create', actor: human, payload: { workspacePath: process.cwd(), name: 'P', ownerId: 'a1' } });
 		await assert.rejects(
 			() => service.dispatch({ type: 'member.config.update', actor: human, projectId: 'prj_pol', payload: { memberId: 'a1', patch: { model: 'm2' } } }),
 			(error) => error.code === 'E_CONFIG_POLICY',
 		);
-		// 关键回归：请求里夹带 policy 不能把白名单放宽
+		// Key regression: an embedded policy in the request cannot widen the allow-list
 		await assert.rejects(
 			() => service.dispatch({
 				type: 'member.config.update', actor: human, projectId: 'prj_pol',
@@ -373,15 +373,15 @@ test('bootstrap rejects an unknown project and every decision question must be a
 	const service = new TeamService({ ledger });
 	try {
 		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'h1', name: 'Human', kind: 'human' } });
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: '执行', kind: 'agent' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: 'Executor', kind: 'agent' } });
 		await service.dispatch({ type: 'project.create', actor: human, payload: { workspacePath: process.cwd(), name: 'B', ownerId: 'a1' } });
 
-		// 与 board/quadrants 同口径：未知 projectId 必须报错而不是返回空壳
+		// Same rule as board/quadrants: an unknown projectId must error rather than return an empty shell
 		assert.throws(() => service.bootstrap('nope'), (error) => error.code === 'E_NOT_FOUND');
 
 		const decision = await service.dispatch({
 			type: 'decision.request', actor: human, projectId: 'prj_boot',
-			payload: { title: '两问', questions: [{ id: 'q1', text: 'A 还是 B？' }, { id: 'q2', text: '什么时候？' }] },
+			payload: { title: 'Two questions', questions: [{ id: 'q1', text: 'A or B?' }, { id: 'q2', text: 'When?' }] },
 		});
 		const itemId = decision.item?.id ?? decision.id;
 		assert.equal(typeof itemId, 'string');
@@ -396,13 +396,13 @@ test('bootstrap rejects an unknown project and every decision question must be a
 		await assert.rejects(
 			() => service.dispatch({
 				type: 'decision.answer', actor: human, projectId: 'prj_boot',
-				payload: { itemId, answers: [{ id: 'q1', value: 'A' }, { id: 'q2', value: '现在' }, { id: 'q9', value: '?' }] },
+				payload: { itemId, answers: [{ id: 'q1', value: 'A' }, { id: 'q2', value: 'Now' }, { id: 'q9', value: '?' }] },
 			}),
 			(error) => error.code === 'E_INVALID_ARGUMENT' && /unknown question/.test(error.message),
 		);
 		const answered = await service.dispatch({
 			type: 'decision.answer', actor: human, projectId: 'prj_boot',
-			payload: { itemId, answers: [{ id: 'q1', value: 'A' }, { id: 'q2', value: '现在' }] },
+			payload: { itemId, answers: [{ id: 'q1', value: 'A' }, { id: 'q2', value: 'Now' }] },
 		});
 		assert.equal(answered.item.state, 'resolved');
 	} finally {
@@ -418,12 +418,12 @@ test('bootstrap stream entries carry the author name the client renders', async 
 	try {
 		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'h1', name: 'Human', kind: 'human' } });
 		await service.dispatch({ type: 'project.create', actor: human, payload: { name: 'S', ownerId: 'h1', workspacePath: root } });
-		await service.dispatch({ type: 'stream.post', actor: human, projectId: 'prj_stream', payload: { body: '你好' } });
+		await service.dispatch({ type: 'stream.post', actor: human, projectId: 'prj_stream', payload: { body: 'Hello' } });
 		const boot = service.bootstrap('prj_stream');
 		const last = boot.stream[boot.stream.length - 1];
-		assert.equal(last.body, '你好');
-		// 客户端读 item.author；账本只有 authorId，投影必须补齐，否则作者恒为「—」。
-		// 客户端读的是对象契约：{ kind, name }\n		assert.equal(last.author.name, 'Human');\n		assert.equal(last.author.kind, 'human');
+		assert.equal(last.body, 'Hello');
+		// The client reads item.author; the ledger only has authorId, so the projection must fill it in, otherwise the author is always "—".
+		// The client reads an object contract: { kind, name }\n		assert.equal(last.author.name, 'Human');\n		assert.equal(last.author.kind, 'human');
 	} finally {
 		ledger.close?.();
 		await rm(root, { recursive: true, force: true });

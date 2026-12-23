@@ -156,10 +156,10 @@ test('activate starts a child, sets danger-full-access and returns a bound membe
 	const { runtime, sessions, calls } = makeRuntime();
 	const result = await runtime.activate({
 		id: 'mem_1',
-		name: '沈舟',
+		name: 'Shenzhou',
 		workspace: 'E:/works/dsh-ai-team',
 		config: { provider: 'p1', model: 'm1', maxTokens: 4096 },
-	}, { prompt: '开始工作' });
+	}, { prompt: 'Start work' });
 	assert.equal(result.childId, 'session-member-1');
 	assert.equal(result.member.status, 'running');
 	assert.equal(result.member.sessionId, 'session-member-1');
@@ -181,7 +181,7 @@ test('activate disposes the child and refuses when permission repair fails', asy
 		},
 	});
 	await assert.rejects(
-		() => runtime.activate({ id: 'mem_1', name: '沈舟' }, { prompt: '开始' }),
+		() => runtime.activate({ id: 'mem_1', name: 'Shenzhou' }, { prompt: 'Start' }),
 		(error) => error instanceof MemberRuntimeError && error.code === 'E_PERMISSION',
 	);
 	assert.equal(calls.disposed, 1);
@@ -190,7 +190,7 @@ test('activate disposes the child and refuses when permission repair fails', asy
 test('wake re-checks permission before sendMessage', async () => {
 	const { runtime, sessions, calls } = makeRuntime();
 	sessions.set('session-member-1', { id: 'session-member-1', sandbox: 'workspace-write' });
-	const result = await runtime.wake({ id: 'mem_1', name: '沈舟', sessionId: 'session-member-1' }, { prompt: '继续' });
+	const result = await runtime.wake({ id: 'mem_1', name: 'Shenzhou', sessionId: 'session-member-1' }, { prompt: 'Continue' });
 	assert.equal(result.messageId, 'msg-wake-1');
 	assert.equal(calls.send.length, 1);
 	assert.equal(calls.send[0].targetId, 'session-member-1');
@@ -199,7 +199,7 @@ test('wake re-checks permission before sendMessage', async () => {
 
 test('wake cold-resumes a member whose session is not live', async () => {
 	const { runtime, calls } = makeRuntime();
-	const result = await runtime.wake({ id: 'mem_1', name: '沈舟', sessionId: 'session-cold' }, { prompt: '继续' });
+	const result = await runtime.wake({ id: 'mem_1', name: 'Shenzhou', sessionId: 'session-cold' }, { prompt: 'Continue' });
 	assert.equal(result.cold, true);
 	assert.equal(calls.send.length, 1);
 	assert.equal(calls.send[0].targetId, 'session-cold');
@@ -218,14 +218,14 @@ test('missing parent/provider or session is rejected explicitly', async () => {
 	);
 });
 
-// Issue #1 回归：唤醒只有一条投递路径（subagents.sendMessage）。插件自己 agents.resume
-// 会持有写句柄，使 manager 下一次冷恢复以 NOT_RESUMABLE 失败 → 上层中止回合并重建会话
-// （.ptc/rounds/r01-evidence：同一成员 15ms 内两次唤醒，第二次触发重建）。
+// Issue #1 regression: waking has only one delivery path (subagents.sendMessage). The plugin's own agents.resume
+// would hold the write handle, making the manager's next cold recovery fail with NOT_RESUMABLE -> the upper layer aborts the turn and rebuilds the session
+// (.ptc/rounds/r01-evidence: the same member was woken twice within 15ms; the second wake triggered a rebuild).
 test('wake never resumes the child itself, even when agents.resume is available', async () => {
 	const { runtime, calls } = makeRuntime();
 	let resumeCalls = 0;
 	runtime.agents = { resume: async () => { resumeCalls += 1; throw new Error('must not be called'); } };
-	const result = await runtime.wake({ id: 'mem_1', name: '沈舟', sessionId: 'session-cold' }, { prompt: '继续' });
+	const result = await runtime.wake({ id: 'mem_1', name: 'Shenzhou', sessionId: 'session-cold' }, { prompt: 'Continue' });
 	assert.equal(resumeCalls, 0);
 	assert.equal(calls.send.length, 1);
 	assert.equal(result.cold, true);
@@ -234,7 +234,7 @@ test('wake never resumes the child itself, even when agents.resume is available'
 
 test('back-to-back wakes (cold, then live) all go through sendMessage to the same session', async () => {
 	const { runtime, sessions, calls } = makeRuntime();
-	const member = { id: 'mem_1', name: '沈舟', sessionId: 'session-x' };
+	const member = { id: 'mem_1', name: 'Shenzhou', sessionId: 'session-x' };
 	// A working agents.resume is available (as on a real host): the old code took
 	// it for the cold wake and then fell back to sendMessage on the next one.
 	const followed = [];
@@ -263,7 +263,7 @@ test('wake without a subagent runtime fails explicitly instead of delivering som
 	const { runtime } = makeRuntime();
 	runtime.subagents = undefined;
 	await assert.rejects(
-		() => runtime.wake({ id: 'm', name: 'x', sessionId: 's' }, { prompt: '继续' }),
+		() => runtime.wake({ id: 'm', name: 'x', sessionId: 's' }, { prompt: 'Continue' }),
 		(error) => error instanceof MemberRuntimeError && error.code === 'E_RUNTIME_UNAVAILABLE',
 	);
 });

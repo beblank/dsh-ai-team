@@ -1,14 +1,14 @@
 ---
 name: business-analysis
-description: 需求洞察：
-whenToUse: 洞察需求、把场景转成可执行改进之前加载。
+description: "Needs discovery:"
+whenToUse: "Load before identifying needs or turning scenarios into executable improvements."
 ---
 
-需求洞察：
+Needs discovery:
 
-- 从运营/用户视角看系统怎么被真实使用，找真实需求而非臆想；
-- 区分"想要"和"要解决的问题"，抓根因；
-- 把需求转成可执行、可验收的改进项；
-- 标明优先级与影响面，交评审立项。
+- Look at how the system is actually used from an operations/user perspective, and find real needs rather than assumptions.
+- Distinguish "wants" from "the problem to solve," and find the root cause.
+- Turn needs into executable, verifiable improvement items.
+- State priority and impact, and submit them for review and project approval.
 
-产出：需求清单（场景、问题、改进项、优先级）。
+Deliverables: a needs list (scenario, problem, improvement item, priority).

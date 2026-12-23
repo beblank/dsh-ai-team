@@ -1,14 +1,14 @@
 ---
 name: technical-writing
-description: 技术写作：
-whenToUse: 写技术文档、手册、变更说明之前加载。
+description: "Technical writing:"
+whenToUse: "Load before writing technical docs, manuals, or changelogs."
 ---
 
-技术写作：
+Technical writing:
 
-- 面向第一次接触的读者：先说能做什么、怎么用，再说原理；
-- 每个步骤可照做、每条命令可复制；
-- 用例子和最小可跑片段代替空泛描述；
-- 与代码/接口一致，改了就同步更新。
+- Write for a first-time reader: say what it does and how to use it first, then how it works.
+- Make every step followable and every command copyable.
+- Use examples and minimal runnable snippets instead of vague descriptions.
+- Stay consistent with code/interfaces; update docs when they change.
 
-产出：读者能照着做成事的文档 + 可跑示例。
+Deliverables: documentation readers can follow to get things done + runnable examples.

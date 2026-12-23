@@ -58,7 +58,7 @@ import { runOptimizeLoop, validateCandidate, weakestDimension } from './lib/skil
 import { hasPairedKeepRecord, makeGenerator, makeResultAppender, makeVcs } from './lib/skillopt/optimize-wiring.js';
 import { isJobExpired, listJobs, readJob, writeJob } from './lib/skillopt/jobs.js';
 
-/** 评审通道 job 的兜底 TTL：与子代理通道（jobs.js JOB_TTL_MS）保持一致。 */
+/** Fallback TTL for review-channel jobs: consistent with the subagent channel (jobs.js JOB_TTL_MS). */
 const REVIEW_JOB_TTL_MS = 30 * 60 * 1000;
 import { reconcileJobs } from './lib/skillopt/job-runner.js';
 import { awaitActivationText } from './lib/skillopt/subagent-text.js';
@@ -107,12 +107,12 @@ import { DEFAULT_TEAM, catalogRoots, deleteTalent, deleteTeam, forkTalent, insta
 export const name = 'ai-team';
 
 /** The workbench only makes sense where the Web carrier exists. */
-// cordis 按 inject 保证属性注入；未声明的属性访问会抛错，因此这里列全插件
-// 实际使用的服务（含可选服务：缺失时 serviceOf 回退 ctx.get 并返回 undefined）。
+// cordis guarantees property injection per inject; accessing an undeclared property throws, so list all services the plugin
+// actually uses here (including optional services: when missing, serviceOf falls back to ctx.get and returns undefined).
 export const inject = ['webServer', 'connection', 'permissionPresets', 'sandboxPolicy', 'tools', 'shell', 'agents', 'subagents', 'sessions', 'systemPrompt'];
 
-// 版本号只有一处真源：package.json。硬编码字面量曾让 /health 在升版后仍报旧版本，
-// 误导「运行实例是否加载了新代码」的判断。
+// The only source of the version number is package.json. A hardcoded literal previously made /health report the old version after an upgrade,
+// misleading the judgment of "does the running instance load the new code".
 const VERSION = (() => {
 	try {
 		return JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version ?? '0.0.0';
@@ -137,7 +137,7 @@ export const Config = z.object({
 	// diaglog level: 'off' silent, 'errors' crash/fail rows only, 'full' all rows
 	diagLevel: z.union(['off', 'errors', 'full']).default('errors'),
 	maxConcurrentAgents: z.number().step(1).min(0).max(Number.MAX_SAFE_INTEGER)
-		.description('项目并发上限。0 跟随 DSH，正整数限制每个项目同时运行的子智能体数，最高不超过宿主上限。').default(0).volatile(),
+		.description('Project concurrency cap. 0 follows DSH; a positive integer limits concurrently running subagents per project, never above the host cap.').default(0).volatile(),
 	afterDeliveryReflection: z.union(['auto','on','off']).default('auto'),
 	// Passive display is local unless the operator explicitly enables model calls.
 	suggestionMode: z.union(['local','auto','manual']).default('local'),
@@ -158,32 +158,32 @@ export const Config = z.object({
 	skilloptBackend: z.union(SKILLOPT_BACKENDS).default('mock'),
 	// per-call timeout for skillopt_* engine runs
 	skilloptTimeoutMs: z.number().step(1).min(10_000).max(600_000).default(120_000),
-	// Darwin paired judge：独立子代理票数，奇数 ≥3（接近平局可升 5）。
+	// Darwin paired judge: independent subagent vote count, odd ≥3 (near-ties may raise to 5).
 	skilloptJudgeVotes: z.number().step(1).min(3).max(9).default(3),
-	// 初装默认项目与「新建项目」对话框的默认工作目录；留空则取宿主 cwd（见 boot）。
+	// Default workspace directory for the fresh-install default project and the "New project" dialog; empty means the host cwd (see boot).
 	defaultWorkspace: z.string().default(''),
-	// 启动成员会话用的 subagent provider 名；留空按宿主实际注册的自动解析（默认 spawn）。
+	// Subagent provider name for starting member sessions; empty resolves automatically from what the host actually registers (default spawn).
 	subagentProviderName: z.string().default('spawn'),
-	// 成员 shell 风险守卫：'warn' 只记诊断（默认），'block' 直接拒绝，'off' 不介入。
-	// 实机事故：成员写 serve.ps1 并用隐藏窗口拉起常驻进程，触发杀软报毒。
+	// Member shell risk guard: 'warn' logs diagnostics only (default), 'block' rejects outright, 'off' does not intervene.
+	// Real incident: a member wrote serve.ps1 and started a background process in a hidden window, triggering antivirus alerts.
 	shellGuard: z.union(['off', 'warn', 'block']).default('warn'),
-	// 有界自主：Human 每次操作后，PMO 最多自主推进（无 active Task 时开会、自拟下一批卡）几轮；
-	// 用尽即暂停并在主流告知，等 Human 续。0 = 从不自主推进。Issue #1：一句「在吗」跑 7 小时。
+	// Bounded autonomy: after each Human action, how many rounds the PMO may advance autonomously (meets when there is no active Task, drafts the next batch of cards);
+	// when exhausted it pauses and tells the main stream, waiting for the Human to renew. 0 = never advance autonomously. Issue #1: a single "are you there" ran 7 hours.
 	pmoMaxRounds: z.number().step(1).min(0).max(100).default(3),
-	// 加人建议：可认领的待办没人接、或待验收排队，持续这么多分钟算「推进过慢」，给 Human 收件箱一条加人建议。
+	// Staffing advice: claimable todos with no one taking them, or a queue awaiting acceptance, lasting this many minutes counts as "progress too slow" and sends a staffing advice to the Human inbox.
 	staffingAdviceMinutes: z.number().step(1).min(1).max(1440).default(30),
-	// 只读编制巡检的采样周期。0 关闭；试跑记录通过 full 诊断日志回读。
+	// Sampling period for the read-only roster sweep. 0 disables it; trial records are read back from full diagnostic logs.
 	staffingReviewMinutes: z.number().step(1).min(0).max(1440).default(0),
-	// 新项目的初始团队：内置 teams/<团队>/，或 ~/.dsh/ai-team/catalog/user/teams/<团队>/（同名覆盖内置）。
+	// Initial team for a new project: built-in teams/<team>/, or ~/.dsh/ai-team/catalog/user/teams/<team>/ (same-name overrides the built-in).
 	teamPreset: z.string().default('default'),
 });
 
-/** 人才市场目录（用户自建 + 插件内置；每次现读，改了文件不用重启）。见 lib/domain/catalog.js。 */
+/** Talent market catalog (user-built + plugin bundled; re-read each time, file changes need no restart). See lib/domain/catalog.js. */
 function talentCatalog(diag) {
 	return loadCatalog({ roots: catalogRoots({ dshHome: dshHome() }), diag });
 }
 
-/** 成员的技能先在它的人才目录里找（talents/<人才>/skills/），再按调用方给的根找。 */
+/** A member's skills are looked up first in its talent catalog (talents/<talent>/skills/), then in the roots given by the caller. */
 function memberCatalogDirs(member, diag) {
 	const talent = typeof member?.talent === 'string' ? talentCatalog(diag).talents.get(member.talent) : undefined;
 	return talent === undefined ? [] : [talent.dir];
@@ -195,15 +195,15 @@ function memberWorkspace(member, runtime) {
 }
 
 /**
- * 成员技能的查找根（团队规程目录另由 preset 前置）：人才自带 → 工作区 `.dsh` → 用户 `~/.dsh` → 项目数据目录。
- * 用于兼容宿主技能目录之外的 Markdown。
+ * Lookup roots for member skills (team procedure directories are also prefixed by preset): talent bundled → workspace `.dsh` → user `~/.dsh` → project data directory.
+ * Used to support Markdown outside the host skill directory.
  */
 function memberSkillRoots(member, runtime, diag, talentRoots = memberCatalogDirs(member, diag)) {
 	const dir = memberWorkspace(member, runtime);
 	return [...talentRoots, ...(dir ? [join(dir, '.dsh')] : []), dshHome(), runtime?.dir].filter((root) => typeof root === 'string' && root !== '');
 }
 
-/** 团队、人才自带 Markdown 仍优先；注册表里的整包通过宿主 skill 工具加载。 */
+/** Team and talent bundled Markdown still take priority; whole packages in the registry load through the host skill tool. */
 async function memberHostSkillReferences(names, ownedRoots, summaries) {
 	const registered = new Set(summaries.map((skill) => skill?.name));
 	const references = new Set();
@@ -213,12 +213,12 @@ async function memberHostSkillReferences(names, ownedRoots, summaries) {
 	return references;
 }
 
-/** 新项目用哪个团队：新建时选的优先，其次插件设置 `teamPreset`，最后内置默认团队。 */
+/** Which team a new project uses: the one chosen at creation first, then plugin setting `teamPreset`, finally the built-in default team. */
 function teamPresetFor(config, diag, chosen = '', catalog = talentCatalog(diag)) {
 	if (chosen !== '') {
 		const entry = listTeams(catalog).find((team) => team.id === chosen);
-		if (entry === undefined) fail(ERRORS.INVALID_ARGUMENT, `团队不存在：${chosen}`, { status: 400 });
-		if (entry.broken) fail(ERRORS.INVALID_ARGUMENT, `团队「${entry.name}」引用了不存在的人才，先修好再用`, { status: 400 });
+		if (entry === undefined) fail(ERRORS.INVALID_ARGUMENT, `Team does not exist: ${chosen}`, { status: 400 });
+		if (entry.broken) fail(ERRORS.INVALID_ARGUMENT, `Team "${entry.name}" references a missing talent; fix it first`, { status: 400 });
 	}
 	const preset = resolveTeam(catalog, chosen || config?.teamPreset || DEFAULT_TEAM, { diag });
 	diag?.append?.({ ev: 'catalog.team', name: preset.id, source: preset.source, dir: preset.dir, members: preset.team.members.length });
@@ -230,22 +230,22 @@ function projectInput(payload) {
 	const goal = typeof payload?.goal === 'string' ? payload.goal.trim() : '';
 	const workspacePath = typeof payload?.workspacePath === 'string' ? payload.workspacePath.trim() : '';
 	if (name === '') fail(ERRORS.INVALID_ARGUMENT, 'project name is required', { status: 400 });
-	if (workspacePath === '') fail(ERRORS.INVALID_ARGUMENT, '工作目录是必填项：请选择一个已存在的目录', { status: 400 });
+	if (workspacePath === '') fail(ERRORS.INVALID_ARGUMENT, 'The workspace directory is required: choose an existing directory', { status: 400 });
 	requireWorkspaceDirectory(workspacePath, 400);
 	return { name, goal, workspacePath };
 }
 
 /**
- * 惰性 shell 服务代理：插件注入时机可能早于 shell 服务就绪，注册与 tick 都
- * 必须在调用时现取，避免「boot 时未就绪 → 整条技能链静默跳过」。
+ * Lazy shell service proxy: plugin injection may happen before the shell service is ready, so registration and tick
+ * must fetch it at call time, avoiding "not ready at boot → the whole skill chain silently skipped".
  */
 /**
- * 取 DSH 服务：cordis 以属性形式注入（ctx.tools / ctx.shell …），
- * ctx.get(name) 是另一套查询；两者在不同宿主版本上可用性不同，故先属性后 get。
+ * Get a DSH service: cordis injects as properties (ctx.tools / ctx.shell ...),
+ * ctx.get(name) is a separate lookup; availability differs across host versions, so try the property first, then get.
  */
 function serviceOf(ctx, name) {
-	// cordis Context 是 Proxy：访问未注入的属主会抛错，故必须 try/catch；
-	// 属性不可用时回退 ctx.get(name)（可选服务缺失返回 undefined）。
+	// cordis Context is a Proxy: accessing an uninjected property throws, so try/catch is required;
+	// when the property is unavailable fall back to ctx.get(name) (optional service missing returns undefined).
 	try {
 		const direct = ctx?.[name];
 		if (direct !== undefined && direct !== null) return direct;
@@ -271,7 +271,7 @@ function lazyShellService(ctx) {
 	};
 }
 
-/** 在线库状态给界面：不暴露本机绝对路径。 */
+/** Online catalog status for the UI: never expose local absolute paths. */
 function publicOfficial(status) {
 	return status === null ? null : { version: status.version, syncedAt: status.syncedAt, mirror: status.mirror, files: status.files };
 }
@@ -307,9 +307,9 @@ function resolvedProfile() {
 }
 
 function profileName() {
-	// 桌面启动器不导出 DSH_PROFILE，而是把 profile 目录作为**位置参数**传进来
-	// （… <dsh-root> C:\Users\…\.dsh\profiles\desktop …）。解析规则抽到
-	// lib/ledger/namespace.js：`--profile x`、`--profile=x`、位置路径与 env 都要认。
+	// The desktop launcher does not export DSH_PROFILE, but passes the profile directory as a **positional argument**
+	// (… <dsh-root> C:\Users\…\.dsh\profiles\desktop …). Parsing rules live in
+	// lib/ledger/namespace.js: `--profile x`, `--profile=x`, positional paths, and env must all be recognized.
 	return resolvedProfile().name;
 }
 
@@ -320,28 +320,28 @@ function profileName() {
  */
 async function boot(diag, config = {}, persistence) {
 	const dataDir = join(dshHome(), 'ai-team', profileName());
-	// 旧版本把 desktop profile 的数据写进了 `ai-team/default/`（profile 名只认
-	// `--profile`，而桌面启动器按位置参数传）。这里做一次性、数据驱动、可回退的
-	// 搬迁：只有旧命名空间的数据明显更多时才搬，目标原有内容改名保留、不删除。
+	// Older versions wrote desktop profile data into `ai-team/default/` (profile name only recognized
+	// `--profile`, while the desktop launcher passes it positionally). Here we do a one-time, data-driven, reversible
+	// migration: migrate only when the old namespace clearly has more data; rename and keep the target's original content, deleting nothing.
 	const legacyDir = join(dshHome(), 'ai-team', 'default');
-	// 只在**桌面启动器**（profile 以位置参数传入）时搬迁：那个坑正是它造成的。
-	// 从 --profile ai-team 起一个 CLI 不该把 GUI 的团队偷走。
+	// Migrate only for the **desktop launcher** (profile passed positionally): that pitfall was caused by it.
+	// Starting a CLI with --profile ai-team must not steal the GUI's team.
 	if (dataDir !== legacyDir && ['argv-path', 'profiles-single'].includes(resolvedProfile().source)) {
 		migrateLegacyNamespace({ fromDir: legacyDir, toDir: dataDir, diag });
 	}
-	// 默认工作目录：规则与优先级见 lib/host/default-workspace.js（有独立测试）。
+	// Default workspace directory: rules and priority in lib/host/default-workspace.js (independently tested).
 	let defaultWorkspace = resolveDefaultWorkspace({
 		configured: typeof config?.defaultWorkspace === 'string' ? config.defaultWorkspace : '',
 		cwd: process.cwd(),
 		home: homedir(),
 		dataDir,
-		// 整个 ~/.dsh 都不能当工作目录（桌面启动器的 cwd 就是 profile 目录）。
-		// 同时排除**真实** home 下的 `.dsh`：`DSH_HOME` 被改到别处时（测试、隔离实例），
-		// dshHome() 不再覆盖桌面 profile 目录，那条路径仍可能被当成建议值。
+		// The whole ~/.dsh cannot be a workspace directory (the desktop launcher's cwd is the profile directory).
+		// Also exclude `.dsh` under the **real** home: when `DSH_HOME` is pointed elsewhere (tests, isolated instances),
+		// dshHome() no longer covers the desktop profile directory, and that path could still be suggested.
 		excludeRoots: [...new Set([dshHome(), join(homedir(), '.dsh')])],
 	});
-	// 兜底建议是 `~/works`：它可能还不存在，而 `project.workspace.update` 只接受
-	// 已存在的目录。用户确认的就是这个子目录，所以在这里建出来（失败则不提供建议）。
+	// The fallback suggestion is `~/works`: it may not exist yet, and `project.workspace.update` accepts only
+	// an existing directory. The user confirmed this subdirectory, so create it here (if creation fails, give no suggestion).
 	if (defaultWorkspace !== '' && !existsSync(defaultWorkspace)) {
 		try { mkdirSync(defaultWorkspace, { recursive: true }); } catch { defaultWorkspace = ''; }
 	}
@@ -362,8 +362,8 @@ async function boot(diag, config = {}, persistence) {
 		runtimes.set(project.id, runtime);
 	}
 
-	// 索引补同步：账本里已有工作目录、但 registry 还是空的老数据（`project.activate`
-	// 会用 registry 的值去开新 runtime）。只补空值，不覆盖已有设置。
+	// Index backfill: old data whose ledger has a workspace directory but whose registry is still empty (`project.activate`
+	// opens a new runtime with the registry value). Fill only empty values, never overwrite existing settings.
 	for (const runtime of runtimes.values()) {
 		const ledgerPath = runtime.service.state.projects?.[runtime.id]?.workspacePath;
 		const indexEntry = registry.list().find((project) => project.id === runtime.id);
@@ -408,14 +408,14 @@ export function apply(ctx, config = {}) {
 		maxBytes: config.diagLogMaxBytes ?? 1048576,
 		level: config.diagLevel ?? 'errors',
 	});
-	// 库模块（ledger / registry / host-agent / skill-provider / jobs）拿不到 diag，
-	// 之前只能 console.warn——线上不可检索。这里把共享失败汇接到真正的 diag。
+	// Library modules (ledger / registry / host-agent / skill-provider / jobs) cannot get diag,
+	// and previously could only console.warn — unsearchable online. Here connect the shared failure sink to the real diag.
 	const removeDiagSink = installDiagSink((row) => diag.append(row));
-	// 启动探针：实机 `NOT_RESUMABLE` 的两种可能都指向「取不到服务」——
-	// `agents.resume` 在 `sessionPersistence` 缺失时抛 "cannot resume: session
-	// persistence is not configured"，`subagents.coldResume` 在同一个服务缺失时
-	// 直接 notFound。这里把缺失的关键服务记成 `.fail`（发布默认级别可见），
-	// 不必再靠猜。
+	// Startup probe: both real-world possibilities for `NOT_RESUMABLE` point to "cannot get the service" —
+	// `agents.resume` throws "cannot resume: session persistence is not configured" when `sessionPersistence` is missing,
+	// and `subagents.coldResume` returns notFound directly when the same service is missing.
+	// Record missing critical services as `.fail` (visible at the default publish level),
+	// requiring no more guessing.
 	try {
 		const required = ['sessions', 'sessionPersistence', 'subagents', 'agents', 'workspaceRegistry'];
 		const missing = required.filter((name) => serviceOf(ctx, name) === undefined);
@@ -426,12 +426,12 @@ export function apply(ctx, config = {}) {
 		diag.append({ ev: 'service.probe.fail', message: probeError?.message ?? String(probeError) });
 	}
 	/**
-	 * boot 之后真实读一次已知会话，把 persistence 的原始错误暴露出来。
+	 * After boot, actually read a known session once to expose persistence's raw error.
 	 *
-	 * 实机 `NOT_RESUMABLE` 排查到最后只剩「persistence 读不出会话」这一种可能：
-	 * 会话文件健康（87 事件、descriptor continuable）、目录键与文件名均符合后端规则、
-	 * 工作区登记齐全。`persistence.stat` 是 `sessionQuery.observeSession` 的第一道
-	 * 真实读取，成功/失败都能定性。
+	 * Real-world `NOT_RESUMABLE` investigation ended with only "persistence cannot read the session" left:
+	 * session file healthy (87 events, descriptor continuable), directory keys and filenames match backend rules,
+	 * workspace registration complete. `persistence.stat` is `sessionQuery.observeSession`'s first real
+	 * read; success/failure both give a diagnosis.
 	 */
 	const probePersistence = async (sessionIds = []) => {
 		const persistence = serviceOf(ctx, 'sessionPersistence');
@@ -455,7 +455,7 @@ export function apply(ctx, config = {}) {
 			});
 		}
 	};
-	// HTTP 层失败/拒绝的统一落点（route.reject 在 errors 白名单内）。
+	// Unified landing point for HTTP-layer failures/rejections (route.reject is in the errors allowlist).
 	const errorResponse = (res, error) => {
 		diag.append({
 			ev: 'route.reject',
@@ -469,14 +469,14 @@ export function apply(ctx, config = {}) {
 	ctx.effect(() => {
 		const webServer = serviceOf(ctx, 'webServer');
 		if (webServer === undefined) return () => {};
-		// 头像库不随插件打包：先用本机缓存，后台从 npm 取 latest（lib/domain/avatar.js）。
+		// The avatar library is not bundled: use the local cache first, then fetch latest from npm in the background (lib/domain/avatar.js).
 		const avatarLib = startAvatarLib({ dshHome: dshHome(), diag });
 
 		let booted = null;
 		let bootError = null;
 		let blueprintGuardReady = false;
-		// 卸载闸门：teardown 之后仍在飞的异步链（boot 续体、ensureParent、归档修复重试）
-		// 不能继续写状态，否则会把句柄塞进已清空的表里、或在清理之后重建定时器。
+		// Unload gate: async chains still in flight after teardown (boot continuation, ensureParent, archive repair retries)
+		// must not keep writing state, or they would stuff handles into already-cleared maps or re-create timers after cleanup.
 		let disposed = false;
 		const readDeliveryUsage = createDeliveryUsageCache();
 		const projectRuntime = (projectId) => booted?.runtimes?.get(projectId) ?? null;
@@ -489,7 +489,7 @@ export function apply(ctx, config = {}) {
 			}
 			return null;
 		};
-		/** 会话属于哪个团队（PMO 宿主会话或成员会话）：停止守卫与推进纪律共用这一份判定。 */
+		/** Which team a session belongs to (PMO host session or member session): stop guard and progress discipline share this check. */
 		const teamProjectOf = (sessionId) => {
 			if (typeof sessionId !== 'string' || sessionId === '') return null;
 			for (const runtime of booted?.runtimes?.values() ?? []) {
@@ -509,7 +509,7 @@ export function apply(ctx, config = {}) {
 			try {
 				const existing = await registry.resolveByPath?.(path);
 				if (existing !== undefined && existing !== null) return existing;
-				const created = await registry.create?.(path, projectRuntime.service.state.projects[projectRuntime.id]?.name ?? '文渊阁');
+				const created = await registry.create?.(path, projectRuntime.service.state.projects[projectRuntime.id]?.name ?? 'Wenyuan Pavilion');
 				return created ?? null;
 			} catch (error) {
 				diag.append({ ev: 'workspace.fail', projectId: projectRuntime.id, path, message: error?.message ?? String(error) });
@@ -517,11 +517,11 @@ export function apply(ctx, config = {}) {
 				return null;
 			}
 		};
-		// 会话标题带项目前缀：多项目同名成员在 DSH 侧栏无法区分（用户实证）。
-		const memberSessionTitle = (member, projectName) => `${projectName ? '【' + projectName + '】' : ''}${member?.name ?? 'Agent'}（${member?.role ?? 'Agent'}）`.trim().slice(0, 120);
+		// Session titles include the project prefix: same-named members across projects cannot be distinguished in the DSH sidebar (confirmed by the user).
+		const memberSessionTitle = (member, projectName) => `${projectName ? '[' + projectName + '] ' : ''}${member?.name ?? 'Agent'} (${member?.role ?? 'Agent'})`.trim().slice(0, 120);
 		const projectNameOf = (projectRuntime) => projectRuntime?.service?.state?.projects?.[projectRuntime?.id]?.name ?? '';
-		const pmoSessionTitle = (projectName) => `${projectName ? '【' + projectName + '】' : ''}文渊阁·PMO`.slice(0, 120);
-		/** 给一个在线会话改标题（幂等）；不在线时跳过，下次再试。 */
+		const pmoSessionTitle = (projectName) => `${projectName ? '[' + projectName + '] ' : ''}Wenyuan Pavilion · PMO`.slice(0, 120);
+		/** Rename an online session (idempotent); skip when offline and retry later. */
 		const titleSession = (sessionId, title, projectId = null) => {
 			const sessions = serviceOf(ctx, 'sessions');
 			const titleService = serviceOf(ctx, 'sessionTitle');
@@ -562,9 +562,9 @@ export function apply(ctx, config = {}) {
 		};
 		const attachMemberWorkspace = async (projectRuntime, sessionId) => {
 			if (typeof sessionId !== 'string' || sessionId === '') return;
-			// 归档项目（只读视图）的成员不会再干活：给它们 attach 只会每轮 boot 产生
-			// 一对注定失败的 `workspace.attach.fail`（会话 cwd 是历史的插件数据目录）。
-			// 这类项目交给「更换目录 + 重建会话」处理，不在这里制造噪音。
+			// Members of archived projects (read-only view) no longer work: attaching them only produces
+			// a pair of doomed `workspace.attach.fail` on every boot (the session cwd is a historical plugin data directory).
+			// Handled by "change directory + rebuild session"; do not create noise here.
 			const projectState = projectRuntime?.service?.state?.projects?.[projectRuntime?.id ?? ''];
 			if (projectState?.status === 'archived') return;
 			const workspace = await workspaceForProject(projectRuntime);
@@ -573,14 +573,14 @@ export function apply(ctx, config = {}) {
 				await workspace.attachSession(sessionId);
 			} catch (error) {
 				diag.append({ ev: 'workspace.attach.fail', sessionId, projectId: projectRuntime?.id ?? null, message: error?.message ?? String(error) });
-				// cwd 不会随 attach 改变：这类失败只能靠重建会话修复，日志里直接给出动作，
-				// 否则用户只看到一行警告，成员仍旧在插件数据目录里干活。
+				// cwd does not change with attach: such failures can only be fixed by rebuilding the session; state the action directly in the log,
+				// otherwise the user sees only a warning and members keep working in the plugin data directory.
 				console.warn('[ai-team] member session workspace attach failed:', error?.message ?? error, '— reseat the member (team member.reseat) to recreate its session in the project workspace');
 			}
 		};
-		// 重建（reseat）替换掉的旧成员会话从工作区摘下。宿主没有删会话的 API，
-		// 不摘的话每次重建都在工作区列表里多挂一个永不再用的会话（实机 il2c：
-		// 11-12/13 两天 322 次自愈重建 → 323 个死会话挂在 il2c 工作区下）。
+		// Old member sessions replaced by reseating are removed from the workspace. The host has no API to delete sessions;
+		// without removal every rebuild adds a never-used session to the workspace list (real il2c case:
+		// 322 self-heal rebuilds on 11-12/13 → 323 dead sessions attached under the il2c workspace).
 		const detachMemberWorkspace = async (projectRuntime, sessionId) => {
 			if (typeof sessionId !== 'string' || sessionId === '') return;
 			const workspace = await workspaceForProject(projectRuntime);
@@ -599,8 +599,8 @@ export function apply(ctx, config = {}) {
 			if (typeof sessionId !== 'string' || sessionId === '') return;
 			if (typeof selection?.provider !== 'string' || selection.provider === ''
 				|| typeof selection?.model !== 'string' || selection.model === '') return;
-			// 推理等级也要记：只写 provider/model 会让下一轮回到模型默认档（实机：
-			// 创建时 max，追加这条事件后第二次请求变成 high）。
+			// Reasoning effort must also be recorded: writing only provider/model makes the next round fall back to the model default (real case:
+			// max at creation; after appending this event the second request became high).
 			const effort = typeof selection.reasoningEffort === 'string' && selection.reasoningEffort !== ''
 				? selection.reasoningEffort
 				: null;
@@ -634,8 +634,8 @@ export function apply(ctx, config = {}) {
 		const ready = access.ok
 			? Promise.resolve().then(() => boot(diag, config, () => sessionReader))
 				.then(async (value) => {
-					// 卸载先于 boot 落定：teardown 当时看不到 booted，账本没人关；同进程下一次
-					// 组合会读到 pid=本进程的锁而永久 E_LOCKED。这里补关，且不再接线。
+					// Unload before boot settles: teardown did not see booted at the time, so nobody closed the ledger; the next
+					// composition in the same process reads a lock with pid=this process and is permanently E_LOCKED. Close it here and wire no more.
 					if (disposed) {
 						await Promise.allSettled([...value.runtimes.values()].map((runtime) => runtime.close()));
 						diag.append({ ev: 'boot.after-dispose', projects: value.runtimes.size });
@@ -643,12 +643,12 @@ export function apply(ctx, config = {}) {
 					}
 					booted = value;
 					for (const runtime of booted.runtimes.values()) runtime.service.inTurn = id => turnsInFlight.has(id);
-					// 决定性探针：真实读一次已知会话。冷恢复失败的两种表现
-					// （`agents.resume` 报 persistence 未配置、`coldResume` 报 notFound）
-					// 都会在这里露出原始错误码——不再靠日志里那句
-					// 「subagent X is unavailable」猜。
+					// Decisive probe: actually read a known session once. Both cold-recovery symptoms
+					// (`agents.resume` reports persistence not configured, `coldResume` reports notFound)
+					// expose the raw error code here — no more guessing from the log line
+					// "subagent X is unavailable".
 					await probePersistence(value.sessionIds);
-					// 探针期间被卸载：teardown 已按 booted 关了账本，后面的对账/唤醒/巡检不得再跑。
+					// Unloaded during the probe: teardown already closed the ledger based on booted; later reconciliation/wake/sweep must not run.
 					if (disposed) return null;
 					for (const runtime of value.runtimes.values()) reconcileRoutes(runtime);
 					for (const runtime of value.runtimes.values()) {
@@ -670,9 +670,9 @@ export function apply(ctx, config = {}) {
 							}).finally(() => pmoBusy.delete(runtime.id));
 						}
 					}
-					// 归档修复不能等 tick：workspaceRegistry 要等 sessionPersistence 与
-					// 历史 bootstrap 完成才 active，boot 时通常还取不到。这里先试一次，
-					// 再用一个短重试窗口（2s × 30）兜住就绪时间，不必等 60s 的 tick。
+					// Archive repair cannot wait for the tick: workspaceRegistry becomes active only after sessionPersistence and
+					// history bootstrap finish, often unavailable at boot. Try once here,
+					// then cover readiness with a short retry window (2s × 30) instead of waiting for the 60s tick.
 					void (async () => {
 						for (let attempt = 0; attempt < 30; attempt += 1) {
 							if (disposed) return;
@@ -764,13 +764,13 @@ export function apply(ctx, config = {}) {
 						model: member.config?.model ?? null,
 					}, failureRuntime.id);
 				} catch (error) {
-					// diag 是唯一持久化通道：只打 console 等于线上不可诊断。
+					// diag is the only persistent channel: console only means undiagnosable online.
 					diag.append({ ev: 'member.failure.record.fail', memberId: member.id, message: error?.message ?? String(error) });
 					console.warn('[ai-team] member failure record failed:', member.id, error?.message ?? error);
 					return finish();
 				}
-				// 不可重试 ≠ 不可恢复：model_unavailable / context_overflow 声明的是
-				// fallback（换路），此前一律 next() 让它们的 fallback 永远不可达。
+				// Not retryable != not recoverable: model_unavailable / context_overflow declare
+				// fallback (route switch); previously always calling next() made their fallback unreachable.
 				const fallbackCapable = failure.action === 'fallback' || failure.action === 'compact_or_fallback';
 				if (!failure.retryable && !fallbackCapable) return finish();
 				// Provider retries all used the original route, not the fallback list.
@@ -787,9 +787,9 @@ export function apply(ctx, config = {}) {
 				return { kind: 'retry' };
 			}, { prepend:true })
 			: () => {};
-		// 诊断：记录成员 agent 可见的工具名与 preset。规范签名（cordis_inspect_query
-		// Event/agent/created 实测）：单参 payload = { agent, source, signal }，
-		// 不是 (scopeCarrier, agent)。此前按双参取会把 payload 当 agent，agentId 恒 null。
+		// Diagnostics: record tool names and preset visible to the member agent. Canonical signature (cordis_inspect_query
+		// Event/agent/created measured): single-parameter payload = { agent, source, signal },
+		// not (scopeCarrier, agent). Reading it as two parameters previously treated payload as agent, so agentId was always null.
 		const offAgentCreated = typeof ctx.on === 'function'
 			? ctx.on('agent/created', (payload) => {
 				try {
@@ -797,7 +797,7 @@ export function apply(ctx, config = {}) {
 					const agentId = agent?.id ?? null;
 					if (agentId === null) return;
 					const runtime = runtimeForAgent(agentId);
-					if (runtime === null) return; // 只关注成员会话
+					if (runtime === null) return; // Only observe member sessions
 					const presets = serviceOf(ctx, 'agentPresets');
 					const tools = agent?.ctx?.tools ?? presets?.serviceFor?.(agent, 'tools');
 					const names = (tools?.definitions?.() ?? []).map((definition) => definition.name);
@@ -816,9 +816,9 @@ export function apply(ctx, config = {}) {
 				}
 			})
 			: () => {};
-		// 正在跑回合的会话（宿主 turn/start → turn/end）。账本没有「回合结束」事件，
-		// 成员投影一旦 session-bound 就永远是 running；补派若拿它判忙，就永远不派（#18：
-		// il2c 2997 次唤醒里 pmo_dispatch 为 0）。进程内状态，重启即清空——重启时本就没有回合在跑。
+		// Sessions with a turn running (host turn/start → turn/end). The ledger has no "turn end" event,
+		// so once a member projection is session-bound it is always running; if re-dispatch treated that as busy it would never dispatch (#18:
+		// il2c: 0 pmo_dispatch among 2997 wakes). In-process state, cleared on restart — no turn is running after a restart anyway.
 		const turnsInFlight = new Map();
 		const heap = watchHeap({ diag, onChange(active) {
 			if (active) {
@@ -872,7 +872,7 @@ export function apply(ctx, config = {}) {
 			clearTimeout(intentTimers.get(session.id));
 			const timer=setTimeout(async()=>{
 				intentTimers.delete(session.id);
-				// 没有输入框订阅的会话不做预测。再次打开时由客户端主动取最新一段。
+				// Sessions without a composer subscription are not predicted. When opened again the client actively fetches the latest segment.
 				if (!intentListeners.has(session.id)) {
 					diag.append({ ev: 'next.refresh.background.skip', sessionId: session.id });
 					return;
@@ -911,7 +911,7 @@ export function apply(ctx, config = {}) {
 			diag.append({ev:'next.input.ready', projectId:runtime.id, seq:anchor.seq});
 			broadcast(undefined, runtime);
 		}
-		// 团队推进纪律：系统提示词段 + 回合收尾时纠偏「把行动挂在钟点上」（il2c：「今夜 03:17 自然相裁决点」）。
+		// Team progress discipline: system prompt section + correction when a turn closes "attaches actions to clock times" (il2c: "tonight 03:17 natural-phase checkpoint").
 		const progress = createProgressTracker(diag);
 		let teamDiscipline = { observe: () => {}, exempt: () => {}, isOneShot: () => false, dispose: () => {} };
 		try {
@@ -932,16 +932,16 @@ export function apply(ctx, config = {}) {
 					const ownerId = state.projects[projectId]?.ownerMemberId;
 					return teamDisciplineText(prompts.values, member && skillKindForMember(member,{ownerId}));
 				},
-				// 受限宿主（boot.refused：无会话/子代理服务、非 full-access）本就不跑团队，
-				// 缺 systemPrompt 段是同一原因的派生，不再各记一行 .fail（il2c 11-16：42 次）。
+				// A restricted host (boot.refused: no session/subagent service, not full-access) does not run the team anyway;
+				// a missing systemPrompt section derives from the same cause, so do not log a .fail line each time (il2c 11-16: 42 times).
 				diag: access.ok ? diag : undefined,
 				newId: randomUUID,
 			});
 		} catch (error) {
 			diag.append({ ev: 'team.discipline.fail', message: error?.message ?? String(error) });
 		}
-		// 宿主会话的模型不自己跑：Human 与成员发进来的话转进文渊阁主对话，成员收工汇报原文
-		// 不经模型直接呈现（il2c 11-17：它被通知叫醒后成了第二个 PMO；11-19：只剩一排「已完成，用时1秒」）。
+		// The host session model does not run itself: Human and member messages are forwarded into the Wenyuan Pavilion main stream, and member closing reports
+		// are presented verbatim without the model (il2c 11-17: woken by notifications it became a second PMO; 11-19: only a row of "completed, took 1 second" remained).
 		const hostSessionGate = registerHostSessionGate({
 			on: typeof ctx.on === 'function' ? (name, listener) => ctx.on(name, listener) : undefined,
 			isHostSession: (sessionId) => {
@@ -962,14 +962,14 @@ export function apply(ctx, config = {}) {
 				if (runtime === null || member === undefined) return Promise.reject(new Error(`no member for session ${senderSessionId}`));
 				return runtime.service.dispatch({ type: 'stream.post', payload: { body }, actor: { kind: 'agent', memberId: member.id }, projectId });
 			},
-			// 收工汇报的抬头：成员名 + 头像（自己设过的 > 来源人才的 > 默认，与界面同一张脸）。
+			// Closing-report header: member name + avatar (self-set > source talent > default, same face as the UI).
 			memberOf: async (projectId, senderSessionId) => {
 				const member = Object.values(projectRuntime(projectId)?.service.state.members ?? {}).find((entry) => entry?.sessionId === senderSessionId);
 				if (member === undefined) return null;
 				const talent = typeof member.talent === 'string' ? talentCatalog(diag).talents.get(member.talent) : undefined;
 				let avatarUrl = null;
 				try {
-					// 库是懒同步的（界面取头像才查）；这里同样先等一次在途同步，取不到就只出名字。
+					// The library syncs lazily (checked only when the UI requests an avatar); here too wait for one in-flight sync, and show only the name if unavailable.
 					await avatarLib.ready(5000);
 					avatarUrl = avatarFile(dshHome(), member.name, member.avatar ?? talent?.avatar ?? null);
 				} catch (error) {
@@ -1000,7 +1000,7 @@ export function apply(ctx, config = {}) {
 			const text = await progress.nextHint(agent?.id, turn);
 			if (!text) return decision;
 			return {...decision,messages:[...decision.messages,{
-				id:randomUUID(),role:'user',source:{kind:'ai-team'},content:[{type:'text',text:'[插件运行反馈] '+text}],
+				id:randomUUID(),role:'user',source:{kind:'ai-team'},content:[{type:'text',text:'[Plugin runtime feedback] '+text}],
 			}]};
 		});
 		function deliveryScope(id, stopping=false) {
@@ -1033,8 +1033,8 @@ export function apply(ctx, config = {}) {
 						progress.observe(session?.id,event,event.type.startsWith('tool/') ? deliveryScope(session?.id) : undefined);
 					}
 				} catch(error) { diag.append({ev:'delivery.observe.fail',message:error.message}); }
-				try { teamDiscipline.observe(session, event); } catch { /* 观察失败不影响事件流 */ }
-				try { deferredWakes.observe(session, event); } catch { /* 观察失败不影响事件流 */ }
+				try { teamDiscipline.observe(session, event); } catch { /* observation failure must not affect the event stream */ }
+				try { deferredWakes.observe(session, event); } catch { /* observation failure must not affect the event stream */ }
 				if (typeof session?.id === 'string') {
 					if (event?.type === 'assistant/message' || event?.type === 'turn/end') requestAttempts.delete(session.id);
 					if (event?.type === 'turn/start') turnsInFlight.set(session.id, null);
@@ -1044,8 +1044,8 @@ export function apply(ctx, config = {}) {
 						if (typeof args?.taskId === 'string') turnsInFlight.set(session.id, args.taskId);
 					}
 				}
-				// 成员输出探针：直接观察成员回合产出了什么（判定「成员是否真的在
-				// 工作 / 是否调用工具」的唯一插件侧可见通道）。
+				// Member output probe: directly observe what a member turn produced (the only plugin-visible channel for judging "is the member actually
+				// working / calling tools").
 				try {
 					if (booted !== null && event?.type === 'assistant/message' && runtimeForAgent(session?.id) !== null) {
 						const content = event?.data?.message?.content ?? [];
@@ -1079,8 +1079,8 @@ export function apply(ctx, config = {}) {
 					await sessions?.flush?.(session);
 				} catch (error) {
 					const message = error?.message ?? String(error);
-					// 回合结束时句柄可能已经关闭（turn/end 之后会话被回收）：这不是缺陷，
-					// 记成 `.fail` 会让发布默认的 errors 级别日志看起来一直在出错。
+					// At turn end the handle may already be closed (the session is reclaimed after turn/end): that is not a defect;
+					// logging it as `.fail` makes the default errors-level log look like it is always failing.
 					if (/closed handle/i.test(message)) {
 						diag.append({ ev: 'session.flush.skipped', sessionId: session?.id ?? null, message });
 					} else {
@@ -1088,11 +1088,11 @@ export function apply(ctx, config = {}) {
 						console.warn('[ai-team] member session flush failed:', message);
 					}
 				}
-				// 直接答复可以没有团队账本事件。落盘后通知本项目刷新。
+				// A direct answer may have no team ledger event. After persisting, notify this project to refresh.
 				notifyMemberHistory(eventRuntime.id, member.id);
-				// 回合结局必须全部可见：`blocked` 表示回合在发出模型请求前就被拒绝
-				// （典型原因：会话或血缘祖先被归档），`error` 表示模型/工具链失败。
-				// 旧实现只认 completed，这两种结局被静默丢弃，恢复链路永不触发。
+				// All turn outcomes must be visible: `blocked` means the turn was rejected before sending a model request
+				// (typical cause: the session or a lineage ancestor was archived); `error` means the model/tool chain failed.
+				// The old implementation recognized only completed; those two outcomes were silently dropped and the recovery chain never fired.
 				const endKind = event?.data?.reason?.kind ?? 'unknown';
 				if (endKind !== 'completed') {
 					diag.append({
@@ -1102,10 +1102,10 @@ export function apply(ctx, config = {}) {
 						kind: endKind,
 						reason: event?.data?.reason?.error?.message ?? null,
 					});
-					// blocked 最常见的原因是归档 gate：立刻复核一次血缘归档状态。
+					// The most common cause of blocked is the archive gate: immediately recheck lineage archive status.
 					if (endKind === 'blocked') void repairArchivedHosts();
-					// 工具参数在传输中截断（MALFORMED_RESPONSE）：那次调用没有执行，成员
-					// 停在半路。重发一次通常就好，交给带预算的续跑（见 retryMalformedTurn）。
+					// Tool arguments truncated in transit (MALFORMED_RESPONSE): that call did not execute and the member
+					// stopped halfway. Resending usually fixes it; hand it to a budgeted continuation (see retryMalformedTurn).
 					if (endKind === 'error' && isMalformedTurnError(event?.data?.reason)) {
 						void retryMalformedTurn(eventRuntime, member);
 					}
@@ -1125,12 +1125,12 @@ export function apply(ctx, config = {}) {
 		const offLlmFault = process.env.DSH_AI_TEAM_TEST === '1'
 			? installFaultAdapter(serviceOf(ctx, 'llm'), () => llmFaultMode)
 			: () => {};
-		// 每个项目一个 PMO 会话（核心模型）：projectId → 已就绪的 host / 进行中的创建。
+		// One PMO session per project (core model): projectId → ready host / in-progress creation.
 		const hosts = new Map();
 		const hostPromises = new Map();
 		const needsRouteRepair = new Set();
 		const paused = runtime => heap.active || runtime.service.state.projects?.[runtime.id]?.runState === 'stopped';
-		// 同一批成员释放、验收、增员事件合并检查。真正分配仍在项目写锁内复核。
+		// Merge-check the member release, acceptance, and staffing events in the same batch. Actual allocation is rechecked under the project write lock.
 		const reviewChecks = new WeakSet();
 		function queueReviews(runtime) {
 			if (disposed || paused(runtime) || reviewChecks.has(runtime)) return;
@@ -1146,30 +1146,30 @@ export function apply(ctx, config = {}) {
 			});
 		}
 		function requireRunning(runtime, human = false) {
-			if (heap.active || (!human && paused(runtime))) throw Object.assign(new Error('项目已暂停自动派发'), { code: 'E_PROJECT_PAUSED' });
+			if (heap.active || (!human && paused(runtime))) throw Object.assign(new Error('Project paused auto-dispatch'), { code: 'E_PROJECT_PAUSED' });
 		}
-		// 路由过期对账：账本重新折叠时，凡是「上次失败的路由 ≠ 当前配置」的成员
-		// 都会带上 routeStale（老数据无需迁移脚本），但那条标记只有**新配置事件**
-		// 才会触发唤醒计划，失败成员又被排除在自动唤醒之外。所以 boot 后补一次
-		// 强制重建，让升级本身就把卡住的成员救回来。
+		// Route-stale reconciliation: when the ledger is refolded, every member whose "last failed route != current config"
+		// gets routeStale (old data needs no migration script), but that mark only triggers a wake plan on a **new configuration event**,
+		// and failed members are excluded from auto-wake. So after boot, force one rebuild
+		// so the upgrade itself rescues stuck members.
 		function reconcileRoutes(runtime) {
 			if (paused(runtime)) { needsRouteRepair.add(runtime.id); return; }
 			needsRouteRepair.delete(runtime.id);
 			for (const member of Object.values(runtime.service.state.members ?? {})) {
 				if (member.kind !== 'agent') continue;
-				// 两种「该重建」：路由过期（配置换了 provider/model），或上次失败是运行时/提供方
-				// 不可用（rc.2 没有 list() 时激活全挂在 E_RUNTIME_UNAVAILABLE，成员进了 failed，
-				// 而 waker 不再唤醒 failed —— 不在这里救就永远醒不过来）。
+				// Two cases of "should rebuild": route stale (provider/model changed), or the last failure was runtime/provider
+				// unavailable (with rc.2 lacking list(), activation all failed with E_RUNTIME_UNAVAILABLE, members went to failed,
+				// and waker no longer wakes failed — without rescuing here they would never wake).
 				const runtimeUnavailable = isRuntimeUnavailableFailure(member);
 				if (member.routeStale !== true && runtimeUnavailable !== true) continue;
 				if (member.status === 'retired') continue;
-				// 只改过模型、还没开过会话的空闲成员没有旧路由要修复。首条消息自己激活，
-				// 避免重启时抢先发出一条与用户无关的重建指令。已有失败的成员照常恢复。
+				// Idle members whose model changed but who never had a session have no old route to fix. Their first message activates them,
+				// avoiding a rebuild instruction unrelated to the user on restart. Members with an existing failure recover as usual.
 				if (!member.sessionId && member.status === 'idle' && !member.lastFailure) continue;
-				// 一个成员一个会话：只有「路由过期」（Human 换了 provider/model，会话的路由在
-				// 创建时钉死）才新建会话。运行时不可用恢复后，已有会话原样复用——重新绑定同一
-				// 会话把成员拉回 running，之后照常经 subagents.sendMessage 投递（冷恢复归宿主）；
-				// 还没有会话的才首次创建。
+				// One session per member: create a new session only on "route stale" (Human changed provider/model, and a session's route is
+				// pinned at creation). After a runtime-unavailable recovery, reuse the existing session as-is — rebinding the same
+				// session brings the member back to running, after which delivery goes through subagents.sendMessage as usual (cold recovery belongs to the host);
+				// only members with no session yet are created for the first time.
 				const reuse = member.routeStale !== true && typeof member.sessionId === 'string' && member.sessionId !== '';
 				if (reuse) {
 					void runtime.service.bindMemberSession(
@@ -1189,8 +1189,8 @@ export function apply(ctx, config = {}) {
 						memberId: member.id,
 						...(member.routeStale === true ? { force: true } : {}),
 						prompt: runtimeUnavailable && member.routeStale !== true
-							? '运行时已恢复（此前因 subagent provider 不可用而中断）。先读 tasks 与 thread 的当前状态，继续未完成的工作，不要重复已完成的事。'
-							: '模型/提供方已切换，会话按新路由重建。先读 tasks 与 thread 的当前状态，继续未完成的工作，不要重复已完成的事。',
+							? 'Runtime recovered (previously interrupted because the subagent provider was unavailable). First read the current state of tasks and thread, continue unfinished work, and do not repeat completed work.'
+							: 'Model/provider switched and the session was rebuilt under the new route. First read the current state of tasks and thread, continue unfinished work, and do not repeat completed work.',
 					},
 				}, runtime, requireRunning);
 				activationTasks.set(activationKey, activation);
@@ -1211,10 +1211,10 @@ export function apply(ctx, config = {}) {
 		const wakeKeys = new Map();
 		const directRow = (runtime, plan) => memberMessages(runtime.ledger.events, plan.memberId)
 			.findLast(row => row.event.seq === plan.directSeq && row.event.projectId === runtime.id);
-		// 首次激活直接使用最新配置。已有会话的模型不可原地替换，排队中的消息也不能跟随换绑。
+		// First activation uses the latest config directly. A live session's model cannot be replaced in place, and queued messages cannot follow a rebind.
 		const directSessionChanged = (row, member) => !row || (member.sessionId && member.routeStale)
 			|| (row.binding && row.binding !== member.sessionId);
-		// DSH 接收消息和账本写入是两个边界。回执落盘失败时只补回执，不能再发一次。
+		// DSH accepting a message and writing the ledger are two boundaries. If persisting the receipt fails, only retry the receipt; do not send again.
 		async function recordDirect(runtime, plan, error) {
 			plan.directReceipt ??= { ok: false, error, sessionId: directRow(runtime, plan)?.binding ?? null };
 			const receipt = { ...plan.directReceipt, directSeq: plan.directSeq, planKey: plan.key, reason: plan.reason };
@@ -1230,8 +1230,8 @@ export function apply(ctx, config = {}) {
 			diag.append({ ev:receipt.ok ? 'wake.delivered' : 'wake.fail', projectId:runtime.id, memberId:plan.memberId, ...receipt });
 			return 'discard';
 		}
-		// 宿主暂时投不进的唤醒（热重载后旧树未散 / 超过并发上限排队）：等时机到了再投（lib/runtime/deferred-wakes.js）。
-		// 停止自动派发时只允许用户显式发起的成员对话通过。
+		// Wakes the host temporarily cannot deliver (after hot reload the old tree has not dispersed / over the concurrency cap and queued): deliver when the time is right (lib/runtime/deferred-wakes.js).
+		// When auto-dispatch is stopped, allow only member conversations explicitly initiated by the user.
 		const deferredWakes = createDeferredWakes({
 			diag,
 			onChange: markConcurrency,
@@ -1304,10 +1304,10 @@ export function apply(ctx, config = {}) {
 		const offHostLimit = ctx.on?.('settings/document-updated', ns => {
 			if (ns === 'subagent') refreshConcurrency();
 		});
-			// provider 探测状态去重：能力缺失/确认无 provider 只各记一次，避免每轮刷日志。
+			// Provider probe status dedup: missing capability / confirmed no provider are each logged only once, avoiding log spam every round.
 			let lastProviderState = '';
-		// PMO tick 是 fire-and-forget：慢 tick（模型/IO）会被下一分钟的定时器再入，
-		// 造成 autoAnswerDecisions/reconcileJobs 并发执行同一条账本。按 Project 去重。
+		// The PMO tick is fire-and-forget: a slow tick (model/IO) is re-entered by the next minute's timer,
+		// causing autoAnswerDecisions/reconcileJobs to run on the same ledger concurrently. Dedup by Project.
 		const backgroundBusy = new Map();
 		function tickBackgroundWork(runtime, resumed = false) {
 			if (heap.active) return;
@@ -1331,8 +1331,8 @@ export function apply(ctx, config = {}) {
 			});
 		}
 		const pmoBusy = new Set();
-		// 同一项目目录的 reconcile 互斥：PMO tick 与 skillopt_jobs 工具会同时收割同一批
-		// job，两边都在「读 job 状态 → 写回」，并发时后到的一次判断会覆盖前一次的结果。
+		// Reconcile for the same project directory is mutually exclusive: the PMO tick and the skillopt_jobs tool harvest the same batch of
+		// jobs at once, both doing "read job state → write back"; under concurrency a late decision can overwrite the previous result.
 		const reconcileBusy = new Set();
 		const reconcileWithLock = async (projectDir, options) => {
 			const key = typeof projectDir === 'string' ? projectDir : '';
@@ -1351,19 +1351,19 @@ export function apply(ctx, config = {}) {
 		const pmoLastStall = new Map();
 		const pmoLastHeartbeat = new Map();
 		const pmoLastDispatch = new Map();
-		// 空闲必派的节流状态（按项目）：上次叫的时间、局面签名、同一局面重复次数（planIdleStaffing）。
+		// Throttle state for always-dispatch-idle (per project): last request time, situation signature, repeat count of the same situation (planIdleStaffing).
 		const pmoLastStaffing = new Map();
 		const pmoStaffingReviewWindows = new Map();
-		// DSH 的 ActivationPool 按根 Agent 分配，已观察的上限随当前项目树而变。
+		// DSH's ActivationPool allocates per root Agent; the observed cap varies with the current project tree.
 		const pmoLastEscalate = new Map();
 		const pmoLastReview = new Map();
 		let pmoTimer = null;
-		// 项目工作目录（显式，无兜底）：null 表示尚未设置。历史版本在此处用
-		// runtime.dir（账本目录）兜底，曾把成员会话 cwd 钉进插件数据目录。
-		// 技能里的 {{GOAL}}：项目目标来自账本 projects[id].goal；没填就明说，不要让成员
-		// 对着一行空白猜（这也是 {{GOAL}} 之前"原样出现"的替代品）。
-		// cwd → 项目：技能 provider 的 get() 只拿得到 cwd，用它反查所属项目，
-		// 才能把 `{{GOAL}}` 渲染成那个项目的目标。
+		// Project workspace directory (explicit, no fallback): null means not set yet. Historical versions fell back to
+		// runtime.dir (the ledger directory) here, which pinned member session cwd into the plugin data directory.
+		// {{GOAL}} in skills: the project goal comes from ledger projects[id].goal; if unset, say so explicitly rather than letting members
+		// guess from a blank line (this is also the replacement for {{GOAL}} previously appearing literally).
+		// cwd → project: the skill provider's get() only sees cwd, so with it we can look up the owning project
+		// and render `{{GOAL}}` as that project's goal.
 		const projectForCwd = (cwd) => {
 			const projects = [];
 			for (const runtime of booted?.runtimes?.values() ?? []) {
@@ -1375,13 +1375,13 @@ export function apply(ctx, config = {}) {
 		const goalForProject = (projectRuntime) => {
 			const goal = projectRuntime?.service?.state?.projects?.[projectRuntime?.id]?.goal;
 			const text = typeof goal === 'string' ? goal.trim() : '';
-			return text === '' ? '（本项目尚未填写目标：请先在项目简报里补充）' : text;
+			return text === '' ? '(This project has no goal yet: fill it in in the project brief first)' : text;
 		};
 		const projectWorkspace = (projectRuntime, member) => member?.workspace
 			|| projectRuntime?.service?.state?.projects?.[projectRuntime.id]?.workspacePath
 			|| null;
-		// 工具参数截断的续跑预算：与「会话重建」分开计数——重建会丢上下文，
-		// 续跑只是重发一条消息，成本低但也不能无限。
+		// Continuation budget for truncated tool arguments: counted separately from "session rebuild" — rebuild loses context,
+		// continuation only resends a message, cheaper but still not unlimited.
 		const malformedRetries = createActivationBudget({ limit: 3, windowMs: 10 * 60 * 1000 });
 		const retryMalformedTurn = async (projectRuntime, member) => {
 			try {
@@ -1421,9 +1421,9 @@ export function apply(ctx, config = {}) {
 					beforeDelivery: () => requireRunning(projectRuntime),
 					stillNeeded: () => canUseSession(projectRuntime, parentInfo, member),
 					prompt: [
-						'上一轮你发起的工具调用在传输中被截断（Unexpected end of JSON input），那次调用没有执行。',
-						'请重新发起同一次调用：参数写成一行紧凑 JSON，不要在参数里展开大段文本；',
-						'需要写长内容时改用更短的措辞，或先落盘再引用路径。',
+						'The tool call you issued in the previous turn was truncated in transit (Unexpected end of JSON input); that call did not execute.',
+						'Please reissue the same call: write the arguments as one compact JSON line and do not expand large text in the arguments;',
+						'for long content use shorter wording, or write it to disk first and reference the path.',
 					].join(''),
 				});
 				if (delivered.skipped) return;
@@ -1446,9 +1446,9 @@ export function apply(ctx, config = {}) {
 		};
 		const wakeFromResult = async (projectRuntime, result, actor = {}) => {
 			if (projectRuntime === null || projectRuntime === undefined) return;
-			// P6 停止门（事件 hook 侧）：stopped 项目停止**自动派发**；Human
-			// 主动触发的唤醒（如私信 member.message）仍放行——停止的是机器
-			// 驱动，不断 Human 通道。
+			// P6 stop gate (event hook side): a stopped project stops **auto-dispatch**; a wake proactively
+			// triggered by the Human (e.g. a direct message member.message) still passes — it stops machine-driven
+			// dispatch, not the Human channel.
 			const gateProject = projectRuntime.service.state.projects?.[projectRuntime.id];
 			if (gateProject?.blueprint && (!blueprintGuardReady || gateProject.status === 'archived')) return;
 			const whilePaused = paused(projectRuntime);
@@ -1467,8 +1467,8 @@ export function apply(ctx, config = {}) {
 			if (plans.length === 0) return;
 			// Window eviction: a key older than this horizon can no longer dedupe
 			// a relevant event, so drop it instead of growing the Map forever.
-			// 只淘汰**本项目**的键：`head` 是当前项目的账本水位，拿它去比较别的项目的
-			// seq，会把水位较低的项目里刚产生的键全部删掉（那些键还没发挥去重作用）。
+			// Evict only **this project's** keys: `head` is the current project's ledger watermark; comparing it with another project's
+			// seq would delete all keys just produced by projects with a lower watermark (those keys have not yet done their dedup job).
 			const head = projectRuntime?.ledger?.head?.seq ?? 0;
 			const projectSuffix = `:${projectRuntime.id}`;
 			for (const [key, seq] of wakeKeys) {
@@ -1504,8 +1504,8 @@ export function apply(ctx, config = {}) {
 			if (immediate.length) await deliverWakePlans(projectRuntime, immediate, { seq: result?.event?.seq ?? head, human });
 		};
 		/**
-		 * 投递一批唤醒计划（事件规划与「旧树未散」补投共用这一份实现）。
-		 * @param {{ seq?: number|null, retry?: boolean, capacityRetry?: boolean, human?: boolean }} options human：Human 主动发出的消息
+		 * Deliver a batch of wake plans (shared by event planning and "old tree has not dispersed" re-delivery).
+		 * @param {{ seq?: number|null, retry?: boolean, capacityRetry?: boolean, human?: boolean }} options human: a message proactively sent by the Human
 		 */
 		const deliverWakePlans = async (projectRuntime, plans, { seq = null, retry = false, capacityRetry = false, human = false } = {}) => {
 			const readyPlans = plans.filter((plan) => canDeliverWake(projectRuntime.service.state, plan));
@@ -1524,7 +1524,7 @@ export function apply(ctx, config = {}) {
 				return false;
 			}
 			if (providers === 'unknown' && lastProviderState !== 'unknown') {
-				// 宿主（rc.2+）没有 list() 自省：能力缺失 ≠ 没有 provider，放行并留一条痕。
+				// The host (rc.2+) has no list() introspection: missing capability != no provider; allow it and leave a trace.
 				lastProviderState = 'unknown';
 				diag.append({ ev: 'subagents.introspect-missing' });
 			}
@@ -1534,7 +1534,7 @@ export function apply(ctx, config = {}) {
 			// whole activation prompt caused the duplicated blocks users saw.
 			const wakePrompt = async (plan, member, options = {}) => {
 				const state = projectRuntime.service.state;
-				// 原生 user 回合只提交用户原文。额外身份与回复引导仅用于首次激活和旧版 relay。
+				// A native user turn submits only the user original text. Extra identity and reply guidance apply only to first activation and legacy relay.
 				if (plan.directSeq) return options.userMessage?.payload.body ?? describeWake(plan, state, options);
 				const owner = state.members[state.projects[projectRuntime.id]?.ownerMemberId];
 				const route = owner?.config?.provider && owner.config.model ? owner.config : serviceOf(ctx, 'agentDefaultModel')?.currentSelection?.();
@@ -1550,7 +1550,7 @@ export function apply(ctx, config = {}) {
 				}
 				return describeWake({ ...plan, projectId: projectRuntime.id }, projectRuntime.service.state, { ...options, suggestion });
 			};
-			// #65：Human 消息里的图片/文件随唤醒一起交给成员会话（文字块 + 附件块）。
+			// #65: images/files in Human messages are handed to the member session with the wake (text block + attachment blocks).
 			const wakeContent = async (plan, member, options = {}) => messageContent(await wakePrompt(plan, member, options), plan.attachments);
 			const capacity=treeCapacity.read(parentInfo.agent,subagents).capacity ?? HOST_SUBAGENT_LIMIT;
 			if(readyPlans.length>1)diag.append({ev:'wake.batch',projectId:projectRuntime.id,plans:readyPlans.length,
@@ -1570,23 +1570,23 @@ export function apply(ctx, config = {}) {
 				if (member === undefined) return;
 				const beforeDelivery = () => {
 					requireRunning(projectRuntime, human);
-					// 发消息给仍在执行的成员不消耗新名额。空闲成员需要新名额，
-					// 后到的复验不能抢走刚释放给队首的名额。
+					// Messaging a member already running does not consume a new slot. Idle members need a new slot,
+					// and a late recheck must not take the slot just freed for the head of the queue.
 					const root = parentInfo.agent;
 					if (!member.routeStale && (treeCapacity.active(root, member.sessionId) || turnsInFlight.has(member.sessionId))) return;
 					const { remainingSlots } = treeCapacity.read(root, subagents);
 					if (!capacityRetry && remainingSlots > 0) deferredWakes.fillAvailable(root, remainingSlots);
 					if (!capacityRetry && deferredWakes.hasCapacityWaiter(root, remainingSlots)) {
-						throw Object.assign(new Error('当前可用名额已预留给队首成员。'), { code: 'ACTIVATION_LIMIT_REACHED' });
+						throw Object.assign(new Error('The available slot is currently reserved for the member at the head of the queue.'), { code: 'ACTIVATION_LIMIT_REACHED' });
 					}
 					if (remainingSlots === 0) {
-						throw Object.assign(new Error('项目并发已满，等待下一位成员结束。'), { code: 'ACTIVATION_LIMIT_REACHED' });
+						throw Object.assign(new Error('Project concurrency is full; wait for the next member to finish.'), { code: 'ACTIVATION_LIMIT_REACHED' });
 					}
 				};
-				// 无工作目录的项目不 wake（与 activate 的 fail-closed 同一不变量）：
-				// 冷恢复/直连唤醒都会在会话原 cwd 里干活，不该落到插件数据目录。
-				// 必须在占用去重键**之前**判定：这些键多数不带时间桶，跳过时若已占用，
-				// 同一事件（startup/thread/reflection）之后再也不会被重新规划。
+				// A project without a workspace directory is not woken (same invariant as activate's fail-closed):
+				// cold recovery/direct wake would work in the session's original cwd, which should not land in the plugin data directory.
+				// This must be checked **before** occupying dedup keys: most of those keys have no time bucket, and if skipped after occupying,
+				// the same event (startup/thread/reflection) would never be planned again.
 				const projectWorkspacePath = projectWorkspace(projectRuntime, member);
 				if (projectWorkspacePath === null || projectWorkspacePath.trim?.() === '') {
 					diag?.append({ ev: 'wake.skip', projectId: projectRuntime.id, memberId: plan.memberId, reason: 'E_WORKSPACE_REQUIRED' });
@@ -1602,10 +1602,10 @@ export function apply(ctx, config = {}) {
 					// activate them first; otherwise the first Human message is
 					// silently dropped in a fresh Project.
 					let messageId = null;
-					// 路由过期（成员 provider/model 改过）：已存活会话的 provider 是创建时
-					// 固定的，直接唤醒只会继续用旧路由——实机表现就是「模型换成 Qwen，
-					// provider 还是 deepseek-official，一直报缺 DEEPSEEK_API_KEY」。
-					// 重建一次会话，让新配置真正生效；上下文由 wakePrompt 带上。
+					// Route stale (member provider/model changed): a live session's provider was fixed at creation,
+					// so waking directly only keeps using the old route — in practice "model changed to Qwen,
+					// provider still deepseek-official, always missing DEEPSEEK_API_KEY".
+					// Rebuild the session once so the new config takes effect; wakePrompt carries the context.
 					const routeStale = !!member.sessionId && member.routeStale === true;
 					if (routeStale) {
 						diag?.append({ ev: 'wake.route-stale', projectId: projectRuntime.id, memberId: plan.memberId, reason: plan.reason });
@@ -1619,9 +1619,9 @@ export function apply(ctx, config = {}) {
 						let activation = activationTasks.get(activationKey);
 						if (activation === undefined) {
 							sendToSession = false; // This activation already carries this plan's content.
-							// 占位必须在**同步**段完成：此前 `prompt: await wakePrompt(...)` 写在
-							// 调用里，await 先让出执行权、单飞表还没登记，并发的两个计划会各自
-							// 启动一次激活（两个子会话）。
+							// The placeholder must be created in the **synchronous** section: previously `prompt: await wakePrompt(...)` was written in the
+							// call, so await yielded before the single-flight table was registered, and two concurrent plans each
+							// started an activation (two sub-sessions).
 							activation = (async () => activateMember({
 								payload: {
 									memberId: member.id,
@@ -1638,7 +1638,7 @@ export function apply(ctx, config = {}) {
 						if (activated.skipped) {
 							wakeKeys.delete(plan.key);
 							if (sendToSession && canDeliverWake(projectRuntime.service.state, plan)) {
-								// 同一位成员的首个任务已失效，等待它的有效消息需要接手激活。
+								// The first task of this member is no longer valid; a valid message waiting for it needs to take over the activation.
 								deferredWakes.defer({ kind:'inbox', projectId:projectRuntime.id, memberId:member.id, plan, retry });
 							} else if (plan.directSeq) return recordDirect(projectRuntime, plan, 'E_MEMBER_UNAVAILABLE');
 							return;
@@ -1657,7 +1657,7 @@ export function apply(ctx, config = {}) {
 								&& (!plan.directSeq || (validMemberSession(state, member) && directRow(projectRuntime, plan)?.binding === member.sessionId &&
 									state.projects[projectRuntime.id]?.status !== 'archived' && !state.members[member.id]?.routeStale));
 						};
-						// 共用验收人可能在本次协同激活或冷恢复排队期间已验完其它卡。
+						// The shared reviewer may have accepted other cards during this coordinated activation or cold-recovery queue.
 						if (!stillNeeded()) {
 							if (plan.directSeq) return recordDirect(projectRuntime, plan, 'E_SESSION_CHANGED');
 							wakeKeys.delete(plan.key);
@@ -1665,7 +1665,7 @@ export function apply(ctx, config = {}) {
 						}
 						let userMessage;
 						if (plan.directSeq && typeof subagents.prompt === 'function') {
-							// prompt 是面向用户的独立回合。只有确认子会话属于当前项目才可直投。
+							// prompt is a user-facing independent turn. Only deliver directly after confirming the child session belongs to the current project.
 							const header = sessions.get?.(member.sessionId)?.header ?? (await sessionReader.stat(member.sessionId))?.header;
 							if (!matchesMemberHeader(header, member.sessionId, parentInfo.agent.id)) return recordDirect(projectRuntime, plan, 'E_SESSION_CHANGED');
 							userMessage = directRow(projectRuntime, plan).event;
@@ -1687,8 +1687,8 @@ export function apply(ctx, config = {}) {
 								await titleMemberSession(projectRuntime, member);
 								persistModelSelection(member.sessionId, member.config, member.name);
 							},
-							// 冷路径（会话不在线）才附 Thread 尾巴：成员靠它续跑，不必从零回忆；
-							// 热路径上下文已在会话里，附上去只是白烧 token。
+							// Only the cold path (session offline) attaches the Thread tail: members use it to resume without recalling from scratch;
+							// on the hot path the context is already in the session, so attaching it only wastes tokens.
 							prompt: await wakeContent(plan, member, { includeThread: sessions?.get?.(member.sessionId) === undefined, userMessage }),
 						});
 						if (delivered.skipped) {
@@ -1731,9 +1731,9 @@ export function apply(ctx, config = {}) {
 						deferredWakes.defer({ kind: 'inbox', projectId: projectRuntime.id, memberId: plan.memberId, plan: { ...plan, queueByTask: true } });
 						return;
 					}
-					// 宿主暂时投不进，不是会话坏了：暂存，时机到了再投，不记失败。
-					// - 热重载后「旧树未散」：成员重载前开的回合仍挂在旧插件实例的宿主 Agent 下（il2c 11-19 04:47）。
-					// - 超过宿主并发上限（默认 8）：宿主不排队直接拒绝，团队多出来的人由插件排队。
+					// The host temporarily cannot deliver — this is not a broken session: store it and deliver when the time is right, without logging a failure.
+					// - after hot reload "old tree has not dispersed": a turn a member opened before reload still hangs under the old plugin instance's host Agent (il2c 11-19 04:47).
+					// - over the host concurrency cap (default 8): the host rejects without queuing, and the plugin queues the extra team members.
 					const deferMember = projectRuntime.service.state.members?.[plan.memberId];
 					const deferKind = deferredWakeKind(error);
 					treeCapacity.record(parentInfo.agent, error);
@@ -1747,11 +1747,11 @@ export function apply(ctx, config = {}) {
 						return;
 					}
 					const causeChain = describeCauseChain(error);
-					// 实机根因：成员会话的**写句柄没有释放**——`sessions.get()` 已取不到它，
-					// 但 persistence 仍判定它「already owned by an active write handle」，
-					// 于是冷恢复必然失败。这是 Harness 侧的句柄泄漏，插件只能重建。
-					// 归类成单独事件：不再让这类必然失败每天刷上百条 `wake.fail`，
-					// 但仍在 `full` 级别可见，且重建路径不变。
+					// Field root cause: the member session's **write handle was not released** — `sessions.get()` can no longer find it,
+					// but persistence still judges it "already owned by an active write handle",
+					// so cold recovery always fails. This is a Harness-side handle leak; the plugin can only rebuild.
+					// Classify it as a separate event: stop such inevitable failures from spamming hundreds of `wake.fail` every day,
+					// while still visible at `full` level and keeping the rebuild path unchanged.
 					diag.append({
 						ev: classifyWakeFailure(causeChain),
 						projectId: projectRuntime.id,
@@ -1760,19 +1760,19 @@ export function apply(ctx, config = {}) {
 						reason: plan.reason,
 						code: error?.code ?? null,
 						message: error?.message ?? String(error),
-						// 外层错误只写「subagent X is unavailable」，真实原因在 cause 里
-						// （persistence 读不出会话 / descriptor 不可续 / 血缘校验失败）。
-						// 不把它带出来，每次只能看到同一句无从下手的提示。
+						// The outer error only says "subagent X is unavailable"; the real cause is in cause
+						// (persistence cannot read the session / descriptor not resumable / lineage check failed).
+						// Without surfacing it, only the same unhelpful message appears every time.
 						cause: causeChain,
 					});
 					console.warn('[ai-team] wake failed:', plan.memberId, error?.code ?? error?.message ?? error);
-					// 会话续接失败：不自动新建子智能体（见下方 legacySession 分支），只把成员
-					// 记为 failed 并交给 Human；会话被占用（write handle busy）是瞬时状态，
-					// 不算失败，下一次唤醒照常投递到同一会话。
-					// 注意：member 是 try 块内变量，catch 里必须从 state 取成员。
+					// Session continuation failed: do not automatically create a subagent (see the legacySession branch below); only mark the member
+					// failed and hand it to the Human; a session being occupied (write handle busy) is transient,
+					// not a failure, and the next wake delivers to the same session as usual.
+					// Note: member is a try-block variable; the catch must fetch the member from state.
 					const targetMember = projectRuntime.service.state.members?.[plan.memberId];
 					const failureText = `${error?.code ?? ''} ${error?.message ?? String(error)}`;
-					// 探针（.fail 后缀以便 errors 级可见）：自愈为什么没触发。
+					// Probe (.fail suffix so it is visible at errors level): why self-healing did not trigger.
 					diag.append({
 						ev: 'wake.catch.probe.fail',
 						memberId: plan.memberId,
@@ -1781,9 +1781,9 @@ export function apply(ctx, config = {}) {
 						sessionIdType: typeof targetMember?.sessionId,
 						failureText: failureText.slice(0, 160),
 					});
-					// 只按结构化错误码判定：对整段 message 做宽词匹配会把「sessions
-					// service is unavailable」「task not found」这类瞬时/无关错误也算命中，
-					// 进而 force reseat 丢掉成员会话上下文。
+					// Judge only by structured error codes: broad word matching over the whole message would also match transient/unrelated errors like "sessions
+					// service is unavailable" or "task not found", causing force reseat and losing member session context.
+					// 
 					const failureCode = String(error?.code ?? '').toUpperCase();
 					const deadSessionPool = failureCode === 'E_SESSION_MISSING'
 						|| failureCode === 'NOT_RESUMABLE'
@@ -1799,11 +1799,11 @@ export function apply(ctx, config = {}) {
 						hasActivateMember: typeof activateMember === 'function',
 					});
 					if (legacySession) {
-						// 一个成员一个会话（官方契约：可续接子智能体只在首次 startActivation 创建，
-						// 之后一律 subagents.sendMessage，离线由宿主冷恢复）。原会话续接不上时插件
-						// **不新建**子智能体：成员记为 failed（waker 不再唤醒它），给 Human 一条决策项，
-						// 由 Human 手动重建（member.reseat）或排查宿主。实机教训：自愈重建在 il2c 两天
-						// 建了 322 个子智能体（issue #1 也是这条路径）。
+						// One session per member (official contract: a resumable subagent is created only at the first startActivation;
+						// after that always subagents.sendMessage, and the host cold-resumes when offline). When the original session cannot be continued, the plugin
+						// **does not create** a new subagent: mark the member failed (waker no longer wakes it), give the Human a decision item,
+						// and let the Human manually rebuild (member.reseat) or investigate the host. Field lesson: self-heal rebuilding created 322 subagents
+						// in two days on il2c (issue #1 is also this path).
 						diag.append({
 							ev: 'member.session.unresumable.fail',
 							projectId: projectRuntime.id,
@@ -1817,7 +1817,7 @@ export function apply(ctx, config = {}) {
 								category: 'session',
 								code: failureCode,
 								taskId: plan.taskId ?? null,
-								message: `会话 ${targetMember.sessionId} 无法续接（${failureCode}）。插件不会自动新建子智能体；请手动重建该成员或排查宿主。`,
+								message: `Session ${targetMember.sessionId} cannot be continued (${failureCode}). The plugin will not automatically create a subagent; manually rebuild this member or investigate the host.`,
 							}, projectRuntime.id);
 						} catch { /* ledger may be closed */ }
 					}
@@ -1830,14 +1830,14 @@ export function apply(ctx, config = {}) {
 				}
 			});
 		};
-		// 夜间 SkillOpt 环（handoff 后端）停在「有待回答的调用」时，由评审官身份的一次性
-		// 子代理逐题作答并重跑计划任务（lib/skillopt/handoff-answerer.js）。与 job 收割
-		// 一样不受 pmoAuto/停止门约束：夜间环是 Human 排的，与 PMO 派发无关。
-		// 不 await：重跑引擎可能耗时，不能拖住 tick；同一工作区同时只推进一步。
+		// When the nightly SkillOpt loop (handoff backend) stops at "calls awaiting an answer", a one-shot subagent acting as the reviewer
+		// answers each question and reruns the scheduled task (lib/skillopt/handoff-answerer.js). Like job harvesting, it is not constrained
+		// by pmoAuto/stop gate: the nightly loop was scheduled by the Human and is unrelated to PMO dispatch.
+		// Do not await: rerunning the engine can take a long time and must not hold the tick; only one step per workspace at a time.
 		const handoffBusy = new Set();
-		// 作答子代理的最终文本按 childId 收在内存里：activation.result 是评审子代理实测可用的
-		// 取数路径；已结束的子代理在 agents/sessions 里查不到，observeChild 会一直报 running
-		// （il2c 实机：16:39:59 回合已结束，15 分钟仍判在跑）。插件重启后内存丢失，按 TTL 重问。
+		// The answer subagent's final text is kept in memory by childId: activation.result is the data path measured as available for review subagents;
+		// a finished subagent cannot be found in agents/sessions, and observeChild keeps reporting running
+		// (il2c real case: the turn ended at 16:39:59 but it was still judged running 15 minutes later). Plugin restart loses memory; retry by TTL.
 		const handoffAnswers = new Map();
 		const answerHandoff = (projectRuntime) => {
 			const workspace = String(projectRuntime?.service?.state?.projects?.[projectRuntime.id]?.workspacePath ?? '').trim();
@@ -1850,8 +1850,8 @@ export function apply(ctx, config = {}) {
 					diag: (row) => diag.append(row),
 					startChild: async (label, request) => {
 						const parentInfo = await ensureParent(projectRuntime);
-						// 作答在工作区之外的空目录里进行：项目 AGENTS.md / 仓库不进作答上下文，
-						// 工具调用另由 registerOneShotToolGuard 一律拒绝。
+						// The answer happens in an empty directory outside the workspace: project AGENTS.md / repo do not enter the answer context,
+						// and tool calls are all rejected by registerOneShotToolGuard.
 						const answerCwd = join(tmpdir(), 'dsh-ai-team-skillopt-answer');
 						mkdirSync(answerCwd, { recursive: true });
 						const activation = await startSkillChild({
@@ -1919,7 +1919,7 @@ export function apply(ctx, config = {}) {
 			if (reviewDue) {
 				const sample = { window: reviewWindow };
 				try {
-					// 修复账本可能重用序号，只有原水位仍在这条哈希链上才能接续。
+					// Ledger repair may reuse sequence numbers; continuation is valid only if the original watermark is still on this hash chain.
 					const validPrior = previous?.window === reviewWindow - 1 && previous.headSeq <= staffingState.lastSeq
 						&& projectRuntime.ledger.writer.hashAt(previous.headSeq) === previous.lastHash;
 					const prior = validPrior ? previous : null;
@@ -1965,30 +1965,30 @@ export function apply(ctx, config = {}) {
 		};
 		const pmoTick = async (projectRuntime) => {
 			if (!projectRuntime || heap.active) return;
-			// 归档修复重试点：boot 时 workspaceRegistry 往往还没 active，等 tick
-			// （60s 后）再试一次；修好即置位，之后每个 tick 直接返回。
+			// Archive repair retry point: workspaceRegistry is often not active yet at boot, so wait for the tick
+			// (60s later) and try again; once repaired, set the flag and every later tick returns immediately.
 			await repairArchivedHosts();
-			// job 收割先于 pmoAuto 门：Human 启动的优化 job 与 PMO 派发无关，
-			// PMO 自动关闭时也必须收敛（否则 job 永远停在 generating）。
-			// 两阶段异步优化 job 收割：与任务派发无关，放在停止门之前——
-			// Human 启动的 job 必须在任意运行态下收敛（生成/评审/落盘）。
+			// Job harvesting runs before the pmoAuto gate: optimization jobs started by the Human are unrelated to PMO dispatch
+			// and must converge even when PMO auto is off (otherwise the job stays in generating forever).
+			// Two-phase async optimization job harvesting: unrelated to task dispatch, placed before the stop gate —
+			// Human-started jobs must converge in any run state (generate/review/persist).
 			let reconciled = true;
 			try {
 				reconciled = await reconcileWithLock(projectRuntime.dir, {
 					ctx,
-					// job 归属项目数据目录（与 skillopt_optimize 写入处一致）：
-					// 与工作区/激活项目无关，保证任意 tick 都能找到待收割 job。
+					// Jobs belong to the project data directory (same as where skillopt_optimize writes):
+					// unrelated to the workspace/active project, so any tick can find jobs to harvest.
 					projectDir: projectRuntime.dir,
 					deps: {
 						now: () => Date.now(),
 						provider: resolveSubagentProviderName(serviceOf(ctx, 'subagents'), config?.subagentProviderName),
-						// parent 惰性解析：仅启动 judge 子代理时需要；generating 阶段
-						// 不依赖 agents 服务，避免 tick 阶段服务不可用时整块失败。
+						// parent is resolved lazily: only needed when starting judge subagents; the generating phase
+						// does not depend on the agents service, avoiding the whole block failing when the service is unavailable during tick.
 						ensureParent: () => ensureParent(projectRuntime),
 						votes: config.skilloptJudgeVotes ?? 3,
 						startChild: async (label, spec) => {
-							// 必须走 serviceOf：这里不在 activateMember/wakeFromResult 的
-							// 词法作用域内，裸写 subagents 会在判官轮抛 ReferenceError。
+							// Must go through serviceOf: this is not in the lexical scope of activateMember/wakeFromResult,
+							// and writing subagents bare would throw ReferenceError in the judge round.
 							const child = await startSkillChild({ ...spec, label });
 							return { childId: child.childId, outputStart: child.outputStart ?? null };
 						},
@@ -2006,11 +2006,11 @@ export function apply(ctx, config = {}) {
 			if (reconciled === false) diag.append({ ev: 'skillopt.reconcile.skip', projectId: projectRuntime.id, reason: 'in-flight' });
 			if (heap.active) return;
 			answerHandoff(projectRuntime);
-			// 门禁必须在 await 之后重新取：reconcileJobs 可能耗时数秒，期间 Human
-			// 可能已经停用 PMO / 归档 / 停止项目，用 await 之前的快照会继续写账本。
+			// The gate must be re-read after await: reconcileJobs may take several seconds, during which the Human
+			// may have disabled PMO / archived / stopped the project; using the pre-await snapshot would keep writing the ledger.
 			const project = projectRuntime.service.state.projects?.[projectRuntime.id];
-			// P6 停止门：stopped 项目停止一切派发（补派/心跳/升级/continue 全停），
-			// 正在执行的回合自然完成；唤醒事件 hook 同样检查（见 wakeFromResult）。
+			// P6 stop gate: a stopped project stops all dispatch (re-dispatch/heartbeat/escalation/continue all stop),
+			// running turns finish naturally; the wake event hook checks the same (see wakeFromResult).
 			if (!project || project.status === 'archived' || project.runState === 'stopped') return;
 			if (project.pmoAuto === false) {
 				inspectStaffing(projectRuntime);
@@ -2025,7 +2025,7 @@ export function apply(ctx, config = {}) {
 			const results = await projectRuntime.service.autoAnswerDecisions(projectRuntime.id);
 			if (project.blueprint) await advanceBlueprint(projectRuntime);
 			for (const result of results) {
-				if (project.blueprint) break; // 试跑等 inbox/acked 后再按当前岗位投递。
+				if (project.blueprint) break; // Wait for inbox/acked in the trial, then deliver by current role.
 				const taskId = result?.item?.ref?.taskId;
 				if (typeof taskId === 'string' && result.entry !== null && result.entry !== undefined) {
 					await wakeFromResult(projectRuntime, {
@@ -2039,7 +2039,7 @@ export function apply(ctx, config = {}) {
 				&& (!project.blueprint || !blocksBlueprintTask(state, task.id)));
 			const now = Date.now();
 			await dispatchPending(projectRuntime, active, now);
-			// 巡检提醒：两个时钟（Thread 闲 / 状态停滞）的判定在 planTaskNudges（lib/host/pmo.js）。
+			// Sweep reminders: the two clocks (Thread idle / state stalled) are decided in planTaskNudges (lib/host/pmo.js).
 			const nudgeClocks = { review: pmoLastReview, heartbeat: pmoLastHeartbeat, escalate: pmoLastEscalate, stall: pmoLastStall };
 			const nudgeEvent = {
 				review: (task) => ({ type: 'pmo/review', payload: { taskId: task.id, bucket: Math.floor(now / 600_000) } }),
@@ -2059,7 +2059,7 @@ export function apply(ctx, config = {}) {
 				}
 			}
 			if (project.blueprint) return;
-			// 上面的异步投递期间可能已经收尾，用最新看板判断是否仍需派活。
+			// During the async delivery above it may already have finished; use the latest board to decide whether staffing is still needed.
 			const staffing = planIdleStaffing(projectRuntime.service.state, { now, inTurn: (id) => turnsInFlight.has(id), last: pmoLastStaffing.get(projectRuntime.id) });
 			if (staffing !== null) {
 				pmoLastStaffing.set(projectRuntime.id, { at: now, signature: staffing.signature, repeats: staffing.repeats });
@@ -2068,7 +2068,7 @@ export function apply(ctx, config = {}) {
 					event: { type: 'pmo/staffing', payload: { claims: staffing.claims, spare: staffing.spare, bucket: Math.floor(now / 60_000) } },
 				}, {});
 			}
-			// 加人建议：推进过慢（待办没人接 / 待验收排长队）时给 Human 收件箱一条建议，由 Human 决定（planStaffingAdvice）。
+			// Staffing advice: when progress is too slow (nobody taking todos / a long queue awaiting acceptance), send a suggestion to the Human inbox; the Human decides (planStaffingAdvice).
 			for (const advice of inspectStaffing(projectRuntime)) {
 				const item = await projectRuntime.service.recordStaffingAdvice(projectRuntime.id, advice);
 				if (item) diag.append({ ev: 'pmo.advice', projectId: projectRuntime.id, role: advice.role, count: advice.count, title: advice.title, itemId: item.id });
@@ -2084,11 +2084,11 @@ export function apply(ctx, config = {}) {
 				}
 				return;
 			}
-			// P1a 门更新：空项目且未被 Human 显式启动 → 等待首条指令；显式启动
-			// （project.runState=running）即视为指令，解除等待。
+			// P1a gate update: empty project not explicitly started by the Human → wait for the first instruction; an explicit start
+			// (project.runState=running) counts as an instruction and lifts the wait.
 			const hasAnyTaskHistory = Object.keys(state.tasks ?? {}).length > 0;
 			if (!hasAnyTaskHistory && project.explicitStart !== true) return;
-			// 成功送达的回执已持久化。单纯经过一段时间或重启都不会产生新工作。
+			// The receipt of successful delivery is persisted. Merely elapsing time or a restart does not create new work.
 			const latest = projectRuntime.service.state;
 			if (!pmoHasNews(latest)) {
 				if (!pmoQuiet.has(projectRuntime.id)) {
@@ -2131,15 +2131,15 @@ export function apply(ctx, config = {}) {
 				.map((task) => `#${task.number ?? '?'} ${task.title} [${task.status}]`)
 				.join('\n');
 			const prompt = [
-				`成员：${member.name}`,
-				`角色：${member.role || 'Team member'}`,
-				`现有个性：${member.personality || '（空）'}`,
-				`备忘：${(member.notes ?? []).slice(-8).join('；') || '（空）'}`,
-				`技能：${(member.skills ?? []).join('、') || '（空）'}`,
-				`最近任务：\n${tasks || '（无）'}`,
+				`Member: ${member.name}`,
+				`Role: ${member.role || 'Team member'}`,
+				`Current personality: ${member.personality || '(empty)'}`,
+				`Notes: ${(member.notes ?? []).slice(-8).join('; ') || '(empty)'}`,
+				`Skills: ${(member.skills ?? []).join(', ') || '(empty)'}`,
+				`Recent tasks:\n${tasks || '(none)'}`,
 				'',
-				'请基于以上材料，把这个成员的工作个性重新蒸馏成一段简洁、可执行、可验证的中文描述。',
-				'只输出 JSON：{"personality":"..."}；不要输出 Markdown、解释或代码块。',
+				'Using the material above, distill this member working personality into one concise, executable, verifiable paragraph in English.',
+				'Output only JSON: {"personality":"..."}; no Markdown, explanation, or code blocks.',
 			].join('\n');
 			let text = '';
 			try {
@@ -2149,7 +2149,7 @@ export function apply(ctx, config = {}) {
 					// GenerateOptions has no top-level `system` field; the distiller
 					// constraint travels as a system-role message.
 					messages: [
-						{ role: 'system', content: [{ type: 'text', text: '你是团队的人格蒸馏器。只输出要求的 JSON，不调用工具。' }] },
+						{ role: 'system', content: [{ type: 'text', text: 'You are the team personality distiller. Output only the requested JSON and call no tools.' }] },
 						{ role: 'user', content: [{ type: 'text', text: prompt }] },
 					],
 					maxTokens: 400,
@@ -2200,13 +2200,13 @@ export function apply(ctx, config = {}) {
 				dshHome: dshHome(),
 				projectCwd: process.cwd(),
 				bundledDir: fileURLToPath(new URL('./', import.meta.url)),
-				// 成员用 `skill` 工具主动加载技能时，内容按文件原样返回——`{{GOAL}}`
-				// 若不在这里渲染，成员看到的就是字面量。cwd 由 list() 随候选带下来，
-				// 这里反查它属于哪个项目，再取该项目账本里的目标。
+				// When a member loads a skill on demand with the `skill` tool, content is returned verbatim from the file — if `{{GOAL}}`
+				// is not rendered here, the member sees the literal. cwd comes down with candidates from list(),
+				// and here we look up which project it belongs to and take that project's goal from the ledger.
 				resolveVars: ({ cwd }) => {
 					const project = projectForCwd(cwd);
 					return {
-						GOAL: project?.goal || '（本项目尚未填写目标：请先在项目简报里补充）',
+						GOAL: project?.goal || '(This project has no goal yet: fill it in in the project brief first)',
 						PROJECT: project?.name ?? '',
 						WORKSPACE: typeof cwd === 'string' ? cwd : '',
 					};
@@ -2219,23 +2219,23 @@ export function apply(ctx, config = {}) {
 		const tools = serviceOf(ctx, 'tools');
 		let disposeSkillOpt = () => {};
 		try {
-			// shell 惰性代理：注入时机早于 shell 服务就绪时，注册仍必须完成——
-			// 每次调用现取，避免「boot 时 shell 未就绪 → 整条技能链静默跳过」。
+			// Lazy shell proxy: when injection happens before the shell service is ready, registration must still complete —
+			// fetch each call to avoid "shell not ready at boot → the whole skill chain silently skipped".
 			const shellProxy = lazyShellService(ctx);
 			if (!tools?.register && access.ok) {
 				diag.append({ ev: 'skillopt.skip.fail', hasToolsRegister: false, hasShell: Boolean(serviceOf(ctx, 'shell')) });
 				console.warn('[ai-team] SkillOpt tools not registered: no tool registry');
 			}
 			if (tools?.register) {
-				// Darwin validation gate（对齐 darwin-skill v2.1）：adopt 之前必须
-				// 通过 paired 独立 judge 的多数决；绝对 rubric 分只做 triage。
+				// Darwin validation gate (aligned with darwin-skill v2.1): before adopt it must
+				// pass a paired independent judge majority; the absolute rubric score is only for triage.
 				const engineScript = fileURLToPath(new URL('./lib/vendor/skillopt/scripts/sleep.py', import.meta.url));
 				const readPair = makeReadPair({ shell: shellProxy, engineScript, diag });
 				const judge = makeJudge({
 					memberStarts,
 					subagents: treeCapacity.guard(serviceOf(ctx, 'subagents')),
-					// 惰性解析：ensureParent 在 apply 之后才定义（const TDZ），
-					// judge 只在 adopt 时调用，此处不能立即取值。
+					// Lazy resolution: ensureParent is defined after apply (const TDZ),
+					// and judge is only called on adopt, so do not evaluate it here eagerly.
 					ensureParent: () => ensureParent(),
 					providerName: () => resolveSubagentProviderName(serviceOf(ctx, 'subagents'), config?.subagentProviderName),
 					votes: config.skilloptJudgeVotes ?? 3,
@@ -2243,11 +2243,11 @@ export function apply(ctx, config = {}) {
 				});
 				const adoptGate = createAdoptGate({
 					readPair,
-					// 两阶段异步模式：工具 execute 内无法等待子代理，判据改为
-					// results.tsv 中该 skill 已存在 paired keep 记录（同步可查）。
-					// results.tsv 的写入根是插件数据目录（job.project = runtime.dir），而
-					// adopt 门拿到的是模型传入的 args.project（通常是工作区）。只查后者的
-					// 话，keep 记录永远找不到、adopt 恒被拒——这里把两个根都查。
+					// Two-phase async mode: tool execute cannot wait for subagents, so the criterion becomes
+					// an existing paired keep record for the skill in results.tsv (synchronously checkable).
+					// The results.tsv write root is the plugin data directory (job.project = runtime.dir), while
+					// the adopt gate receives the model-passed args.project (usually the workspace). Checking only the latter
+					// would never find the keep record and adopt would always be rejected — check both roots here.
 					hasKeepRecord: async ({ projectDir, skillPath, candidate }) => {
 						const roots = new Set();
 						if (typeof projectDir === 'string' && projectDir !== '') roots.add(projectDir);
@@ -2266,8 +2266,8 @@ export function apply(ctx, config = {}) {
 						...(extra?.project === undefined ? {} : { project: extra.project }),
 					}),
 				});
-				// 授权门：这批工具是全局注册的，但 adopt/schedule 会改 live 文件与系统
-				// cron。只允许 Team 成员与 Human 面对的根会话；一次性子代理一律拒绝。
+				// Authorization gate: these tools are globally registered, but adopt/schedule change live files and the system
+				// cron. Allow only team members and root sessions facing the Human; reject one-shot subagents.
 				const skilloptCallerAllowed = (exec) => {
 					const agentId = exec?.agent?.id;
 					if (typeof agentId !== 'string' || agentId === '') return false;
@@ -2286,7 +2286,7 @@ export function apply(ctx, config = {}) {
 					project: process.cwd(),
 					timeoutMs: config.skilloptTimeoutMs ?? 120_000,
 				}) ?? (() => {});
-				// 9 维 rubric（triage）与独立 judge（keep/revert）作为新工具暴露。
+				// 9-dimension rubric (triage) and independent judge (keep/revert) exposed as new tools.
 				const rubricTool = guardedTools.register({
 					name: 'skillopt_rubric',
 					description: 'Score a SKILL.md against the 9-dimension Darwin rubric (triage only — absolute scores must not be used for keep/revert).',
@@ -2299,7 +2299,7 @@ export function apply(ctx, config = {}) {
 							measured: { type: 'boolean', description: 'Set when dim8 came from a real prompt run' },
 						},
 					},
-					// DSH 工具输出协议：render 必须返回 content 数组（与 vendored 一致）。
+					// DSH tool output protocol: render must return a content array (same as vendored).
 					output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
 					async execute(args) {
 						const project = typeof args?.project === 'string' && args.project !== '' ? args.project : process.cwd();
@@ -2326,7 +2326,7 @@ export function apply(ctx, config = {}) {
 							afterPath: { type: 'string', description: 'Candidate file path (default: latest staged proposal)' },
 						},
 					},
-					// DSH 工具输出协议：render 必须返回 content 数组（与 vendored 一致）。
+					// DSH tool output protocol: render must return a content array (same as vendored).
 					output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
 					async execute(args) {
 						const project = typeof args?.project === 'string' && args.project !== '' ? args.project : process.cwd();
@@ -2347,10 +2347,10 @@ export function apply(ctx, config = {}) {
 						].filter(Boolean).join('\n');
 					},
 				});
-				// Darwin Phase 2：自动 hill-climbing（诊断→生成→写入→judge→keep/revert）。
-				// 同一轮只改一个维度，版本化走干净 git 仓库，否则 .bak 备份。
-				// 两阶段异步：工具只启动生成子代理并写 job，收割由 PMO tick 完成
-				// （工具 execute 内无法同步等待一次性子代理——实测 result 永不 settle）。
+				// Darwin Phase 2: automatic hill-climbing (diagnose → generate → write → judge → keep/revert).
+				// Only one dimension per round; versioning uses a clean git repo, otherwise .bak backups.
+				// Two-phase async: the tool only starts the generation subagent and writes a job; harvesting is done by the PMO tick
+				// (tool execute cannot synchronously wait for a one-shot subagent — measured: result never settles).
 				const optimizeTool = guardedTools.register({
 					name: 'skillopt_optimize',
 					description: 'Start a Darwin hill-climbing job for one SKILL.md (diagnose, generate candidate, paired judge, keep/revert). The PMO tick harvests it; poll skillopt_jobs for the outcome.',
@@ -2373,9 +2373,9 @@ export function apply(ctx, config = {}) {
 						if (dimension === null) return '[skillopt optimize] rubric produced no scorable dimension';
 						const candidate = typeof args?.candidate === 'string' ? args.candidate : '';
 						if (candidate.trim() === '') {
-							// 阶段一：只给诊断与改写要求（候选由调用方 agent 生成——它才是 LLM；
-							// 插件不再尝试读一次性子代理的输出）。
-							// 复用 weakestDimension（已排除 dim8：实测表现不可静态改写）。
+							// Phase one: give only diagnosis and rewrite requirements (the candidate is generated by the calling agent — it is the LLM;
+							// the plugin no longer tries to read one-shot subagent output).
+							// Reuse weakestDimension (already excludes dim8: measured performance cannot be statically rewritten).
 							const weakest = dimension;
 							return [
 								`[skillopt optimize] diagnosis: total=${rubric.total} weakest=dim${weakest.id} ${weakest.name} (${weakest.score}/10 ×${weakest.weight})`,
@@ -2388,8 +2388,8 @@ export function apply(ctx, config = {}) {
 						if (runtime === null) return '[skillopt optimize] no active project runtime';
 						const jobId = 'job_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 						const actor = { kind: 'human', memberId: HUMAN_ID };
-						// 评审投递走评审官原有会话（subagents.sendMessage 负责冷恢复，0.4.88 起）。
-						// 旧版本在每次评审前 force 重建评审官会话——每调一次就多一个子智能体。
+						// Review delivery goes through the reviewer's existing session (subagents.sendMessage handles cold recovery since 0.4.88).
+						// Older versions forced a reviewer session rebuild before each review — adding a subagent on every call.
 						const jobRecord = {
 							id: jobId,
 							state: 'judging',
@@ -2407,8 +2407,8 @@ export function apply(ctx, config = {}) {
 							job: jobRecord,
 							actor,
 							votes: config.skilloptJudgeVotes ?? 3,
-							// 卡片一创建就把 job 落盘：进程若在投递评审请求期间崩溃，下一轮仍能
-							// 从 job 里读到卡 id，超时终态会把它收口，而不是留下孤儿卡。
+							// Persist the job as soon as the card is created: if the process crashes while delivering the review request, the next round can still
+							// read the card id from the job, and the timeout terminal state closes it out instead of leaving an orphan card.
 							onCard: async (reviewTaskId) => {
 								writeJob(runtime.dir, { ...jobRecord, reviewTaskId, reviewOrders: [], cardCreatedAt: Date.now() });
 							},
@@ -2433,10 +2433,10 @@ export function apply(ctx, config = {}) {
 					parameters: { type: 'object', properties: { project: { type: 'string', description: 'Project directory' } } },
 					output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
 					async execute(args) {
-						// 主动收割：工具调用即驱动（不依赖 PMO 定时器——实测宿主热重载/
-						// 重启后 setInterval 可能不重建，工具驱动保证链路可用）。
+						// Proactive harvesting: tool call drives it (does not depend on the PMO timer — measured: after host hot reload/
+						// restart setInterval may not be recreated; tool-driven keeps the chain usable).
 						const explicit = typeof args?.project === 'string' && args.project !== '' ? args.project : null;
-						// job 归属项目数据目录（runtime.dir），显式路径只作为额外搜索根。
+						// Jobs belong to the project data directory (runtime.dir); an explicit path is only an additional search root.
 					const runtimeRoots = [...(booted?.runtimes?.values?.() ?? [])].map((runtime) => runtime.dir).filter((root) => typeof root === 'string' && root !== '');
 					const jobRoots = [...new Set([...runtimeRoots, ...(explicit !== null ? [explicit] : [])])];
 						for (const jobRoot of jobRoots) {
@@ -2472,10 +2472,10 @@ export function apply(ctx, config = {}) {
 						}
 						const roots = jobRoots.length > 0 ? jobRoots : [process.cwd()];
 						const jobs = roots.flatMap((jobRoot) => listJobs(jobRoot));
-						// judging 状态的 job：从评审卡收票（账本通道），不走子代理 reconcile。
+						// Jobs in judging state: collect votes from the review card (ledger channel), not subagent reconcile.
 						const actor = { kind: 'human', memberId: HUMAN_ID };
-						// 评审卡收口：成功、超时、冲突三条终态都要关。否则卡保持 pending 进入
-						// PMO 的 active 集合，被 heartbeat/stall/escalate 反复唤醒评审官。
+						// Close the review card: all three terminal states (success, timeout, conflict) must close it. Otherwise the card stays pending and enters
+						// the PMO's active set, repeatedly waking the reviewer via heartbeat/stall/escalate.
 						const closeReviewCard = async (runtime, taskId, reason) => {
 							try {
 								const card = runtime.service.state.tasks?.[taskId];
@@ -2490,7 +2490,7 @@ export function apply(ctx, config = {}) {
 								diag.append({ ev: 'skillopt.review.card.close.fail', taskId, message: error?.message ?? String(error) });
 							}
 						};
-						// failed 终态成行（与 job-runner.recordFail 同 10 列制式；257-#60②）。
+						// failed terminal state gets a row too (same 10-column format as job-runner.recordFail; 257-#60②).
 						const appendFailResult = async (jobDir, job, reason) => {
 							await makeResultAppender({ projectDir: jobDir })([
 								new Date().toISOString().slice(0, 19),
@@ -2507,9 +2507,9 @@ export function apply(ctx, config = {}) {
 						};
 						for (const job of jobs) {
 							if (job.state !== 'judging' || typeof job.reviewTaskId !== 'string') continue;
-							// job.project 是绝对路径；命名空间迁移后它会指向旧目录，精确比较会让
-							// 这些 judging job 永久跳过（既收不到票也不再超时）。目录相同优先，
-							// 否则按项目 id（目录名）匹配。
+							// job.project is an absolute path; after namespace migration it points to the old directory, and an exact comparison would make
+							// these judging jobs skip forever (no votes and no timeout). Prefer identical directory, otherwise match
+							// by project id (directory name).
 							const allRuntimes = [...(booted?.runtimes?.values?.() ?? [])];
 							const dirName = (value) => String(value ?? '').split(/[\\\\/]/).filter(Boolean).pop() ?? '';
 							const runtime = allRuntimes.find((entry) => entry.dir === job.project)
@@ -2517,12 +2517,12 @@ export function apply(ctx, config = {}) {
 							if (runtime === undefined) continue;
 							const collected = collectReview({ service: runtime.service, job });
 							const expected = collected.expected ?? job.reviewOrders?.length ?? 3;
-							// 与 decideByMajority 的最少有效票契约一致：等「多数」而不是「全票」。
-							// 等全票时，评审官漏回一票就要空等 30 分钟再判 failed。
+							// Consistent with decideByMajority's minimum valid-vote contract: wait for a "majority", not "all votes".
+							// Waiting for all votes would leave a 30-minute empty wait then failed if the reviewer misses one.
 							const minValid = Math.max(1, Math.ceil(expected / 2));
 							if (collected.votes.length < minValid || collected.decision?.verdict === 'inconclusive') {
-								// 评审通道被 reconcileJobs 明确排除，没有 TTL 兜底：评审官不回帖
-								// 时 job 会永久停在 judging、评审卡永久 active。这里补超时终态。
+								// The review channel is explicitly excluded from reconcileJobs and has no TTL backstop: when the reviewer does not reply
+								// the job stays judging forever and the review card stays active. Add a timeout terminal state here.
 								if (isJobExpired(job, Date.now(), REVIEW_JOB_TTL_MS)) {
 									const timeoutReason = `review timed out after ${Math.round(REVIEW_JOB_TTL_MS / 60000)}min (${collected.votes.length}/${expected} votes)`;
 									writeJob(job.project, {
@@ -2532,7 +2532,7 @@ export function apply(ctx, config = {}) {
 										updatedAt: Date.now(),
 									});
 									await appendFailResult(job.project, job, timeoutReason);
-									// 超时也要收口：否则这张卡永久 pending，PMO 会一直唤醒评审官。
+									// Timeout must also close it: otherwise the card stays pending forever and the PMO keeps waking the reviewer.
 									await closeReviewCard(runtime, job.reviewTaskId, 'blind review timed out');
 									diag.append({ ev: 'skillopt.job.timeout', jobId: job.id, got: collected.votes.length, expected });
 									continue;
@@ -2542,13 +2542,13 @@ export function apply(ctx, config = {}) {
 							}
 							const kept = collected.decision.verdict === 'keep';
 							const jobDir = job.project;
-							// 落盘前先确认 live 仍是评审时的基线：评审期间的人工修改不能被
-							// 一次 revert 用陈旧快照覆盖（反之亦然）。
+							// Before persisting, confirm live is still the reviewed baseline: manual edits during review must not be
+							// overwritten by a revert with a stale snapshot (and vice versa).
 							let liveText = null;
 							try { liveText = existsSync(job.skillPath) ? readFileSync(job.skillPath, 'utf8') : null; } catch { liveText = null; }
-							// live 与候选一致 = 上一次已经落过盘、只差收尾（进程在「改 live」与
-							// 「写 results/终态」之间崩溃）。这不是 conflict：按 conflict 处理会把
-							// 一次成功的 keep 在下一轮判成失败。
+							// live matches the candidate = the previous run already persisted and only wrap-up is left (the process crashed between "change live" and
+							// "write results/terminal state"). This is not a conflict: treating it as a conflict would mark
+							// a successful keep as failed next round.
 							const liveSha = liveText === null ? null : sha12(liveText);
 							const candidateSha = typeof job.candidate === 'string' ? sha12(job.candidate) : null;
 							const alreadyApplied = liveSha !== null && candidateSha !== null && liveSha === candidateSha;
@@ -2567,10 +2567,10 @@ export function apply(ctx, config = {}) {
 							} catch (error) {
 								diag.append({ ev: 'skillopt.job.backup.fail', jobId: job.id, message: error?.message ?? String(error) });
 							}
-							// 先把决定落成 job 记录：进程若在「改 live」之后崩溃，下一次仍能看出
-							// 这次要收尾成什么（配合上面的 alreadyApplied 幂等判定）。
+							// Record the decision in the job first: if the process crashes after "change live", the next run can still see
+							// what this was supposed to finish as (combined with the alreadyApplied idempotency check above).
 							writeJob(jobDir, { ...job, decision: collected.decision, backup: backupPath ?? job.backup ?? null, applyingSince: Date.now() });
-							// keep → 落盘候选；revert → 恢复基线（评审卡收票后才动文件）。
+							// keep → persist the candidate; revert → restore the baseline (touch files only after collecting votes from the review card).
 							if (!alreadyApplied) applyLiveAtomically(job.skillPath, kept ? job.candidate : job.before);
 							const beforeScore = scoreSkillRubric(job.before, { measured: false })?.total ?? null;
 							const afterScore = scoreSkillRubric(kept ? job.candidate : job.before, { measured: false })?.total ?? null;
@@ -2588,21 +2588,21 @@ export function apply(ctx, config = {}) {
 								sha12(job.candidate),
 							].join('\t'));
 							writeJob(jobDir, { ...job, state: 'done', decision: collected.decision, backup: backupPath ?? job.backup ?? null, updatedAt: Date.now() });
-							// 评审卡必须收口：否则它保持 pending 进入 PMO 的 active 集合，
-							// 会被 heartbeat/stall/escalate 反复唤醒评审官（每 job 永久留一张卡）。
+							// The review card must close: otherwise it stays pending, enters the PMO's active set,
+							// and the reviewer is repeatedly woken by heartbeat/stall/escalate (one permanent card per job).
 							await closeReviewCard(runtime, job.reviewTaskId, `blind review collected: ${collected.decision.verdict}`);
 							diag.append({ ev: 'skillopt.job.done', jobId: job.id, verdict: collected.decision.verdict, better: collected.decision.better, worse: collected.decision.worse, unparsed: collected.decision.unparsed, kept, source: 'reviewer-card' });
 						}
 						if (jobs.length === 0) return '[skillopt jobs] none';
-						// 重新读一遍再打印：本次调用刚把某些 job 判成 keep/revert/done，
-						// 用调用前的快照会显示成 judging 且没有 verdict，用户看到的与实际相反。
+						// Reread before printing: this call just judged some jobs keep/revert/done;
+						// using the pre-call snapshot would show judging with no verdict, opposite to what the user sees.
 						const after = roots.flatMap((jobRoot) => listJobs(jobRoot));
 						const view = after.length > 0 ? after : jobs;
 						return ['[skillopt jobs]', ...view.map((job) => `  ${job.id} ${job.state} ${job.dimension ?? '-'}${job.decision ? ` verdict=${job.decision.verdict} (${job.decision.better}-${job.decision.worse})` : ''}${job.error ? ` error=${job.error}` : ''}`)].join('\n');
 					},
 				});
-				// 先保存 applySkillOpt 的真实 disposer：直接把 disposeSkillOpt 指向
-				// disposeExtra 会形成自引用递归（teardown 时栈溢出且原始 disposer 永不可达）。
+				// First save applySkillOpt's real disposer: pointing disposeSkillOpt directly at
+				// disposeExtra would cause self-referential recursion (stack overflow at teardown and the original disposer becomes unreachable).
 				const innerSkillOptDispose = disposeSkillOpt;
 				const disposeExtra = () => {
 					try { innerSkillOptDispose?.(); } catch { /* already disposed */ }
@@ -2634,8 +2634,8 @@ export function apply(ctx, config = {}) {
 					dispatch: async (command, exec) => {
 						const runtime = runtimeForAgent(exec?.agent?.id) ?? projectRuntime(command?.projectId) ?? null;
 						if (runtime === null) throw new Error('no Project runtime');
-						// 交单、复验和退回会集中产生会话结束与后续唤醒。排队不占账本锁，
-						// 进入账本临界区时再次核对成员、会话与任务版本。
+						// Submission, re-verification, and returns centrally produce session ends and follow-up wakes. Queuing does not hold the ledger lock;
+						// recheck the member, session, and task version when entering the ledger critical section.
 						if (!['task.submit', 'task.accept', 'task.request_changes'].includes(command.type)) {
 							return runtime.service.dispatch(command);
 						}
@@ -2643,18 +2643,18 @@ export function apply(ctx, config = {}) {
 						const verifyDraft = () => {
 							if (disposed || exec?.signal?.aborted || !sessionId ||
 								runtime.service.state.members?.[command.actor.memberId]?.sessionId !== sessionId) {
-								fail(ERRORS.UNAUTHORIZED, '交单会话已失效，请由当前成员重新提交。');
+								fail(ERRORS.UNAUTHORIZED, 'The submitting session is no longer valid; resubmit as the current member.');
 							}
 						};
 						return withMemberStart(memberStarts, 'handoff', () => runtime.service.dispatch({ ...command, verifyDraft }), { signal: exec?.signal });
 					},
 				}), {
-					// 可见性判定不能按「请求者是已知成员」来算：
-					//   * 成员的首个 model step 发生在 bindMemberSession 写入 sessionId 之前
-					//     （activate() 返回后才写），此时 runtimeForAgent(请求者) 为 null，
-					//     实测首个 header 43 个工具、第二个起 44 个，差集恰好是 team；
-					//   * owner/宿主永远不是成员，按此判定它也拿不到 team。
-					// 因此只要本进程内 AI Team runtime 已 boot，团队板工具即对 agent 可见。
+					// Visibility must not be based on "the requester is a known member":
+					//   * a member's first model step happens before bindMemberSession writes sessionId
+					//     (written only after activate() returns); at that point runtimeForAgent(requester) is null,
+					//     measured: the first header had 43 tools, the second onward 44, and the difference is exactly team;
+					//   * the owner/host is never a member, so by this check it would also lack team.
+					// Therefore, once the AI Team runtime in this process has booted, the team board tool is visible to agents.
 					when: () => booted !== null,
 				})
 				: () => {};
@@ -2663,8 +2663,8 @@ export function apply(ctx, config = {}) {
 			diag.append({ ev: 'team.tool.fail', message: error?.message ?? String(error) });
 			console.warn('[ai-team] team tool registration failed:', error?.message ?? error);
 		}
-		// 成员 shell 风险守卫：实机事故是「成员写 serve.ps1 + Start-Process -WindowStyle
-		// Hidden」被杀软报毒。默认只记录（warn），配置 shellGuard='block' 才拒绝。
+		// Member shell risk guard: the real incident was a member writing serve.ps1 + Start-Process -WindowStyle
+		// Hidden being flagged by antivirus. By default only log (warn); reject only when shellGuard='block'.
 		let disposeShellGuard = () => {};
 		try {
 			const memberSessions = () => {
@@ -2686,8 +2686,8 @@ export function apply(ctx, config = {}) {
 		} catch (error) {
 			diag.append({ ev: 'shell.guard.fail', message: error?.message ?? String(error) });
 		}
-		// 停止即停：停止期间 PMO 与成员不得用宿主内置工具（send_message 等）互相唤醒或派生
-		// 子智能体——实机停止后 PMO 收到「成员被停」通知，又用 send_message 把成员续跑了 25 分钟。
+		// Stop means stop: during a stop the PMO and members must not wake each other or spawn
+		// subagents through host built-in tools (send_message etc.) — after the real stop the PMO received a "member stopped" notice and used send_message to resume the member for another 25 minutes.
 		let disposeStopGuard = () => {};
 		let disposeOneShotToolGuard = () => {};
 		try {
@@ -2705,12 +2705,12 @@ export function apply(ctx, config = {}) {
 			diag.append({ ev: 'stop.guard.fail', message: error?.message ?? String(error) });
 		}
 
-		// 历史归档修复：成员是 host 的子会话，`archived-session-gate` 会沿 subagent
-		// 血缘上溯，父会话被归档即拒绝整条血缘 —— 回合以 {kind:'blocked'} 结束且不发
-		// 模型请求（实测 453 blocked / 0 completed）。旧版本把 host 归档用于隐藏会话。
+		// Historical archive repair: members are child sessions of the host, and `archived-session-gate` walks up subagent
+		// lineage; if the parent session is archived the whole lineage is rejected — the turn ends with {kind:'blocked'} and sends no
+		// model request (measured: 453 blocked / 0 completed). Older versions used host archiving to hide sessions.
 		let hostRepaired = false;
 		let hostRepairWarned = false;
-		// 启动 tick、ensureParent、blocked 回合会并发调用：repairOnce 保证同一时刻只跑一次。
+		// Startup tick, ensureParent, and blocked turns call this concurrently: repairOnce ensures only one run at a time.
 		const repairArchivedHosts = repairOnce(async () => {
 			try {
 				const registry = serviceOf(ctx, 'workspaceRegistry');
@@ -2720,9 +2720,9 @@ export function apply(ctx, config = {}) {
 					workspaceRegistry: registry,
 					diag,
 				});
-				// null = workspaceRegistry 尚未 active（它要等 sessionPersistence 与
-				// 历史 bootstrap）。保持未修复状态，交给下一次 tick/ensureParent 重试；
-				// 否则一次早跑就永久放弃，正是上一版静默失效的原因。
+				// null = workspaceRegistry not active yet (it waits for sessionPersistence and
+				// history bootstrap). Keep the unrepaired state for the next tick/ensureParent retry;
+				// otherwise one early run would give up forever, which is exactly why the previous version silently failed.
 				if (repaired === null) {
 					if (!hostRepairWarned) {
 						hostRepairWarned = true;
@@ -2739,16 +2739,16 @@ export function apply(ctx, config = {}) {
 					return;
 				}
 				hostRepaired = true;
-				// 已绑定的 PMO 会话归入项目工作区（只动注册表，不唤醒会话）。0.4.90 之前的
-				// host 从未 attach，侧栏里挂在「未分组」；而 ensureParent 只在唤醒时才跑，
-				// pmoAuto 关闭、看板静止的项目重载后永远等不到那一次（实机 il2c：7 个成员
-				// 已入工作区，唯独 PMO 不在）。cwd 不符的旧 host 会 attach 失败并记 .fail，
-				// 下次唤醒由 ensureParent 换成项目工作区里的新 PMO。
+				// A bound PMO session is added to the project workspace (registry only, does not wake the session). Before 0.4.90
+				// the host was never attached, so it sat in "Ungrouped" in the sidebar; ensureParent only runs on wake, so
+				// projects with pmoAuto off and an idle board never get that run after reload (real il2c: 7 members
+				// were in the workspace, only the PMO was not). An old host with a mismatched cwd fails attach and logs .fail;
+				// at the next wake ensureParent replaces it with a new PMO in the project workspace.
 				for (const runtime of booted?.runtimes?.values() ?? []) {
 					await attachMemberWorkspace(runtime, runtime?.service?.state?.hostSessionId);
 				}
-				// 成功行必须留在 errors 级别：否则「归档修复有没有跑过」永远无法判定
-				// （只有 boot 瞬间那一行 deferred.fail 可见，见 lib/diaglog.js 白名单）。
+				// The success line must stay at errors level: otherwise "did archive repair run" can never be determined
+				// (only the boot moment's deferred.fail line is visible, see the lib/diaglog.js allowlist).
 				diag.append({
 					ev: 'host.repair.ok',
 					archived: Array.isArray(repaired) ? repaired.length : 0,
@@ -2760,16 +2760,16 @@ export function apply(ctx, config = {}) {
 			}
 		}, () => hostRepaired);
 		/**
-		 * 取项目的 PMO 会话（成员的父会话）。核心模型：一个项目一个 PMO，驻留在项目工作区；
-		 * 成员都是它的子会话，于是全部落在同一工作区。不传项目时取活动项目（skillopt 评审等
-		 * 与具体项目无关的子代理）。没有工作区的项目没有 PMO——必须指定工作区才能工作。
+		 * Get the project's PMO session (the parent of members). Core model: one PMO per project, residing in the project workspace;
+		 * members are its child sessions, so all land in the same workspace. Without a project, use the active project (skillopt reviews etc.
+		 * are subagents unrelated to a specific project). Projects without a workspace have no PMO — a workspace is required to work.
 		 */
 		const ensureParent = async (projectRuntime = booted?.runtime, options = {}) => {
 			if (projectRuntime === null || projectRuntime === undefined) {
 				throw Object.assign(new Error('no project runtime for the PMO session'), { code: 'E_RUNTIME_UNAVAILABLE' });
 			}
 			const projectId = projectRuntime.id;
-			// fresh：Human 的「换新团队会话」——丢掉当前 PMO 句柄，不续接旧会话、直接新建。
+			// fresh: the Human's "new team session" — drop the current PMO handle, do not continue the old session, create a new one directly.
 			const ready = hosts.get(projectId);
 			if (options.fresh !== true && ready !== undefined) return ready;
 			await repairArchivedHosts();
@@ -2801,14 +2801,14 @@ export function apply(ctx, config = {}) {
 						cwd,
 						resumeSessionId: options.fresh === true ? null : projectRuntime.service.state.hostSessionId,
 					});
-					// 卸载后才完成的父代理：句柄不能留在进程里，也不能写账本。
+					// Parent agent completing after unload: the handle must not stay in the process or write the ledger.
 					if (disposed) {
 						try { await value.dispose?.(); } catch { /* already gone */ }
 						diag.append({ ev: 'host.created.after-dispose', projectId, sessionId: value.sessionId ?? null });
-						fail(ERRORS.INVALID_STATE, '插件已卸载。');
+						fail(ERRORS.INVALID_STATE, 'The plugin has been unloaded.');
 					}
-					// 落账（只落本项目）：它决定冷恢复与 sendMessage 的 parent；换了 PMO 时 fold
-					// 会把旧 PMO 下的成员标为 routeStale，下次唤醒在新 PMO 下重建。
+					// Persist to the ledger (this project only): it determines cold recovery and sendMessage's parent; when the PMO changes, fold
+					// marks members under the old PMO routeStale, so the next wake rebuilds them under the new PMO.
 					if (projectRuntime.service.state.hostSessionId !== value.sessionId) {
 						try {
 							await projectRuntime.service.bindHostSession(value.sessionId, projectId);
@@ -2820,11 +2820,11 @@ export function apply(ctx, config = {}) {
 							}
 						}
 					}
-					// 归入项目工作区并命名：否则 DSH 侧栏里它是「未分组 / 未命名」，成员子会话跟着它。
+					// Add to the project workspace and name it: otherwise in the DSH sidebar it is "Ungrouped / unnamed", and member child sessions follow it.
 					await attachMemberWorkspace(projectRuntime, value.sessionId);
 					if (disposed || hostPromises.get(projectId) !== pending) {
 						try { await value.dispose?.(); } catch { /* already gone */ }
-						fail(ERRORS.INVALID_STATE, '主会话已换新或插件已卸载。');
+						fail(ERRORS.INVALID_STATE, 'The main session was replaced or the plugin was unloaded.');
 					}
 					titleSession(value.sessionId, pmoSessionTitle(projectNameOf(projectRuntime)), projectId);
 					diag.append({ ev: 'host.ready', projectId, sessionId: value.sessionId, created: value.created === true, resumed: value.resumed === true });
@@ -2842,18 +2842,18 @@ export function apply(ctx, config = {}) {
 			}
 			return pending;
 		};
-		const heapBusy = { code: 'E_PROJECT_PAUSED', message: 'DSH 内存紧张，已暂停创建成员会话。请等内存恢复后重试。' };
+		const heapBusy = { code: 'E_PROJECT_PAUSED', message: 'DSH memory is tight; creating member sessions is paused. Wait for memory to recover and retry.' };
 		const activateMember = async (body, projectRuntime, beforeDelivery, inOrder, taskId, stillNeeded) => {
 			if (heap.active) return { error: heapBusy, status: 409 };
 			const project = projectRuntime.service.state.projects?.[projectRuntime.id];
-			if (project?.blueprint && !blueprintGuardReady) return { error: { code: 'E_RUNTIME_UNAVAILABLE', message: '宿主未注册首发试跑工具门禁' }, status: 503 };
+			if (project?.blueprint && !blueprintGuardReady) return { error: { code: 'E_RUNTIME_UNAVAILABLE', message: 'The host has not registered the first-run trial tool gate' }, status: 503 };
 			const member = projectRuntime.service.state.members?.[body.payload?.memberId];
 			if (member === undefined) return { error: { code: 'E_NOT_FOUND', message: 'member not found' }, status: 404 };
 			if (member.status === 'retired') return { error: { code: 'E_INVALID_STATE', message: 'member is retired' }, status: 409 };
 			if (member.status === 'running' && body.payload?.force !== true) return { error: { code: 'E_INVALID_STATE', message: 'member is already running' }, status: 409 };
-			// 无目录项目 fail-closed：成员绝不落到宿主默认目录或插件数据目录
-			// （projectCwd 的 dir 兜底）里执行。显式判工作目录，不吃兜底。
-			// 先于 reseat 释放旧句柄——否则无目录的 force 会先杀句柄再 409。
+			// Fail-closed for projects without a directory: members must never run in the host default directory or plugin data directory
+			// (projectCwd's dir fallback). Check the workspace explicitly rather than accepting the fallback.
+			// Release the old handle before reseat — otherwise force on a directory-less project would kill the handle first then 409.
 			const effectiveDir = memberWorkspace(member, projectRuntime);
 			if (effectiveDir === '') {
 				diag?.append({ ev: 'activate.reject', projectId: projectRuntime.id, memberId: member.id, code: 'E_WORKSPACE_REQUIRED' });
@@ -2865,11 +2865,11 @@ export function apply(ctx, config = {}) {
 					status: 409,
 				};
 			}
-			// 会话重建（reseat）：成员已有会话且本次为 force 时，先释放旧会话的
-			// activation（插件只持有 startActivation 的回执，冷恢复归 manager），旧 DSH 会话本体由宿主持
-			// 久管理，插件不再持有或唤醒它；新会话落在当前项目工作目录。这是
-			// 修复历史"账本目录兜底 cwd"游离会话的唯一路径（会话 cwd 创建时
-			// 钉死，resume 不覆盖，DSH 不提供原地改 cwd 的 API）。
+			// Session rebuild (reseat): when a member has a session and this run is force, first release the old session's
+			// activation (the plugin holds only the startActivation receipt; cold recovery belongs to the manager), while the old DSH session itself is managed persistently
+			// by the host and the plugin no longer holds or wakes it; the new session lands in the current project workspace. This is the only path to fix
+			// historical "ledger-directory fallback cwd" stray sessions (session cwd is pinned at creation;
+			// resume does not override it, and DSH provides no in-place cwd API).
 			const staleId = typeof member.sessionId === 'string' && member.sessionId !== '' && body.payload?.force === true
 				? member.sessionId
 				: null;
@@ -2938,7 +2938,7 @@ export function apply(ctx, config = {}) {
 						ownerId: project?.ownerMemberId ?? project?.ownerId,
 					});
 				}
-				// 技能准备不占创建名额。排队期间项目可能暂停、换目录或已由另一路绑定。
+				// Skill preparation does not take a creation slot. During queueing the project may pause, change directory, or already be bound by another path.
 				const recheck = () => {
 					if (stillNeeded?.() === false) return {skipped:true};
 					beforeDelivery?.(projectRuntime);
@@ -2947,10 +2947,10 @@ export function apply(ctx, config = {}) {
 					if (!current || current.status === 'retired') return { error: { code: 'E_INVALID_STATE', message: 'member is retired' }, status: 409 };
 					if (hosts.get(projectRuntime.id) !== parentInfo || current.sessionId !== member.sessionId || memberWorkspace(current, projectRuntime) !== effectiveDir ||
 						projectRuntime.service.state.projects?.[projectRuntime.id]?.status === 'archived') {
-						return { error: { code: 'E_CONFLICT', message: '会话或项目已变更，请刷新后重试。' }, status: 409 };
+						return { error: { code: 'E_CONFLICT', message: 'The session or project changed; refresh and retry.' }, status: 409 };
 					}
-					// 技能加载或并发排队期间可能又切换过模型。实际启动前取当前路由，
-					// 否则新绑定会清除 routeStale，反而把旧模型固定在新会话里。
+					// The model may have been switched again during skill loading or concurrent queueing. Read the current route before actual start,
+					// otherwise the new binding clears routeStale and pins the old model into the new session.
 					if (current.config !== member.config) {
 						activationMember = withModel(current);
 						if (!activationMember) return noModel;
@@ -2965,17 +2965,17 @@ export function apply(ctx, config = {}) {
 				if (disposed || !releaseStart) return { error: { code: 'E_RUNTIME', message: 'plugin is shutting down' }, status: 503 };
 				const blocked = recheck();
 				if (blocked) return blocked;
-				// 保留发起时的成员配置（含跟随宿主默认值），与收到 childId 时的配置区分。
+				// Keep the member config at initiation (including following host defaults), distinct from the config when childId arrives.
 				const requestedRoute = projectRuntime.service.state.members[member.id].config ?? {};
 				started = true;
 				if (staleId !== null) diag?.append({ ev: 'member.reseat', memberId: member.id, oldSessionId: staleId, projectId: projectRuntime.id });
 				const result = await runtime.activate(activationMember, {
 					beforeRollback: releaseStart,
 					beforeDelivery: beforeDelivery && (() => beforeDelivery(projectRuntime)),
-					// #65：激活时若带着 Human 消息的图片/文件，一并放进首条消息。
+					// #65: if activation carries images/files from a Human message, include them in the first message.
 					prompt: messageContent(`${memberIdentity(promptMember)}\n\n${memoryContext(projectRuntime.service.state)}${typeof body.payload?.prompt === 'string'
 						? body.payload.prompt
-						: '你被加入 AI Team。先读取项目简报与收件箱，再处理分配给你的任务。'}${skillContext}`, body.payload?.attachments),
+						: 'You have been added to AI Team. First read the project brief and inbox, then handle the task assigned to you.'}${skillContext}`, body.payload?.attachments),
 				});
 				let bound;
 				try {
@@ -2989,7 +2989,7 @@ export function apply(ctx, config = {}) {
 					try { await result.activation.dispose?.(); } catch { /* already gone */ }
 					throw error;
 				}
-				// 卸载后才完成的激活：直接释放，不登记（否则句柄留在已清空的表里）。
+				// Activation finishing after unload: release it directly, do not register (otherwise the handle stays in a cleared map).
 				if (disposed) {
 					try { await result.activation.dispose?.(); } catch { /* already gone */ }
 					diag.append({ ev: 'member.activated.after-dispose', memberId: member.id, sessionId: result.childId });
@@ -3007,13 +3007,13 @@ export function apply(ctx, config = {}) {
 					messageId: result.messageId,
 				};
 			} catch (error) {
-				// 并发场景：激活进行中成员被退役，bind 会以 retired 拒绝。这里若无条件
-				// failMember，会把 retired 覆写成 failed——退役是终态，之后 member.bind
-				// 还能把成员复活。所以只对仍在册的成员记失败。
+				// Concurrency: a member is retired while activation is running, and bind rejects with retired. If we unconditionally
+				// failMember here, retired would be overwritten as failed — retirement is terminal, and member.bind could revive the member
+				// afterward. So record failure only for members still registered.
 				if (error?.code === 'E_PROJECT_PAUSED') return { error: { code: error.code, message: error.message }, status: 409 };
 				const currentStatus = projectRuntime.service.state.members?.[member.id]?.status;
-				// 超过宿主并发上限：不是成员失败——记 failed 会让 waker 再也不叫它（团队超过 8 人时第 9 位
-				// 首次激活就会被永久搁置）。保持原状态，唤醒路径会把它排进 deferredWakes 的 capacity 队列。
+				// Over the host concurrency cap: not a member failure — logging failed would make waker never call it again (the 9th member when a team exceeds 8
+				// would be permanently parked on first activation). Keep the original state; the wake path queues it in deferredWakes capacity.
 				if (isCapacityError(error)) {
 					treeCapacity.record(capacityRoot, error);
 					diag.append({ ev: 'member.activate.capacity', memberId: member.id, projectId: projectRuntime.id, message: error?.message ?? String(error) });
@@ -3057,7 +3057,7 @@ export function apply(ctx, config = {}) {
 			}
 			return { ...slots, running: slots.running ?? 0, queue, paused: holdQueue(runtime) };
 		}
-		// 只发失效通知，避免消息正文进入项目级事件流。客户端只重读正在看的成员。
+		// Send only invalidation notifications, keeping message bodies out of project-level event streams. Clients reread only the member being viewed.
 		function notifyMemberHistory(projectId, memberId) {
 			for (const client of sseClients) {
 				if (client.projectId !== projectId) continue;
@@ -3188,9 +3188,9 @@ export function apply(ctx, config = {}) {
 				}
 			}
 		};
-		// 合帧：一条 wake 链会连发 2-4 条账本事件，每条都全量重算 board+quadrants
-		// 并整帧广播是平方级放大。按 Project 250ms 窗口合并为一次快照帧；
-		// 帧内 event 取窗口最后一条（客户端 toast 仍有通知，rev 守卫保证幂等）。
+		// Frame coalescing: one wake chain emits 2-4 ledger events, each fully recomputing board+quadrants
+		// and broadcasting a whole frame, which is quadratic amplification. Coalesce by Project in a 250ms window into one snapshot frame;
+		// the frame's event takes the window's last entry (client toasts still notify; the rev guard keeps idempotency).
 		const pendingFrames = new Map();
 		const broadcast = (event, runtime = currentRuntime()) => {
 			if (runtime === null || runtime === undefined) return;
@@ -3210,11 +3210,11 @@ export function apply(ctx, config = {}) {
 		};
 
 		const projectCreations = new Map();
-		// 蓝图确认和普通新建共用在途请求。项目登记完成后，重试由持久化记录接管。
+		// Blueprint confirmation and normal creation share the in-flight request. After project registration completes, retries are handled by the persisted record.
 		function createOnce(key, fingerprint, start) {
 			const pending = projectCreations.get(key);
 			if (pending) {
-				if (pending.fingerprint !== fingerprint) fail(ERRORS.CONFLICT, '同一次创建请求的内容已变化', { status: 409 });
+				if (pending.fingerprint !== fingerprint) fail(ERRORS.CONFLICT, 'The content of the same creation request changed', { status: 409 });
 				return pending.runtimePromise;
 			}
 			const runtimePromise = start().finally(() => projectCreations.delete(key));
@@ -3251,7 +3251,7 @@ export function apply(ctx, config = {}) {
 					blueprint,
 					pmoAuto,
 				});
-				// 登记后工作台和启动恢复才可见。先落地确认过的成员和首发任务。
+				// Only after registration are the workbench and startup recovery aware of it. Persist the confirmed members and first task first.
 				try {
 					if (firstTask) await next.seedFirstTask(kickoffGoals);
 					booted.registry.add({ id: nextProjectId, name, goal, workspacePath, creationReceipt });
@@ -3301,7 +3301,7 @@ export function apply(ctx, config = {}) {
 		const sessionProjectAccess = {
 			async runtimes() {
 				await ready;
-				if (disposed || booted === null) fail(ERRORS.INVALID_STATE, '文渊阁账本尚未就绪。');
+				if (disposed || booted === null) fail(ERRORS.INVALID_STATE, 'The Wenyuan Pavilion ledger is not ready yet.');
 				return booted.runtimes.values();
 			},
 			isAvailable: (runtime) => !disposed && projectRuntime(runtime.id) === runtime
@@ -3318,9 +3318,9 @@ export function apply(ctx, config = {}) {
 					const candidates = matchTeamPresets(catalog, project.goal);
 					diag.append({ ev: 'session.team.recommendation', candidates: candidates.map(({ id, terms }) => ({ id, terms })) });
 					if (candidates.length !== 1) {
-						const hint = `请用 /ai-team ${input.action} --team 预设ID 目标 指定团队。`;
-						const summary = candidates.map(({ name, id, terms }) => `- ${name}（${id}） · ${terms.join('、')}`).join('\n');
-						fail(ERRORS.INVALID_ARGUMENT, summary ? `目标对应多个团队。${hint}\n${summary}` : `目标中缺少明确的团队线索。${hint}`);
+						const hint = `Use /ai-team ${input.action} --team <presetId> <goal> to choose a team.`;
+						const summary = candidates.map(({ name, id, terms }) => `- ${name} (${id}) · ${terms.join(', ')}`).join('\n');
+						fail(ERRORS.INVALID_ARGUMENT, summary ? `The goal matches multiple teams. ${hint}\n${summary}` : `The goal lacks a clear team clue. ${hint}`);
 					}
 					chosenTeam = candidates[0].id;
 					matchedTerms = candidates[0].terms;
@@ -3370,7 +3370,7 @@ export function apply(ctx, config = {}) {
 			auth: 'required',
 			handler: async (req, res, peer) => {
 				try {
-					// 0.2.3 的 WebServer 从宿主认证作用域传入 Peer；0.2.2 由 Connection 检查。
+					// 0.2.3's WebServer passes Peer from the host auth scope; 0.2.2 checks through Connection.
 					let rejection = 503;
 					if (peer) {
 						const aborted = peer.signal?.aborted;
@@ -3485,7 +3485,7 @@ export function apply(ctx, config = {}) {
 									installedNames,
 									async confirm({ name, path }) {
 										confirming = true;
-										// 子工作区可能处于宿主监视根的下一层。主动刷新，再确认胜出的路径。
+										// A child workspace may be one level below the host watch root. Refresh actively, then confirm the winning path.
 										const updated = await lookupHostSkills(cwd, { requireRegistry: true, refresh: true });
 										const item = modelInvocableSkills(updated ?? []).find((entry) => entry.name === name && entry.source === source);
 										const loadedPath = typeof item?.path === 'string' ? await realpath(item.path).catch(() => null) : null;
@@ -3514,13 +3514,13 @@ export function apply(ctx, config = {}) {
 						diag.append({ ev: 'skill.catalog', projectId, memberId, workspace, targetRoot, count: skills.length });
 						return send(res, { skills, workspace, targetRoot });
 					}
-					// 人才市场：「添加成员」弹窗里可招聘的人才（用户自建优先于内置）。
+					// Talent market: talent available in the "Add Member" dialog (user-built preferred over bundled).
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/talents') {
 						return send(res, { talents: listTalents(talentCatalog(diag)) });
 					}
-					// 第 3 步：官方在线人才库。状态 / 同步（npmmirror → jsDelivr，逐文件 sha256 校验后整体替换）/ 清除（退回内置）。
-					// 头像：运行时从 npm 取来的 @suifei/hash-avatar 在本机出 SVG。界面地址带库版本（v=），
-					// 同版本同参同图，可长缓存；库换版本地址就变。库还没就绪回 503，界面退回首字母。
+					// Step 3: official online catalog. Status / sync (npmmirror → jsDelivr, per-file sha256 verification then whole replacement) / clear (fall back to bundled).
+					// Avatar: the runtime-fetched @suifei/hash-avatar from npm generates SVG locally. The UI address includes the library version (v=),
+					// same version+params+image can be cached long; when the library version changes the address changes. A not-ready library returns 503 and the UI falls back to initials.
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/avatar/meta') {
 						const lib = await avatarLib.ready(Number(url.searchParams.get('wait') ?? 0) || 0);
 						return send(res, { package: AVATAR_PACKAGE, version: lib?.version ?? null, contract: lib?.contract ?? null, syncedAt: lib?.syncedAt ?? null, ready: lib !== null, options: avatarOptions(lib) });
@@ -3529,7 +3529,7 @@ export function apply(ctx, config = {}) {
 						await avatarLib.ready();
 						const q = url.searchParams;
 						const svg = renderAvatarSvg(q.get('name') ?? '', { gender: q.get('gender'), age: q.get('age'), race: q.get('race'), art: q.get('art'), size: q.get('size') });
-						if (svg === null) return send(res, { error: { code: 'E_UNAVAILABLE', message: `${AVATAR_PACKAGE} 还没取到（离线或镜像不可达）` } }, 503);
+						if (svg === null) return send(res, { error: { code: 'E_UNAVAILABLE', message: `${AVATAR_PACKAGE} has not been fetched yet (offline or mirror unreachable)` } }, 503);
 						res.statusCode = 200;
 						res.setHeader('content-type', 'image/svg+xml; charset=utf-8');
 						res.setHeader('cache-control', q.get('v') ? 'private, max-age=31536000, immutable' : 'private, max-age=3600');
@@ -3555,17 +3555,17 @@ export function apply(ctx, config = {}) {
 						diag?.append({ ev: 'catalog.clear' });
 						return send(res, { ok: true, official: null });
 					}
-					// 团队列表（新建项目选团队、组队面板）；defaultTeam 是插件设置里的默认团队。
+					// Team list (new-project team picker, team panel); defaultTeam is the default team from plugin settings.
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/teams') {
 						return send(res, { teams: listTeams(talentCatalog(diag)), defaultTeam: config?.teamPreset || DEFAULT_TEAM, blueprintUseCases });
 					}
-					// 组队：从人才里挑人建一个用户团队（只写用户根；新建撞名加序号，改写需 overwrite）。
+					// Team building: pick people from talent to create a user team (write only to the user root; a name collision appends a number; rewriting requires overwrite).
 					if (req.method === 'POST' && url.pathname === '/ai-team/api/teams') {
 						const body = await readJson(req);
 						const cat = talentCatalog(diag);
 						let id = talentIdFrom(body?.id) || talentIdFrom(body?.name);
 						if (id === '' && typeof body?.name === 'string' && body.name.trim() !== '') id = 'team-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-						if (id === '') return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: '团队需要一个名字' } }, 400);
+						if (id === '') return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: 'A team needs a name' } }, 400);
 						if (body?.overwrite !== true) id = uniqueTeamId(cat, id);
 						try {
 							const saved = writeTeam(userCatalogDir(dshHome()), id, body ?? {}, cat);
@@ -3579,12 +3579,12 @@ export function apply(ctx, config = {}) {
 						const body = await readJson(req);
 						const entry = talentCatalog(diag).teams.get(talentIdFrom(body?.id ?? ''));
 						if (entry === undefined) return send(res, { error: { code: 'NOT_FOUND', message: 'team not found' } }, 404);
-						if (entry.source !== 'user') return send(res, { error: { code: 'E_READONLY', message: '内置 / 在线团队只读，不能删除' } }, 409);
+						if (entry.source !== 'user') return send(res, { error: { code: 'E_READONLY', message: 'Built-in / online teams are read-only and cannot be deleted' } }, 409);
 						deleteTeam(userCatalogDir(dshHome()), entry.id);
 						diag?.append({ ev: 'team.delete', id: entry.id });
 						return send(res, { ok: true });
 					}
-					// 「存为人才」草稿：按成员此刻的岗位、职责（与激活同一判定）、性格、模型与技能生成；标出每份技能找不找得到。
+					// "Save as talent" draft: generated from the member's current role, duty (same decision as activation), personality, model, and skills; mark whether each skill is findable.
 					const talentDraftRoute = url.pathname.match(/^\/ai-team\/api\/projects\/([^/]+)\/members\/([^/]+)\/talent-draft$/);
 					if (req.method === 'GET' && talentDraftRoute !== null) {
 						const runtime = projectRuntime(decodeURIComponent(talentDraftRoute[1]));
@@ -3606,11 +3606,11 @@ export function apply(ctx, config = {}) {
 						}
 						return send(res, { draft: { ...draft, skills }, projectId: runtime.id, memberId: member.id });
 					}
-					// 可安装的技能清单（每个人才自带的技能），给「从已有装」挑。
+					// Installable skill list (each talent's bundled skills), for "install from existing".
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/skills-install') {
 						return send(res, { skills: listInstallableSkills(talentCatalog(diag)) });
 					}
-					// 某人才自带技能的正文（预览 / fork 前读）。
+					// Body of a talent's bundled skill (preview / read before fork).
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/skills-install/content') {
 						const cat = talentCatalog(diag);
 						const t = cat.talents.get(url.searchParams.get('talent') ?? '');
@@ -3621,16 +3621,16 @@ export function apply(ctx, config = {}) {
 							return send(res, { error: { code: 'NOT_FOUND', message: error.message } }, 404);
 						}
 					}
-					// 新建 / 覆盖一个用户自定义人才（只写用户根；内置只读）。
+					// Create / overwrite a user custom talent (write only to the user root; built-ins are read-only).
 					if (req.method === 'POST' && url.pathname === '/ai-team/api/talents') {
 						const body = await readJson(req);
-						// 显式 id 优先，其次按名字派生；中文名派生为空时生成兜底 id（纯中文名也能建）。
+						// Explicit id first, then derive from the name; when a name derives empty, generate a fallback id (names with no Latin letters can be created too).
 						let id = talentIdFrom(body?.id) || talentIdFrom(body?.name);
 						if (id === '' && typeof body?.name === 'string' && body.name.trim() !== '') id = 'talent-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-						if (id === '') return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: '人才需要一个名字（用于生成 id）' } }, 400);
-						// 新建不静默覆盖：撞了已有人才（含内置）就加序号；要改写已有的自定义人才须显式 overwrite。
+						if (id === '') return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: 'A talent needs a name (used to generate the id)' } }, 400);
+						// Creation never silently overwrites: a collision with an existing talent (including built-in) appends a number; rewriting an existing custom talent requires explicit overwrite.
 						if (body?.overwrite !== true) id = uniqueTalentId(talentCatalog(diag), id);
-						if (id === '') return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: '找不到可用的人才 id' } }, 400);
+						if (id === '') return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: 'Cannot find an available talent id' } }, 400);
 						try {
 							const saved = writeTalent(userCatalogDir(dshHome()), id, body ?? {});
 							diag?.append({ ev: 'talent.write', id, source: 'user' });
@@ -3639,29 +3639,29 @@ export function apply(ctx, config = {}) {
 							return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: error.message } }, 400);
 						}
 					}
-					// 删一个用户自定义人才（只删用户根的）。
+					// Delete a user custom talent (only under the user root).
 					if (req.method === 'POST' && url.pathname === '/ai-team/api/talents/delete') {
 						const body = await readJson(req);
 						const cat = talentCatalog(diag);
 						const t = cat.talents.get(talentIdFrom(body?.id ?? ''));
 						if (t === undefined) return send(res, { error: { code: 'NOT_FOUND', message: 'talent not found' } }, 404);
-						if (t.source !== 'user') return send(res, { error: { code: 'E_READONLY', message: '内置 / 在线人才只读，不能删除；它只会被同名的自定义人才遮盖' } }, 409);
+						if (t.source !== 'user') return send(res, { error: { code: 'E_READONLY', message: 'Built-in / online talent is read-only and cannot be deleted; it can only be shadowed by a same-name custom talent' } }, 409);
 						deleteTalent(userCatalogDir(dshHome()), t.id);
 						diag?.append({ ev: 'talent.delete', id: t.id });
 						return send(res, { ok: true });
 					}
-					// 2c：把内置人才 fork 成可编辑副本（同 id，整个文件夹拷进用户根）。已招成员下次激活即读副本；删副本恢复内置。
+					// 2c: fork a built-in talent into an editable copy (same id, whole folder copied into the user root). Hired members read the copy on next activation; deleting the copy restores the built-in.
 					const talentForkRoute = url.pathname.match(/^\/ai-team\/api\/talents\/([^/]+)\/fork$/);
 					if (req.method === 'POST' && talentForkRoute !== null) {
 						const t = talentCatalog(diag).talents.get(decodeURIComponent(talentForkRoute[1]));
 						if (t === undefined) return send(res, { error: { code: 'NOT_FOUND', message: 'talent not found' } }, 404);
-						if (t.source === 'user') return send(res, { error: { code: 'E_CONFLICT', message: '已经是可编辑的人才了' } }, 409);
+						if (t.source === 'user') return send(res, { error: { code: 'E_CONFLICT', message: 'This talent is already editable' } }, 409);
 						const { forked } = forkTalent(userCatalogDir(dshHome()), t);
 						diag?.append({ ev: 'talent.fork', id: t.id, forked });
 						return send(res, { ok: true, forked, talent: listTalents(talentCatalog(diag)).find((x) => x.id === t.id) });
 					}
-					// 2c：技能「进化」入口。找到成员实际读的那份技能；在内置人才里就先 fork 人才，让技能落到可写的副本里；
-					// 再私信该成员按 SkillOpt 两步走（诊断 → 只改最弱一维交 candidate → 评审官盲评 keep/revert）。
+					// 2c: skill "evolve" entry. Find the skill the member actually reads; if it is in a built-in talent, first fork the talent so the skill lands in a writable copy;
+					// then privately message that member to follow SkillOpt's two steps (diagnose → change only the weakest dimension and submit candidate → reviewer blind review keep/revert).
 					const evolveRoute = url.pathname.match(/^\/ai-team\/api\/projects\/([^/]+)\/members\/([^/]+)\/skills\/evolve$/);
 					if (req.method === 'POST' && evolveRoute !== null) {
 						const body = await readJson(req);
@@ -3669,48 +3669,48 @@ export function apply(ctx, config = {}) {
 						const member = runtime?.service?.state?.members?.[decodeURIComponent(evolveRoute[2])];
 						if (member === undefined || member.kind !== 'agent') return send(res, { error: { code: 'NOT_FOUND', message: 'member not found' } }, 404);
 						let found = await findSkill(memberSkillRoots(member, runtime, diag), body?.name);
-						if (found === null) return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: `成员「${member.name}」没有可进化的技能 ${String(body?.name ?? '')}（岗位规程属于团队，不在这里进化）` } }, 400);
+						if (found === null) return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: `Member "${member.name}" has no evolvable skill ${String(body?.name ?? '')} (role procedures belong to the team and are not evolved here)` } }, 400);
 						let forked = false;
 						const talent = typeof member.talent === 'string' ? talentCatalog(diag).talents.get(member.talent) : undefined;
 						if (talent !== undefined && talent.source !== 'user' && found.root === talent.dir) {
 							forked = forkTalent(userCatalogDir(dshHome()), talent).forked;
 							found = await findSkill(memberSkillRoots(member, runtime, diag), found.name);
-							if (found === null || found.root === talent.dir) return send(res, { error: { code: 'E_INTERNAL', message: 'fork 后仍找不到可写的技能副本' } }, 500);
+							if (found === null || found.root === talent.dir) return send(res, { error: { code: 'E_INTERNAL', message: 'Cannot find a writable skill copy after fork' } }, 500);
 						}
 						const message = [
-							`技能进化：请优化你的技能「${found.name}」，文件 ${found.path}。`,
-							`1. 调用 skillopt_optimize（skillPath=${found.path}，不带 candidate）拿诊断；`,
-							'2. 只针对诊断出的最弱维度改写整份 SKILL.md（保留失败分支与检查点，不超过原文 150%），再带 candidate 调一次；',
-							'3. 评审官盲评后用 skillopt_jobs 查结果，好就保留、不好自动回退。只改这一个文件，不开新卡。',
+							`Skill evolution: please optimize your skill "${found.name}", file ${found.path}.`,
+							`1. Call skillopt_optimize (skillPath=${found.path}, without candidate) to get a diagnosis;`,
+							'2. Rewrite the whole SKILL.md only for the weakest diagnosed dimension (keep failure branches and checkpoints, no more than 150% of the original), then call again with candidate;',
+							'3. After the reviewer blind review, check the result with skillopt_jobs; keep if good, automatically revert if not. Change only this file and create no new cards.',
 						].join('\n');
 						await runtime.service.dispatch({ type: 'member.message', actor: { kind: 'human', memberId: HUMAN_ID }, projectId: runtime.id, payload: { memberId: member.id, body: message } });
 						diag?.append({ ev: 'talent.skill.evolve', memberId: member.id, skill: found.name, path: found.path, forked });
 						return send(res, { ok: true, skill: found.name, skillPath: found.path, forked, talent: talent?.id ?? null });
 					}
-					// 往某用户人才装一份技能：自写（markdown）或从现成人才 fork（fromTalent + fromSkill）。
+					// Install a skill into a user talent: self-written (markdown) or forked from an existing talent (fromTalent + fromSkill).
 					const talentSkillRoute = url.pathname.match(/^\/ai-team\/api\/talents\/([^/]+)\/skills$/);
 					if (req.method === 'POST' && talentSkillRoute !== null) {
 						const body = await readJson(req);
 						const cat = talentCatalog(diag);
 						const t = cat.talents.get(decodeURIComponent(talentSkillRoute[1]));
 						if (t === undefined) return send(res, { error: { code: 'NOT_FOUND', message: 'talent not found' } }, 404);
-						if (t.source !== 'user') return send(res, { error: { code: 'E_READONLY', message: '内置 / 在线人才只读；先 fork 成可编辑副本再装技能' } }, 409);
+						if (t.source !== 'user') return send(res, { error: { code: 'E_READONLY', message: 'Built-in / online talent is read-only; fork it into an editable copy first, then install the skill' } }, 409);
 						let markdown = typeof body?.markdown === 'string' ? body.markdown : null;
 						if (markdown === null && typeof body?.fromTalent === 'string' && typeof body?.fromSkill === 'string') {
 							const src = cat.talents.get(body.fromTalent);
-							if (src === undefined) return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: '来源人才不存在' } }, 400);
+							if (src === undefined) return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: 'Source talent does not exist' } }, 400);
 							try { markdown = readSkillText(src.dir, body.fromSkill); } catch (error) { return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: error.message } }, 400); }
 						}
-						// 「存为人才」：按来源成员实际读技能的路径找正文（团队规程目录 + 成员技能根），拷进新人才。
+						// "Save as talent": find the body at the path where the source member actually reads skills (team procedure directories + member skill roots), and copy it into the new talent.
 						if (markdown === null && typeof body?.fromProject === 'string' && typeof body?.fromMember === 'string') {
 							const runtime = projectRuntime(body.fromProject);
 							const member = runtime?.service?.state?.members?.[body.fromMember];
-							if (member === undefined) return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: '来源成员不存在' } }, 400);
+							if (member === undefined) return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: 'Source member does not exist' } }, 400);
 							const roots = [resolveTeam(cat, member.team ?? DEFAULT_TEAM, { diag }).dir, ...memberSkillRoots(member, runtime, diag)];
 							markdown = await findSkillText(roots, body?.name);
-							if (markdown === null) return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: `成员「${member.name}」能读到的位置里找不到技能 ${String(body?.name)}` } }, 400);
+							if (markdown === null) return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: `Member "${member.name}" has no skill ${String(body?.name)} in any location it can read` } }, 400);
 						}
-						if (markdown === null) return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: '需要 markdown 正文，或 fromTalent + fromSkill，或 fromProject + fromMember' } }, 400);
+						if (markdown === null) return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: 'Requires markdown body, or fromTalent + fromSkill, or fromProject + fromMember' } }, 400);
 						try {
 							const name = installSkill(t.dir, body?.name, markdown);
 							const saved = writeTalent(userCatalogDir(dshHome()), t.id, { ...t, skills: [...new Set([...t.skills, name])] });
@@ -3724,7 +3724,7 @@ export function apply(ctx, config = {}) {
 						const catalog = await buildModelCatalog(serviceOf(ctx, 'llm'), serviceOf(ctx, 'agentDefaultModel'));
 						return send(res, catalog);
 					}
-					// 成员模型配置的「推理等级」选项：按选定路由按需解析（目录接口不承担这个成本）。
+					// "Reasoning effort" options for member model config: resolve on demand for the selected route (the catalog endpoint does not bear this cost).
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/model-efforts') {
 						const efforts = await buildModelEfforts(
 							serviceOf(ctx, 'llm'),
@@ -3733,8 +3733,8 @@ export function apply(ctx, config = {}) {
 						);
 						return send(res, efforts, efforts.ok ? 200 : (efforts.error?.code === 'E_INVALID_ARGUMENT' ? 400 : 200));
 					}
-				// R-17 person 别名：视图层绑定（name → personId），文件存策略数据
-				// 目录；聚合时别名生效，未绑定回落同名聚合（可回退路径）。
+				// R-17 person aliases: view-layer binding (name → personId), file stored in the policy data
+				// directory; aliases apply at aggregation, and unbound names fall back to same-name aggregation (a reversible path).
 				const aliasesPath = join(booted.dataDir, 'people-aliases.json');
 				const readAliases = () => {
 					try {
@@ -3744,18 +3744,18 @@ export function apply(ctx, config = {}) {
 						return null;
 					}
 				};
-				// 人员池：按"人"聚合各项目账本的成员身份/状态/失败/任务数
-				//（11-管理视角与信息架构 §2；只读，复用既有投影，不建新数据）。
+				// People pool: aggregate member identity/status/failure/task counts across project ledgers by "person"
+				// (11-Management view and information architecture §2; read-only, reusing existing projections, no new data).
 				if (req.method === 'GET' && url.pathname === '/ai-team/api/people') {
 					const registryEntries = booted.registry.list();
 					const people = aggregatePeople(registryEntries, [...booted.runtimes.values()], { aliases: readAliases() });
 					return send(res, { ok: true, people });
 				}
-				// R-17 绑定：把一个名字并到某个 personId（Human 在人员池显式确认）。
-				// 批量恢复入口：把「因运行时/提供方不可用而 failed」的成员按新运行时重建。
-				// 这类失败与任务无关，但 failed 成员被 waker 排除，不手动救就永远醒不过来
-				// （实机：rc.2 那次激活全挂，6 个成员一起变 failed）。
-				// #65：图片/文件进 DSH 附件存储（与标准会话输入框同一份存储），返回可放进 stream.post 的块。
+				// R-17 binding: merge a name into a personId (explicitly confirmed by the Human in the people pool).
+				// Batch recovery entry: rebuild members that "failed due to runtime/provider unavailability" on the new runtime.
+				// Such failures are unrelated to the task, but failed members are excluded by waker, so without manual rescue they never wake
+				// (real case: that rc.2 activation all failed, 6 members went failed together).
+				// #65: images/files go into DSH attachment storage (same store as the standard session composer) and return blocks usable in stream.post.
 				if (req.method === 'POST' && url.pathname === '/ai-team/api/attachments') {
 					try {
 						const result = await uploadAttachment({ store: serviceOf(ctx, 'attachments'), req, url });
@@ -3799,12 +3799,12 @@ export function apply(ctx, config = {}) {
 							const eligible = includeAll ? member.status === 'failed' : isRuntimeUnavailableFailure(member);
 							if (eligible !== true) continue;
 							if (member.status === 'running') { skipped.push({ memberId: member.id, reason: 'running' }); continue; }
-							// Human 点的批量恢复：显式意图，不受自动重建冷却限制。
+							// Batch recovery clicked by the Human: explicit intent, not limited by the auto-rebuild cooldown.
 							const result = await activateMember({
 								payload: {
 									memberId: member.id,
 									force: true,
-									prompt: '运行时已恢复，会话已重建。先读 tasks 与 thread 的当前状态，继续未完成的工作，不要重复已完成的事。',
+									prompt: 'Runtime recovered and the session was rebuilt. First read the current state of tasks and thread, continue unfinished work, and do not repeat completed work.',
 								},
 							}, runtime);
 							if (result?.error === undefined) revived.push(member.id);
@@ -3820,26 +3820,26 @@ export function apply(ctx, config = {}) {
 					if (memberName === '' || personId === '') {
 						return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: 'name and personId are required' } }, 400);
 					}
-					// 读失败/文件损坏不能当成空表：那会把用户已有的别名整文件覆盖掉。
+					// A read failure/corrupt file must not be treated as an empty table: that would overwrite the user's entire alias file.
 					const existing = readAliases();
 					if (existing === null && existsSync(aliasesPath)) {
-						return send(res, { error: { code: 'E_UNREADABLE', message: 'people-aliases.json 无法解析；请先修正或删除该文件再绑定' } }, 409);
+						return send(res, { error: { code: 'E_UNREADABLE', message: 'people-aliases.json cannot be parsed; fix or delete the file before binding' } }, 409);
 					}
 					const aliases = existing ?? {};
-					// 归一到视图层的桶键：接受 `person:<id>`、`name:<名字>` 或裸名字。
-					// 归一后才能与 aggregatePeople 的桶键对齐（裸名字曾让两行永不合并，
-					// 而界面还提示「已绑定」）。
+					// Normalize to the view layer's bucket key: accept `person:<id>`, `name:<name>`, or a bare name.
+					// Only after normalization does it align with aggregatePeople's bucket keys (a bare name once made two rows never merge,
+					// while the UI still said "bound").
 					const normalized = personId.startsWith('person:') || personId.startsWith('name:') ? personId : `name:${personId}`;
 					aliases[memberName] = normalized;
-					// 原子写：先写临时文件再改名，半个文件会让下一次读取直接判损坏。
+					// Atomic write: write a temp file then rename; a half file makes the next read judge it corrupt.
 					const tempPath = `${aliasesPath}.tmp`;
 					writeFileSync(tempPath, JSON.stringify(aliases, null, 2) + '\n', 'utf8');
 					renameSync(tempPath, aliasesPath);
 					diag?.append({ ev: 'people.alias', name: memberName, personId });
 					return send(res, { ok: true, aliases });
 				}
-					// 待验收跨项目队列（R-09）：各项目 q1 中需要 Human 验收的任务
-					//（review/irreversible 类目，复用 quadrantsView 既有投影）。
+					// Cross-project pending-acceptance queue (R-09): tasks in each project's q1 that need Human acceptance
+					// (review/irreversible categories, reusing quadrantsView's existing projection).
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/pending-acceptance') {
 						const registryEntries = booted.registry.list();
 						const rows = [];
@@ -3853,7 +3853,7 @@ export function apply(ctx, config = {}) {
 						}
 						return send(res, { ok: true, rows });
 					}
-					// 风险清单（R-07）：当前项目账本的三类风险只读投影（受阻/失败/待决超时）。
+					// Risk list (R-07): read-only projection of three risk kinds from the current project ledger (blocked/failed/stale decision).
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/risks') {
 						const requested = url.searchParams.get('project');
 						const runtime = (requested === null ? null : projectRuntime(requested)) ?? currentRuntime();
@@ -3880,7 +3880,7 @@ export function apply(ctx, config = {}) {
 							count: page.messages.length, more: page.nextBefore !== null });
 						return send(res, page);
 					}
-					// 按需读取会话计量，常规 bootstrap 不加载历史。
+					// Read session usage on demand; regular bootstrap does not load history.
 					const quality = url.pathname.match(/^\/ai-team\/api\/projects\/([^/]+)\/delivery-quality$/);
 					if (req.method === 'GET' && quality) {
 						const runtime = projectRuntime(decodeURIComponent(quality[1]));
@@ -3891,7 +3891,7 @@ export function apply(ctx, config = {}) {
 						const usage = await readDeliveryUsage(sessionReader, events);
 						return send(res, { ...deliveryQuality(tasks, events, usage, now), directUsage: await modelUsage.report() });
 					}
-					// 项目周报（R-11）：同一投影的正向/负向双解读数据面。
+					// Project weekly report (R-11): positive/negative dual-reading data faces of the same projection.
 					const weekly = url.pathname.match(/^\/ai-team\/api\/projects\/([^/]+)\/weekly$/);
 					if (req.method === 'GET' && weekly !== null) {
 						const runtime = projectRuntime(decodeURIComponent(weekly[1]));
@@ -3906,7 +3906,7 @@ export function apply(ctx, config = {}) {
 							}),
 						});
 					}
-					// 任务事件历史（R-18）：Human 侧可追溯入口的只读数据面。
+					// Task event history (R-18): read-only data face of the Human-side traceability entry.
 					const taskEvents = url.pathname.match(/^\/ai-team\/api\/projects\/([^/]+)\/tasks\/([^/]+)\/events$/);
 					if (req.method === 'GET' && taskEvents !== null) {
 						const runtime = projectRuntime(decodeURIComponent(taskEvents[1]));
@@ -3938,8 +3938,8 @@ export function apply(ctx, config = {}) {
 							})),
 							runtime: {
 								roots: serviceOf(ctx, 'agents')?.roots?.().length ?? null,
-								// 服务探测（技能进化链路依赖 tools.register + shell）：
-								// 同步可观测，避免历史「静默未启用」盲区。
+								// Service probe (the skill evolution chain depends on tools.register + shell):
+								// synchronously observable, avoiding the historical "silently not enabled" blind spot.
 								services: {
 									tools: typeof serviceOf(ctx, 'tools')?.register === 'function',
 									shell: Boolean(serviceOf(ctx, 'shell')),
@@ -4025,10 +4025,10 @@ export function apply(ctx, config = {}) {
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/bootstrap') {
 						const requested = url.searchParams.get('project');
 						const requestedRuntime = requested === null ? null : projectRuntime(requested);
-						// 账本里真实存在的项目（registry 的 active 可能与正在服务的账本脱钩）。
+						// Projects that actually exist in the ledger (the registry's active may be detached from the ledger being served).
 						const servedProjects = (runtime) => Object.keys(runtime?.service?.state?.projects ?? {});
-						// 显式指定了不存在的项目：必须 404，不能静默回退到活动项目——
-						// 否则删掉项目后，指向它的旧链接/书签会悄悄显示另一个项目的数据。
+						// An explicitly specified nonexistent project must return 404 and must not silently fall back to the active project —
+						// otherwise after a project is deleted, old links/bookmarks to it quietly show another project's data.
 						if (requested !== null && requestedRuntime === null) {
 							return send(res, { error: { code: 'NOT_FOUND', message: `project ${requested} not found` } }, 404);
 						}
@@ -4036,8 +4036,8 @@ export function apply(ctx, config = {}) {
 						if (requested === null && servedProjects(bootstrapRuntime).length === 0 && servedProjects(booted?.runtime).length > 0) {
 							bootstrapRuntime = booted.runtime;
 						}
-						// 隐式请求用该 runtime 账本里的第一个项目；显式传了不存在的 id 仍由
-						// service 的严格校验报错（保留审计修复，不再静默返回空壳）。
+						// An implicit request uses the first project in that runtime's ledger; an explicitly passed nonexistent id is still reported
+						// by service's strict validation (keeping audit repair; no more silent empty shell).
 						const servedProjectId = servedProjects(bootstrapRuntime)[0] ?? bootstrapRuntime.id;
 						const bootstrap = bootstrapRuntime.service.bootstrap(requested === null ? servedProjectId : bootstrapRuntime.id);
 						const queue = deferredWakes.streamQueue(bootstrapRuntime.id);
@@ -4046,9 +4046,9 @@ export function apply(ctx, config = {}) {
 							entry.delivery = !bootstrap.project?.workspacePath ? 'workspace'
 								: heap.active ? 'memory' : bootstrap.project.runState === 'stopped' ? 'paused' : queue.get(entry.seq);
 						}
-						// 跨项目收件箱聚合：其它项目只读 state.inbox 过滤（此前对每个
-						// 项目整调 bootstrap——board+quadrants+threads 全算，O(项目数×
-						// 全视图)/请求）。
+						// Cross-project inbox aggregation: other projects are read-only filtered from state.inbox (previously each project's entire
+						// bootstrap was called — board+quadrants+threads all computed, O(projects × full view)/request).
+						// 
 						const inbox = [];
 						for (const runtime of booted.runtimes.values()) {
 							const projectName = booted.registry.list().find((project) => project.id === runtime.id)?.name ?? runtime.id;
@@ -4070,14 +4070,14 @@ export function apply(ctx, config = {}) {
 							...bootstrap,
 							concurrency: concurrencySnapshot(bootstrapRuntime),
 							heapPressure: heap.active,
-							// 新建项目对话框的默认「工作目录」：初装默认项目也用它，避免
-							// 建出一个没有工作目录的项目（成员只能在插件数据目录里跑）。
+							// Default "workspace" for the new-project dialog: the fresh-install default project also uses it, avoiding
+							// creating a project with no workspace directory (members could only run in the plugin data directory).
 							defaultWorkspace: booted.defaultWorkspace ?? '',
-							// 目录输入框的示例必须跟宿主平台一致：WSL/Linux 要 /mnt/... 形式，
-							// 给 Windows 的 D:/... 在 POSIX 上只是带反斜杠的文件名。
+							// The directory input example must match the host platform: WSL/Linux wants /mnt/... form,
+							// a Windows D:/... is just a filename with backslashes on POSIX.
 							platform: hostPlatform(),
 							workspaceExample: workspaceExample(),
-							// 首次使用：当前项目还没有工作目录时，界面必须先让用户设定目录。
+							// First use: when the current project has no workspace yet, the UI must first let the user set one.
 							setupRequired: (bootstrap.project?.workspacePath ?? '') === '',
 							inbox,
 							inboxUnread: inbox.filter((item) => item.state === 'unread').length,
@@ -4183,13 +4183,13 @@ export function apply(ctx, config = {}) {
 						if (typeof body?.type !== 'string' || body.type === '') {
 							return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: 'command type is required' } }, 400);
 						}
-						// 人员池可能还持有归档前的快照，不允许旧的批量配置修改归档项目。
+						// The people pool may still hold a pre-archive snapshot; old batch configuration must not modify archived projects.
 						if (body.type === 'member.config.update' &&
 							peopleProjectIsArchived(booted.registry.list().find((entry) => entry.id === runtime.id), runtime)) {
 							return send(res, { error: { code: 'E_INVALID_STATE', message: 'project is archived' } }, 409);
 						}
-						// 归档保护在实际的全局清单上判定（registry 跨项目；service 只见
-						// 自己的账本，旧实现在 service 内判定导致所有归档被误拒）。
+						// Archive protection is decided on the actual global list (registry is cross-project; service sees only
+						// its own ledger; the old implementation deciding inside service made every archive wrongly rejected).
 						if (body.type === 'project.archive' && body.payload?.archived !== false) {
 							const others = booted.registry.list().filter((project) => project.archived !== true && project.id !== projectId);
 							if (others.length === 0) {
@@ -4251,7 +4251,7 @@ export function apply(ctx, config = {}) {
 							if (blueprint) {
 								const id = preview ? ids.project() : body.payload?.blueprintId;
 								if (typeof id !== 'string' || !/^prj_[0-9A-HJKMNP-TV-Z]{22}$/.test(id)) {
-									return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: '请先预览试跑蓝图' } }, 400);
+									return send(res, { error: { code: 'E_INVALID_ARGUMENT', message: 'Preview the trial blueprint first' } }, 400);
 								}
 								const fingerprint = blueprintFingerprint({ id, name, workspacePath, blueprint });
 								if (preview) {
@@ -4259,12 +4259,12 @@ export function apply(ctx, config = {}) {
 									return send(res, { ok: true, id, fingerprint, markdown: renderTeamBlueprint(blueprint) });
 								}
 								if (body.payload?.blueprintFingerprint !== fingerprint) {
-									return send(res, { error: { code: 'E_CONFLICT', message: '答案有更新，请重新预览并确认蓝图' } }, 409);
+									return send(res, { error: { code: 'E_CONFLICT', message: 'The answers were updated; preview and confirm the blueprint again' } }, 409);
 								}
 								const existing = projectRuntime(id)?.service.state.projects?.[id];
 								if (existing) {
 									const existingFingerprint = blueprintFingerprint({ id, name: existing.name, workspacePath: existing.workspacePath, blueprint: existing.blueprint });
-									if (fingerprint !== existingFingerprint) return send(res, { error: { code: 'E_CONFLICT', message: '蓝图对应的项目已存在' } }, 409);
+									if (fingerprint !== existingFingerprint) return send(res, { error: { code: 'E_CONFLICT', message: 'The project for this blueprint already exists' } }, 409);
 									return send(res, { ok: true, project: existing });
 								}
 								const next = await createOnce(id, fingerprint, () => activateProject(id, { ...input, blueprint }));
@@ -4277,7 +4277,7 @@ export function apply(ctx, config = {}) {
 							if (previous) {
 								const project = projectRuntime(previous.id)?.service.state.projects?.[previous.id];
 								if (!project || previous.archived || previous.creationReceipt.fingerprint !== receipt.fingerprint) {
-									return send(res, { error: { code: 'E_CONFLICT', message: '创建请求已用于其他内容，或对应项目已不可用' } }, 409);
+									return send(res, { error: { code: 'E_CONFLICT', message: 'The creation request is already used for other content, or its project is unavailable' } }, 409);
 								}
 								return send(res, { ok: true, project });
 							}
@@ -4286,7 +4286,7 @@ export function apply(ctx, config = {}) {
 							return send(res, { ok: true, project: next.service.state.projects[next.id] });
 						}
 						if (body.type === 'project.blueprint.start' && runtime.service.state.projects?.[runtime.id]?.blueprint && !blueprintGuardReady) {
-							return errorResponse(res, Object.assign(new Error('宿主未注册首发试跑工具门禁'), { code: 'E_RUNTIME_UNAVAILABLE', status: 503 }));
+							return errorResponse(res, Object.assign(new Error('The host has not registered the first-run trial tool gate'), { code: 'E_RUNTIME_UNAVAILABLE', status: 503 }));
 						}
 						if (body.type === 'project.activate') {
 							const target = body.payload?.projectId;
@@ -4294,12 +4294,12 @@ export function apply(ctx, config = {}) {
 								return send(res, { error: { code: 'NOT_FOUND', message: 'project not found' } }, 404);
 							}
 							const record = booted.registry.list().find((project) => project.id === target);
-							// 透传 workspacePath：否则账本里的 project/created 会把工作目录写成空，
-							// 之后该项目的成员激活永远 E_WORKSPACE_REQUIRED。
+							// Pass workspacePath through: otherwise project/created in the ledger writes the workspace as empty,
+							// and thereafter member activation for that project always E_WORKSPACE_REQUIRED.
 							const next = await activateProject(target, record);
 							return send(res, { ok: true, project: next.service.state.projects[target] ?? record });
 						}
-						// 重建会先释放旧句柄。内存保护期间在任何释放、解绑动作之前返回。
+						// Rebuild releases the old handle first. During memory protection return before any release/unbind action.
 						if (heap.active && ['project.team.renew','member.reseat'].includes(body.type)) {
 							return send(res, { error: heapBusy }, 409);
 						}
@@ -4309,11 +4309,11 @@ export function apply(ctx, config = {}) {
 							broadcast(undefined);
 							return send(res, activated);
 						}
-						// 成员恢复巡检（不依赖 boot/tick）：subagent provider 不提供
-						// continuable 会话，唤醒失败后必须重建会话——单成员或全量。
-						// 换新团队会话（Human）：新建 PMO 会话、7 个成员在新 PMO 下各重建一次、归档旧 PMO。
-						// 用途：旧 PMO 的子智能体目录在创建时记下全部成员关系且永久保留（官方契约，无删除
-						// API）——il2c 的旧 PMO 因历史自愈重建挂着 330 个子智能体。只能在项目停止时做。
+						// Member recovery sweep (independent of boot/tick): the subagent provider does not offer
+						// continuable sessions, so a failed wake must rebuild the session — single member or all.
+						// New team session (Human): create a new PMO session, rebuild each of the 7 members once under the new PMO, and archive the old PMO.
+						// Purpose: the old PMO's child agent directory records all member relationships at creation and keeps them forever (official contract, no delete
+						// API) — il2c's old PMO had 330 child agents attached due to historical self-heal rebuilds. Only allowed while the project is stopped.
 						if (body.type === 'project.team.renew') {
 							const state = runtime.service.state;
 							if (state.projects?.[runtime.id]?.runState !== 'stopped') {
@@ -4330,7 +4330,7 @@ export function apply(ctx, config = {}) {
 							const results = [];
 							for (const member of Object.values(runtime.service.state.members ?? {}).filter((entry) => entry.kind === 'agent' && entry.status !== 'retired')) {
 								const before = member.sessionId ?? null;
-								// 把成员手上那张卡（及最近讨论）直接递过去：重建 = 上下文清零。
+								// Pass the card in the member's hands (and recent discussion) directly: rebuild = context cleared.
 								const activeTaskOf = (target) => Object.values(runtime.service.state.tasks ?? {}).find((task) => task.tombstone !== true
 									&& ['in_progress', 'pending_acceptance', 'pending'].includes(task.status)
 									&& (task.assigneeId === target.id || task.ownerId === target.id))?.id ?? null;
@@ -4339,7 +4339,7 @@ export function apply(ctx, config = {}) {
 										payload: {
 											memberId: member.id,
 											force: true,
-											prompt: `团队会话已换新（Human 操作，你的上一段对话不在本会话里）。先读 tasks 与 thread 的当前状态，再继续你名下未完成的工作；项目当前已停止，等 Human 重新启动后再动手。${describeTaskContext(runtime.service.state, activeTaskOf(member), { includeThread: true })}`,
+											prompt: `The team session has been renewed (Human action; your previous conversation is not in this session). First read the current state of tasks and thread, then continue unfinished work under your name; the project is currently stopped, so wait for the Human to restart before acting.${describeTaskContext(runtime.service.state, activeTaskOf(member), { includeThread: true })}`,
 										},
 									}, runtime);
 									results.push({ memberId: member.id, ok: activated.error === undefined, oldSessionId: before, newSessionId: activated.sessionId ?? null, error: activated.error ?? null });
@@ -4347,7 +4347,7 @@ export function apply(ctx, config = {}) {
 									results.push({ memberId: member.id, ok: false, oldSessionId: before, newSessionId: null, error: { code: 'E_RUNTIME', message: error?.message ?? String(error) } });
 								}
 							}
-							// 旧 PMO：从工作区摘下并归档，侧栏不再出现；它名下的旧子智能体随血缘一起归档。
+							// Old PMO: remove from the workspace and archive it so it no longer appears in the sidebar; its old child agents archive with the lineage.
 							let archived = false;
 							if (previousHostSessionId !== null && previousHostSessionId !== host.sessionId) {
 								const registry = serviceOf(ctx, 'workspaceRegistry');
@@ -4397,10 +4397,10 @@ export function apply(ctx, config = {}) {
 											force: true,
 											prompt: typeof payload.prompt === 'string' && payload.prompt !== ''
 												? payload.prompt
-												: '会话已重建（成员恢复）。先读 tasks/thread 当前状态，继续推进；不要重复已完成的工作。',
+												: 'The session was rebuilt (member recovery). First read the current state of tasks/thread and continue; do not repeat completed work.',
 										},
 									}, runtime);
-									// reseat 后旧会话不再使用：清掉选择日志缓存，避免随重建累积（泄漏）。
+									// After reseat the old session is no longer used: clear the selection log cache to avoid accumulation (leak) across rebuilds.
 									if (before !== null) modelSelectionLogged.delete(before);
 									results.push({
 										memberId,
@@ -4434,17 +4434,17 @@ export function apply(ctx, config = {}) {
 								projectId: runtime.id,
 								correlationId: typeof body.correlationId === 'string' ? body.correlationId : undefined,
 							});
-							// 归档必须同时落到全局 registry：否则 bootstrap 仍报 archived:false，
-							// 项目留在树上，且「最后一个 active 项目」保护对后续归档永远失效。
+							// Archive must also land in the global registry: otherwise bootstrap still reports archived:false,
+							// the project stays in the tree, and the "last active project" protection permanently fails for later archives.
 							if (body.type === 'project.archive' && body.payload?.archived !== false) {
 								try {
 									booted.registry.setArchived(runtime.id, true);
 								} catch (error) {
 									diag.append({ ev: 'project.archive.registry.fail', projectId: runtime.id, message: error?.message ?? String(error) });
 								}
-								// 归档的正是当前 active：必须同步把 booted 指向 registry 选出的
-								// fallback，否则无参 bootstrap 仍落在已归档 runtime 上 → 工作台
-								// 直接 UNREACHABLE，刷新后也没有项目树可切走，只能重启宿主。
+								// The archived one is exactly the current active: booted must simultaneously point to the fallback chosen by the registry;
+								// otherwise a bootstrap without arguments still lands on the archived runtime → the workbench becomes
+								// UNREACHABLE directly, with no project tree to switch to after refresh, and only a host restart works.
 								if (booted.activeProjectId === runtime.id) {
 									const fallbackId = booted.registry.activeProjectId;
 									const fallback = booted.registry.list().find((project) => project.id === fallbackId);
@@ -4458,15 +4458,15 @@ export function apply(ctx, config = {}) {
 									}
 								}
 							}
-							// 退役/离队后必须释放常驻子代理：否则 activation 句柄只在 force
-							// 重建或插件卸载时才回收，退役成员的会话会一直挂在进程里。
+							// After retiring/leaving, the resident subagent must be released: otherwise the activation handle is reclaimed only on force
+							// rebuild or plugin unload, and the retired member's session stays in the process forever.
 							if (body.type === 'member.retire' || body.type === 'member.leave') {
 								await disposeMemberActivation(runtime, body.payload?.memberId, body.type);
 							}
 							send(res, { ok: true, ...result });
-							// 唤醒只由账本事件路径规划（attachRuntime 的 onEvent）：dispatch 的
-							// 返回值只有投影、没有 event，这里再算一次要么算不出计划、要么与
-							// 事件路径用不同的键重复唤醒。同一能力保留一份实现。
+							// Wakes are planned only by the ledger event path (attachRuntime's onEvent): dispatch returns only the projection, no event,
+							// so computing here again either yields no plan or wakes again with a different key than the event path.
+							// Keep one implementation of the same capability.
 							return;
 						} catch (error) {
 							return errorResponse(res, error);
@@ -4502,7 +4502,7 @@ export function apply(ctx, config = {}) {
 			intentTimers.clear();
 			for(const listeners of intentListeners.values())for(const res of listeners)res.end();
 			intentListeners.clear();
-			// 先收完建队和会话编制操作，再关闭账本。
+			// First finish team creation and session roster operations, then close the ledger.
 			const closeRuntimes = Promise.allSettled([ready, ...projectOperations, ...hostPromises.values()]).then(() =>
 				Promise.allSettled([...(booted?.runtimes?.values() ?? [])].map(async (runtime) => runtime.close())));
 			const cleanup = [closeRuntimes, Promise.resolve().then(disposeSessionCommand)];

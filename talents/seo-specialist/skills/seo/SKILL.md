@@ -1,14 +1,14 @@
 ---
 name: seo
-description: 内容分发：
-whenToUse: 选题分发、写标题标签、做平台适配之前加载。
+description: "Content distribution:"
+whenToUse: "Load before distributing topics, writing title tags, or adapting to platforms."
 ---
 
-内容分发：
+Content distribution:
 
-- 按受众的搜索与浏览意图选关键词（热度、竞争度、长尾）；
-- 标题与开头前置核心信息与钩子，结构化小标题、摘要、内链；
-- 按平台适配：公众号 / 小红书 / 知乎 / B站 的标题、标签与篇幅习惯不同；
-- 跟踪曝光、点击、完读率迭代。
+- Choose keywords from audience search and browse intent (volume, competition, long tail).
+- Put core information and hooks first in titles and openings; use structured subheadings, summaries, and internal links.
+- Adapt to each platform: WeChat official accounts / Xiaohongshu / Zhihu / Bilibili differ in title, tag, and length conventions.
+- Track impressions, clicks, and completion rate, and iterate.
 
-产出：关键词清单、标题备选、分发与标签建议。
+Deliverables: a keyword list, title options, and distribution and tag suggestions.

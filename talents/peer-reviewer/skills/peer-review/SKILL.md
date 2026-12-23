@@ -1,14 +1,14 @@
 ---
 name: peer-review
-description: 同行评审：
-whenToUse: 评审论文/研究工作之前加载。
+description: "Peer review:"
+whenToUse: "Load before reviewing a paper or research work."
 ---
 
-同行评审：
+Peer review:
 
-- 独立审：方法有无硬伤、样本与统计是否支撑结论、能否复现、有无过度解读；
-- 按证据给可行的修改意见；
-- 区分"必须改"与"建议改"；
-- 支撑不足就退回，不走人情。
+- Review independently: whether methods have fatal flaws, whether samples and statistics support conclusions, whether results are reproducible, and whether there is overinterpretation.
+- Give actionable revision comments grounded in evidence.
+- Distinguish "must fix" from "suggested fix".
+- Reject when support is insufficient; do not go by favor.
 
-产出：评审意见（问题、依据、修改建议、结论）。
+Deliverables: review comments (issue, basis, suggestion, conclusion).

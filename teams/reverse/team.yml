@@ -1,11 +1,11 @@
-# 逆向工程队：把二进制程序拆开、还原算法、复刻功能。从人才市场（talents/）挑出 7 位。
+# Reverse engineering team: take binary programs apart, recover algorithms, and reimplement functionality. 7 people picked from the talent market (talents/).
 #
-# 用法：插件设置 teamPreset 设成 reverse，之后新建的 Project 就用这个团队建成员。
-# 只分析获授权的目标、尊重软件许可；未知样本在隔离虚机/沙箱里运行。
-# 岗位规程沿用内置默认团队的主理人/执行/验收三份；逆向专长在各人才的技能里。
+# Usage: set teamPreset to reverse in plugin settings; new Projects will use this team for their members.
+# Analyze only authorized targets and respect software licenses; run unknown samples in an isolated VM/sandbox.
+# The procedures use the built-in default team's lead/executor/QA instructions; reverse-engineering expertise lives in each talent's skills.
 
-name: 逆向工程队
-description: 把二进制拆开、还原算法、复刻软件功能：静态分析、动态调试、去混淆、移动端逆向、算法复刻与行为对账。
+name: "Reverse Engineering Team"
+description: "Take binaries apart, recover algorithms, and reimplement software functionality: static analysis, dynamic debugging, deobfuscation, mobile reverse engineering, algorithm reimplementation, and behavior reconciliation."
 lead: mem_re_lead
 members:
   - { talent: re-lead, id: mem_re_lead }

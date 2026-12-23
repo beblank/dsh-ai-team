@@ -12,7 +12,7 @@ import { taskCard, quadrantsView } from '../lib/host/views.js';
 import { planStaffingAdvice, planTaskNudges } from '../lib/host/pmo.js';
 
 const projectId = 'prj_review';
-const item = '核对交付结果';
+const item = 'Verify delivery results';
 const checks = [{ item, passed: true }];
 const actor = memberId => ({ kind: memberId === 'h' ? 'human' : 'agent', memberId });
 
@@ -35,12 +35,12 @@ async function project(t, workers, reviewers = ['qa1']) {
 	await add('lead', 'lead');
 	for (const id of workers) await add(id, 'executor');
 	for (const id of reviewers) await add(id, 'qa');
-	await send('project.create', { name:'交付验收', ownerId:'lead', workspacePath:dir });
+	await send('project.create', { name:'Delivery acceptance', ownerId:'lead', workspacePath:dir });
 	const task = id => service.state.tasks[id];
 	const step = (type, id, memberId, extra) => send('task.' + type, { taskId:id, expectedRevision:task(id).revision, ...extra }, memberId);
 	const claim = async (worker, qaRequired = true, previous) => {
 		const { task:{id} } = await send('task.create', {
-			title:'核对记录 ' + worker, resultDefinition:'提供核对结果', ownerId:'lead',
+			title:'Verification record ' + worker, resultDefinition:'Provide verification results', ownerId:'lead',
 			assigneeId:previous ?? worker, qaRequired, qaChecklist:qaRequired ? [item] : [],
 		});
 		if (previous) {
@@ -56,10 +56,10 @@ async function project(t, workers, reviewers = ['qa1']) {
 		get state() { return service.state; },
 		get lastEvent() { return ledger.events.at(-1); },
 		roster: commands => service.dispatchRoster({projectId,actor:actor('h'),verifyDraft(){},commands}),
-		submit: id => step('submit',id,task(id).assigneeId,{summary:'已核对',evidence:[{kind:'text',value:'逐项核对通过'}]}),
+		submit: id => step('submit',id,task(id).assigneeId,{summary:'Verified',evidence:[{kind:'text',value:'Item-by-item verification passed'}]}),
 		legacySubmit: id => ledger.append({type:'task/submitted',projectId,actor:actor(task(id).assigneeId),at:time,
-			payload:{taskId:id,revision:task(id).revision+1,summary:'历史交单',evidence:[{kind:'text',value:'历史记录'}]}}),
-		accept: (id, reviewer) => step('accept',id,reviewer,{note:'已独立核对',checks:task(id).qaRequired ? checks : []}),
+			payload:{taskId:id,revision:task(id).revision+1,summary:'Historical submission',evidence:[{kind:'text',value:'Historical record'}]}}),
+		accept: (id, reviewer) => step('accept',id,reviewer,{note:'Independently verified',checks:task(id).qaRequired ? checks : []}),
 		review: id => pairedReviewer(service.state,task(id))?.id,
 		rescan: () => service.assignPendingReviews(projectId),
 		assigned: () => ledger.events.filter(e=>e.type==='review/assigned' && e.payload.reviewTargetId),
@@ -81,10 +81,10 @@ function checkHumanOnly(p, id, category) {
 	}
 }
 
-test('不可逆交付只交给用户确认，不占用唯一的 QA，也不应建议增员', async t => {
+test('an irreversible delivery goes only to the user for confirmation, does not occupy the only QA, and should not suggest adding staff', async t => {
 	const p = await project(t,['a','b']);
 	const {task:{id}} = await p.send('task.create', {
-		title:'发布交付', resultDefinition:'等待人工确认', ownerId:'lead',
+		title:'Release delivery', resultDefinition:'Await manual confirmation', ownerId:'lead',
 		assigneeId:'a', qaRequired:true, qaChecklist:[item], irreversible:true,
 	});
 	await p.step('claim',id,'a');
@@ -100,11 +100,11 @@ test('不可逆交付只交给用户确认，不占用唯一的 QA，也不应�
 	await p.submit(b);
 	assert.equal(p.review(b),'qa1');
 	await p.accept(b,'qa1');
-	await p.step('accept',id,'h',{note:'核对后确认',confirmed:true,checks});
+	await p.step('accept',id,'h',{note:'Confirm after verification',confirmed:true,checks});
 	assert.equal(p.task(id).reviewerId,'h');
 });
 
-test('无独立候选的普通交付明确待人工验收，有合格同事后再补位', async t => {
+test('an ordinary delivery with no independent candidate clearly awaits manual acceptance, and is filled in once a qualified colleague exists', async t => {
 	const p = await project(t,['dev'],[]);
 	const id = await p.claim('dev',false);
 	await p.submit(id);
@@ -116,7 +116,7 @@ test('无独立候选的普通交付明确待人工验收，有合格同事后�
 	await p.accept(id,'second');
 });
 
-test('转交负责人、批量离队接管后，排队中的旧验收投递失效，新版本立即补投给独立验收人', async t => {
+test('after handing off the owner and batch leave takeover, queued old review deliveries become invalid and the new revision is redelivered to the independent QA immediately', async t => {
 	const p = await project(t,['dev','other']);
 	const id = await p.claim('dev');
 	const initial = await p.submit(id);
@@ -129,7 +129,7 @@ test('转交负责人、批量离队接管后，排队中的旧验收投递失�
 	assert.equal(second.revision,p.task(id).revision);
 	assert.notEqual(second.key,first.key);
 	await p.roster([
-		{type:'member.profile.update',payload:{memberId:'other',name:'接任人'}},
+		{type:'member.profile.update',payload:{memberId:'other',name:'Successor'}},
 		{type:'member.leave',payload:{memberId:'dev',successorId:'other'}},
 	]);
 	const moves = p.wakes(p.lastEvent);
@@ -145,7 +145,7 @@ test('转交负责人、批量离队接管后，排队中的旧验收投递失�
 	await p.accept(id,'qa1');
 });
 
-test('原验收人接管执行后不可自审，无候选时静默，增加合格成员只补投一次', async t => {
+test('after the original QA takes over execution it cannot self-review; with no candidate it stays silent; adding a qualified member delivers once more', async t => {
 	const p = await project(t,['dev']);
 	const id = await p.claim('dev');
 	const {event} = await p.submit(id);
@@ -164,11 +164,11 @@ test('原验收人接管执行后不可自审，无候选时静默，增加合�
 	await p.accept(id,'qa2');
 });
 
-test('一名 QA 同时收到三次交单只接一张，重启后按交单顺序补位，不重复投递', async t => {
+test('one QA receiving three submissions at once takes only one; after restart it fills in submission order without duplicate delivery', async t => {
 	const p = await project(t,['a','b','c']);
 	await p.send('member.bind',{memberId:'qa1',sessionId:'review-session'});
 	const a = await p.claim('a'), b = await p.claim('b'), c = await p.claim('c');
-	// 同一毫秒交单，顺序与建卡相反，队列不能按任务编号或对象遍历顺序分配。
+	// Submitted in the same millisecond in reverse card-creation order; the queue must not assign by task number or object traversal order.
 	const results = await Promise.all([c,b,a].map(p.submit));
 	assert.equal(p.task(b).submittedAt,p.task(a).submittedAt);
 	const targets = () => [c,b,a].map(id=>p.task(id).reviewTargetId);
@@ -183,7 +183,7 @@ test('一名 QA 同时收到三次交单只接一张，重启后按交单顺序�
 	p.busy.add('review-session');
 	await p.accept(c,'qa1');
 	await p.rescan();
-	assert.equal(p.review(b),undefined,'同一回合的结论落账后还在收尾，不能塞入下一卡');
+	assert.equal(p.review(b),undefined,'the conclusion of the same turn is recorded but still wrapping up; the next card cannot be inserted');
 	p.busy.clear();
 	await Promise.all([p.rescan(),p.rescan()]);
 	assert.equal(p.review(b),'qa1');
@@ -192,53 +192,53 @@ test('一名 QA 同时收到三次交单只接一张，重启后按交单顺序�
 	const [event] = p.assigned();
 	assert.equal(event.payload.revision,p.task(b).revision);
 	const [wake] = p.wakes(event);
-	assert.ok(wake,'review/assigned 必须走普通验收唤醒');
+	assert.ok(wake,'review/assigned must go through the ordinary review wake');
 	assert.deepEqual([wake.reason,wake.memberId,wake.taskId,wake.revision],['review_requested','qa1',b,p.task(b).revision]);
 	p.restart();
-	assert.deepEqual(startup().map(w=>w.key),[wake.key],'重放与首次派发共用同一投递键');
+	assert.deepEqual(startup().map(w=>w.key),[wake.key],'replay and first dispatch share the same delivery key');
 	await p.rescan();
 	assert.equal(p.assigned().length,1);
-	await p.step('request_changes',b,'qa1',{note:'缺少一条记录'});
+	await p.step('request_changes',b,'qa1',{note:'Missing one record'});
 	await p.rescan();
 	assert.equal(p.review(a),'qa1');
-	assert.equal(p.deliverable(wake),false,'旧版退回后不再补投');
+	assert.equal(p.deliverable(wake),false,'no re-delivery after the old revision was returned');
 });
 
-test('强制 QA 按卡分流，增加 QA 不改派当前在审卡，其他 QA 不能越权验收或打回', async t => {
+test('required QA is split per card; adding a QA does not reassign cards under review, and other QAs cannot overstep to accept or return', async t => {
 	const p = await project(t,['a','b','spare']);
 	const a = await p.claim('a'), b = await p.claim('b');
 	await p.submit(b);
 	await p.submit(a);
 	assert.equal(p.review(b),'qa1');
-	assert.equal(p.task(a).reviewTargetId,null,'有空闲普通同事也不能绕过 QA 要求');
+	assert.equal(p.task(a).reviewTargetId,null,'even an idle ordinary colleague cannot bypass the QA requirement');
 	await p.add('qa2','qa');
 	await p.rescan();
 	assert.deepEqual([p.review(b),p.review(a)],['qa1','qa2']);
 	await assert.rejects(p.accept(a,'qa1'),{code:ERRORS.NOT_ELIGIBLE});
-	await assert.rejects(p.step('request_changes',b,'qa2',{note:'误选另一卡'}),{code:ERRORS.NOT_ELIGIBLE});
+	await assert.rejects(p.step('request_changes',b,'qa2',{note:'Wrong card selected'}),{code:ERRORS.NOT_ELIGIBLE});
 	assert.equal(p.task(a).status,'pending_acceptance');
 	assert.equal(p.task(b).status,'pending_acceptance');
 	await Promise.all([p.accept(a,'qa2'),p.accept(b,'qa1')]);
 	assert.deepEqual([p.task(a).reviewerId,p.task(b).reviewerId],['qa2','qa1']);
 });
 
-test('等待各自交付验收的两位成员仍能独立复核对方，下一卡不占用验收名额', async t => {
+test('two members awaiting acceptance of their own deliveries can still independently review each other; the next card does not consume a review slot', async t => {
 	const p = await project(t,['a','b'],[]);
 	const a=await p.claim('a',false), b=await p.claim('b',false);
-	for (const id of ['a','b']) await p.send('task.create',{title:'后续工作'+id,resultDefinition:'核对结果',ownerId:'lead',assigneeId:id});
+	for (const id of ['a','b']) await p.send('task.create',{title:'Follow-up work '+id,resultDefinition:'Verify results',ownerId:'lead',assigneeId:id});
 	await p.submit(a);
 	await p.submit(b);
 	await p.rescan();
 	assert.deepEqual([p.review(a),p.review(b)],['b','a']);
 });
 
-test('新交单与空位补派相遇，先交单的任务保留优先权', async t => {
+test('when a new submission meets a slot-filling dispatch, the task submitted first keeps priority', async t => {
 	const p = await project(t,['a','b','c']);
 	const a=await p.claim('a'), b=await p.claim('b'), c=await p.claim('c');
 	await p.submit(a);
 	await p.submit(b);
 	await p.accept(a,'qa1');
-	// 回执已写入，但交付者比补位扫描更早拿到互斥锁。
+	// The receipt is written, but the submitter acquired the mutex earlier than the slot-filling scan.
 	await p.submit(c);
 	assert.equal(p.review(c),undefined);
 	await p.rescan();
@@ -247,12 +247,12 @@ test('新交单与空位补派相遇，先交单的任务保留优先权', async
 	assert.deepEqual(p.assigned().map(e=>e.payload.taskId),[b]);
 });
 
-test('普通交付优先 QA，忙时分流给空闲同事，排除已有待办、在做任务、在跑回合和曾认领者', async t => {
+test('ordinary deliveries prefer QA, then go to idle colleagues when busy, excluding those with queued work, in-progress tasks, running turns, or prior claims', async t => {
 	const p = await project(t,['a','b','busy','queued','working','touched','free']);
 	await p.send('member.bind',{memberId:'busy',sessionId:'busy-session'});
 	await p.send('member.bind',{memberId:'a',sessionId:'a-session'});
 	p.busy.add('busy-session');
-	await p.send('task.create',{title:'已有待办',resultDefinition:'给出结果',ownerId:'lead',assigneeId:'queued'});
+	await p.send('task.create',{title:'Queued work',resultDefinition:'Provide results',ownerId:'lead',assigneeId:'queued'});
 	await p.claim('working',false);
 	const a = await p.claim('a',false), b = await p.claim('b',false,'touched');
 	await p.submit(a);
@@ -265,7 +265,7 @@ test('普通交付优先 QA，忙时分流给空闲同事，排除已有待办�
 	assert.equal(p.task(b).reviewerId,'free');
 });
 
-test('验收人离队后补位，旧投递和返工前的结论都不能穿透新版本', async t => {
+test('after the QA leaves, another fills in; old deliveries and pre-rework conclusions cannot cross into the new revision', async t => {
 	const p = await project(t,['dev'],['qa1','qa2']);
 	const id = await p.claim('dev');
 	const {event} = await p.submit(id);
@@ -279,7 +279,7 @@ test('验收人离队后补位，旧投递和返工前的结论都不能穿透�
 	assert.equal(replacement.memberId,'qa2');
 	const [nudge] = p.wakes({type:'pmo/review',payload:{taskId:id,bucket:1}});
 	assert.deepEqual([nudge.reason,nudge.memberId,nudge.revision],['pmo_review','qa2',replacement.revision]);
-	await p.step('request_changes',id,'qa2',{note:'纠正交付明细'});
+	await p.step('request_changes',id,'qa2',{note:'Correct the delivery details'});
 	await p.submit(id);
 	assert.equal(p.review(id),'qa2');
 	assert.equal(p.deliverable(replacement),false);
@@ -289,16 +289,16 @@ test('验收人离队后补位，旧投递和返工前的结论都不能穿透�
 	assert.equal(p.task(id).status,'done');
 });
 
-test('唯一 QA 在回合中时不强塞，人工接管仍须逐项核验，之后不再自动派发', async t => {
+test('the only QA in a turn is not forced to take work; manual takeover still verifies item by item, and afterwards no auto-dispatch occurs', async t => {
 	const p = await project(t,['dev']);
 	await p.send('member.bind',{memberId:'qa1',sessionId:'review-session'});
 	p.busy.add('review-session');
 	const id = await p.claim('dev');
 	await p.submit(id);
 	assert.equal(p.task(id).reviewTargetId,null);
-	assert.deepEqual(p.wakes({type:'team/startup'}),[],'验收排队不应退回执行者或主理人另开一轮');
+	assert.deepEqual(p.wakes({type:'team/startup'}),[],'queued reviews must not fall back to the executor or lead to start another turn');
 	await assert.rejects(p.accept(id,'qa1'),{code:ERRORS.NOT_ELIGIBLE});
-	await assert.rejects(p.step('accept',id,'h',{note:'没有逐项核验'}));
+	await assert.rejects(p.step('accept',id,'h',{note:'No item-by-item verification'}));
 	await p.accept(id,'h');
 	p.busy.clear();
 	await p.rescan();
@@ -306,7 +306,7 @@ test('唯一 QA 在回合中时不强塞，人工接管仍须逐项核验，之�
 	assert.equal(p.task(id).reviewerId,'h');
 });
 
-test('历史账本未记录验收指派时保留配对，同人新卡等待，重开和撤销都释放名额', async t => {
+test('the pairing is kept when the historical ledger has no review assignment; a new card for the same person waits; reopen and cancel both release the slot', async t => {
 	const p = await project(t,['a','b','c']);
 	const a=await p.claim('a'), b=await p.claim('b'), c=await p.claim('c');
 	await p.legacySubmit(a);
@@ -316,11 +316,11 @@ test('历史账本未记录验收指派时保留配对，同人新卡等待，�
 	await p.submit(b);
 	await p.submit(c);
 	assert.deepEqual([p.review(b),p.review(c)],[undefined,undefined]);
-	await p.step('reopen',a,'h',{reason:'补充新材料'});
+	await p.step('reopen',a,'h',{reason:'Add new material'});
 	await p.rescan();
 	assert.equal(p.review(b),'qa1');
 	assert.equal(p.review(c),undefined);
-	await p.step('cancel',b,'h',{reason:'无需继续'});
+	await p.step('cancel',b,'h',{reason:'No need to continue'});
 	await p.rescan();
 	assert.equal(p.review(c),'qa1');
 	assert.deepEqual(p.assigned().map(e=>e.payload.taskId),[b,c]);

@@ -1,14 +1,14 @@
 ---
 name: fact-check
-description: 事实核查：逐条核对文中的事实、数据、引用与时间线。
-whenToUse: 核对文中事实、数据、引用与时间线之前加载。
+description: "Fact checking: verify facts, figures, citations, and timelines in the text one by one."
+whenToUse: "Load before verifying facts, figures, citations, and timelines in a text."
 ---
 
-事实核查：逐条核对文中的事实、数据、引用与时间线。
+Fact checking: verify facts, figures, citations, and timelines in the text one by one.
 
-- 每个可核查的断言标注来源；一手资料优先于转述；
-- 数字核对单位、口径与时点；引用回原文确认未断章取义；
-- 区分事实、观点与推测，别把观点当事实陈述；
-- 核不实或查无出处的标出并退回，给出正确版本或存疑说明。
+- Mark a source for every checkable claim; primary sources take precedence over secondhand accounts.
+- Check units, definitions, and time points for numbers; verify quotations against the original to avoid misrepresentation.
+- Distinguish fact, opinion, and speculation; do not present opinion as fact.
+- Flag and reject claims that are false or unsupported, and give a corrected version or a note explaining the doubt.
 
-产出：核查表（断言、来源、是否成立、修正）。
+Deliverables: a verification table (claim, source, holds or not, correction).

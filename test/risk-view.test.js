@@ -22,28 +22,28 @@ function baseState({ tasks = [], members = [], inbox = [] } = {}) {
 
 test('blocked pending tasks with unfinished dependencies are listed', () => {
 	const state = baseState({
-		members: [{ id: 'a1', name: '执行', kind: 'agent', role: '执行', status: 'running' }],
+		members: [{ id: 'a1', name: 'Executor', kind: 'agent', role: 'Executor', status: 'running' }],
 		tasks: [
-			{ id: 't1', number: 1, title: '依赖卡', status: 'pending', ownerId: 'a1', blockedBy: ['t2'], updatedAt: NOW - 2 * H },
-			{ id: 't2', number: 2, title: '未完成的前置', status: 'pending', ownerId: 'a1', blockedBy: [], updatedAt: NOW - 3 * H },
-			{ id: 't3', number: 3, title: '自由卡', status: 'pending', ownerId: 'a1', blockedBy: [], updatedAt: NOW - 4 * H },
-			{ id: 't4', number: 4, title: '已完成依赖不阻塞', status: 'pending', ownerId: 'a1', blockedBy: [], updatedAt: NOW - 5 * H },
+			{ id: 't1', number: 1, title: 'Dependency card', status: 'pending', ownerId: 'a1', blockedBy: ['t2'], updatedAt: NOW - 2 * H },
+			{ id: 't2', number: 2, title: 'Unfinished prerequisite', status: 'pending', ownerId: 'a1', blockedBy: [], updatedAt: NOW - 3 * H },
+			{ id: 't3', number: 3, title: 'Free card', status: 'pending', ownerId: 'a1', blockedBy: [], updatedAt: NOW - 4 * H },
+			{ id: 't4', number: 4, title: 'Completed dependency is not blocking', status: 'pending', ownerId: 'a1', blockedBy: [], updatedAt: NOW - 5 * H },
 		],
 	});
-	// t2 处于 pending 且无依赖 → 不是别人的阻塞源；t1 依赖 t2（未完成）→ 受阻。
+	// t2 is pending with no dependency -> not a blocker for others; t1 depends on t2 (unfinished) -> blocked.
 	const view = riskView(state, { now: NOW });
 	assert.deepEqual(view.blocked.map((row) => row.taskId), ['t1']);
-	assert.equal(view.blocked[0].ownerName, '执行');
+	assert.equal(view.blocked[0].ownerName, 'Executor');
 	assert.equal(view.counts.blocked, 1);
 });
 
 test('failed members and members carrying lastFailure are listed with human-readable category', () => {
 	const state = baseState({
 		members: [
-			{ id: 'a1', name: '墨渊', kind: 'agent', role: '主理人', status: 'failed', lastFailure: { category: 'billing', attempt: 2, message: '402 insufficient balance' } },
-			{ id: 'a2', name: '青岚', kind: 'agent', role: '执行', status: 'running', lastFailure: { category: 'rate_limit', attempt: 1 } },
-			{ id: 'a3', name: '健康', kind: 'agent', role: '执行', status: 'idle' },
-			{ id: 'h1', name: '你', kind: 'human', status: 'idle', lastFailure: { category: 'billing' } },
+			{ id: 'a1', name: 'Moyuan', kind: 'agent', role: 'PMO Lead', status: 'failed', lastFailure: { category: 'billing', attempt: 2, message: '402 insufficient balance' } },
+			{ id: 'a2', name: 'Qinglan', kind: 'agent', role: 'Executor', status: 'running', lastFailure: { category: 'rate_limit', attempt: 1 } },
+			{ id: 'a3', name: 'Healthy', kind: 'agent', role: 'Executor', status: 'idle' },
+			{ id: 'h1', name: 'You', kind: 'human', status: 'idle', lastFailure: { category: 'billing' } },
 		],
 	});
 	const view = riskView(state, { now: NOW });
@@ -55,11 +55,11 @@ test('failed members and members carrying lastFailure are listed with human-read
 test('stale decisions only include unread human decisions older than the threshold, newest-first', () => {
 	const state = baseState({
 		inbox: [
-			{ id: 'd1', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'unread', createdAt: NOW - 30 * H, ref: { title: '老决策' } },
-			{ id: 'd2', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'unread', createdAt: NOW - 80 * H, ref: { title: '更老决策', taskId: 't9' } },
-			{ id: 'd3', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'unread', createdAt: NOW - 5 * H, ref: { title: '新鲜决策' } },
-			{ id: 'd4', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'done', createdAt: NOW - 90 * H, ref: { title: '已处理' } },
-			{ id: 'd5', memberId: 'a1', type: 'decision_required', requiresDecision: true, state: 'unread', createdAt: NOW - 90 * H, ref: { title: '成员自己的' } },
+			{ id: 'd1', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'unread', createdAt: NOW - 30 * H, ref: { title: 'Old decision' } },
+			{ id: 'd2', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'unread', createdAt: NOW - 80 * H, ref: { title: 'Older decision', taskId: 't9' } },
+			{ id: 'd3', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'unread', createdAt: NOW - 5 * H, ref: { title: 'Fresh decision' } },
+			{ id: 'd4', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'done', createdAt: NOW - 90 * H, ref: { title: 'Handled' } },
+			{ id: 'd5', memberId: 'a1', type: 'decision_required', requiresDecision: true, state: 'unread', createdAt: NOW - 90 * H, ref: { title: "Member's own" } },
 		],
 	});
 	const view = riskView(state, { now: NOW, staleHours: 24 });
@@ -71,8 +71,8 @@ test('stale decisions only include unread human decisions older than the thresho
 test('a failure older than the member recovery is not an open risk', () => {
 	const state = baseState({
 		members: [
-			{ id: 'a1', name: '玄策', kind: 'agent', role: '编程', status: 'running', lastFailure: { category: 'unknown', at: NOW - 6 * H, message: 'tool dump' }, lastRecoveredAt: NOW - 5 * H },
-			{ id: 'a2', name: '白砚', kind: 'agent', role: '验收', status: 'running', lastFailure: { category: 'network', at: NOW - 2 * H }, lastRecoveredAt: NOW - 5 * H },
+			{ id: 'a1', name: 'Xuance', kind: 'agent', role: 'Engineer', status: 'running', lastFailure: { category: 'unknown', at: NOW - 6 * H, message: 'tool dump' }, lastRecoveredAt: NOW - 5 * H },
+			{ id: 'a2', name: 'Baiyan', kind: 'agent', role: 'QA Acceptor', status: 'running', lastFailure: { category: 'network', at: NOW - 2 * H }, lastRecoveredAt: NOW - 5 * H },
 		],
 	});
 	const view = riskView(state, { now: NOW });

@@ -3,25 +3,25 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-// #65：文渊阁对话框的 @成员 与图片/文件。按 <composer-rich> 标记取出与界面同一份的纯函数单测。
+// #65: @mentions of members and images/files in the Wenyuan Pavilion composer. Extract the same pure functions as the UI via the <composer-rich> marker for unit tests.
 const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
 const block = source.slice(source.indexOf('// <composer-rich>'), source.indexOf('// </composer-rich>'));
 const fns = vm.runInNewContext(`${block}\n({ mentionQuery, mentionCandidates, applyMention, attachmentKind, fmtBytes })`);
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 test('typing @ opens the member list for the word under the caret, and picking inserts "@name "', () => {
-	assert.deepEqual(plain(fns.mentionQuery('请 @玄', 4)), { start: 2, query: '玄' });
+	assert.deepEqual(plain(fns.mentionQuery('please @Xu', 10)), { start: 7, query: 'Xu' });
 	assert.deepEqual(plain(fns.mentionQuery('@', 1)), { start: 0, query: '' });
-	assert.equal(fns.mentionQuery('@玄策 看下', 6), null, 'a space after the name closes the list');
-	assert.equal(fns.mentionQuery('没有点名', 4), null);
+	assert.equal(fns.mentionQuery('@Xuance look', 12), null, 'a space after the name closes the list');
+	assert.equal(fns.mentionQuery('no mention', 10), null);
 	assert.equal(fns.mentionQuery('mail@example.com is long enough to close', 40), null);
 	const agents = [
-		{ id: 'a1', name: '玄策', status: 'idle' }, { id: 'a2', name: '青岚', status: 'running' },
-		{ id: 'a3', name: '老玄', status: 'idle' }, { id: 'a4', name: '玄机', status: 'retired' },
+		{ id: 'a1', name: 'Xuance', status: 'idle' }, { id: 'a2', name: 'Qinglan', status: 'running' },
+		{ id: 'a3', name: 'Old Xuan', status: 'idle' }, { id: 'a4', name: 'Xuanji', status: 'retired' },
 	];
-	assert.deepEqual(plain(fns.mentionCandidates(agents, '玄').map((agent) => agent.id)), ['a1', 'a3']);
+	assert.deepEqual(plain(fns.mentionCandidates(agents, 'Xu').map((agent) => agent.id)), ['a1', 'a3']);
 	assert.deepEqual(plain(fns.mentionCandidates(agents, '').map((agent) => agent.id)), ['a1', 'a2', 'a3']);
-	assert.deepEqual(plain(fns.applyMention('请 @玄 看图', 2, 4, '玄策')), { text: '请 @玄策  看图', caret: 6 });
+	assert.deepEqual(plain(fns.applyMention('see @X image', 4, 6, 'Xuance')), { text: 'see @Xuance  image', caret: 12 });
 });
 
 test('the four Host image types upload as images, everything else as verbatim files', () => {

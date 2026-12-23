@@ -1,8 +1,8 @@
-# 教育软件团队：从人才市场（talents/）挑人组队。teamPreset 设成 education 即用于新建的 Project。
-# 岗位规程沿用内置默认团队的主理人/执行/验收三份；领域专长在各人才里。
+# Education software team: pick people from the talent market (talents/) to form a team. Set teamPreset to education to use it for new Projects.
+# The procedures use the built-in default team's lead/executor/QA instructions; domain expertise lives in each talent.
 
-name: 教育软件团队
-description: 给中小学做英语 / 数学复习小工具：课纲、题目、小软件、适童交互、验收。
+name: "Education Software Team"
+description: "Build English/math review mini-tools for primary and secondary students: curriculum, questions, small software, child-friendly interaction, and QA."
 lead: mem_lead
 members:
   - { talent: education-lead, id: mem_lead }

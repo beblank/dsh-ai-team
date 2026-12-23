@@ -1,14 +1,14 @@
 ---
 name: behavior-diff
-description: 逆向验收：独立复跑，按行为对账判定。
-whenToUse: 验收复刻结果、做原程序与复刻版的行为对账之前加载。
+description: "Reverse-engineering acceptance: re-run independently and judge by behavior reconciliation."
+whenToUse: "Load before accepting a reimplementation or reconciling the original and reimplementation behavior."
 ---
 
-逆向验收：独立复跑，按行为对账判定。
+Reverse-engineering acceptance: re-run independently and judge by behavior reconciliation.
 
-- 在隔离虚机 / 沙箱（QEMU / Unicorn / Qiling 或一次性 VM）里复跑，不在真实主机上跑被分析样本；
-- 对同一批输入，逐字节比对原程序与复刻版的输出，并比对副作用（文件、网络、返回码）与错误路径；
-- 覆盖正常、边界与异常输入；差异要能定位到具体输入与字段；
-- 只按结果定义与对账证据判定，不采信开发者自述；证据不足、环境不可复现就退回，并给最小复现步骤。
+- Re-run in an isolated VM / sandbox (QEMU / Unicorn / Qiling or a disposable VM), never run the analyzed sample on a real host.
+- For the same set of inputs, compare outputs of the original and reimplementation byte by byte, and compare side effects (files, network, return codes) and error paths.
+- Cover normal, boundary, and exceptional inputs; differences must be traceable to a specific input and field.
+- Judge only by the result definition and reconciliation evidence; do not take the developer's word; reject when evidence is insufficient or the environment cannot be reproduced, with minimal reproduction steps.
 
-产出：对账矩阵（输入、原输出、复刻输出、是否一致）、可复现的复跑脚本与环境说明。
+Deliverables: a reconciliation matrix (input, original output, reimplementation output, match or not), a reproducible re-run script, and environment notes.

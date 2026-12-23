@@ -1,8 +1,8 @@
-# 游戏开发团队：从人才市场（talents/）挑人组队。teamPreset 设成 game 即用于新建的 Project。
-# 岗位规程沿用内置默认团队的主理人/执行/验收三份；领域专长在各人才里。
+# Game development team: pick people from the talent market (talents/) to form a team. Set teamPreset to game to use it for new Projects.
+# The procedures use the built-in default team's lead/executor/QA instructions; domain expertise lives in each talent.
 
-name: 游戏开发团队
-description: 做一款小游戏：玩法设计、游戏程序、美术、测试。
+name: "Game Development Team"
+description: "Build a small game: gameplay design, game programming, art, and testing."
 lead: mem_lead
 members:
   - { talent: game-director, id: mem_lead }

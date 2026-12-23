@@ -3,7 +3,7 @@
  *
  * A three-pane project workbench rendered inside the DSH `main` slot:
  *   left  = page nav + Project tree + Agents
- *   center= project header + 主对话 / 看板 / 态势 tabs + composer
+ *   center= project header + Main stream / Board / Situation tabs + composer
  *   right = Task Thread panel (discussion, acceptance, done receipt)
  *
  * UI references: docs/04 §4–§7/§10, docs/appendix/D §2–§3, docs/07 §4–§6.
@@ -19,15 +19,15 @@ window.__ModuleLoader__.load({
 	id: '@suifei/dsh-ai-team',
 	factory(require) {
 		const React = require('react');
-		// 0.2 的共享组件由宿主直接导出，0.3 拆到了 /client 入口。
+		// 0.2 shared components were exported by the host directly; 0.3 split them into the /client entry.
 		let primitives;
 		try { primitives = require('@deepseek-ai/dsh-client-ui-primitives/client'); }
 		catch { primitives = require('@deepseek-ai/dsh-client-ui-primitives'); }
 		const { Button, MarkdownText, Modal, StateDot, Tag, Tooltip, useModalLayer, modalSelector } = primitives;
 		const h = React.createElement;
 		// <form-controls>
-		// 宿主 Input 会包一层 span，InlineEditor 会接管 Enter / Esc。这里直接保留原生
-		// 节点及其 ref、表单约束和事件，控件外观与状态统一取自宿主主题。
+		// The host Input wraps a span, and InlineEditor takes over Enter / Esc. Here keep the native
+		// node and its ref, form constraints, and events; control appearance and state come from the host theme.
 		const inputControl = props => h('input',props.type==='file' ? props : {...props,'data-at-control':
 			props.type==='checkbox' || props.type==='radio' ? 'toggle' : 'input'});
 		const areaControl = props => h('textarea',{...props,'data-at-control':'textarea'});
@@ -37,706 +37,8 @@ window.__ModuleLoader__.load({
 		const PKG = '@suifei/dsh-ai-team';
 		const WEBSITE = 'https://suifei.github.io/dsh-ai-team/index.html';
 
+
 		const zh = {
-			acceptNextInput: '采纳下一步建议',
-			followupAction: '工程建议',
-			engineeringPending: '正在评估工程建议…',
-			engineeringDuplicate: '工程建议与输入框预测相同',
-			engineeringEmpty: '本轮没有通过验证的工程建议',
-			engineeringFailed: '工程评估未完成，点击刷新重试',
-			preferredAction: '优先建议',
-			chooseAction: '选择一条填入草稿，可继续编辑',
-			refreshNextInput: '使用模型刷新建议（可能产生多次请求并消耗 Token）',
-			directUsage: '插件额外模型用量 · 当前配置下所有会话和项目 · 近 7 天',
-			directScope: '单独统计插件直接发起的模型调用，不计入项目回合。下方列出最近 100 次，缺少用量回执时显示 —。缓存已包含在供应商返回的总量中。',
-			directSummary: '{calls} 次调用 · 已知 {tokens} Token · {missing} 次缺用量',
-			directEmpty: '近 7 天没有直接调用记录。', directUnavailable: '无法读取插件用量记录。',
-			directSource: '来源', directWhen: '时间', directStatus: '结果', directModel: '模型', directMs: '耗时 (ms)', directCache: '缓存读取',
-			directInput: '未缓存输入', directWrite: '缓存写入',
-			direct_catch_up:'打开会话',direct_live:'回合更新',direct_manual:'手动刷新',direct_pmo:'PMO 评估',direct_board:'成员汇报建议',direct_distill:'个性蒸馏',
-			direct_prediction:'输入预测',direct_goal:'目标提取',direct_decision:'行动选择',direct_digest:'摘要',direct_review:'复核',direct_draft:'草稿',direct_assessment:'评估',direct_rule:'项目规则',
-			preparingNextInput: '正在生成下一步建议…',
-			humanIntentReview:'会话阶段复盘', intentChanges:'调整', intentLimits:'约束', intentOpen:'待确认', intentExtract:'用户原文摘录',
-			panel: '文渊阁',
-			sessionBoard: '打开文渊阁看板',
-			sessionProjectBoard: '打开「{project}」看板',
-			back: '返回',
-			inbox: '收件箱',
-			board: '任务看板',
-			projects: '项目',
-			main: '主对话',
-			boardTab: '看板',
-			centerTab:'任务中心', centerInput:'搜索任务，或告诉团队你想做什么', centerFind:'查找', centerAgent:'执行者', centerProgress:'进度', centerReview:'审查', centerEvidence:'证据', centerPassed:'一次通过', centerRepassed:'复验通过', centerFirst:'首次待审', centerRecheck:'返工后待复验', centerChanges:'要求修改', centerDispatchHint:'未匹配现有任务。发送后由团队处理。', centerSource:'来源指令', centerRelated:'关联任务', centerHistoryError:'任务记录加载失败，请重试。',
-			tabSituation: '总览',
-			tabsAria: '项目视图',
-			composer: '直接告诉负责人要做什么，@ 可同时通知成员。可粘贴或拖入图片与文件',
-			attachAdd: '添加图片或文件',
-			attachRemove: '移除 {name}',
-			attachUploading: '附件还在上传，稍等再发送。',
-			attachFailed: '「{name}」上传失败：{message}',
-			attachDrop: '松开即可添加图片或文件',
-			attachTaskMode: '附件随讨论发送；建卡模式下不带附件。',
-			quickTask: '派任务', quickHelp: '写清目标和验收标准，由项目负责人拆解并分派。',
-			slotsTitle:'并发与排队', slotsRunning:'并发', slotsAvailable:'可用', slotsQueued:'排队', slotsUnknown:'未知',
-			slotsLimit:'生效上限', slotsHost:'宿主上限', slotsConfigured:'插件设置', slotsFollow:'跟随宿主',
-			slotsLive:'按当前项目的子智能体统计，包含主理人和验收人', slotsRecorded:'按宿主提供的上限统计', slotsDefault:'宿主未返回实时数据',
-			slotsManual:'自定义上限', slotsApply:'应用到所有项目', slotsSaved:'并发设置已保存', slotsFailed:'未保存，请核对 DSH 插件设置后重试。',
-			slotsHelp:'每个项目单独计数，最高不超过 DSH 上限。调低时已运行的成员会继续工作。', slotsExcess:'高于宿主上限，当前最多可同时运行 {n} 个。',
-			slotsEmpty:'暂无排队成员', slotsCapacity:'等待空闲名额', slotsInbox:'等待投递', slotsTree:'等待旧会话释放', slotsStarting:'正在启动',
-			reviewLoad:'待验收', reviewAssigned:'已分配', reviewWaiting:'等待验收人', reviewPeople:'验收人 {n} 位', slotsMemberQueue:'排队成员',
-			reviewAdd:'增加一名 QA', reviewRole:'独立验收', reviewHint:'{name} 将永久加入本项目，使用默认模型和独立会话，与其他成员共享并发上限。',
-			reviewJoined:'{name} 已加入项目。', reviewChanged:'验收队列或成员已变化，请核对后重试。',
-			quickPrompt: '描述目标和验收标准，可粘贴截图或拖入文件。例如：修复导出乱码，用中英文各一份文件验证。',
-			quickAttach: '添加附件', quickLimit: '最多 {count} 个附件，每个不超过 {size} MB。',
-			quickRejected: '本次附件未添加，请移除后重新选择。', quickMissingReceipt: '未收到交办回执，请重试。',
-			quickManual: '手动建卡', quickManualHint: '在主对话填写结果定义和检查清单。',
-			quickSent: '已交办', quickWaiting: '等待负责人回复或建卡', quickTrack: '查看交办记录',
-			quickPaused: '项目已暂停派发。', quickResume: '恢复派发', quickPilot: '当前项目处于首发试跑阶段。',
-			quickPlanBusy: '目标清单执行中。新交办会保留为草稿，请等清单结束后再发送。',
-			quickPrefix: '新任务：', quickDraft: '已保留草稿', quickFailed: '移除上传失败的附件后可重新添加。',
-			mentionList: '点名成员',
-			taskPlaceholder: '任务标题：要做什么',
-			taskDefinitionPlaceholder: '验收标准（必填）：怎样算完成、拿什么证据',
-			taskDefinitionAria: 'Task 验收标准',
-			qaChecklistPlaceholder: 'QA 清单，每行一条（开启 QA 时必填）',
-			qaChecklistAria: 'QA 验收清单',
-			taskDefinitionRequired: '请先写验收标准，再创建 Task。',
-			discuss: '讨论',
-			taskMode: '任务',
-			send: '发送',
-			createTask: '创建任务',
-			enterHint: 'Ctrl/⌘ + Enter 发送',
-			discussEnterHint: 'Enter 发送 · Shift+Enter 换行',
-			thread: '任务记录',
-			closeThread: '关闭任务记录',
-			threadChat: '成员会话',
-			taskDetail: '任务详情',
-			centerAll:'全部', centerSlice:'按任务状态筛选', centerFiltered:'当前筛选中暂无匹配项', centerLinks:'任务关联',
-			centerReplies:'讨论 {n}', centerInputs:'来源 {n}', centerDepends:'前置 {n}', centerAfter:'后续 {n}', centerChecks:'验收明细',
-			centerNoRecords:'暂无这类记录', centerUpdated:'最后更新', centerReviewer:'验收人', centerNotChecked:'待核对',
-			centerLatest:'最近更新优先',
-			resultDefinition: '结果定义',
-			qaProgress: 'QA {done}/{total}',
-			updated: '更新',
-			follow: '关注',
-			unfollow: '取消关注',
-			convert: '转为任务',
-			you: '你',
-			reply: '问问这项任务，或告诉团队接下来要做什么…',
-			replyHint: '将基于 #{seq} 发送',
-			replyHintNew: '发送后开始讨论这项任务',
-			owner: '负责人',
-			executor: '执行',
-			unassigned: '未指派',
-			blocked: '受阻',
-			dependsOn: '依赖',
-			centerList:'任务清单', centerMap:'依赖图', mapRoot:'起点', mapLayer:'第 {n} 层', mapLoose:'独立任务', mapUnknown:'依赖待核对',
-			mapHint:'拖动画布 · 滚轮缩放 · 橙色箭头表示等待', mapWaiting:'正在等', mapNext:'后续任务',
-			mapKeys:'方向键平移，+ 和 − 缩放，0 适应画布，1 恢复原始大小，Home 定位当前任务。点编号查看前置任务。',
-			mapIn:'放大', mapOut:'缩小', mapFit:'适应画布', mapLocate:'定位当前任务', mapReset:'原始大小', mapOverview:'点击位置放大查看任务',
-			mapMissing:'找不到前置任务', mapCount:'共 {n} 项', mapReplay:'协作回放', replayBack:'上一步', replayNext:'下一步',
-			mapCompare:'对照', mapPick:'再选一项任务对照', mapClear:'结束对照', mapSummary:'最近提交', mapRemove:'移出对照',
-			replayNote:'仅回看本任务的关键记录，不会重新执行。', replayEmpty:'暂无可回放的关键记录', replayOriginal:'查看原始记录',
-			replayReassigned:'已改派', replayReopened:'已重新打开',
-			replayCreated:'创建', replayClaimed:'认领', replaySubmitted:'提交', replayAccepted:'通过', replayReturned:'退回', replayAll:'全部记录',
-			replyCount: '{n} 条回复',
-			stPending: '待处理',
-			stInProgress: '进行中',
-			stPendingAcceptance: '待验收',
-			stHumanQa: '待人工验收', humanQaHint: '当前没有符合条件的独立验收人。你可以核对交付证据后验收，或为项目补充符合要求的成员。',
-			irreversibleHint: '这项操作不可撤回，必须由你核对并确认。增加 QA 也不能代替你的确认。',
-			stDone: '已完成',
-			stCancelled: '已取消',
-			agentRunning: '运行中',
-			agentIdle: '空闲',
-			agentDefaultModel: '默认模型',
-			agentFailure: 'LLM 失败：{category} · 第 {n} 次',
-			agentFailureShort: '失败',
-			agentProvisioning: '正在准备记忆',
-			agentFailed: '失败',
-			agentRetired: '已退役',
-			groupCreated: '新建 {n} 个任务',
-			groupBlocked: '{n} 项受阻',
-			groupMore: '展开其余 {n} 项',
-			groupLess: '收起其余 {n} 项',
-			fromDiscussion: '由讨论升格',
-			loading: '加载中…',
-			streamDown: '实时更新已中断，界面可能滞后；正在自动重连…',
-			heapPressure: '宿主内存紧张，已暂缓派发和生成建议。消息已排队，内存回落后会继续处理运行中的项目。',
-			teamPrompts: '团队提示词', promptScope: '适用于当前 DSH 配置下的所有项目，保存后从下一轮生效。',
-			projectControls: '项目操作',
-			projectHelp: '操作说明',
-			prompt_report: '汇报方式', prompt_engineering: '工程习惯', prompt_lead: 'PMO', prompt_executor: '执行', prompt_qa: '验收', prompt_advice: '下一步建议', prompt_prediction: '输入预测',
-			promptDefault: '默认', promptCustom: '自定义', promptReset: '恢复默认', promptDirty: '未保存',
-			promptHint_report: '全队如何向你解释进展和结果', promptHint_engineering: '全队如何排查问题和整理工作区',
-			promptHint_lead: '主理人和 PMO 如何判断下一步', promptHint_executor: '执行成员如何完成和交付任务',
-			promptHint_qa: '验收成员如何检查交付物', promptHint_advice: '会话和 PMO 如何权衡下一步行动', promptHint_prediction: '如何预测你在 DSH 会话中想发的下一句话',
-			promptEmpty: '请输入提示词，或恢复默认。', promptError: '暂时无法读写提示词，请重试。',
-			streamUp: '实时更新已恢复。',
-			loadFailedTitle: '工作台不可达',
-			loadFailedBody: 'bootstrap 接口（/ai-team）无法访问；请确认插件已启用后重试。',
-			bootFailure503: '文渊阁初始化失败。请查看宿主日志中的文渊阁启动错误，再点重试。',
-			bootConnection503: '宿主未提供插件所需的连接服务。请确认文渊阁装在当前使用的 profile，桌面应用用 desktop，浏览器用 web，然后重启对应的宿主。',
-			bootUnknown503: '宿主或文渊阁暂不可用。请先确认 DSH 的工作区或设置能否正常打开，再重试。',
-			spike: 'AI Team',
-			spikeTitle: '文渊阁 AI Team 工作台：修书、校勘、纂辑；方向、验收与账本。',
-			navAria: '页面导航',
-			websiteGuide: '官网与手册',
-			menu: '目录',
-			menuAria: '打开项目与成员目录',
-			projectsAria: '项目',
-			projectFind: '按名称查找项目', projectNoMatch: '没有匹配的项目',
-			findOpen:'快速查找', findHint:'项目名、#任务编号、标题、成员或操作',
-			findTask:'任务', findMember:'成员', findPlace:'入口', findHere:'当前项目',
-			findNone:'没有匹配项，试试其他关键词。', findKeys:'↑ ↓ 选择　Enter 打开　Esc 关闭',
-			projectBasics: '项目设置', projectGoalHint: '希望团队交付什么？创建后也可以在主对话里交办。',
-			projectNameHint: '给项目起个便于识别的名字', projectOptional: '选填',
-			agentsAria: '成员',
-			streamAria: '主对话',
-						situationAria: '项目态势',
-			threadAria: '任务讨论',
-			composerAria: '写一条消息',
-			modeAria: '发送模式',
-			columnAria: '「{title}」，{n} 项',
-			emptyStreamTitle: '说一句话开工',
-			emptyStreamBody: '例如：把这次回归里失败的三条都修了。',
-			emptyStreamExample: '先看看项目里已有的材料，找出最值得推进的一步，说明怎么做、怎么验证。',
-			fillExample: '填入示例',
-			emptyBoardTitle: '还没有任务',
-			emptyBoardBody: '在讨论里说一句，或把一条消息转为任务。',
-			emptyBoardAction: '回到主对话',
-			inboxTitle: '收件箱',
-			inboxGoal: '集中处理各项目的消息和验收，排查当前项目的风险',
-			inboxNew:'未读', inboxReviews:'待验收', inboxRisk:'项目风险', inboxPast:'历史',
-			inboxNoReviews:'各项目暂无待验收任务', inboxNoRisks:'当前项目暂无待处理风险', inboxNoPast:'暂无历史消息',
-			inboxUnavailable:'读取失败，请重试', inboxResolve:'处理决策',
-			inboxEmptyTitle: '没有需要你处理的事',
-			inboxEmptyBody: '成员失败、需要决策或有人提到你时，会出现在这里。',
-			inboxDecisionTitle: '需要你决策',
-			inboxItemTitle: '收件箱消息',
-			inboxCompletedTitle: 'Task 已完成：{title}',
-			inboxOpenTask: '打开任务',
-			inboxOpenCard: '打开 #{number}',
-			inboxOpenCardN: '打开第 {n} 张卡',
-			inboxRecoverMember: '恢复 {name}',
-			inboxStateRead: '已读',
-			inboxStateResolved: '已处理',
-			inboxStateDismissed: '已忽略',
-			inboxStateSuperseded: '已过时',
-			inboxAck: '知道了',
-			inboxAcked: '已标记处理。',
-			decisionChoose: '请选择…',
-			decisionAnswer: '填写你的决定',
-			decisionRecommend: '推荐',
-			decisionAdopt: '采纳',
-			decisionAdoptAll: '全部采纳建议',
-			decisionAdoptHint: '建议可直接采纳，再按需修改',
-			decisionReopen: '重新决策',
-			decisionReopenSuffix: '复核',
-			decisionReopened: '已重开一份可编辑的决策项。',
-			decisionSubmit: '提交决策',
-			decisionSubmitted: '决策已提交给团队。',
-			inboxEmptyAction: '看任务看板',
-			projectEmptyTitle: '还没有项目',
-			projectReloadHint: '项目列表为空。重新读取后即可选择项目，设置工作目录并交办任务。',
-						emptyColumn: '暂无',
-			expandDone: '展开全部',
-			collapseDone: '收起',
-			threadEmptyTitle: '还没有消息',
-			threadEmptyBody: '在下方回复，或打开成员会话查看完整对话。',
-			acceptance: '验收',
-			candidate: '候选验收',
-			acceptAssigned: '已交给 {name} 验收。你也可以核对证据后直接处理。',
-			irreversibleNote: '此接受后不可撤回（合并 / 发布 / 对外交付）。',
-			irreversibleCheck: '我已确认影响，接受后不可撤回',
-			acceptCta: '接受并标记完成',
-			acceptIrreversibleCta: '接受且不可撤回',
-			requestChanges: '要求修改',
-			resultSummary: '结果摘要',
-			evidence: '证据',
-			submissionAudit: '交单核对',
-			auditMatches: '声明与实测一致',
-			noEvidence: '还没有证据',
-			noSummary: '执行者未提交结果摘要',
-			diff: '差异',
-			noDiff: '未提供差异',
-			taskActions: '任务动作',
-			actCancel: '取消任务',
-			actReopen: '重开',
-			actReassign: '改派…',
-			cancelPrompt: '取消理由（可留空）',
-			cancelDone: '已取消 #{n}。',
-			reopenPrompt: '重开理由（可留空）',
-			reopenDone: '已重开 #{n}。',
-			deleteConfirm: '删除只允许从未认领的 pending Task，且只留 tombstone。确定？',
-			deleteDone: '已删除 #{n}（tombstone）。',
-			reassignPrompt: '把 accountable owner 改派给（输入名字）：',
-			reassignDone: '已把 #{n} 改派给 {name}。',
-			reassignNoTarget: '没有可改派的活跃成员。',
-						actDelete: '删除',
-			convertTitle: '转为任务',
-			titleLabel: '标题',
-			convertNamePlaceholder: '一句话说清要做什么',
-			convertDod: '完成判据',
-			convertDodPlaceholder: '怎样算完成：可复核的结果或证据',
-			convertContext: '上下文：引用 #{n} 的 {m} 条消息',
-			convertCancel: '取消',
-			convertSubmit: '创建任务',
-			convertDone: '已根据这段讨论创建任务 #{n}。',
-			convertNoSource: '这段讨论还没有可引用的消息，暂时无法创建任务。',
-			conflictTitle: '你的回复基于较早的 Thread，已退回',
-			conflictNew: 'Thread 已到 #{head}（新增 {n} 条）',
-			conflictContinue: '基于最新继续写',
-			conflictContinued: '已把发送基线更新到 #{head}。',
-			replySent: '已写入 Thread #{seq}。',
-			replyFailed: '回复失败：{message}',
-			acceptNote: '工作台验收：已核对 Thread 与证据。',
-			acceptDone: '已验收 #{n}。',
-			acceptFailed: '验收失败：{message}',
-			changesNeedNote: '先把返工理由写在回复框，再点退回。',
-			changesDone: '已退回 #{n}，要求返工。',
-			changesFailed: '退回失败：{message}',
-			followedTask: '已关注 #{n}，写入账本。',
-			unfollowedTask: '已取消关注 #{n}；完成、受阻或需要你决定时仍会出现在看板。',
-			archivedNote: '归档项目只读；取消归档暂未开放。',
-			agentOpen: '与 {name} 对话',
-			moreActions: '更多操作',
-			agentChat: '直接对话',
-			memberOriginal: '在 DSH 打开', memberEarlier: '查看更早的消息', memberChatTab: '对话',
-			memberDiscard: '资料有未保存的修改。放弃修改并继续？',
-			memberStart: '和 {name} 开始对话', memberStartHint: '直接提问或交代工作，发送后才会唤醒这位成员。',
-			memberEmpty: '这段会话还没有可显示的对话。', memberReadError: '暂时读不到会话记录，请重试。',
-			memberFailed: '成员当前不可用，请在成员资料中重试。', memberPaused: '项目已暂停，发送只会唤醒这位成员。',
-			memberLimit: '消息长度不能超过 16,000 个字符。', memberSettings: '成员管理',
-			memberDelivery_queued: '等待投递', memberDelivery_delivered: '已送达', memberDelivery_failed: '未送达，请检查成员状态后重发',
-			agentChatUnavailable: '宿主没有可用的 Session 打开能力。',
-			memberTasks: '成员任务',
-			memberNoTasks: '这位成员还没有任务',
-			memberNoTasksBody: '分配任务后，可以在这里查看进度和交付记录。',
-			taskOwner: '负责人',
-			taskAssignee: '执行',
-			personCount: '{n} 名成员',
-			personWork: '{name} 的活跃任务',
-			memberDetail: '查看 {name} 的任务',
-			teamPulseTitle: '团队动态',
-			teamPulseWorking: '成员正在工作',
-			teamPulseStarting: '正在处理请求，有新任务时会显示在这里。',
-			memberShortcuts:'当前协作', memberAll:'{n} 人', memberOpenWork:'在手 {n} 项', memberSearch:'搜索成员姓名或职责', memberEmpty:'没有匹配的成员',
-			newProject: '新建项目',
-			addAgent: '添加成员',
-			newProjectTitle: '新建项目',
-			blueprintMode: '按蓝图试跑', blueprintPreset: '按团队预设', blueprintTitle: '首发试跑',
-			blueprintBusiness: '你做什么业务？', blueprintGoal: '这个月想达成什么？',
-			blueprintHumanWork: '你擅长什么，哪些工作或判断留给你？', blueprintHours: '每周能投入几小时？',
-			blueprintWork: '你想先交出去的工作是什么？', blueprintKind: '选择工作类别',
-			blueprintManual: '手工做一次的分钟数', blueprintFrequency: '每周做几次',
-			blueprintAddOption: '补充有耗时记录的候选', blueprintRemoveOption: '移除候选', blueprintPreview: '预览蓝图', blueprintEdit: '修改答案',
-			blueprintConfirm: '确认蓝图并创建项目', blueprintDocument: '查看完整蓝图与岗位提示词',
-			blueprintSample: '真实样本文字', blueprintSampleHint: '请提供一个样本。凭证和私密信息请先移除。',
-			blueprintStart: '确认样本并派发', blueprintRunning: '团队正在处理首发卡。草稿、证据和验收都在卡片内。',
-			blueprintMeasured: '每周预计节省 {minutes} 分钟', blueprintHumanMinutes: '本次人工分钟数（含准备和审核）',
-			blueprintMeasure: '确认草稿可用并记录耗时', blueprintExpand: '确认加入独立验收',
-			blueprintExpandHint: '本次草稿可用且节省了人工时间。你现在可以把质量验收交给独立岗位。',
-			blueprintRerun: '确认用同一样本复跑', blueprintRerunHint: '用原样本测试新的验收交接，复盘时与双人试跑比较。',
-			blueprintImprove: '本次没有进一步节省人工时间。先调整流程，再用原样本验证。',
-			blueprintReviewGap: '这次由人工完成验收。请调整流程并复跑，验证负责验收的岗位能独立交付。',
-			blueprintAdjustment: '这次要验证哪项调整？', blueprintComplete: '独立验收试跑已完成，人工耗时低于双人试跑。',
-			blueprintPaused: '项目已停止。恢复项目后可继续派发。', blueprintDecision: '查看待确认决策',
-			blueprintPmoHint: '试跑时，项目负责人会根据样本和验收结果自动推进。对外审批仍由你确认。关闭后你可在收件箱处理决策。',
-			blueprintPmoEnable: '想让项目负责人根据样本和验收结果推进试跑时开启。对外审批仍由你确认。',
-			blueprintLeadContact: '请在项目主对话联系团队负责人。',
-			blueprintProcessTitle: '试跑流程', blueprintPhaseSample: '样本', blueprintPhaseWork: '执行', blueprintPhaseReview: '验收', blueprintPhaseMeasure: '复盘', blueprintPhaseExpand: '扩编复跑',
-			blueprintSaveSample: '保存样本与基线', blueprintSaveAdjustment: '登记流程调整', blueprintSaveTime: '登记实际耗时', blueprintViewRecord: '查看试跑记录',
-			blueprintSampleNeeded: '待提供真实样本和手工基线', blueprintPrepared: '样本和基线已登记，等待派发',
-			blueprintWorkBy: '已派给 {name} 处理样本', blueprintReviewBy: '待 {name} 按清单验收',
-			blueprintActorFailed: '{name} 的会话出错，当前阶段等待恢复', blueprintViewMember: '查看成员',
-			blueprintDraftConfirmed: 'PMO 已依据验收确认草稿可用', blueprintTimeNeeded: '待登记本轮实际人工耗时', blueprintTimeQueued: '实际耗时已登记，等待复盘',
-			blueprintTimeRecorded: '已登记本轮人工耗时 {minutes} 分钟', blueprintBaselineProof: '手工基线 {minutes} 分钟', blueprintReviewProof: '验收 {done}/{total} 项',
-			blueprintAutoAdvance: 'PMO 将按已记录的证据推进', blueprintHumanAdvance: '待你确认下一阶段',
-			projectName: '项目名',
-			projectGoal: '目标',
-			goalList: '目标清单', goalFocus: '焦点', goalQueue: '排队', goalAwait: '等待负责人分解目标',
-			flowPlan: '流程编排', flowPreview: '预览流程', flowEdit: '修改内容', flowStart: '创建并启动',
-			flowGuide: '第一行写目标，下面每行写一步要交付的结果。预览后可以调整顺序和执行人。',
-			flowExample: '改进新用户注册\n列出注册失败的原因和复现步骤\n修复问题并补充回归测试\n用新账号验证注册，附测试记录',
-			flowCheck: '第一行写目标（最多 {title} 字），至少再写一步。', flowAssign: '选择执行人',
-			flowLimit: '请拆分流程，每次最多 {steps} 步，每步最多 {result} 字。', flowDuplicate: '有两个相同的步骤，请写清各自要交付的结果。',
-			flowReview: '默认依次执行。只有互不依赖、不会改动同一文件的步骤才选并行。下一组会等上一组全部验收通过。',
-			flowParallel: '并行执行', flowTogether: '让第 {range} 步并行', flowSplit: '从第 {n} 步拆开', flowNeed: '并行需 {n} 名成员',
-			flowWait: '等待第 {range} 步验收', flowJoin: '汇合 · 等第 {range} 步全部验收', flowConflict: '请为同组并行步骤选择不同的执行人。',
-			flowRunning: '同时推进', flowReset: '步骤有变动，已恢复依次执行。请重新确认可以并行的步骤。',
-			flowBusy: '当前还有任务未收尾，可以先预览。请等任务完成或取消后再启动新流程。',
-			flowPaused: '请先恢复「项目运行」再启动流程。', flowNoAgent: '请先添加或恢复可接单的团队成员。', flowReady: '流程已创建',
-			flowUp: '上移', flowDown: '下移', flowSteps: '步骤', flowRemove: '移除步骤',
-			flowPrevious: '前一页', flowNext: '后一页', flowCurrent: '定位当前步骤',
-			goalAdvice: 'PMO 下一步建议',
-			goalBlocked: '阻塞', goal_decision: '等你决定', goal_dependency: '等待前置任务 #', goal_failure: '成员运行失败',
-			goal_changes: '退回修改', goal_humanQa: '等你验收', goalUpdated: '目标更新',
-			workspace: '工作目录',
-			workspaceUnset: '这个项目还没有工作目录',
-			workspaceHint: '第一次交办前，选好团队要读写文件的项目文件夹。',
-			workspaceChangeHint: '换代码库或移动项目后，在这里指定新目录。后续任务会使用新目录，原文件不会搬走。',
-			workspaceChoose: '选择目录',
-			workspaceChange: '更换目录',
-			backgroundWork: '常驻任务',
-			backgroundWorkHint: '需要定时跟进时，在这里设置执行人和时间，也能查看长期记忆和待发通知。',
-			followups: '定时跟进',
-			projectMemory: '长期记忆',
-			notificationOutbox: '通知发件箱',
-			followupMember: '执行成员',
-			firstDue: '首次跟进时间',
-			repeatMinutes: '间隔分钟（留空为单次）',
-			recordId: '记录名称',
-			recordBody: '内容',
-			memoryInstruction: '常驻指令',
-			memoryPreference: '偏好',
-			memoryProgress: '任务进展',
-			memoryReference: '资料引用',
-			noRecords: '暂无记录',
-			deliveryPending: '等待送达',
-			deliveryDone: '已送达',
-			recordCancelled: '已取消',
-			timerScheduled: '已排期',
-			timerDone: '已唤醒',
-			nextDue: '下次跟进',
-			removeRecord: '移除',
-			editRecord: '编辑',
-			stateOn: '开', stateOff: '关', statePaused: '已暂停',
-			compactLabel: '精简交接',
-			compactHint: '接手任务时，成员先看上一步的验收结论和证据索引，按需查原文。关闭后恢复常规交接。',
-			compactEnable: '多人接力、资料较多时开启。成员先看上一步的验收结论和证据索引，需要时再查原文。',
-			pmoLabel: 'PMO 自动',
-			pmoHint: '项目负责人会代做常规决策并继续派活。想自己决定时关闭，待决事项会送到收件箱。',
-			pmoEnable: '不想每一步都手动确认时开启，让项目负责人代做常规决策并继续派活。',
-			routingHint: '在工作区继续这位成员的 DSH 会话，查看历史和任务。',
-			runLabel: '项目运行',
-			runStateHint: '想暂停派发新任务时点这里。正在执行的回合仍能完成并提交结果。',
-			runResumeHint: '准备继续工作时点这里，恢复自动派发并补发仍有效的任务通知。',
-			runStarted: '项目已启动：PMO 将在下一个巡检周期开工。',
-			runStopped: '已暂停自动派发，正在运行的回合可继续交单。',
-			handoffBtn: '生成交接文档',
-			handoffHint: '换人接手或复盘时，点击将你的指令和任务记录按时间整理成 Markdown 文档，保存到工作目录的 docs/ 下。',
-			handoffDone: '交接文档已生成：{path}',
-			cancelAllPending: '取消全部待处理（{n}）',
-			cancelAllHint: '批量取消当前全部待处理任务（逐卡取消并汇总结果）',
-			cancelAllDone: '批量取消完成：成功 {done} 个，失败 {failed} 个。',
-			working: '处理中…',
-			archiveProject: '归档项目',
-			archiveHint: '项目结束后，确认归档可将它移出工作台，保留记录和会话。至少要留一个未归档项目。',
-			archiveConfirmTitle: '归档项目',
-			archiveConfirmBody: '将「{name}」从工作台归档移除？账本保留、成员 DSH 会话不受影响。',
-			pmoEnabled: 'PMO 自动已开启。',
-			pmoDisabled: 'PMO 自动已关闭，决策回到收件箱。',
-			notifyTaskCreated: '已创建任务',
-			notifyTaskClaimed: '成员已认领任务',
-			notifyTaskSubmitted: '已交付，等待验收',
-			notifyTaskAccepted: '任务通过验收',
-			notifyTaskChanges: '任务已退回修改',
-			notifyThread: '任务讨论有新消息',
-			notifyInbox: '新的待办已进入收件箱',
-			notifyStream: '主对话有新消息',
-			streamUnseen: '{count} 条新消息',
-			notifyClose: '关闭通知',
-			workspaceRequired: '请先设置项目工作目录。',
-			workspaceSaved: '项目工作目录已保存。',
-			workspaceDialogTitle: '设置项目工作目录',
-			workspaceDialogHint: 'Project 的成员会在这个目录里执行 Task；多个 Project 用不同目录隔离。',
-			workspacePathPlaceholder: '例如 D:/work/my-project',
-			workspacePickUnavailable: '当前宿主的目录选择器不能用于此表单。请在「工作目录」中粘贴或输入完整路径。',
-			workspacePickFailed: '未能打开目录选择器。请重试，或在「工作目录」中粘贴或输入完整路径。',
-			workspaceBrowseTitle: '浏览工作目录',
-			workspaceBrowseHome: '主目录',
-			workspaceBrowseParent: '上一级',
-			workspaceBrowseChoose: '使用当前目录',
-			workspaceBrowseEmpty: '此目录没有子目录。',
-			workspaceBrowseTruncated: '仅显示宿主返回的部分目录。',
-			workspaceBrowseError: '未能读取目录。{message}',
-			workspaceNewFolder: '新建目录',
-			workspaceFolderName: '目录名称',
-			workspaceCreateFolder: '创建并使用',
-			workspaceCancelFolder: '取消新建',
-			workspaceCreateFolderError: '未能创建目录。{message}',
-			workspaceSave: '保存目录',
-			projectCreate: '创建项目',
-			projectStart:'创建并交办', projectOnly:'仅创建项目', projectMore:'名称和团队', projectIdea:'你想让团队完成什么？',
-			projectIdeaHint:'例如，做一个手机上也好用的预约页面，提交后能查看预约记录。',
-			projectAutoName:'根据目标自动命名', projectResume:'项目已创建，交办回执未确认。原内容已保留，点「派任务」重试。',
-			projectCreated: '已创建项目 {name}。',
-			projectBackToStart:'返回交办', projectReadRetry:'重新读取项目',
-			projectReadFailed:'项目「{name}」已创建，但暂时无法打开。重新读取不会重复创建或交办。{message}',
-			projectStarted:'已创建项目「{name}」并交办首条任务。',
-			projectCreateRetry:'未能确认项目是否已创建。保留原内容重试即可，不会重复创建。',
-			projectSwitched: '已切换项目。',
-			addAgentTitle: '添加成员',
-			memberName: '名字',
-			memberRole: '职责',
-			memberPrompt: '初始指令（可选）',
-			memberPromptHint: '例如：任务 #1 已待验收，读 tasks 后独立验收。',
-			memberPreset: '运行配方',
-			presetStandard: '标准模式',
-			presetPtc: 'PTC 模式',
-			presetMinimal: '极简模式',
-			presetCordis: '创造模式',
-			memberProvider: '模型提供商',
-			memberModel: '模型',
-	memberReasoning: '推理等级',
-	memberReasoningDefault: '跟随模型默认',
-	memberReasoningNone: '该模型没有声明推理档位；在 DSH 提供商设置里为它配置 reasoningEfforts 后，这里才会出现可选档位',
-	memberReasoningError: '推理等级读取失败：{message}',
-	memberReasoningAsk: '为 {model} 选择推理等级',
-			memberProviderDefault: '跟随系统默认',
-			memberModelDefault: '跟随系统默认',
-			memberNoProviders: 'DSH 暂未提供可用模型',
-			memberModelsLoading: '正在读取 DSH 模型目录…',
-			memberModelsError: '无法读取 DSH 模型目录，仍可使用系统默认模型。',
-			memberNoModels: '该提供商暂无模型',
-			memberOwner: '设为 Project owner',
-			memberCreate: '创建并激活',
-			memberCopy: '复制成员',
-			memberCopyFrom: '复制自「{name}」：沿用角色、人格、运行配方、模型、输出上限与技能；笔记、会话与任务不带。',
-			talentMarket: '人才市场',
-			talentCustom: '自定义',
-			talentSearch: '搜索名字、岗位、技能…',
-			talentAll: '全部',
-			talentMatches: '匹配 {shown} / {all} 位', talentReset: '清除筛选',
-			talentHire: '招聘',
-			talentCreate: '新建人才',
-			tcHint: '填好职责与性格，按需装几份技能，存成可复用的人才。',
-			tcName: '名号', tcRole: '岗位', tcDuty: '职责', tcCategory: '分类', tcTags: '标签', tcTagsHint: '逗号分隔', tcPersonality: '性格', tcPersonalityHint: '它怎么做事、什么风格',
-			tcSkills: '技能', tcEmpty: '还没装技能（可选）', tcAddExisting: '从已有装', tcWriteOwn: '自写一份', tcImport: '导入 .md', tcPick: '选一个已有技能…', tcAdd: '加入', tcRemove: '移除',
-			tcImportSkill: '导入技能', tcImportSkillFiles: '导入 .md / ZIP / .skill', tcImportSkillType: '请选择 .md、ZIP 或 .skill 文件。',
-			tcSkillName: '技能名（英文/数字/-）', tcSkillBody: '技能正文（SKILL.md）', tcSkillDup: '已经装了同名技能', tcSave: '存为我的人才', tcSaving: '保存中…',
-			tcHostAdd: '添加 DSH 技能', tcHostPick: '选择已安装的技能', tcHostEmpty: '没有可添加的已安装技能', tcHostUnavailable: 'DSH 技能目录暂不可用，请确认宿主已加载技能服务后重试。',
-			tcHostFolder: '导入文件夹', tcHostArchive: '导入 ZIP / .skill', tcHostUserRoot: '完整技能包将安装到 DSH 个人技能目录。', tcHostProjectRoot: '完整技能包将安装到成员工作区的 DSH 技能目录。',
-			tcHostNoRoot: '请先在文渊阁设置成员或项目的工作目录。',
-			tcHostFolderType: '请选择包含 SKILL.md 的技能文件夹。', tcHostArchiveType: '请选择 .zip 或 .skill 文件。', tcHostPackLarge: '技能包超过上传容量上限，请精简资源后重试。',
-			tcHostImporting: '正在安装技能包…', tcHostImportFailed: '技能包导入失败（{error}）',
-			tcHostConflict: '技能 {name} 已存在或正在导入。可以从已安装技能中选择。', tcHostUnseen: 'DSH 未在目标目录识别到 {name}，请检查同名技能后重试。',
-			memberSaveAsTalent: '存为人才', tcFromMember: '从成员「{name}」存出：沿用它此刻的岗位、职责、性格与技能，可先修改再保存。', tcModelKept: '沿用模型：{model}', tcMissing: '这些技能找不到正文，没有带上：{skills}', tcDraftFailed: '读取成员草稿失败：{error}',
-			teamManagement: '团队管理', teamManageGoal: '管理当前项目成员，或为新项目准备团队预设。', teamActiveProject: '当前项目成员', teamPickProject: '切换活动项目以管理成员', teamNoActiveProject: '请选择一个未归档的项目。', teamPresets: '团队预设', teamPresetHint: '预设用于新建项目，不会更改已创建的项目。', teamNoPresets: '没有可用的团队预设。',
-			projectTeam: '团队', teamCompose: '组一个新团队', teamComposeTitle: '组队', teamComposeHint: '从人才里挑人组队：同一人才可以招多位，给其中一位定为负责人（新项目的主理人）。', teamName: '团队名', teamDesc: '说明', teamMembers: '成员', teamPick: '从人才里挑人', teamAdd: '加入', teamLead: '负责人', teamEmptyPick: '还没挑人', teamSave: '保存团队', teamBack: '返回', teamDelete: '删除这个团队', teamDeleteConfirm: '删除自建团队「{name}」？团队文件会被删除，已用它建的项目和其中成员不受影响。', teamLoadFailed: '团队列表读取失败：{error}',
-			talentEmpty: '没有符合条件的人才。',
-			talentLoading: '正在读取人才市场…',
-			talentLoadFailed: '人才市场读取失败：{error}',
-			talentSkills: '技能：{skills}',
-			talentUser: '自建',
-			avatarTitle: '头像', avatarGender: '性别', avatarAge: '年龄', avatarRace: '种族', avatarArt: '画风', avatarHint: '头像按名字在本机生成（hash-avatar，自动更新到 npm 最新版）；改名会换一张脸，参数不变。',
-			avatar_southasian: '南亚人', avatar_seasian: '东南亚人', avatar_mideast: '中东人', avatar_latino: '拉丁裔', avatar_indigenous: '原住民', avatar_pacific: '太平洋岛民', avatar_elf: '精灵', avatar_orc: '兽人', avatar_goblin: '哥布林', avatar_troll: '巨魔', avatar_vampire: '吸血鬼', avatar_zombie: '僵尸', avatar_mummy: '木乃伊', avatar_oni: '鬼', avatar_tengu: '天狗', avatar_demon: '恶魔', avatar_angel: '天使', avatar_fairy: '仙子', avatar_mermaid: '人鱼', avatar_jinn: '灯神', avatar_dragon: '龙', avatar_kitsune: '九尾狐', avatar_qilin: '麒麟', avatar_phoenix: '凤凰', avatar_unicorn: '独角兽', avatar_nian: '年兽', avatar_tanuki: '狸猫', avatar_yeti: '雪怪', avatar_werewolf: '狼人', avatar_golem: '魔像', avatar_ghost: '幽灵', avatar_skeleton: '骷髅', avatar_slime: '史莱姆', avatar_cat: '猫', avatar_dog: '狗', avatar_fox: '狐狸', avatar_wolf: '狼', avatar_tiger: '老虎', avatar_lion: '狮子', avatar_leopard: '豹', avatar_panda: '熊猫', avatar_redpanda: '小熊猫', avatar_bear: '熊', avatar_koala: '考拉', avatar_raccoon: '浣熊', avatar_rabbit: '兔子', avatar_mouse: '老鼠', avatar_hamster: '仓鼠', avatar_hedgehog: '刺猬', avatar_capybara: '水豚', avatar_monkey: '猴子', avatar_ox: '牛', avatar_horse: '马', avatar_zebra: '斑马', avatar_giraffe: '长颈鹿', avatar_deer: '鹿', avatar_goat: '山羊', avatar_sheep: '绵羊', avatar_pig: '猪', avatar_elephant: '大象', avatar_snake: '蛇', avatar_frog: '青蛙', avatar_octopus: '章鱼', avatar_owl: '猫头鹰', avatar_penguin: '企鹅', avatar_rooster: '公鸡', avatar_chick: '小鸡', avatar_duck: '鸭子', avatar_parrot: '鹦鹉', avatar_bee: '蜜蜂', avatar_cyborg: '赛博格', avatar_android: '仿生人', avatar_hologram: '全息影像', avatar_robot: '机器人', avatar_ai: 'AI', avatar_alien: '外星人', avatar_insectoid: '虫族', avatar_mushroom: '蘑菇', avatar_pumpkin: '南瓜', avatar_snowman: '雪人', avatar_cactus: '仙人掌', avatar_star: '星星', avatar_any: '随机', avatar_art_flat: '扁平', avatar_art_pixel: '像素', avatar_art_ink: '水墨', avatar_art_comic: '漫画', avatar_art_sketch: '素描', avatar_art_neon: '霓虹', avatar_art_pop: '波普', avatar_art_mood: '心情', avatar_art_watercolor: '水彩', avatar_art_glitch: '故障', avatar_group_human: '人类', avatar_group_fantasy: '奇幻与神话', avatar_group_animal: '动物', avatar_group_scifi: '科幻与奇物', avatar_group_other: '其它',
-			avatar_male: '男', avatar_female: '女', avatar_neutral: '中性', avatar_baby: '婴儿', avatar_teen: '少年', avatar_youth: '青年', avatar_middle: '中年', avatar_old: '老年', avatar_asian: '黄种人', avatar_white: '白人', avatar_black: '黑人', avatar_brown: '棕色人种', avatar_auto: '不指定',
-			profileTabBasic: '资料', profileTabModel: '模型', profileTabSkills: '技能', profileTabCollab: '协作与管理', profileNotes: '备忘', profileNotesEmpty: '还没有备忘。', profileSkillsEmpty: '还没装技能；在下面填技能名加一个，或到人才市场招已带技能的人才。',
-			teamPickDetail: '人才简介', teamPickDetailEmpty: '选择一位人才查看简介，再点「加入」添加到团队。', teamLeadMark: '负责人', projectTeamMembers: '团队成员 · {n} 位',
-			peopleModelBatch: '批量配置模型', peopleModelTitle: '配置模型', peopleModelHint: '选中的成员在其所在的全部项目里改用这个模型；之后仍可在成员资料里单独改。', peopleModelPick: '应用到 {n} 位', peopleModelAll: '全选', peopleModelNone: '全不选', peopleModelApply: '应用', peopleModelNeed: '先选模型', peopleModelDone: '已为 {people} 位成员配置 {model}（成功 {done} 处，失败 {failed} 处）。',
-			talentOfficial: '在线', catalogNone: '在线人才库：未同步（当前用插件内置）', catalogAt: '在线人才库：v{version} · {time} 同步', catalogSync: '同步在线库', catalogSyncing: '同步中…', catalogSyncHint: '从官方在线人才库（npmmirror / jsDelivr）取最新的人才与团队；逐文件校验，失败不影响现有的。你自建或改过的人才不受影响。', catalogUpdated: '已同步到 v{version}（{files} 个文件）。', catalogLatest: '已是最新 v{version}。', catalogFailed: '同步失败：{error}', catalogClear: '退回内置', catalogClearConfirm: '删掉本机的在线人才库，退回插件内置版本？你自建或改过的人才不受影响。',
-			talentFork: '复制为可编辑', talentForkHint: '把这位内置人才复制成你自己的副本（同名遮盖内置），之后可装技能、进化技能；已招的成员下次激活就用副本。', talentForked: '已改', talentRestore: '恢复内置', talentRestoreConfirm: '删掉「{name}」的可编辑副本，恢复内置版？副本里装的、进化过的技能都会丢弃。', skillEvolve: '进化', skillEvolveHint: '让这位成员用 SkillOpt 优化这份技能：诊断最弱一维、改写、评审官盲评，好就保留，不好回退。', skillEvolveSent: '已私信 {name} 进化技能「{skill}」。', skillEvolveForked: '内置人才「{talent}」已复制为可编辑副本，并已私信 {name} 进化技能「{skill}」。', skillEvolveFailed: '技能进化没发出去：{error}',
-			talentHint: '点击「招聘」后可以调整名字、模型和技能，确认后才会加入项目。',
-			memberHireFrom: '招自人才市场「{name}」v{version}：带入岗位、职责、人格与技能，可先修改再创建。',
-			dutyLead: '主理人',
-			dutyQa: '验收',
-			dutyExecutor: '执行',
-			memberAdding: '正在创建…',
-			memberAdded: '成员已创建并激活。',
-			cancel: '取消',
-			dialogConfirm: '确定',
-			reseatSession: '重置会话',
-			reseatConfirm: '将关闭该成员的旧会话，并在当前项目工作目录里重建一个新会话（旧会话的 cwd 是创建时钉死的，无法原地修改）。确定？',
-			reseatDone: '会话已在当前项目工作目录重建。',
-			decisionNotePlaceholder: '补充说明（选填，随决定记入任务记录）',
-			decisionFollowUp: '看项目进展',
-			followUpMissing: '主对话里还没有决策之后的新消息。',
-			riskTitle: '风险清单',
-			riskBlocked: '受阻',
-			riskStaleHours: '待决 {n} 小时',
-			riskCounts: '受阻 {blocked} · 失败 {failures} · 待决超时 {stale}',
-			followUpMissing: '主对话里还没有决策之后的新消息。',
-			permissionBadge: '完全权限',
-			permissionNote: '该成员以完全权限、只在本项目的工作目录里运行。请只在可信目录创建项目。',
-			obTitle: '开工三步',
-			obStep1: '选择团队读写文件的目录',
-			obStep1Done: '工作目录已就绪',
-			obStep2: '为项目添加成员', obTeamReady: '团队已有 {n} 位成员',
-			obStep3: '在下方输入你想要的结果',
-			obExample: '把这次回归里失败的三条都修了',
-			obFill: '填入示例',
-			teamQuiet: '暂无需要你处理的事项',
-			teamBusy: '{n} 项任务进行中',
-			teamNeedsYou: '待你处理 {n} 件',
-			teamBlocked: '{n} 项等待前置任务',
-			failureAuth: 'API key 无效或没有权限',
-			failureBilling: '账户余额或配额不足',
-			failureRateLimit: '请求太频繁，被限流',
-			failureNetwork: '网络连接失败',
-			failureServer: '模型服务端出错',
-			failureModelUnavailable: '指定模型不存在或不可用',
-			failureContextOverflow: '上下文超出模型窗口',
-			failurePolicy: '内容被安全策略拒绝',
-			failureUnknown: '未知失败',
-			failureSession: '会话不可续接，已停止自动重建（请手动重建）',
-			shortcutTitle: '键盘快捷键',
-			shortcutInbox: '收件箱',
-			shortcutBoard: '任务看板',
-			shortcutPeople: '跨项目人员',
-			shortcutFind: '快速查找',
-			shortcutHome: '对话',
-			shortcutComposer: '聚焦输入框',
-			shortcutClose: '关闭线程 / 浮层',
-			close: '关闭',
-			memberProfileTitle: '成员资料',
-			memberProfileTitleName: '成员资料 · {name}',
-			memberProfileMeta: '{status} · 资料 v{version} · 蒸馏 v{distill}',
-			memberPersonality: '个性 / 工作方式',
-			memberSkills: '技能',
-			memberNotes: '最近备忘',
-			memberMaxTokens: 'Max tokens',
-			qaRequired: '需要 QA 验收',
-			qaChecklist: 'QA 检查清单',
-			notePlaceholder: '加一条备忘…',
-			skillPlaceholder: '加一个技能，如 nuwa-skill',
-			messagePlaceholder: '发消息给 {name}，无需 @…',
-			addNote: '加备忘',
-			addSkill: '加技能',
-			retry: '重试',
-			retried: '已重试并重新激活。',
-			save: '保存',
-			saving: '保存中…',
-			redistill: '重新蒸馏',
-			leaveTeam: '离开团队',
-			leaveConfirm: '离开团队后成员会进入人才库，遗留任务会列出来等待接手。确定？',
-			leftTeam: '已进入人才库；遗留任务 {n} 张，等待接手。',
-			leftTeamHanded: '已进入人才库；{n} 张遗留任务已交给继承人。',
-			successor: '遗留工作交给',
-			noSuccessor: '暂不指定（留在看板等待接手）',
-			recruited: '已从人才库重新招募。',
-			talentPoolCount: '人才库 {n}',
-			talentPool: '人才库',
-			recruit: '重新招募',
-			profileSaved: '成员资料已保存，下一次唤醒生效。',
-			profileDistilled: '已重新蒸馏并记录新版本。',
-			discussSent: '消息已保存，投递状态见消息旁。',
-			submittedRefreshFailed: '已提交，暂时无法刷新工作区。请稍后刷新，无需重复发送。',
-			delivery_workspace: '等待设置工作目录，保存后自动送达',
-			delivery_queued: '正在投递给负责人',
-			delivery_delivered: '已送达负责人',
-			delivery_memory: '内存紧张，恢复后自动投递',
-			delivery_paused: '项目已停止，启动后自动投递',
-			delivery_capacity: '正在等待空闲执行名额',
-			delivery_retrying: '暂未送达，将自动重试。请检查 DSH 默认模型和子智能体服务',
-			delivery_failed: '未送达负责人，请检查负责人状态和模型配置后重发',
-			taskSent: '已创建 Task。',
-			sendFailed: '发送失败：{message}',
-			duplicateTask: '相同 Task 已存在（#{number}），已为你打开它。',
-			qaNeedsChecklist: 'QA Task 至少需要一条验收清单。',
-			inboxUnread: '收件箱，{n} 条未读',
-			dismiss: '关闭提示',
-			crashTitle: '工作台渲染失败',
-			noProject: '未选择项目',
-			projectBack:'返回 {name}', teamPeople:'跨项目人员', teamMembersTab:'项目成员',
-			agentsScope: '本项目成员',
-			people: '人员',
-			peopleTitle: '人员池',
-			peopleEmpty: '还没有成员；先在项目里添加。',
-			peopleGoal: '按人汇总各项目里的成员：看负载、配置模型、跳到所在项目。',
-			peopleProjects: '{n} 个项目',
-			refresh: '刷新',
-			peopleActiveTasks: '{n} 个活跃任务',
-			peopleFailure: '最近失败 ×{n}',
-			peopleOpenProject: '打开项目',
-			peopleLoadFailed: '人员池加载失败：{message}',
-			irreversibleBadge: '不可撤回',
-			pendingTitle: '等你验收（跨项目）',
-			eventHistoryTitle: '任务事件历史',
-			markdownCopy: '复制',
-			markdownCopied: '已复制',
-			markdownFootnotes: '脚注',
-			centerPreviousSubmission: '上一次提交（按时间关联）',
-			centerReference: '引用记录',
-			centerRecordDetail: '查看核对明细',
-			centerSent:'已交给团队，可在这里继续。', centerNew:'另起交办', centerReviewTarget:'请带上一个待审任务的编号，例如「#2 复验通过」。',
-			centerCheck:'请核对下列验收项，完成后输入「已逐项核对，复验通过」。', centerIrreversible:'这张任务含不可逆操作，请核对后在结论末尾写「确认不可逆操作」。',
-			centerReviewHint:'可输入「退回修改，」并说明原因，或输入「复验通过」。',
-			centerRuns:'执行会话',centerSharedRun:'多任务共同使用',centerSessionGap:'部分会话原始记录不可用。',
-			centerReviewChanged:'写这句话时任务版本变了。请先核对最新提交，再发送结论。',
-			centerDraftMoved:'任务已切换，草稿未发送。请回到原任务，或在指令开头写明目标编号（如 #2）。',
-			centerAnswer:'直接输入选项，或用「答：」写自己的答案。',
-			eventHistoryEmpty: '该任务暂无关联事件。',
-			aliasTitle: '同人绑定',
-			aliasSourcePlaceholder: '另一个名字',
-			aliasTargetPlaceholder: '并到这个人',
-			aliasBind: '绑定',
-			aliasHint: '绑定后两个名字在人员池合并为同一行。',
-			aliasRequired: '请先填写要合并的名字。',
-			aliasSaved: '已把「{name}」并到「{person}」。',
-			teamBusyN: '在做 ×{n}',
-			pendingAcceptanceN: '待验收 ×{n}',
-			archivedCount: '已归档 {n}',
-			personModelBtn: '配置模型',
-			modelCatalogEmpty: '模型目录为空：请先在 DSH 设置里配置可用的 LLM 端点。',
-			q1Title: '需要你',
-			q2Title: '团队在做',
-			q3Title: '等待受阻',
-			q4Title: '最近完成',
-			q1Def: '现在哪件事非你不可？',
-			q2Def: '团队现在在推进什么？',
-			q3Def: '卡在哪、在等谁？',
-			q4Def: '最近成了什么？',
-			q1Empty: '没有需要你的事',
-			q2Empty: '团队当前空闲',
-			q3Empty: '没有卡住的事',
-			q4Empty: '还没有完成',
-			viewAll: '查看全部',
-			quadrantMeta: 'Host 投影 · 事件流已连接（{time}）',
-			overviewAccepted: '近 7 天验收', overviewFirstPass: '一次验收通过率', overviewCycle: '认领至验收中位耗时', overviewAttention: '待你处理',
-			qualityTitle: '交付成本与验收质量', qualityWeek: '近 7 天', qualityPrevious: '前 7 天', qualityLifetime: '全部历史', qualityPeriod: '统计范围',
-			qualityInput: '未缓存输入 token', qualityOutput: '输出 token', qualityWait: '首次验收等待', qualityRework: '返工率',
-			noticesTitle: '任务提醒与后续操作', noticesCoverage: '共 {total} 条提醒，可辨认当时操作卡的有 {knownFocus} 条，其中 {crossCard} 条跨卡。{withAction} 条之后观测到同一会话操作目标卡，{missingSession} 条缺少会话。', noticeFocus: '提醒前最后操作', noticeTarget: '目标卡', noticeNext: '目标卡首次工具调用', noticeDelay: '距提醒', noticeUnknown: '未观测到', noticeReadRule: '最近 20 条送达记录。工具调用可包含失败尝试，多条提醒可能对应同一次操作。',
-			qualityTask: '验收通过的任务', qualityMore: '显示更多任务', qualityFail: '无法读取交付统计',
-			qualityCoverage: '按有用量的通过任务取均值，覆盖 {n}/{total} 张',
-			qualityWaitSample: '首次提交到首次结论的中位数，已评 {n}/{total} 张',
-			qualityAttempts: '退回 {n} / 提交 {total} 轮，待评 {pending} 轮',
-			qualitySources: '已读 {read} 个会话（含子会话），缺失绑定 {missing} 个，读取失败 {failed} 个。本期另有 {missingSteps} 个步骤缺少用量。',
-			usageTitle: '本期项目用量', usageScope: '统计范围', usageSteps: '计量步骤', usageProject: '项目已记录', usageUnassigned: '其中未归属单卡',
-			usageCached:'缓存命中',usageSum:'总 Token',usageAfter:'其中关联任务已验收',usageShared:'跨卡共享用量（已计入项目总量）',
-			usageNoRef: '未识别到任务编号', usageMulti: '回合涉及多张任务', usageUnknown: '任务编号不在本项目', usageEmpty: '本期没有收到有效的用量记录。',
-			usageIncomplete: '回合尚无结束记录，暂未归属',
-			usageTimeouts: '其中 {n} 次请求超时，未计入总量。供应商可能已计费，请核对供应商用量记录。',
-			qualityOffline: '会话存储暂不可用，任务用量未知。', qualityDetails: '逐卡明细 · {n} 张通过',
-			qualityRule: '用量累计至该卡通过时，仅计能归到该卡的已结束回合。破折号表示缺少记录。',
-			noticeReason: '提醒原因', notice_thread_reply: '讨论回复', notice_changes_requested: '验收退回', notice_review_requested: '请求验收', notice_pmo_dispatch: '派工', noticeReleased: '前置卡 #{n} 已通过', noticeBlocked: '前置卡待完成',
-			qualityPartial: '另有 {n} 步缺用量', qualityRange: '截至 {date}',
-			overviewSample: '近 7 天 {n} 个有记录的验收', overviewMinutes: '{minutes} 分钟', overviewDelivery: '交付流程', overviewAsOf: '统计截至 {time}',
-			overviewCollaboration: 'AI 协作', overviewDelivered: '交付 {n}', overviewReviewed: '验收 {n}', overviewActive: '在手 {n}',
-			overviewDaily: '近 7 天验收交付', overviewDailyValue: '{date} 前 24 小时内验收 {n} 项', overviewSkills: '已配置技能 {skills}',
-			overviewEvidence: '近期验收证据', overviewEvidenceCount: '{n} 条证据', overviewEmptyEvidence: '任务通过验收后，提交的证据会在这里显示。',
-			overviewAttentionTitle: '需要处理的事项',
-			overviewProgress: '项目进展', overviewQuality: '成本与质量', overviewProof: '验收证据',
-			q4Total: '最近 {n} 条 / 共 {m} 条',
-			catReview: '待验收',
-			catIrreversible: '不可撤回',
-			catDecision: '决策',
-			catOwnerBlocked: '负责人处理',
-			catInProgress: '进行中',
-			catHandoff: '等交接',
-			catBlocked: '受阻',
-			catStalled: '停滞',
-			catDone: '已完成',
-			waitOn: '等 {ref}',
-			waitDependency: '依赖未完成',
-			quadrantMissing: '该条目对应的 Task 不在当前数据里。',
-			filterLabel: '筛选：{name}',
-			filterClear: '清除筛选',
-			filterInboxExtra: '另有 {n} 条收件箱决策项',
-			filterInboxTitle: '需要你处理 {n} 条',
-			filterInboxBody: '这些是收件箱决策，不是 Task；去收件箱逐条处理。',
-			filterInboxAction: '打开收件箱',
-			filteredEmptyTitle: '这个筛选下没有任务',
-			filteredEmptyBody: '清除筛选后可看到全部任务。',
-			itemCount: '{n} 项',
-			doneTitle: '完成信息',
-			doneAt: '完成于 {time}',
-			acceptedBy: '验收人 {name}',
-			evidenceCount: '证据 {n} 条',
-			doneNoInfo: '完成信息未记录',
-		};
-		const en = {
 			acceptNextInput: 'Use next suggestion',
 			followupAction: 'Engineering suggestions',
 			engineeringPending: 'Evaluating engineering suggestions…',
@@ -887,7 +189,7 @@ window.__ModuleLoader__.load({
 			projectFind: 'Find a project by name', projectNoMatch: 'No matching projects',
 			findOpen:'Quick find', findHint:'Project, #task, title, member or action',
 			findTask:'Tasks', findMember:'Members', findPlace:'Shortcuts', findHere:'Current project',
-			findNone:'No results. Try another keyword.', findKeys:'↑ ↓ Select　Enter Open　Esc Close',
+			findNone:'No results. Try another keyword.', findKeys:'↑ ↓ Select  Enter Open  Esc Close',
 			projectBasics: 'Project settings', projectGoalHint: 'What should the team deliver? You can also ask in the main chat later.',
 			projectNameHint: 'Choose a recognizable name', projectOptional: 'Optional',
 			agentsAria: 'Agents',
@@ -1207,7 +509,7 @@ window.__ModuleLoader__.load({
 			tcSkillName: 'Skill name (a-z, 0-9, -)', tcSkillBody: 'Skill body (SKILL.md)', tcSkillDup: 'That skill name is already staged', tcSave: 'Save as my talent', tcSaving: 'Saving…',
 			tcHostAdd: 'Add DSH skill', tcHostPick: 'Choose an installed skill', tcHostEmpty: 'No installed skills to add', tcHostUnavailable: 'The DSH skill catalog is unavailable. Make sure the host skill service is running, then try again.',
 			tcHostFolder: 'Import folder', tcHostArchive: 'Import ZIP / .skill', tcHostUserRoot: 'Skill packages will be installed in your DSH user skill directory.', tcHostProjectRoot: 'Skill packages will be installed in the member workspace’s DSH skill directory.',
-			tcHostNoRoot: 'Set an existing workspace for the member or project in Wenyuan.',
+			tcHostNoRoot: 'Set an existing workspace for the member or project in Wenyuan Pavilion.',
 			tcHostFolderType: 'Choose a skill folder that contains SKILL.md.', tcHostArchiveType: 'Choose a .zip or .skill file.', tcHostPackLarge: 'This package exceeds the upload size limit. Reduce its size and try again.',
 			tcHostImporting: 'Installing skill package…', tcHostImportFailed: 'Skill package import failed ({error})',
 			tcHostConflict: '{name} is already installed or being imported. Choose it from the installed skills.', tcHostUnseen: 'DSH could not resolve {name} in the selected directory. Check for a skill with the same name and try again.',
@@ -1434,6 +736,871 @@ window.__ModuleLoader__.load({
 			acceptedBy: 'Accepted by {name}',
 			evidenceCount: '{n} evidence items',
 			doneNoInfo: 'No completion details recorded',
+			avatar_southasian: 'South Asian',
+			avatar_seasian: 'Southeast Asian',
+			avatar_mideast: 'Middle Eastern',
+			avatar_latino: 'Latino',
+			avatar_indigenous: 'Indigenous',
+			avatar_pacific: 'Pacific Islander',
+			avatar_elf: 'Elf',
+			avatar_orc: 'Orc',
+			avatar_goblin: 'Goblin',
+			avatar_troll: 'Troll',
+			avatar_vampire: 'Vampire',
+			avatar_zombie: 'Zombie',
+			avatar_mummy: 'Mummy',
+			avatar_oni: 'Oni',
+			avatar_tengu: 'Tengu',
+			avatar_demon: 'Demon',
+			avatar_angel: 'Angel',
+			avatar_fairy: 'Fairy',
+			avatar_mermaid: 'Mermaid',
+			avatar_jinn: 'Jinn',
+			avatar_dragon: 'Dragon',
+			avatar_kitsune: 'Kitsune',
+			avatar_qilin: 'Qilin',
+			avatar_phoenix: 'Phoenix',
+			avatar_unicorn: 'Unicorn',
+			avatar_nian: 'Nian',
+			avatar_tanuki: 'Tanuki',
+			avatar_yeti: 'Yeti',
+			avatar_werewolf: 'Werewolf',
+			avatar_golem: 'Golem',
+			avatar_ghost: 'Ghost',
+			avatar_skeleton: 'Skeleton',
+			avatar_slime: 'Slime',
+			avatar_cat: 'Cat',
+			avatar_dog: 'Dog',
+			avatar_fox: 'Fox',
+			avatar_wolf: 'Wolf',
+			avatar_tiger: 'Tiger',
+			avatar_lion: 'Lion',
+			avatar_leopard: 'Leopard',
+			avatar_panda: 'Panda',
+			avatar_redpanda: 'Red Panda',
+			avatar_bear: 'Bear',
+			avatar_koala: 'Koala',
+			avatar_raccoon: 'Raccoon',
+			avatar_rabbit: 'Rabbit',
+			avatar_mouse: 'Mouse',
+			avatar_hamster: 'Hamster',
+			avatar_hedgehog: 'Hedgehog',
+			avatar_capybara: 'Capybara',
+			avatar_monkey: 'Monkey',
+			avatar_ox: 'Ox',
+			avatar_horse: 'Horse',
+			avatar_zebra: 'Zebra',
+			avatar_giraffe: 'Giraffe',
+			avatar_deer: 'Deer',
+			avatar_goat: 'Goat',
+			avatar_sheep: 'Sheep',
+			avatar_pig: 'Pig',
+			avatar_elephant: 'Elephant',
+			avatar_snake: 'Snake',
+			avatar_frog: 'Frog',
+			avatar_octopus: 'Octopus',
+			avatar_owl: 'Owl',
+			avatar_penguin: 'Penguin',
+			avatar_rooster: 'Rooster',
+			avatar_chick: 'Chick',
+			avatar_duck: 'Duck',
+			avatar_parrot: 'Parrot',
+			avatar_bee: 'Bee',
+			avatar_cyborg: 'Cyborg',
+			avatar_android: 'Android',
+			avatar_hologram: 'Hologram',
+			avatar_robot: 'Robot',
+			avatar_ai: 'AI',
+			avatar_alien: 'Alien',
+			avatar_insectoid: 'Insectoid',
+			avatar_mushroom: 'Mushroom',
+			avatar_pumpkin: 'Pumpkin',
+			avatar_snowman: 'Snowman',
+			avatar_cactus: 'Cactus',
+			avatar_star: 'Star',
+			avatar_any: 'Random',
+		};
+		const en = {
+			acceptNextInput: 'Use next suggestion',
+			followupAction: 'Engineering suggestions',
+			engineeringPending: 'Evaluating engineering suggestions…',
+			engineeringDuplicate: 'The suggestion matches the predicted message',
+			engineeringEmpty: 'No engineering suggestion passed validation this turn',
+			engineeringFailed: 'Evaluation did not finish. Refresh to retry',
+			preferredAction: 'Recommended',
+			chooseAction: 'Choose a suggestion to edit in the composer',
+			refreshNextInput: 'Refresh with the model (may use tokens across multiple requests)',
+			directUsage: 'Additional model usage · All sessions and projects in this profile · Last 7 days',
+			directScope: 'Direct plugin calls are separate from project turns. The latest 100 calls are listed below. Missing usage is shown as —. Totals use the provider’s cache accounting.',
+			directSummary: '{calls} calls · {tokens} known tokens · {missing} missing usage',
+			directEmpty: 'No direct calls recorded in the last 7 days.', directUnavailable: 'Plugin usage records unavailable.',
+			directSource: 'Source', directWhen: 'Time', directStatus: 'Result', directModel: 'Model', directMs: 'Time (ms)', directCache: 'Cache read',
+			directInput: 'Uncached input', directWrite: 'Cache write',
+			direct_catch_up:'Session open',direct_live:'Turn update',direct_manual:'Manual refresh',direct_pmo:'PMO advice',direct_board:'Member update',direct_distill:'Distillation',
+			direct_prediction:'Prediction',direct_goal:'Goal',direct_decision:'Decision',direct_digest:'Digest',direct_review:'Review',direct_draft:'Draft',direct_assessment:'Assessment',direct_rule:'Project rules',
+			preparingNextInput: 'Preparing a suggestion…',
+			humanIntentReview:'Session review', intentChanges:'Revisions', intentLimits:'Constraints', intentOpen:'Unresolved', intentExtract:'Source excerpt',
+			panel: 'Wenyuan Pavilion',
+			sessionBoard: 'Open Wenyuan Pavilion board',
+			sessionProjectBoard: 'Open board for {project}',
+			back: 'Back',
+			inbox: 'Inbox',
+			board: 'All tasks',
+			projects: 'Projects',
+						main: 'Main',
+			boardTab: 'Board',
+			centerTab:'Task center', centerInput:'Find a task or tell the team what you need', centerFind:'Find', centerAgent:'Assignee', centerProgress:'Progress', centerReview:'Review', centerEvidence:'Evidence', centerPassed:'Passed first review', centerRepassed:'Passed re-review', centerFirst:'First review', centerRecheck:'Awaiting re-review', centerChanges:'Changes requested', centerDispatchHint:'No matching task. Send this request to the team.', centerSource:'Source instruction', centerRelated:'Related tasks', centerHistoryError:'Could not load the task history. Retry.',
+			tabSituation: 'Overview',
+			tabsAria: 'Project views',
+			composer: 'Message the project lead, @ others to notify them too. Paste or drop images and files',
+			attachAdd: 'Add images or files',
+			attachRemove: 'Remove {name}',
+			attachUploading: 'Attachments are still uploading; send again in a moment.',
+			attachFailed: 'Upload of “{name}” failed: {message}',
+			attachDrop: 'Drop to attach images or files',
+			attachTaskMode: 'Attachments go with discussion messages; task mode sends none.',
+			quickTask: 'Assign task', quickHelp: 'Describe the goal and acceptance criteria. The lead will break down and assign the work.',
+			slotsTitle:'Concurrency and queue', slotsRunning:'Running', slotsAvailable:'Free', slotsQueued:'Queued', slotsUnknown:'Unknown',
+			slotsLimit:'Effective limit', slotsHost:'Host limit', slotsConfigured:'Plugin setting', slotsFollow:'Follow host',
+			slotsLive:'Includes all active child agents in this project, including leads and reviewers', slotsRecorded:'Based on the host limit', slotsDefault:'No live host data',
+			slotsManual:'Custom limit', slotsApply:'Apply to all projects', slotsSaved:'Concurrency setting saved', slotsFailed:'Could not save. Check the DSH plugin settings and retry.',
+			slotsHelp:'Each project has its own slots, capped by DSH. Lowering the limit keeps active agents running.', slotsExcess:'Above the host limit. At most {n} can run at once.',
+			slotsEmpty:'No members queued', slotsCapacity:'Waiting for a slot', slotsInbox:'Waiting for delivery', slotsTree:'Waiting for the previous session to end', slotsStarting:'Starting',
+			reviewLoad:'Awaiting review', reviewAssigned:'Assigned', reviewWaiting:'Waiting for a reviewer', reviewPeople:'Reviewers assigned: {n}', slotsMemberQueue:'Members queued',
+			reviewAdd:'Add one QA reviewer', reviewRole:'Independent review', reviewHint:'{name} joins this project permanently and uses the default model in a separate session under the same concurrency limit.',
+			reviewJoined:'{name} joined the project.', reviewChanged:'The queue or team changed. Check the latest status before retrying.',
+			quickPrompt: 'Describe the goal and how to verify it. Paste screenshots or drop files. For example, fix export encoding and verify one English and one Chinese file.',
+			quickAttach: 'Attach files', quickLimit: 'Up to {count} files, {size} MB each.',
+			quickRejected: 'Files were not added. Remove this warning and choose again.', quickMissingReceipt: 'No receipt received. Try again.',
+			quickManual: 'Create manually', quickManualHint: 'Specify the result and checklist in main chat.',
+			quickSent: 'Sent to the team', quickWaiting: 'Waiting for a reply or task', quickTrack: 'View request',
+			quickPaused: 'Project dispatch is paused.', quickResume: 'Resume dispatch', quickPilot: 'A pilot run is in progress.',
+			quickPlanBusy: 'A plan is in progress. Your new request stays in drafts until you send it after the plan ends.',
+			quickPrefix: 'New task: ', quickDraft: 'Draft saved', quickFailed: 'Remove failed uploads to attach them again.',
+			mentionList: 'Mention a member',
+			taskPlaceholder: 'Task title: what to do',
+			taskDefinitionPlaceholder: 'Definition of done (required): how it is accepted, with what evidence',
+			taskDefinitionAria: 'Definition of done',
+			qaChecklistPlaceholder: 'QA checklist, one per line (required when QA is on)',
+			qaChecklistAria: 'QA checklist',
+			taskDefinitionRequired: 'Write the definition of done before creating a Task.',
+			discuss: 'Discuss',
+			taskMode: 'Task',
+			send: 'Send',
+			createTask: 'Create task',
+			enterHint: 'Ctrl/⌘ + Enter to send',
+			discussEnterHint: 'Enter to send · Shift+Enter for a new line',
+			thread: 'Task record',
+			closeThread: 'Close task record',
+			threadChat: 'Agent session',
+			taskDetail: 'Task details',
+			centerAll:'All', centerSlice:'Filter tasks by status', centerFiltered:'No matching tasks in this filter', centerLinks:'Task links',
+			centerReplies:'Replies {n}', centerInputs:'Sources {n}', centerDepends:'Prerequisites {n}', centerAfter:'Dependents {n}', centerChecks:'Acceptance checks',
+			centerNoRecords:'No records in this category yet', centerUpdated:'Last updated', centerReviewer:'Reviewer', centerNotChecked:'Not checked',
+			centerLatest:'Recently updated first',
+			resultDefinition: 'Definition of done',
+			qaProgress: 'QA {done}/{total}',
+			updated: 'Updated',
+			follow: 'Follow',
+			unfollow: 'Unfollow',
+			convert: 'Turn into task',
+			you: 'You',
+			reply: 'Ask about this task or tell the team what to do next…',
+			replyHint: 'Will send on #{seq}',
+			replyHintNew: 'Will start a new thread',
+			owner: 'Owner',
+			executor: 'Runs',
+			unassigned: 'Unassigned',
+			blocked: 'Blocked',
+			dependsOn: 'depends on',
+			centerList:'List', centerMap:'Dependencies', mapRoot:'Start', mapLayer:'Layer {n}', mapLoose:'Independent', mapUnknown:'Check dependencies',
+			mapHint:'Drag to pan · Scroll to zoom · Amber arrows mean waiting', mapWaiting:'Waiting on', mapNext:'Downstream',
+			mapKeys:'Arrow keys to pan, + and − to zoom, 0 to fit, 1 for actual size, Home to locate the current task. Select a number to inspect a prerequisite.',
+			mapIn:'Zoom in', mapOut:'Zoom out', mapFit:'Fit view', mapLocate:'Locate current task', mapReset:'Actual size', mapOverview:'Click to zoom in at a point',
+			mapMissing:'Missing prerequisite', mapCount:'{n} tasks', mapReplay:'Replay', replayBack:'Previous', replayNext:'Next',
+			mapCompare:'Compare', mapPick:'Choose one more task to compare', mapClear:'End comparison', mapSummary:'Last submission', mapRemove:'Remove from comparison',
+			replayNote:'Read-only milestones for this task. No tasks are run.', replayEmpty:'No recorded milestones yet', replayOriginal:'Open original record',
+			replayReassigned:'Reassigned', replayReopened:'Reopened',
+			replayCreated:'Created', replayClaimed:'Claimed', replaySubmitted:'Submitted', replayAccepted:'Accepted', replayReturned:'Returned', replayAll:'All records',
+			replyCount: '{n} replies',
+			stPending: 'To do',
+			stInProgress: 'In progress',
+			stPendingAcceptance: 'To accept',
+			stHumanQa: 'Needs human review', humanQaHint: 'No eligible independent reviewer is available. Check the evidence yourself or add a qualified team member.',
+			irreversibleHint: 'This action cannot be undone. You must check the evidence and confirm it yourself, even if you add a QA reviewer.',
+			stDone: 'Done',
+			stCancelled: 'Cancelled',
+			agentRunning: 'Running',
+			agentIdle: 'Idle',
+			agentDefaultModel: 'Default model',
+			agentFailure: 'LLM failure: {category} · attempt {n}',
+			agentFailureShort: 'failed',
+			agentProvisioning: 'Preparing memory',
+			agentFailed: 'Failed',
+			agentRetired: 'Retired',
+			groupCreated: '{n} tasks created',
+			groupBlocked: '{n} blocked',
+			groupMore: 'Show {n} more',
+			groupLess: 'Collapse {n}',
+			fromDiscussion: 'Promoted from discussion',
+			loading: 'Loading…',
+			loadFailedTitle: 'Workbench unreachable',
+			loadFailedBody: 'The bootstrap endpoint (/ai-team) cannot be reached; confirm the plugin is enabled and retry.',
+			bootFailure503: 'Wenyuan Pavilion could not initialize. Check its startup error in the host log and retry.',
+			bootConnection503: 'The host connection service is unavailable. Check that Wenyuan Pavilion is installed in desktop for the desktop app or web for the browser, then restart that host.',
+			bootUnknown503: 'The host or Wenyuan Pavilion is unavailable. Check whether a DSH workspace or Settings opens, then retry.',
+		streamDown: 'Live updates stopped; the view may lag while the stream reconnects…',
+		heapPressure: 'Host memory is low. Dispatch and suggestions are on hold. Queued messages for running projects will resume when memory recovers.',
+		teamPrompts: 'Team prompts', promptScope: 'Applies to all projects in this DSH profile starting next turn.',
+		projectControls: 'Project actions',
+		projectHelp: 'Action guide',
+		prompt_report: 'Reports', prompt_engineering: 'Engineering', prompt_lead: 'PMO', prompt_executor: 'Execution', prompt_qa: 'Review', prompt_advice: 'Next steps', prompt_prediction: 'Next message',
+		promptDefault: 'Default', promptCustom: 'Custom', promptReset: 'Restore default', promptDirty: 'Unsaved',
+		promptHint_report: 'How the team explains progress and results', promptHint_engineering: 'How the team investigates problems and keeps the workspace clean',
+		promptHint_lead: 'How the lead and PMO choose the next step', promptHint_executor: 'How contributors deliver their work',
+		promptHint_qa: 'How reviewers verify deliverables', promptHint_advice: 'How chat and PMO weigh possible next steps', promptHint_prediction: 'How DSH predicts your next message',
+		promptEmpty: 'Enter a prompt or restore the default.', promptError: 'Could not read or save prompts. Please try again.',
+		streamUp: 'Live updates are back.',
+			spike: 'AI Team',
+			spikeTitle: 'Wenyuan Pavilion AI Team workbench: compile, collate, edit; direction, acceptance and ledger.',
+			navAria: 'Page navigation',
+			websiteGuide: 'Website & guide',
+			menu: 'Menu',
+			menuAria: 'Open the project and member menu',
+			projectsAria: 'Projects',
+			projectFind: 'Find a project by name', projectNoMatch: 'No matching projects',
+			findOpen:'Quick find', findHint:'Project, #task, title, member or action',
+			findTask:'Tasks', findMember:'Members', findPlace:'Shortcuts', findHere:'Current project',
+			findNone:'No results. Try another keyword.', findKeys:'↑ ↓ Select  Enter Open  Esc Close',
+			projectBasics: 'Project settings', projectGoalHint: 'What should the team deliver? You can also ask in the main chat later.',
+			projectNameHint: 'Choose a recognizable name', projectOptional: 'Optional',
+			agentsAria: 'Agents',
+			streamAria: 'Main stream',
+						situationAria: 'Project situation',
+			threadAria: 'Task discussion',
+			composerAria: 'Write a message',
+			modeAria: 'Send mode',
+			columnAria: '“{title}”, {n} items',
+			emptyStreamTitle: 'Say what needs doing',
+			emptyStreamBody: 'For example: fix the three failing regressions.',
+			emptyStreamExample: 'Review the existing project materials, identify the most useful next step, and explain how to do it and verify the result.',
+			fillExample: 'Use this example',
+			emptyBoardTitle: 'No tasks yet',
+			emptyBoardBody: 'Say it in the discussion, or turn a message into a task.',
+			emptyBoardAction: 'Back to main',
+			inboxTitle: 'Inbox',
+			inboxGoal: 'Review messages and deliveries across projects, or check risks in this project',
+			inboxNew:'Unread', inboxReviews:'Reviews', inboxRisk:'Project risks', inboxPast:'History',
+			inboxNoReviews:'No deliveries awaiting review', inboxNoRisks:'No open risks in this project', inboxNoPast:'No past messages',
+			inboxUnavailable:'Could not load this view. Try again.', inboxResolve:'Resolve decision',
+			inboxEmptyTitle: 'Nothing needs you',
+			inboxEmptyBody: 'Member failures, decisions and mentions land here.',
+			inboxDecisionTitle: 'Decision required',
+			inboxItemTitle: 'Inbox message',
+			inboxCompletedTitle: 'Task completed: {title}',
+			inboxOpenTask: 'Open Task',
+			inboxOpenCard: 'Open #{number}',
+			inboxOpenCardN: 'Open card {n}',
+			inboxRecoverMember: 'Recover {name}',
+			inboxStateRead: 'Read',
+			inboxStateResolved: 'Handled',
+			inboxStateDismissed: 'Dismissed',
+			inboxStateSuperseded: 'Superseded',
+			inboxAck: 'Acknowledge',
+			inboxAcked: 'Marked handled.',
+			decisionChoose: 'Choose…',
+			decisionAnswer: 'Write your decision',
+			decisionRecommend: 'Recommended',
+			decisionAdopt: 'Adopt',
+			decisionAdoptAll: 'Adopt all suggestions',
+			decisionAdoptHint: 'Adopt a suggestion, then edit if needed',
+			decisionReopen: 'Decide again',
+			decisionReopenSuffix: 'review',
+			decisionReopened: 'A new editable decision item is ready.',
+			decisionSubmit: 'Submit decision',
+			decisionSubmitted: 'Decision sent to the team.',
+			inboxEmptyAction: 'Open the board',
+			projectEmptyTitle: 'No projects yet',
+			projectReloadHint: 'Reload the project list to select a project, set its workspace and assign tasks.',
+						emptyColumn: 'None',
+			expandDone: 'Show all',
+			collapseDone: 'Collapse',
+			threadEmptyTitle: 'No messages yet',
+			threadEmptyBody: 'No task record yet. Reply below, or open the Agent session for full context.',
+			acceptance: 'Acceptance',
+			candidate: 'Candidate',
+			acceptAssigned: '{name} is reviewing this task. You can also check the evidence and decide yourself.',
+			irreversibleNote: 'This acceptance cannot be undone (merge, release, external delivery).',
+			irreversibleCheck: 'I understand; this cannot be undone',
+			acceptCta: 'Accept and mark done',
+			acceptIrreversibleCta: 'Accept, no undo',
+			requestChanges: 'Request changes',
+			resultSummary: 'Result',
+			evidence: 'Evidence',
+			submissionAudit: 'Submission check',
+			auditMatches: 'Claims match observations',
+			noEvidence: 'No evidence yet',
+			noSummary: 'The executor submitted no result summary',
+			diff: 'Diff',
+			noDiff: 'No diff provided',
+			taskActions: 'Task actions',
+			actCancel: 'Cancel task',
+			actReopen: 'Reopen',
+			actReassign: 'Reassign…',
+			cancelPrompt: 'Cancellation reason (optional)',
+			cancelDone: 'Cancelled #{n}.',
+			reopenPrompt: 'Reopen reason (optional)',
+			reopenDone: 'Reopened #{n}.',
+			deleteConfirm: 'Only a never-claimed pending Task can be deleted; it becomes a tombstone. Continue?',
+			deleteDone: 'Deleted #{n} (tombstone).',
+			reassignPrompt: 'Reassign the accountable owner to (name):',
+			reassignDone: 'Reassigned #{n} to {name}.',
+			reassignNoTarget: 'No active member is available for reassignment.',
+						actDelete: 'Delete',
+			convertTitle: 'Turn into task',
+			titleLabel: 'Title',
+			convertNamePlaceholder: 'One line about what needs doing',
+			convertDod: 'Definition of done',
+			convertDodPlaceholder: 'What counts as done: a verifiable result or evidence',
+			convertContext: 'Context: {m} messages from #{n}',
+			convertCancel: 'Cancel',
+			convertSubmit: 'Create task',
+			convertDone: 'Created #{n} from this thread.',
+			convertNoSource: 'This thread has no ledger messages to anchor; cannot convert.',
+			conflictTitle: 'Your reply was based on an older thread and was returned',
+			conflictNew: 'Thread is at #{head} ({n} new)',
+			conflictContinue: 'Continue from latest',
+			conflictContinued: 'Send baseline moved to #{head}.',
+			replySent: 'Written to Thread #{seq}.',
+			replyFailed: 'Reply failed: {message}',
+			acceptNote: 'Workbench acceptance: Thread and evidence reviewed.',
+			acceptDone: 'Accepted #{n}.',
+			acceptFailed: 'Accept failed: {message}',
+			changesNeedNote: 'Write the change request in the reply box first.',
+			changesDone: 'Changes requested on #{n}.',
+			changesFailed: 'Change request failed: {message}',
+			followedTask: 'Following #{n}; written to the ledger.',
+			unfollowedTask: 'Unfollowed #{n}; completion, blockage or decisions still appear on the board.',
+			archivedNote: 'Archived projects are read-only; unarchive is not available yet.',
+			agentOpen: 'Chat with {name}',
+			moreActions: 'More actions',
+			agentChat: 'Direct chat',
+			memberOriginal: 'Open in DSH', memberEarlier: 'Load earlier messages', memberChatTab: 'Chat',
+			memberDiscard: 'Discard unsaved profile changes and continue?',
+			memberStart: 'Chat with {name}', memberStartHint: 'Ask a question or give instructions. Sending your message wakes this teammate.',
+			memberEmpty: 'No visible messages in this session yet.', memberReadError: 'Could not load this conversation. Please retry.',
+			memberFailed: 'This member is unavailable. Retry from their profile.', memberPaused: 'Project paused. Sending wakes only this member.',
+			memberLimit: 'Messages cannot exceed 16,000 characters.', memberSettings: 'Manage member',
+			memberDelivery_queued: 'Queued', memberDelivery_delivered: 'Delivered', memberDelivery_failed: 'Not delivered. Check member status before resending.',
+			agentChatUnavailable: 'This host cannot open a Session.',
+			memberTasks: 'Their tasks',
+			memberNoTasks: 'No Task belongs to this member yet',
+			memberNoTasksBody: 'Create or assign a Task in the Project and it appears here.',
+			taskOwner: 'Owner',
+			taskAssignee: 'Assignee',
+			personCount: '{n} members',
+			personWork: 'Active tasks for {name}',
+			memberDetail: 'View tasks for {name}',
+			teamPulseTitle: 'Team activity',
+			teamPulseWorking: 'Members are working',
+			teamPulseStarting: 'Work is in progress. New tasks will appear here.',
+			memberShortcuts:'Working now', memberAll:'{n} members', memberOpenWork:'{n} open', memberSearch:'Search by name or role', memberEmpty:'No matching members',
+			newProject: 'New project',
+			addAgent: 'Add member',
+			newProjectTitle: 'New project',
+			blueprintMode: 'Start with a blueprint', blueprintPreset: 'Use a team preset', blueprintTitle: 'Pilot workflow',
+			blueprintBusiness: 'What work do you do?', blueprintGoal: 'What do you want to achieve this month?',
+			blueprintHumanWork: 'What are you good at and want to keep doing yourself?', blueprintHours: 'How many hours can you spend per week?',
+			blueprintWork: 'What work would you hand off first?', blueprintKind: 'Choose a work category',
+			blueprintManual: 'Minutes per manual run', blueprintFrequency: 'Runs per week',
+			blueprintAddOption: 'Add a candidate with measured effort', blueprintRemoveOption: 'Remove candidate', blueprintPreview: 'Preview blueprint', blueprintEdit: 'Edit answers',
+			blueprintConfirm: 'Confirm blueprint and create project', blueprintDocument: 'View blueprint and role prompts',
+			blueprintSample: 'Text from a real sample', blueprintSampleHint: 'Provide one sample. Remove credentials and private information first.',
+			blueprintStart: 'Confirm sample and dispatch', blueprintRunning: 'The pilot task is in progress. Find its draft, evidence and review on the task card.',
+			blueprintMeasured: 'Estimated weekly savings of {minutes} minutes', blueprintHumanMinutes: 'Human minutes for this run, including preparation and review',
+			blueprintMeasure: 'Confirm the draft and record time', blueprintExpand: 'Confirm adding independent QA',
+			blueprintExpandHint: 'The draft met your needs and saved time. You can now hand review to a dedicated member.',
+			blueprintRerun: 'Confirm rerun on the same sample', blueprintRerunHint: 'Test the new review handoff with the same sample, then compare it to the two-agent run.',
+			blueprintImprove: 'The pilot saved no additional human time. Tune the workflow and rerun the same sample.',
+			blueprintReviewGap: 'A person reviewed this run. Adjust the workflow and rerun the sample so the assigned reviewer can complete it.',
+			blueprintAdjustment: 'What change will this run test?', blueprintComplete: 'Independent QA is working and took less human time than the two-agent pilot.',
+			blueprintPaused: 'The project is stopped. Resume it to dispatch work.', blueprintDecision: 'View pending decisions',
+			blueprintPmoHint: 'The project lead advances the pilot using samples and acceptance results. You approve external actions. Turn off to review decisions in your inbox.',
+			blueprintPmoEnable: 'Turn on to let the lead advance the pilot using samples and acceptance results. You still approve external actions.',
+			blueprintLeadContact: 'Contact the team lead in the project conversation.',
+			blueprintProcessTitle: 'Pilot progress', blueprintPhaseSample: 'Sample', blueprintPhaseWork: 'Work', blueprintPhaseReview: 'Review', blueprintPhaseMeasure: 'Measure', blueprintPhaseExpand: 'QA rerun',
+			blueprintSaveSample: 'Save sample and baseline', blueprintSaveAdjustment: 'Record change', blueprintSaveTime: 'Record actual time', blueprintViewRecord: 'View pilot record',
+			blueprintSampleNeeded: 'A real sample and manual baseline are needed', blueprintPrepared: 'Sample and baseline recorded. Ready to dispatch.',
+			blueprintWorkBy: 'Assigned to {name}', blueprintReviewBy: 'Waiting for {name} to review the checklist',
+			blueprintActorFailed: '{name} has a session error. This stage is waiting for recovery.', blueprintViewMember: 'View member',
+			blueprintDraftConfirmed: 'PMO confirmed the draft based on the review', blueprintTimeNeeded: 'Waiting for actual human time', blueprintTimeQueued: 'Actual time recorded. Waiting to assess savings.',
+			blueprintTimeRecorded: 'Recorded {minutes} human minutes', blueprintBaselineProof: 'Manual baseline {minutes} min', blueprintReviewProof: '{done}/{total} checks passed',
+			blueprintAutoAdvance: 'PMO will advance when the recorded evidence supports it', blueprintHumanAdvance: 'Waiting for you to confirm the next stage',
+			projectName: 'Project name',
+			projectGoal: 'Goal',
+			goalList: 'Goals', goalFocus: 'Focus', goalQueue: 'Queued', goalAwait: 'Waiting for the lead to plan the work',
+			flowPlan: 'Workflow', flowPreview: 'Preview steps', flowEdit: 'Edit text', flowStart: 'Create and start',
+			flowGuide: 'Write the goal on the first line, then one deliverable per line. Preview to reorder steps and assign members.',
+			flowExample: 'Improve registration\nDocument the failure and reproduction steps\nFix it and add regression tests\nVerify with a new account and attach the results',
+			flowCheck: 'Add a goal of up to {title} characters and at least one step.', flowAssign: 'Choose a member',
+			flowLimit: 'Split this workflow into at most {steps} steps of up to {result} characters each.', flowDuplicate: 'Two steps are identical. Give each one a distinct deliverable.',
+			flowReview: 'Steps run in order by default. Only run independent steps in parallel if they edit different files. All steps in a group must pass review before the next group starts.',
+			flowParallel: 'Parallel', flowTogether: 'Run steps {range} in parallel', flowSplit: 'Split before step {n}', flowNeed: 'Needs {n} members',
+			flowWait: 'Wait for step {range} to pass', flowJoin: 'Join after steps {range} pass', flowConflict: 'Choose different members for parallel steps.',
+			flowRunning: 'Running in parallel', flowReset: 'Steps changed. Review which steps can run in parallel again.',
+			flowBusy: 'Preview now. Finish or cancel outstanding tasks before starting a new workflow.',
+			flowPaused: 'Resume project dispatch before starting a workflow.', flowNoAgent: 'Add or restore an available team member first.', flowReady: 'Workflow created',
+			flowUp: 'Move up', flowDown: 'Move down', flowSteps: 'Steps', flowRemove: 'Remove step',
+			flowPrevious: 'Previous', flowNext: 'Next', flowCurrent: 'Current step',
+			goalAdvice: 'PMO recommendation',
+			goalBlocked: 'Blocked', goal_decision: 'Decision needed', goal_dependency: 'Waiting for task #', goal_failure: 'Member failed',
+			goal_changes: 'Changes requested', goal_humanQa: 'Your review needed', goalUpdated: 'Goals updated',
+			workspace: 'Workspace',
+			workspaceUnset: 'This Project has no workspace yet',
+			workspaceHint: 'Before assigning work, choose the project folder where the team will read and write files.',
+			workspaceChangeHint: 'After moving the project or switching repositories, choose the folder for future tasks. Existing files stay in place.',
+			workspaceChoose: 'Choose directory',
+			workspaceChange: 'Change directory',
+			backgroundWork: 'Background work',
+			backgroundWorkHint: 'Schedule follow-ups, choose who handles them, or review long-term memory and pending notifications.',
+			followups: 'Follow-ups',
+			projectMemory: 'Project memory',
+			notificationOutbox: 'Notification outbox',
+			followupMember: 'Member',
+			firstDue: 'First follow-up',
+			repeatMinutes: 'Interval in minutes (blank for once)',
+			recordId: 'Record ID',
+			recordBody: 'Content',
+			memoryInstruction: 'Instruction',
+			memoryPreference: 'Preference',
+			memoryProgress: 'Progress',
+			memoryReference: 'Reference',
+			noRecords: 'No records',
+			deliveryPending: 'Pending delivery',
+			deliveryDone: 'Delivered',
+			recordCancelled: 'Cancelled',
+			timerScheduled: 'Scheduled',
+			timerDone: 'Wake delivered',
+			nextDue: 'Next due',
+			removeRecord: 'Remove',
+			editRecord: 'Edit',
+			stateOn: 'On', stateOff: 'Off', statePaused: 'Paused',
+			compactLabel: 'Compact handoff',
+			compactHint: 'Members start with acceptance notes and evidence links, then consult the originals as needed. Turn off for standard handoffs.',
+			compactEnable: 'Turn on for long task chains. Members start with acceptance notes and evidence links and can still read the originals.',
+			pmoLabel: 'PMO auto',
+			pmoHint: 'The project lead makes routine decisions and assigns follow-up work. Turn off to review decisions in your inbox.',
+			pmoEnable: 'Turn on to let the project lead make routine decisions and assign follow-up work without waiting for you at each step.',
+			routingHint: 'Continue this member’s DSH conversation and view their tasks in the workspace.',
+			runLabel: 'Project run',
+			runStateHint: 'Click to pause automatic dispatch. Active turns can still finish and submit their results.',
+			runResumeHint: 'Click to resume automatic dispatch and deliver outstanding task notifications that still apply.',
+			runStarted: 'Project started: PMO begins at the next tick.',
+			runStopped: 'Automatic dispatch paused. Active turns can finish and submit.',
+			handoffBtn: 'Generate handoff doc',
+			handoffHint: 'For handover or review, click to save a Markdown timeline of your instructions and tasks in the workspace docs/ folder.',
+			handoffDone: 'Handoff document written: {path}',
+			cancelAllPending: 'Cancel all pending ({n})',
+			cancelAllHint: 'Batch-cancel every pending task (one by one, with a summary)',
+			cancelAllDone: 'Batch cancel done: {done} ok, {failed} failed.',
+			working: 'Working…',
+			archiveProject: 'Archive project',
+			archiveHint: 'When work is complete, confirm to remove this project from the workbench. Records and sessions remain. Keep at least one active project.',
+			archiveConfirmTitle: 'Archive project',
+			archiveConfirmBody: 'Archive "{name}" and remove it from the workbench? The ledger is kept and member DSH sessions are unaffected.',
+			pmoEnabled: 'PMO auto enabled.',
+			pmoDisabled: 'PMO auto disabled; decisions go back to the inbox.',
+			notifyTaskCreated: 'New Task created',
+			notifyTaskClaimed: 'Member claimed a Task',
+			notifyTaskSubmitted: 'Task submitted for acceptance',
+			notifyTaskAccepted: 'Task accepted',
+			notifyTaskChanges: 'Task returned for changes',
+			notifyThread: 'New Thread message',
+			notifyInbox: 'New inbox item',
+			notifyStream: 'New main-stream message',
+			streamUnseen: '{count} new messages',
+			notifyClose: 'Dismiss notification',
+			workspaceRequired: 'Set the Project workspace first.',
+			workspaceSaved: 'Project workspace saved.',
+			workspaceDialogTitle: 'Set Project workspace',
+			workspaceDialogHint: 'Members run Tasks in this directory; separate Projects use separate directories.',
+			workspacePathPlaceholder: 'e.g. D:/work/my-project',
+			workspacePickUnavailable: 'The host’s directory picker is unavailable for this form. Paste or enter the full path in the Workspace field.',
+			workspacePickFailed: 'Could not open the directory picker. Retry, or paste or enter the full path in the Workspace field.',
+			workspaceBrowseTitle: 'Browse workspace directories',
+			workspaceBrowseHome: 'Home',
+			workspaceBrowseParent: 'Parent directory',
+			workspaceBrowseChoose: 'Use this directory',
+			workspaceBrowseEmpty: 'This directory has no subdirectories.',
+			workspaceBrowseTruncated: 'Only some directories were returned by the host.',
+			workspaceBrowseError: 'Could not read the directory. {message}',
+			workspaceNewFolder: 'New folder',
+			workspaceFolderName: 'Folder name',
+			workspaceCreateFolder: 'Create and use',
+			workspaceCancelFolder: 'Cancel creation',
+			workspaceCreateFolderError: 'Could not create the folder. {message}',
+			workspaceSave: 'Save directory',
+			projectCreate: 'Create project',
+			projectStart:'Create and assign', projectOnly:'Create only', projectMore:'Name and team', projectIdea:'What should the team deliver?',
+			projectIdeaHint:'For example, build a mobile booking page that shows completed reservations.',
+			projectAutoName:'Named from your goal', projectResume:'Project created. Delivery is unconfirmed. Open Assign task to retry your saved request.',
+			projectCreated: 'Created project {name}.',
+			projectBackToStart:'Back to assignment', projectReadRetry:'Reload project',
+			projectReadFailed:'Project “{name}” was created but could not be opened. Reloading will not create another project or repeat the assignment. {message}',
+			projectStarted:'Created “{name}” and sent the first assignment.',
+			projectCreateRetry:'Project creation could not be confirmed. Retry without changing the request to avoid creating a duplicate.',
+			projectSwitched: 'Switched project.',
+			addAgentTitle: 'Add member',
+			memberName: 'Name',
+			memberRole: 'Role',
+			memberPrompt: 'Initial instruction (optional)',
+			memberPromptHint: 'e.g. Task #1 is awaiting acceptance; read tasks and review it independently.',
+			memberPreset: 'Recipe',
+			presetStandard: 'Standard',
+			presetPtc: 'PTC',
+			presetMinimal: 'Minimal',
+			presetCordis: 'Creative',
+			memberProvider: 'Model provider',
+			memberModel: 'Model',
+	memberReasoning: 'Reasoning',
+	memberReasoningDefault: 'Model default',
+	memberReasoningNone: 'This model declares no reasoning levels; add reasoningEfforts for it in the DSH provider settings to enable this selector',
+	memberReasoningError: 'Could not read reasoning levels: {message}',
+	memberReasoningAsk: 'Pick a reasoning level for {model}',
+			memberProviderDefault: 'Follow system default',
+			memberModelDefault: 'Follow system default',
+			memberNoProviders: 'DSH exposes no models yet',
+			memberModelsLoading: 'Reading the DSH model directory…',
+			memberModelsError: 'Could not read the DSH model directory; system default is still available.',
+			memberNoModels: 'No models for this provider',
+			memberOwner: 'Make Project owner',
+			memberCreate: 'Create and activate',
+			memberCopy: 'Duplicate member',
+			memberCopyFrom: 'Copy of “{name}”: keeps role, personality, recipe, model, output limit and skills; notes, session and tasks stay with the original.',
+			talentMarket: 'Talent market',
+			talentCustom: 'Custom',
+			talentSearch: 'Search name, role, skill…',
+			talentAll: 'All',
+			talentMatches: '{shown} of {all} talents', talentReset: 'Clear filters',
+			talentHire: 'Hire',
+			talentCreate: 'New talent',
+			tcHint: 'Set the duty and personality, install a few skills, save a reusable talent.',
+			tcName: 'Name', tcRole: 'Role', tcDuty: 'Duty', tcCategory: 'Category', tcTags: 'Tags', tcTagsHint: 'comma-separated', tcPersonality: 'Personality', tcPersonalityHint: 'how it works, its style',
+			tcSkills: 'Skills', tcEmpty: 'No skills yet (optional)', tcAddExisting: 'From existing', tcWriteOwn: 'Write one', tcImport: 'Import .md', tcPick: 'Pick an existing skill…', tcAdd: 'Add', tcRemove: 'Remove',
+			tcImportSkill: 'Import skill', tcImportSkillFiles: 'Import .md / ZIP / .skill', tcImportSkillType: 'Choose a .md, ZIP, or .skill file.',
+			tcSkillName: 'Skill name (a-z, 0-9, -)', tcSkillBody: 'Skill body (SKILL.md)', tcSkillDup: 'That skill name is already staged', tcSave: 'Save as my talent', tcSaving: 'Saving…',
+			tcHostAdd: 'Add DSH skill', tcHostPick: 'Choose an installed skill', tcHostEmpty: 'No installed skills to add', tcHostUnavailable: 'The DSH skill catalog is unavailable. Make sure the host skill service is running, then try again.',
+			tcHostFolder: 'Import folder', tcHostArchive: 'Import ZIP / .skill', tcHostUserRoot: 'Skill packages will be installed in your DSH user skill directory.', tcHostProjectRoot: 'Skill packages will be installed in the member workspace’s DSH skill directory.',
+			tcHostNoRoot: 'Set an existing workspace for the member or project in Wenyuan Pavilion.',
+			tcHostFolderType: 'Choose a skill folder that contains SKILL.md.', tcHostArchiveType: 'Choose a .zip or .skill file.', tcHostPackLarge: 'This package exceeds the upload size limit. Reduce its size and try again.',
+			tcHostImporting: 'Installing skill package…', tcHostImportFailed: 'Skill package import failed ({error})',
+			tcHostConflict: '{name} is already installed or being imported. Choose it from the installed skills.', tcHostUnseen: 'DSH could not resolve {name} in the selected directory. Check for a skill with the same name and try again.',
+			memberSaveAsTalent: 'Save as talent', tcFromMember: 'Saved from member “{name}”: its current role, duty, personality and skills are filled in; edit before saving.', tcModelKept: 'Keeps the model: {model}', tcMissing: 'These skills have no readable body and were left out: {skills}', tcDraftFailed: 'Could not read the member draft: {error}',
+			teamManagement: 'Team management', teamManageGoal: 'Manage the current project’s members or prepare team presets for new projects.', teamActiveProject: 'Current project members', teamPickProject: 'Switch active project to manage its members', teamNoActiveProject: 'Select a project that is not archived.', teamPresets: 'Team presets', teamPresetHint: 'Presets are used for new projects and do not change existing projects.', teamNoPresets: 'No available team presets.',
+			projectTeam: 'Team', teamCompose: 'Compose a new team', teamComposeTitle: 'Compose a team', teamComposeHint: 'Pick talents into a team: the same talent can be hired more than once; mark one as the lead (the new project owner).', teamName: 'Team name', teamDesc: 'Description', teamMembers: 'Members', teamPick: 'Pick from talents', teamAdd: 'Add', teamLead: 'Lead', teamEmptyPick: 'Nobody picked yet', teamSave: 'Save team', teamBack: 'Back', teamDelete: 'Delete this team', teamDeleteConfirm: 'Delete your team “{name}”? Its file is removed; projects already created from it and their members are unaffected.', teamLoadFailed: 'Could not load teams: {error}',
+			talentEmpty: 'No talent matches.',
+			talentLoading: 'Loading the talent market…',
+			talentLoadFailed: 'Could not load the talent market: {error}',
+			talentSkills: 'Skills: {skills}',
+			talentUser: 'Custom',
+			avatarTitle: 'Avatar', avatarGender: 'Gender', avatarAge: 'Age', avatarRace: 'Kind', avatarArt: 'Style', avatarHint: 'Drawn locally from the name (hash-avatar, kept at the latest npm release); renaming gives a new face with the same settings.',
+			avatar_art_flat: 'Flat', avatar_art_pixel: 'Pixel', avatar_art_ink: 'Ink', avatar_art_comic: 'Comic', avatar_art_sketch: 'Sketch', avatar_art_neon: 'Neon', avatar_art_pop: 'Pop', avatar_art_mood: 'Mood', avatar_art_watercolor: 'Watercolor', avatar_art_glitch: 'Glitch', avatar_group_human: 'Human', avatar_group_fantasy: 'Fantasy', avatar_group_animal: 'Animal', avatar_group_scifi: 'Sci-fi', avatar_group_other: 'Other',
+			avatar_male: 'Male', avatar_female: 'Female', avatar_neutral: 'Neutral', avatar_baby: 'Baby', avatar_teen: 'Teen', avatar_youth: 'Young', avatar_middle: 'Middle-aged', avatar_old: 'Senior', avatar_asian: 'Asian', avatar_white: 'White', avatar_black: 'Black', avatar_brown: 'Brown', avatar_auto: 'Any',
+			profileTabBasic: 'Profile', profileTabModel: 'Model', profileTabSkills: 'Skills', profileTabCollab: 'Manage', profileNotes: 'Notes', profileNotesEmpty: 'No notes yet.', profileSkillsEmpty: 'No skills yet; add one by name below, or hire a talent that comes with skills.',
+			teamPickDetail: 'Talent details', teamPickDetailEmpty: 'Pick a talent to see their details. Select Add to include them on the team.', teamLeadMark: 'Lead', projectTeamMembers: 'Team members · {n}',
+			peopleModelBatch: 'Set model for many', peopleModelTitle: 'Set model', peopleModelHint: 'The selected members switch to this model in every project they are in; each can still be changed in its profile.', peopleModelPick: 'Apply to {n}', peopleModelAll: 'All', peopleModelNone: 'None', peopleModelApply: 'Apply', peopleModelNeed: 'Pick a model first', peopleModelDone: 'Set {model} for {people} members ({done} ok, {failed} failed).',
+			talentOfficial: 'Online', catalogNone: 'Online catalog: not synced (using the built-in one)', catalogAt: 'Online catalog: v{version} · synced {time}', catalogSync: 'Sync online catalog', catalogSyncing: 'Syncing…', catalogSyncHint: 'Fetch the latest talents and teams from the official online catalog (npmmirror / jsDelivr); every file is verified, and a failed sync leaves the current one untouched. Your own and edited talents are not affected.', catalogUpdated: 'Synced to v{version} ({files} files).', catalogLatest: 'Already up to date (v{version}).', catalogFailed: 'Sync failed: {error}', catalogClear: 'Use built-in', catalogClearConfirm: 'Delete the local online catalog and go back to the built-in one? Your own and edited talents are not affected.',
+			talentFork: 'Make editable', talentForkHint: 'Copy this built-in talent into your own copy (same id, shadows the built-in) so you can install and evolve its skills; hired members use the copy on their next activation.', talentForked: 'Edited', talentRestore: 'Restore built-in', talentRestoreConfirm: 'Delete your editable copy of “{name}” and restore the built-in? Skills installed or evolved in the copy are discarded.', skillEvolve: 'Evolve', skillEvolveHint: 'Have this member optimize the skill with SkillOpt: diagnose the weakest dimension, rewrite, blind review by the reviewer; kept if better, reverted if not.', skillEvolveSent: 'Asked {name} to evolve the skill “{skill}”.', skillEvolveForked: 'Built-in talent “{talent}” was copied into an editable copy, and {name} was asked to evolve the skill “{skill}”.', skillEvolveFailed: 'Could not start skill evolution: {error}',
+			talentHint: 'Choose Hire to review the name, model and skills. The member joins the project after you confirm.',
+			memberHireFrom: 'Hired from the talent market: “{name}” v{version}. Role, duty, personality and skills are filled in; edit before creating.',
+			dutyLead: 'Lead',
+			dutyQa: 'QA',
+			dutyExecutor: 'Executor',
+			memberAdding: 'Creating…',
+			memberAdded: 'Member created and activated.',
+			cancel: 'Cancel',
+			dialogConfirm: 'OK',
+			reseatSession: 'Reset session',
+			reseatConfirm: 'This closes the member\'s old session and rebuilds a new one in the current project workspace (a session\'s cwd is pinned at creation and cannot be changed in place). Continue?',
+			reseatDone: 'Session rebuilt in the current project workspace.',
+			decisionNotePlaceholder: 'Extra note (optional, recorded on the thread)',
+			decisionFollowUp: 'See project progress',
+			followUpMissing: 'No new stream messages since that decision yet.',
+			riskTitle: 'Risk list',
+			riskBlocked: 'Blocked',
+			riskStaleHours: 'pending {n}h',
+			riskCounts: 'blocked {blocked} · failures {failures} · stale {stale}',
+			followUpMissing: 'No new stream messages since that decision yet.',
+			permissionBadge: 'full access',
+			permissionNote: 'This member runs with full permissions, only inside this project\'s workspace. Create projects in trusted directories only.',
+			obTitle: 'Three steps to start',
+			obStep1: 'Choose a folder for the team’s files',
+			obStep1Done: 'Workspace is ready',
+			obStep2: 'Add project members', obTeamReady: 'Team members · {n}',
+			obStep3: 'Describe the result you want in the box below',
+			obExample: 'Fix the three failing regressions from this run',
+			obFill: 'Use example',
+			teamQuiet: 'Nothing needs your attention',
+			teamBusy: 'In progress · {n}',
+			teamNeedsYou: 'Needs you · {n}',
+			teamBlocked: 'Waiting on dependencies · {n}',
+			failureAuth: 'API key invalid or unauthorized',
+			failureBilling: 'Insufficient balance or quota',
+			failureRateLimit: 'Rate limited — too many requests',
+			failureNetwork: 'Network connection failed',
+			failureServer: 'Model server error',
+			failureModelUnavailable: 'Requested model not found or unavailable',
+			failureContextOverflow: 'Context exceeds the model window',
+			failurePolicy: 'Content rejected by safety policy',
+			failureUnknown: 'Unknown failure',
+			failureSession: 'Session not resumable; auto-rebuild stopped (rebuild manually)',
+			shortcutTitle: 'Keyboard shortcuts',
+			shortcutInbox: 'Inbox',
+			shortcutBoard: 'Task board',
+			shortcutPeople: 'People across projects',
+			shortcutFind: 'Quick find',
+			shortcutHome: 'Conversation',
+			shortcutComposer: 'Focus composer',
+			shortcutClose: 'Close thread / overlay',
+			close: 'Close',
+			memberProfileTitle: 'Member profile',
+			memberProfileTitleName: 'Member profile · {name}',
+			memberProfileMeta: '{status} · profile v{version} · distill v{distill}',
+			memberPersonality: 'Personality / working style',
+			memberSkills: 'Skills',
+			memberNotes: 'Recent notes',
+			memberMaxTokens: 'Max tokens',
+			qaRequired: 'Require QA review',
+			qaChecklist: 'QA checklist',
+			notePlaceholder: 'Add a note…',
+			skillPlaceholder: 'Add a skill, e.g. nuwa-skill',
+			messagePlaceholder: 'Message {name} directly…',
+			addNote: 'Add note',
+			addSkill: 'Add skill',
+			retry: 'Retry',
+			retried: 'Retried and re-activated.',
+			save: 'Save',
+			saving: 'Saving…',
+			redistill: 'Re-distill',
+			leaveTeam: 'Leave team',
+			leaveConfirm: 'Leaving moves the member to the talent pool; unfinished tasks will be listed for takeover. Continue?',
+			leftTeam: 'Moved to the talent pool; {n} unfinished task(s) await takeover.',
+			leftTeamHanded: 'Moved to the talent pool; {n} unfinished task(s) handed to the successor.',
+			successor: 'Hand leftover work to',
+			noSuccessor: 'No successor now (leave it on the board)',
+			recruited: 'Recruited from the talent pool.',
+			talentPoolCount: 'Talent pool {n}',
+			talentPool: 'Talent pool',
+			recruit: 'Recruit',
+			profileSaved: 'Profile saved; effective on the next wake.',
+			profileDistilled: 'Re-distilled and recorded as a new version.',
+			discussSent: 'Message saved. See its delivery status in the conversation.',
+			submittedRefreshFailed: 'Submitted, but the workspace could not refresh. Refresh later without resending.',
+			delivery_workspace: 'Waiting for a workspace. Delivery resumes when you save it.',
+			delivery_queued: 'Sending to the project lead',
+			delivery_delivered: 'Delivered to the project lead',
+			delivery_memory: 'Delivery resumes when memory is available',
+			delivery_paused: 'Delivery resumes when the project starts',
+			delivery_capacity: 'Waiting for an available agent slot',
+			delivery_retrying: 'Retrying automatically. Check the DSH default model and subagent service.',
+			delivery_failed: 'Delivery failed. Check the lead and model settings before resending.',
+			taskSent: 'Task created.',
+			duplicateTask: 'An identical Task already exists (#{number}); opened it instead.',
+			qaNeedsChecklist: 'A QA Task needs at least one checklist item.',
+			sendFailed: 'Send failed: {message}',
+			inboxUnread: 'Inbox, {n} unread',
+			dismiss: 'Dismiss',
+			crashTitle: 'Workbench failed to render',
+			noProject: 'No project selected',
+			projectBack:'Back to {name}', teamPeople:'Across projects', teamMembersTab:'Members',
+			agentsScope: 'Project members',
+			people: 'People',
+			peopleTitle: 'People',
+			peopleEmpty: 'No members yet; add them in a project.',
+			peopleGoal: 'Members across projects, grouped by person: load, model and a jump to each project.',
+			peopleProjects: '{n} project(s)',
+			refresh: 'Refresh',
+			peopleActiveTasks: '{n} active task(s)',
+			peopleFailure: '{n} recent failure(s)',
+			peopleOpenProject: 'Open project',
+			peopleLoadFailed: 'Failed to load people: {message}',
+			irreversibleBadge: 'no undo',
+			pendingTitle: 'Awaiting your acceptance (across projects)',
+			eventHistoryTitle: 'Task event history',
+			markdownCopy: 'Copy',
+			markdownCopied: 'Copied',
+			markdownFootnotes: 'Footnotes',
+			centerPreviousSubmission: 'Previous submission (by time)',
+			centerReference: 'Referenced record',
+			centerRecordDetail: 'View record details',
+			centerSent:'Sent to the team. Continue here.', centerNew:'Start a new request', centerReviewTarget:'Include one task number awaiting review, e.g. “#2 review passed”.',
+			centerCheck:'Check the following criteria, then enter “all items verified, review passed”.', centerIrreversible:'After verifying, append “confirm irreversible action” to the verdict.',
+			centerReviewHint:'Enter “request changes,” followed by a reason, or “review passed”.',
+			centerRuns:'Execution sessions',centerSharedRun:'Shared by multiple tasks',centerSessionGap:'Some original session records are unavailable.',
+			centerReviewChanged:'The task changed while you were writing. Check the latest submission before sending your verdict.',
+			centerDraftMoved:'Task changed. Your draft was not sent. Return to the original task or start with the intended task number (e.g. #2).',
+			centerAnswer:'Enter an option, or start your own answer with “answer:”.',
+			eventHistoryEmpty: 'No events linked to this task yet.',
+			aliasTitle: 'Same-person binding',
+			aliasSourcePlaceholder: 'Other name',
+			aliasTargetPlaceholder: 'Merge into person',
+			aliasBind: 'Bind',
+			aliasHint: 'Bound names merge into one row in the people pool.',
+			aliasRequired: 'Fill in the name to merge first.',
+			aliasSaved: 'Merged "{name}" into "{person}".',
+			teamBusyN: 'in progress ×{n}',
+			pendingAcceptanceN: 'awaiting acceptance ×{n}',
+			archivedCount: 'Archived {n}',
+			personModelBtn: 'Set model',
+			modelCatalogEmpty: 'The model catalog is empty: configure an LLM endpoint in DSH settings first.',
+			q1Title: 'Needs you',
+			q2Title: 'Team is doing',
+			q3Title: 'Waiting / blocked',
+			q4Title: 'Recently done',
+			q1Def: 'What can only you do right now?',
+			q2Def: 'What is the team moving forward?',
+			q3Def: 'Where is it stuck, and on whom?',
+			q4Def: 'What got done recently?',
+			q1Empty: 'Nothing needs you',
+			q2Empty: 'The team is idle',
+			q3Empty: 'Nothing is stuck',
+			q4Empty: 'Nothing completed yet',
+			viewAll: 'View all',
+			quadrantMeta: 'Host projection · event stream connected ({time})',
+			overviewAccepted: 'Accepted in 7 days', overviewFirstPass: 'First-pass acceptance', overviewCycle: 'Median claim-to-accept time', overviewAttention: 'Needs your attention',
+			qualityTitle: 'Delivery cost and review quality', qualityWeek: 'Last 7 days', qualityPrevious: 'Previous 7 days', qualityLifetime: 'All time', qualityPeriod: 'Reporting period',
+			qualityInput: 'Uncached input tokens', qualityOutput: 'Output tokens', qualityWait: 'First review wait', qualityRework: 'Rework rate',
+			noticesTitle: 'Task notices and subsequent actions', noticesCoverage: '{total} notices. Prior task known for {knownFocus}, including {crossCard} cross-task notices. {withAction} followed by a tool call on the target in the same session. Sessions unavailable for {missingSession}.', noticeFocus: 'Last task before notice', noticeTarget: 'Target task', noticeNext: 'First tool call on target', noticeDelay: 'Elapsed', noticeUnknown: 'Unobserved', noticeReadRule: 'Latest 20 deliveries. Calls include attempts. Several notices can precede the same action.',
+			qualityTask: 'Accepted task', qualityMore: 'Show more tasks', qualityFail: 'Could not load delivery metrics',
+			qualityCoverage: 'Mean across {n}/{total} accepted tasks with usage',
+			qualityWaitSample: 'Median from first submission to verdict, {n}/{total} reviewed',
+			qualityAttempts: '{n} returned / {total} submitted attempts, {pending} pending',
+			qualitySources: 'Read {read} sessions including descendants, {missing} bindings missing, {failed} read failures. An additional {missingSteps} steps had no usage figures this period.',
+			usageTitle: 'Project usage this period', usageScope: 'Scope', usageSteps: 'Metered steps', usageProject: 'Recorded project total', usageUnassigned: 'Of which unattributed',
+			usageCached:'Cache hits',usageSum:'Total tokens',usageAfter:'After linked tasks passed',usageShared:'Shared across tasks (included in project total)',
+			usageNoRef: 'No task reference found', usageMulti: 'Multiple tasks in the turn', usageUnknown: 'Task reference outside the project', usageEmpty: 'No metered usage recorded in this period.',
+			usageIncomplete: 'No turn end recorded yet, pending attribution',
+			usageTimeouts: '{n} timed-out requests are missing from the total. Check provider records for possible charges.',
+			qualityOffline: 'Session storage unavailable. Task usage is unknown.', qualityDetails: 'Accepted task details · {n}',
+			qualityRule: 'Usage through acceptance includes completed turns attributable to one task. A dash means no record.',
+			noticeReason: 'Trigger', notice_thread_reply: 'Thread reply', notice_changes_requested: 'Changes requested', notice_review_requested: 'Review requested', notice_pmo_dispatch: 'Dispatch', noticeReleased: 'Prerequisite #{n} accepted', noticeBlocked: 'Waiting on prerequisites',
+			qualityPartial: '{n} more steps without usage', qualityRange: 'Through {date}',
+			overviewSample: '{n} recorded acceptances in 7 days', overviewMinutes: '{minutes} min', overviewDelivery: 'Delivery flow', overviewAsOf: 'Stats as of {time}',
+			overviewCollaboration: 'AI collaboration', overviewDelivered: '{n} delivered', overviewReviewed: '{n} reviewed', overviewActive: '{n} assigned',
+			overviewDaily: 'Accepted deliveries in the last 7 days', overviewDailyValue: '{n} accepted in the 24 hours before {date}', overviewSkills: 'Configured skills {skills}',
+			overviewEvidence: 'Recent acceptance evidence', overviewEvidenceCount: '{n} evidence entries', overviewEmptyEvidence: 'Submitted evidence appears here when a task is accepted.',
+			overviewAttentionTitle: 'Items to act on',
+			overviewProgress: 'Progress', overviewQuality: 'Cost & quality', overviewProof: 'Evidence',
+			q4Total: 'Recent {n} / {m} total',
+			catReview: 'To accept',
+			catIrreversible: 'Irreversible',
+			catDecision: 'Decision',
+			catOwnerBlocked: 'Owner action',
+			catInProgress: 'In progress',
+			catHandoff: 'Handoff pending',
+			catBlocked: 'Blocked',
+			catStalled: 'Stalled',
+			catDone: 'Done',
+			waitOn: 'waiting on {ref}',
+			waitDependency: 'dependency unfinished',
+			quadrantMissing: 'The Task behind this item is not in the current data.',
+			filterLabel: 'Filter: {name}',
+			filterClear: 'Clear filter',
+			filterInboxExtra: '{n} inbox decision item(s) not on the board',
+			filterInboxTitle: '{n} item(s) need you',
+			filterInboxBody: 'These are inbox decisions, not Tasks; open the inbox to handle them.',
+			filterInboxAction: 'Open inbox',
+			filteredEmptyTitle: 'No tasks under this filter',
+			filteredEmptyBody: 'Clear the filter to see all tasks.',
+			itemCount: '{n} items',
+			doneTitle: 'Completion',
+			doneAt: 'Done at {time}',
+			acceptedBy: 'Accepted by {name}',
+			evidenceCount: '{n} evidence items',
+			doneNoInfo: 'No completion details recorded',
+			avatar_southasian: 'South Asian',
+			avatar_seasian: 'Southeast Asian',
+			avatar_mideast: 'Middle Eastern',
+			avatar_latino: 'Latino',
+			avatar_indigenous: 'Indigenous',
+			avatar_pacific: 'Pacific Islander',
+			avatar_elf: 'Elf',
+			avatar_orc: 'Orc',
+			avatar_goblin: 'Goblin',
+			avatar_troll: 'Troll',
+			avatar_vampire: 'Vampire',
+			avatar_zombie: 'Zombie',
+			avatar_mummy: 'Mummy',
+			avatar_oni: 'Oni',
+			avatar_tengu: 'Tengu',
+			avatar_demon: 'Demon',
+			avatar_angel: 'Angel',
+			avatar_fairy: 'Fairy',
+			avatar_mermaid: 'Mermaid',
+			avatar_jinn: 'Jinn',
+			avatar_dragon: 'Dragon',
+			avatar_kitsune: 'Kitsune',
+			avatar_qilin: 'Qilin',
+			avatar_phoenix: 'Phoenix',
+			avatar_unicorn: 'Unicorn',
+			avatar_nian: 'Nian',
+			avatar_tanuki: 'Tanuki',
+			avatar_yeti: 'Yeti',
+			avatar_werewolf: 'Werewolf',
+			avatar_golem: 'Golem',
+			avatar_ghost: 'Ghost',
+			avatar_skeleton: 'Skeleton',
+			avatar_slime: 'Slime',
+			avatar_cat: 'Cat',
+			avatar_dog: 'Dog',
+			avatar_fox: 'Fox',
+			avatar_wolf: 'Wolf',
+			avatar_tiger: 'Tiger',
+			avatar_lion: 'Lion',
+			avatar_leopard: 'Leopard',
+			avatar_panda: 'Panda',
+			avatar_redpanda: 'Red Panda',
+			avatar_bear: 'Bear',
+			avatar_koala: 'Koala',
+			avatar_raccoon: 'Raccoon',
+			avatar_rabbit: 'Rabbit',
+			avatar_mouse: 'Mouse',
+			avatar_hamster: 'Hamster',
+			avatar_hedgehog: 'Hedgehog',
+			avatar_capybara: 'Capybara',
+			avatar_monkey: 'Monkey',
+			avatar_ox: 'Ox',
+			avatar_horse: 'Horse',
+			avatar_zebra: 'Zebra',
+			avatar_giraffe: 'Giraffe',
+			avatar_deer: 'Deer',
+			avatar_goat: 'Goat',
+			avatar_sheep: 'Sheep',
+			avatar_pig: 'Pig',
+			avatar_elephant: 'Elephant',
+			avatar_snake: 'Snake',
+			avatar_frog: 'Frog',
+			avatar_octopus: 'Octopus',
+			avatar_owl: 'Owl',
+			avatar_penguin: 'Penguin',
+			avatar_rooster: 'Rooster',
+			avatar_chick: 'Chick',
+			avatar_duck: 'Duck',
+			avatar_parrot: 'Parrot',
+			avatar_bee: 'Bee',
+			avatar_cyborg: 'Cyborg',
+			avatar_android: 'Android',
+			avatar_hologram: 'Hologram',
+			avatar_robot: 'Robot',
+			avatar_ai: 'AI',
+			avatar_alien: 'Alien',
+			avatar_insectoid: 'Insectoid',
+			avatar_mushroom: 'Mushroom',
+			avatar_pumpkin: 'Pumpkin',
+			avatar_snowman: 'Snowman',
+			avatar_cactus: 'Cactus',
+			avatar_star: 'Star',
+			avatar_any: 'Random',
 		};
 
 		const STATUS = {
@@ -1470,26 +1637,26 @@ window.__ModuleLoader__.load({
 		const PROJECT_TABS = [['main','main','chat'],['board','boardTab','board'],['center','centerTab','menu'],['situation','tabSituation','layers']];
 		const TEAM_TABS = [['members','teamMembersTab','users'],['presets','teamPresets','layers'],['people','teamPeople','folder']];
 		const cx = (...parts) => parts.filter(Boolean).join(' ');
-		// R-04 失败人话化：账本事件语言（member/llm-failed 的 category）转译为
-		// 用户语言 + 固定建议动作句式（谁/卡在哪/原因/你可以做什么）。
+		// R-04 failure humanization: translate ledger event language (member/llm-failed category) into
+		// user language + fixed suggestion-action phrasing (who/what card is blocked/why/what you can do).
 		const failKey = (category) => 'failure' + String(category ?? 'unknown')
 			.split('_')
 			.map((part) => part.charAt(0).toUpperCase() + part.slice(1))
 			.join('');
 		const failureHuman = (t, category) => t(failKey(category ?? 'unknown'));
-		// R-18 事件历史的 actor 后缀。
+		// R-18 event history actor suffix.
 		const actorSuffix = (actor) => actor?.kind === 'human' ? ' · Human'
 			: actor?.kind === 'agent' ? ' · ' + (actor.memberId ?? 'Agent')
-			: actor?.kind === 'system' ? ' · 系统'
+			: actor?.kind === 'system' ? ' · system'
 			: '';
-		/** 收件箱条目状态的显示文字（账本里是 read / resolved / dismissed / superseded）；未知状态原样显示。 */
+		/** Display text for inbox item states (the ledger uses read / resolved / dismissed / superseded); unknown states show as-is. */
 		const INBOX_STATE_KEYS = { read: 'inboxStateRead', resolved: 'inboxStateResolved', done: 'inboxStateResolved', dismissed: 'inboxStateDismissed', superseded: 'inboxStateSuperseded' };
 		const inboxStateLabel = (t, state) => (INBOX_STATE_KEYS[state] ? t(INBOX_STATE_KEYS[state]) : state);
 		const tf = (t, key, vars) => String(t(key)).replace(/\{(\w+)\}/g, (match, name) => (
 			vars && Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match
 		));
 		const taskNo = (task) => (task && task.number !== undefined && task.number !== null ? task.number : task?.id ?? '');
-		// 讨论会更新列表位置，不能把它当成任务状态变更或验收时间。
+		// A discussion updates list position; it must not count as a task state change or acceptance time.
 		const activityAt = task => Math.max(task.updatedAt ?? 0, task.lastReplyAt ?? 0, task.createdAt ?? 0);
 		const recentFirst = (a,b) => activityAt(b)-activityAt(a) || (b.createdAt??0)-(a.createdAt??0) || (b.number??0)-(a.number??0);
 		const projectLead = (members,project) => members.find(m=>m.id===(project?.ownerMemberId??project?.owner))
@@ -1513,7 +1680,7 @@ window.__ModuleLoader__.load({
 		};
 		const firstSentence = (text) => {
 			const value = String(text ?? '').trim();
-			const hit = value.match(/^[^。！？!?\n]+/);
+			const hit = value.match(/^[^!?\n]+/);
 			return (hit ? hit[0] : value).trim();
 		};
 		const statusMeta = (status) => STATUS[status] ?? STATUS.pending;
@@ -1551,7 +1718,7 @@ window.__ModuleLoader__.load({
 			return data?.quadrants ?? null;
 		}
 
-		// 钻取复用宿主的分类结果，旧宿主只有预览时只关联已知卡片。
+		// Drill-down reuses the host's category results; old hosts with preview only link known cards.
 		function boardTasks(tasks, filter, quadrants) {
 			if (filter === 'all') return tasks;
 			if (Object.hasOwn(STATUS, filter)) return tasks.filter(task => task.status === filter);
@@ -1581,7 +1748,7 @@ window.__ModuleLoader__.load({
 		}
 		const workOrder = ['in_progress', 'pending_acceptance', 'pending'];
 		const openWork = task => workOrder.includes(task.status);
-		// 活跃集合按本次刷新重算。只有指定统计周期的样本保留取数时的任务清单。
+		// The active set is recomputed per refresh. Only a sample with a specified period keeps the task list from when it was fetched.
 		function drillTasks(data, filter) {
 			if (!filter) return null;
 			if (filter.review) return data.tasks.filter(task=>reviewBucket(task)===filter.review).map(task=>task.id);
@@ -1880,7 +2047,7 @@ window.__ModuleLoader__.load({
 			.at-center { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--dsw-alias-bg-base); container: at-center / size; }
 			.at-taskstage { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 			.at-taskstage .at-taskcenter[hidden] { display:none; }
-			/* 把固定浮层的包含块限定在标签下的内容区，保留侧栏、项目标题及清单的滚动位置。 */
+			/* Restrict the fixed layer's containing block to the content area under the tab, keeping the scroll position of the sidebar, project title, and list. */
 			.at-detail-layer { position: absolute; inset: 0; z-index: 10; pointer-events: none; contain: layout; container: at-detail / size; }
 			.at-right { position: fixed; inset: 0 0 0 auto; box-sizing: border-box; width: min(54%, 38rem); min-width: 0; min-height: 0; display: flex; flex-direction: column; pointer-events: auto; overflow: hidden; border-inline-start: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-elevation-panel, 0 8px 24px var(--dsw-alias-bg-mask-2)); }
 			.at-centertable tr[data-current] { background: var(--dsw-alias-interactive-bg-hover); }
@@ -2037,7 +2204,7 @@ window.__ModuleLoader__.load({
 			.at-agent-work > span.at-agentfail { color:var(--dsw-alias-state-error-primary); }
 			.at-agent-work > span:last-child { display:inline-flex; align-items:center; gap:4px; }
 			.at-agent-work:hover { background:var(--at-wash); }
-			/* 保留来源面板及其草稿、筛选与滚动位置，返回时恢复原有节点。 */
+			/* Keep the source panel and its draft, filters, and scroll position; restore the original node when returning. */
 			.at-taskstage:has(> .at-memberview) > :not(.at-memberview,.at-detail-layer) { display: none; }
 			.at-memberview { min-width:0; min-height:0; flex:1; display:flex; flex-direction:column; overflow-wrap:anywhere; }
 			.at-memberviewhead { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:12px clamp(12px,2cqi,24px); border-bottom:1px solid var(--dsw-alias-border-l1); }
@@ -2593,7 +2760,7 @@ window.__ModuleLoader__.load({
 			.at-modal { width: min(var(--at-modal-width, 28rem), 100%); height: auto; min-width: 0; min-height: 0; max-height: 100%; margin: 0; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; scroll-padding-block: 64px 16px; padding: 0 clamp(12px, 3cqi, 22px) 18px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-panel); background: var(--dsw-alias-bg-layer-2); box-shadow: var(--dsw-elevation-prominent); }
 			.at-modaltitle { display: flex; align-items: center; gap: 6px; margin: 0 0 2px; font-size: 15px; font-weight: 600; color: var(--dsw-alias-label-primary); }
 			.at-modaltitle svg, .at-btn svg, .at-talentduty svg, .at-mode button svg, .at-catalogstate svg { flex: none; }
-			/* 按内容限制行宽，不把短表单强行撑满屏幕。 */
+			/* Limit line width by content; do not stretch short forms to fill the screen. */
 			.at-modal.at-modal-form, .at-modal.at-hostskillpicker { --at-modal-width: 36rem; }
 			.at-modal.at-modal-wide { --at-modal-width: 68rem; }
 			.at-modal.at-blueprint-dialog, .at-modal.at-model-picker { --at-modal-width: 46rem; }
@@ -2618,7 +2785,7 @@ window.__ModuleLoader__.load({
 			.at-blueprint-process-next, .at-blueprint-process-evidence { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 			.at-blueprint-process-next { font-size: 12px; line-height: 19px; }
 			.at-blueprint-process-evidence { min-height: 16px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
-			/* 所有弹窗：标题栏固定在顶部，功能按钮在右上角；内容再长也不用滚到底找按钮。 */
+			/* All dialogs: the title bar is fixed at the top, action buttons at the top right; no scrolling to the bottom for buttons even with long content. */
 			.at-modal { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(65%); grid-auto-rows: max-content; align-content: start; column-gap: 0; row-gap: 12px; padding-top: 0; }
 			.at-modal > * { grid-column: 1 / -1; min-width: 0; }
 			.at-modal > .at-addtabs { justify-self: start; }
@@ -2961,7 +3128,7 @@ window.__ModuleLoader__.load({
 			return null;
 		}
 
-		/** 图标 + 文字（按钮、标题、标签共用；图标单色随文字色）。 */
+		/** Icon + text (shared by buttons, titles, tags; icon is monochrome following text color). */
 		function withIco(name, label, size = 13) {
 			return [h(Ico, { key: 'i', name, size }), h('span', { key: 't' }, label)];
 		}
@@ -2984,8 +3151,8 @@ window.__ModuleLoader__.load({
 		}
 
 		/**
-		 * 头像：成员 / 人才按名字由插件本机画（/ai-team/api/avatar.svg，参数见 lib/domain/avatar.js），Human 用首字母。
-		 * 只给名字时按当前项目成员表（AVATAR_INDEX）找参数；图片加载失败时退回首字母。
+		 * Avatar: members/talent are drawn locally by the plugin by name (/ai-team/api/avatar.svg, parameters see lib/domain/avatar.js); Humans use initials.
+		 * With only a name, find parameters from the current project member table (AVATAR_INDEX); if image loading fails fall back to initials.
 		 */
 		function Avatar({ name, human, avatar, seed, size = 24 }) {
 			const [brokenUrl, setBrokenUrl] = React.useState('');
@@ -3004,9 +3171,9 @@ window.__ModuleLoader__.load({
 		}
 
 		/**
-		 * 头像参数挑选，左边实时预览。性别、年龄是分段按钮；种族按库的 GROUPS 分组下拉，画风下拉——
-		 * 取值来自当前加载的 hash-avatar（/ai-team/api/avatar/meta），库新增的取值没配中文名时显示原 id。
-		 * 人才新建、自定义成员、成员资料共用。
+		 * Avatar parameter picker with live preview on the left. Gender and age are segmented buttons; race is a dropdown grouped by the library's GROUPS, art is a dropdown —
+		 * values come from the currently loaded hash-avatar (/ai-team/api/avatar/meta); when a library-added value has no localized name, show the raw id.
+		 * Shared by new talent, custom members, and member profiles.
 		 */
 		function AvatarPicker({ t, value, seed, onChange }) {
 			const current = { ...AVATAR_PICK_DEFAULT, ...(value || {}) };
@@ -3056,7 +3223,7 @@ window.__ModuleLoader__.load({
 			const no = taskNo(card);
 			const blocked = isBlocked(card);
 			const refs = dependencyRefs(card, tasks);
-			const dependencies = refs.length ? t('dependsOn') + ' ' + refs.join('、') : '';
+			const dependencies = refs.length ? t('dependsOn') + ' ' + refs.join(', ') : '';
 			const fromDiscussion = Array.isArray(card.originRefs) && card.originRefs.length > 0;
 			const owner = board?.agents.get(card.ownerId);
 			const assignee = board?.agents.get(card.assigneeId);
@@ -3077,7 +3244,7 @@ window.__ModuleLoader__.load({
 				ownerText,
 				execText,
 				replyLabel,
-			].filter(Boolean).join('，');
+			].filter(Boolean).join(', ');
 			const open = (event) => onOpen(card, event);
 			const onKeyDown = (event) => {
 				if (event.target !== event.currentTarget) return;
@@ -3176,7 +3343,7 @@ window.__ModuleLoader__.load({
 
 		function StreamMessage({ t, item, data, tasks, selected, follows, highlight, onOpenProfile, onChat, onOpen, onToggleFollow, onWorkspace }) {
 			const author = item.author ?? {};
-			// 结构化判定：kind 是权威字段；显示名回退只兼容旧账本流。
+			// Structured decision: kind is the authoritative field; display-name fallback only for legacy ledger streams.
 			const human = author.kind === 'human' || (author.kind === undefined && agentFor(data, author.name) === null && author.name === t('you'));
 			const agent = agentFor(data, author.name);
 			const cards = (item.taskIds ?? []).map((id) => tasks.find((task) => task.id === id)).filter(Boolean);
@@ -3184,14 +3351,14 @@ window.__ModuleLoader__.load({
 				h(Avatar, { name: author.name ?? (human ? t('you') : '?'), human }),
 				h('div', { className: 'at-msgb' },
 					h('div', { className: 'at-msgh' },
-						// 消息作者名打开成员资料，旁边的「直接对话」打开会话。
+						// The message author name opens the member profile; the adjacent "Direct chat" opens the session.
 						agent ? h('button', { className: 'at-agentname', type: 'button', onClick: () => onOpenProfile(agent), title: agent.name }, author.name ?? '—')
 							: h('b', null, author.name ?? '—'),
 						agent ? h('span', { className: 'at-role' }, agent.role) : null,
 						h('time', { dateTime: iso(item.at) }, fmtTime(item.at)),
 						human && item.delivery ? h('span', { role: 'status' }, t('delivery_' + item.delivery)) : null,
 						human && item.delivery === 'workspace' ? h('button', { className: 'at-workspacebtn', type: 'button', onClick: onWorkspace }, t('workspaceChoose')) : null,
-						// 成员对话在工作区内打开，保留主对话的阅读位置。
+						// Member conversation opens inside the workspace, preserving the main stream's reading position.
 						agent && onChat ? h('button', { className: 'at-workspacebtn', type: 'button', title: t('routingHint'), onClick: () => onChat(agent) }, t('agentChat')) : null,
 					),
 					h(MessageBody, { t, className: 'at-msgt', text: item.body }),
@@ -3200,7 +3367,7 @@ window.__ModuleLoader__.load({
 				));
 		}
 
-		/** #65：主对话消息里的图片（缩略图，点开看原图）与文件（点击下载）；按账本 seq + 序号读回。 */
+		/** #65: images (thumbnail; click to view original) and files (click to download) in main-stream messages; read back by ledger seq + index. */
 		function MessageAttachments({ item }) {
 			const src = (index) => '/ai-team/api/attachments/content?' + new URLSearchParams({ project: item.projectId ?? '', seq: String(item.seq), index: String(index) }).toString();
 			return h('div', { className: 'at-msgfiles' }, item.attachments.map((block, index) => block.type === 'image'
@@ -3230,7 +3397,7 @@ window.__ModuleLoader__.load({
 				h('button', { className: 'at-toastclose', type: 'button', 'aria-label': t('notifyClose'), onClick: () => onClose(toast.id) }, '×'));
 		}
 
-		// 表单需要留在工作台的容器内，键盘、焦点归还和多层弹窗统一交给 DSH。
+		// Forms must stay inside the workbench container; keyboard, focus return, and stacked dialogs are all handled by DSH.
 		function ModalBack({ onClose, busy = false, children }) {
 			const layer = React.useRef(null);
 			useModalLayer(layer, true, () => { if (!busy) onClose(); });
@@ -3366,7 +3533,7 @@ window.__ModuleLoader__.load({
 
 		// A request stays attached to its stream event while the lead creates cards asynchronously.
 		const quickLimits={count:10,size:50}; // Same caps as normalizeAttachments and the upload route.
-		const isNewRequest=text=>/^(?:新任务|另起交办|new task)\s*[:：]/i.test(text);
+		const isNewRequest=text=>/^(?:new task|new assignment)\s*[:]/i.test(text);
 		const requestKey=prefix=>prefix+'-'+(globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
 		function QuickDispatch({t,project,owner,tasks,stream,draft,blocked,update,onSend,onClose,onAttach,onRemove,onTrace,onTask,onOwner,onManual}) {
 			const [busy,setBusy]=React.useState(false);
@@ -3395,7 +3562,7 @@ window.__ModuleLoader__.load({
 				sending.current=true;
 				setBusy(true);
 				setError('');
-				// HTTP 回执丢失时允许同一份交办原样重试。编辑、增删附件或收到回执后才换键。
+				// Allow the same assignment to be retried verbatim when the HTTP receipt is lost. Change the key only after editing, adding/removing attachments, or receiving a receipt.
 				const correlationId=draft.correlationId ?? requestKey('quick');
 				update(()=>({correlationId}));
 				try {
@@ -3482,7 +3649,7 @@ window.__ModuleLoader__.load({
 			const joining = React.useRef(null);
 			const trigger = React.useRef(null);
 			const [,refresh] = React.useState(0);
-			// 单独重绘计数与队列，避免每次释放名额都重载整个看板。
+			// Redraw counts and queue separately, avoiding reloading the whole board every time a slot is freed.
 			React.useLayoutEffect(()=>{
 				const channel = feed.current;
 				channel.notify = () => refresh(n=>n+1);
@@ -3514,7 +3681,7 @@ window.__ModuleLoader__.load({
 			const counts = ['reviewAssigned','reviewWaiting','stHumanQa'].map(key=>[key,pending.filter(task=>reviewBucket(task)===key).length]);
 			const reviewers = new Set(pending.map(task=>task.reviewTargetId).filter(Boolean)).size;
 			const status = join?.projectId===projectId ? join : null;
-			// 回执可能晚于名册刷新或丢失。同一轮弹窗只对首个候选重试。
+			// The receipt may arrive after a roster refresh or be lost. In the same round the dialog retries only the first candidate.
 			const joined = status && (status.added || agents.some(member=>member.id===status.candidate.id
 				&& member.name===status.candidate.name && member.duty==='qa' && member.status!=='retired'));
 			const candidate = pending.some(waitingForQa) && !joined ? status?.candidate ?? nextQa(agents) : null;
@@ -3593,7 +3760,7 @@ window.__ModuleLoader__.load({
 			const [open, setOpen] = React.useState(false);
 			const [mutedTip, setMutedTip] = React.useState(null);
 			const close = () => setOpen(false);
-			// 宿主的悬停和键盘提示独立触发，切换输入方式时只保留当前按钮的提示。
+			// The host's hover and keyboard hints trigger independently; when switching input method, keep only the current button's hint.
 			const muteOther = (event, selector) => {
 				const other = event.currentTarget.parentElement.querySelector(selector);
 				setMutedTip(other && other !== event.currentTarget ? other.dataset.action : null);
@@ -3612,7 +3779,7 @@ window.__ModuleLoader__.load({
 				return Tooltip ? h(Tooltip, { key:icon, label:hint, disabled:mutedTip === icon, portal:true, side:'bottom', maxWidth:300, delayMs:250 }, button) : button;
 			};
 			const path = project && h('div', { className:'at-workspacepath', title:project.workspacePath || t('workspaceHint') },
-				project.workspacePath ? t('workspace') + '：' + project.workspacePath : t('workspaceUnset'));
+				project.workspacePath ? t('workspace') + ': ' + project.workspacePath : t('workspaceUnset'));
 			return h(React.Fragment, null,
 				h('div', { className:'at-project-title' },
 					back ? h('button',{type:'button',className:'at-workspace-back',title:back.title,'aria-label':back.title,onClick:back.onClick},
@@ -3637,7 +3804,7 @@ window.__ModuleLoader__.load({
 			const [text, setText] = React.useState('');
 			const [title, setTitle] = React.useState('');
 			const [steps, setSteps] = React.useState([]);
-			// 仅记录用户亲自合并的相邻边。调整顺序或改写步骤后不可沿用旧编号。
+			// Record only adjacent edges the user merged manually. Changing order or rewriting steps invalidates the old numbers.
 			const [joined,setJoined] = React.useState([]);
 			const [reset,setReset] = React.useState(false);
 			const [preview, setPreview] = React.useState(false);
@@ -3669,7 +3836,7 @@ window.__ModuleLoader__.load({
 			function join(previous,group) {
 				const ids=[...previous,...group];
 				if (busy || ids.length>members.length) return;
-				// 优先保留已分配的不同执行人，补位优先使用执行成员，再用负责人或 QA。
+				// Prefer keeping already distinct assignees; filling uses executor members first, then the lead or QA.
 				const rank=m=>(m.duty==='qa'?3:m.id===lead?.id||m.duty==='lead'?2:m.duty==='executor'?0:1);
 				const choices=members.slice().sort((a,b)=>rank(a)-rank(b));
 				const used=new Set(), next=steps.slice();
@@ -3715,7 +3882,7 @@ window.__ModuleLoader__.load({
 				sending.current = true;
 				setBusy(true);
 				try {
-					// 全局步号从 1 开始。每组只依赖前一组的所有步骤，纯串行保持旧请求格式。
+					// Global step numbers start at 1. Each group depends only on all steps of the previous group; purely serial keeps the old request format.
 					const planned=joined.length ? stages.flatMap((group,index)=>{
 						const after=(stages[index-1] ?? []).map(i=>i+1);
 						return group.map(i=>({...steps[i],after}));
@@ -3796,7 +3963,7 @@ window.__ModuleLoader__.load({
 			const running = tasks.filter(task=>task.status==='in_progress');
 			const count = completed + '/' + goals.length;
 			const byId = open ? new Map(tasks.map(task => [task.id, task])) : null;
-			// 全项目只挂载一页步骤及头像。初次展开保留当前步骤的上一项供核对。
+			// Mount only one page of steps and avatars per project. The first expansion keeps the item before the current step for verification.
 			const pageSize = 24;
 			const ids = open ? goals.flatMap(goal=>goal.taskIds) : [];
 			const focusStart = focus ? Math.max(0,ids.indexOf(focus)-1) : Math.max(0,ids.length-pageSize);
@@ -4076,20 +4243,20 @@ window.__ModuleLoader__.load({
 		}
 
 		/**
-		 * 自绘确认/输入对话框（替代原生 confirm/prompt）：confirm 布尔、
-		 * prompt 文本、choice 选项。模块级组件 + 调用方自增 key 保证每次
-		 * 新对话框重建（输入初始值生效）。
+		 * Self-drawn confirm/input dialog (replaces native confirm/prompt): confirm boolean,
+		 * prompt text, choice options. Module-level component + caller-incremented key ensures each
+		 * new dialog is rebuilt (input initial value takes effect).
 		 */
 		function WorkbenchDialog({ t, dialog, onDismiss }) {
 			const [value, setValue] = React.useState(dialog.value ?? '');
 			const settle = (result) => {
-				// 先关框再 resolve：resolve 触发的后续异步命令不应阻断关框。
+				// Close the dialog before resolve: follow-up async commands triggered by resolve must not block closing.
 				onDismiss();
 				dialog.resolve(result);
 			};
 			const cancel = () => settle(dialog.mode === 'confirm' ? false : null);
 			const submit = () => settle(dialog.mode === 'confirm' ? true : value.trim());
-			// optional 语义：理由类输入允许留空（placeholder 已声明「可留空」）。
+			// optional semantics: reason-like input may be empty (placeholder already says "optional").
 			const canSubmit = dialog.mode === 'confirm' || dialog.optional === true || value.trim() !== '';
 			return h(ModalBack, { onClose: cancel },
 				h('div', {
@@ -4098,7 +4265,7 @@ window.__ModuleLoader__.load({
 					'aria-modal': 'true',
 					'aria-label': dialog.title,
 					onKeyDown: (event) => {
-						// 三模式统一：Enter=确认（与原生 prompt 风格一致）。
+						// Unified across three modes: Enter=confirm (matching native prompt style).
 						if (event.key === 'Enter' && !composingKey(event) && event.target.tagName === 'INPUT' && canSubmit) {
 							event.preventDefault();
 							submit();
@@ -4149,7 +4316,7 @@ window.__ModuleLoader__.load({
 				}),...(ids.length>limit?[h('button',{type:'button',title:t('taskDetail'),onClick:event=>onOpen(task,event)},'+'+(ids.length-limit))]:[]));
 		}
 
-		// 先在完整项目上分层，再筛选。缺失前置或成环的分支留在待核对区，不推断可开工。
+		// Layer on the full project first, then filter. Branches with missing prerequisites or cycles stay in the check-needed area; do not infer they can start.
 		function dependencyLayout(tasks) {
 			const byId = new Map(tasks.map(task=>[task.id,task]));
 			const outgoing = new Map(), degree = new Map(), level = new Map(), queue = [];
@@ -4162,7 +4329,7 @@ window.__ModuleLoader__.load({
 					outgoing.get(id).push(task.id);
 				}
 			}
-			// FIFO 使最后解除的那条边来自最深的前置层，无须递归遍历长链。
+			// FIFO makes the last released edge come from the deepest prerequisite layer, avoiding recursive traversal of long chains.
 			for (const id of queue) {
 				const depth = level.get(id) ?? 1;
 				level.set(id,depth);
@@ -4174,7 +4341,7 @@ window.__ModuleLoader__.load({
 			return {byId,outgoing,level};
 		}
 
-		// 固定节点尺寸让整张图的边和坐标独立于 DOM。即便未挂载的节点也能参与分层、定位与缩略图。
+		// Fixed node size makes all edges and coordinates independent of the DOM. Even unmounted nodes can participate in layering, positioning, and thumbnails.
 		const mapWidth=276, mapHeight=156, mapStepX=356, mapStepY=192;
 		function mapScene(rows,{outgoing,level,byId}) {
 			const layers=new Map(), positions=new Map(), edges=[];
@@ -4205,7 +4372,7 @@ window.__ModuleLoader__.load({
 					const a=positions.get(id),x=a.x+mapWidth,y=a.y+mapHeight/2;
 					const to=b.y+18+(mapHeight-36)*(i+1)/(ids.length+1);
 					const rail=a.y-16-(i%3)*5;
-					// 跨层线走行间的空隙，避免穿过中间卡片。环与自依赖也保留原方向。
+					// Cross-layer lines take the gaps between rows to avoid crossing intermediate cards. Cycles and self-dependencies keep their original direction.
 					const curve=b.x-x===mapStepX-mapWidth
 						? 'C'+(x+40)+' '+y+' '+(b.x-40)+' '+to+' '+(b.x-8)+' '+to
 						: 'H'+(x+22)+'V'+rail+'H'+(b.x-22)+'V'+to;
@@ -4216,7 +4383,7 @@ window.__ModuleLoader__.load({
 			return {width:Math.max(1,width-mapStepX+mapWidth),height:Math.max(1,height),lanes,positions,edges};
 		}
 
-		// 全图路径按状态合批；缩小到文本不可读时用矢量色块代替数百张交互卡片。
+		// Batch whole-graph paths by status; when zoomed below readable text, replace hundreds of interactive cards with vector color blocks.
 		function mapPaths(scene,highlight,overview,current) {
 			const groups=new Map();
 			function add(key,d) {
@@ -4267,7 +4434,7 @@ window.__ModuleLoader__.load({
 			const view=resolve(pose);
 			const {z}=view,tx=cx-view.x*z,ty=cy-view.y*z;
 			const overview=z<.48;
-			// 保持指针下的图坐标不变，拖动/触屏双指/滚轮共用一次坐标变换。
+			// Keep graph coordinates under the pointer unchanged; drag/touch pinch/wheel share one coordinate transform.
 			function change(factor,px=cx,py=cy,dx=0,dy=0) {
 				setPose(prev=>{
 					const old=resolve(prev),zoom=bound({...old,z:old.z*factor}).z;
@@ -4426,7 +4593,7 @@ window.__ModuleLoader__.load({
 			const sending = React.useRef(false);
 			const draftRevisions = React.useRef(null);
 			const draftTarget = React.useRef(null);
-			// 从详情沿依赖跳转时，无编号的追问、验收也应跟随当前任务。
+			// When jumping from details along dependencies, unnumbered follow-ups and acceptance should follow the current task.
 			React.useEffect(()=>{
 				if (!selectedId) return;
 				setContext({ids:[selectedId],seq:0});
@@ -4436,7 +4603,7 @@ window.__ModuleLoader__.load({
 			const text = query.trim().toLowerCase();
 			const scoped = context ? tasks.filter(task => context.ids.includes(task.id) || task.originRefs?.includes(context.event)) : [];
 			const scopeKey = JSON.stringify(scoped.length ? scoped.map(task=>task.id).sort() : context?.event ?? null);
-			const numbered = [...text.matchAll(/[#＃](\d+)\b/g)].map(match => Number(match[1]));
+			const numbered = [...text.matchAll(/[#](\d+)\b/g)].map(match => Number(match[1]));
 			const newRequest = isNewRequest(text);
 			const named = tasks.filter(task => numbered.length ? numbered.includes(Number(taskNo(task))) : task.title && text.includes(task.title.toLowerCase()));
 			const targets = newRequest ? [] : numbered.length ? named : scoped.length ? scoped : named;
@@ -4444,7 +4611,7 @@ window.__ModuleLoader__.load({
 			const questions = decision?.ref?.questions?.length ? decision.ref.questions : [{id:'q1',text:decision?.ref?.title}];
 			const prior = answers?.id===decision?.id ? answers?.values ?? [] : [];
 			const question = questions[prior.length];
-			const answer = decision && question && (/^(?:答|回答|answer)\s*[:：]\s*(.+)$/i.exec(query.trim())?.[1]
+			const answer = decision && question && (/^(?:answer|reply)\s*[:]\s*(.+)$/i.exec(query.trim())?.[1]
 				|| question.options?.find(option=>option===query.trim()));
 			const latest = context && [...(stream ?? [])].reverse().find(entry =>
 				entry.kind === 'milestone' && entry.seq > context.seq && ((context.event && entry.parentEventId===context.event)
@@ -4472,7 +4639,7 @@ window.__ModuleLoader__.load({
 				key, n:key==='all'?found.length:found.filter(task=>inSlice(task,key)).length,
 				label:t(key==='all'?'centerAll':key==='blocked'?'blocked':STATUS[key].label),
 			}));
-			if(!map) rows.sort(recentFirst); // found 是筛选副本，保留原任务顺序和流程编排。
+			if(!map) rows.sort(recentFirst); // found is a filtered copy; keep original task order and flow arrangement.
 			const outside=!!text && !rows.length && (found.length>0 || selection && tasks.some(matches));
 			const clearFilters=()=>{setSlice('all');if(selection)onClear();};
 			function links(task){
@@ -4497,7 +4664,7 @@ window.__ModuleLoader__.load({
 				if(outside && !answer && !newRequest){clearFilters();return;}
 				if (!answer && rows.length === 1) { open(rows[0], event); return; }
 				if (!answer && rows.length > 1) return;
-				// 版本校验只能检查卡片内容。沿依赖换卡后，旧草稿不能自动改投新任务。
+				// Version validation can only check the card content. After switching cards along dependencies, an old draft must not auto-apply to the new task.
 				if (!newRequest && (answer || !numbered.length) && draftTarget.current?.scope!==scopeKey) {
 					setReceipt(t('centerDraftMoved'));
 					return;
@@ -4679,7 +4846,7 @@ window.__ModuleLoader__.load({
 				}))));
 		}
 
-		// 只索引当前已载入的快照。项目切换期间不允许把上一项目的任务或成员当成当前项目的结果。
+		// Index only the currently loaded snapshot. During a project switch, do not treat the previous project's tasks or members as current results.
 		function QuickFind({ t, data, projectId, onClose, onProject, onInbox, onFindTab, onFindTask, onFindMember, onFindTeam, onFindDispatch }) {
 			const [query, setQuery] = React.useState('');
 			const [kind, setKind] = React.useState('all');
@@ -4872,7 +5039,7 @@ window.__ModuleLoader__.load({
 				h('div', { className: 'at-teampulsehead' },
 					h('span', { className: 'at-teampulsetitle' }, t('teamPulseTitle')),
 					h('span', { className: 'at-teampulsecount' }, summary.length ? summary : t('teamPulseWorking')),
-					// P1b：批量取消——Human 无需逐卡点开（用户实证的取消体验痛点）。
+					// P1b: bulk cancel — the Human need not open each card (a confirmed cancellation experience pain point).
 					pendingTasks.length > 0 && onCancelAllPending
 						? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onCancelAllPending(pendingTasks), disabled: cancelBusy === true, title: t('cancelAllHint') }, cancelBusy ? t('working') : tf(t, 'cancelAllPending', { n: pendingTasks.length }))
 						: null),
@@ -4903,7 +5070,7 @@ window.__ModuleLoader__.load({
 				if (!complete || busy) return;
 				setBusy(true);
 				try {
-					// R-06：可选补充说明随决策一起入 Thread/收件箱存档。
+					// R-06: optional supplementary note is archived with the decision in Thread/inbox.
 					await onSubmit(item, questions.map((question, index) => ({ id: question.id, value: answers[index].trim() })), note.trim());
 				} finally {
 					setBusy(false);
@@ -4921,7 +5088,7 @@ window.__ModuleLoader__.load({
 							question.options.map((option) => h('option', { key: option, value: option }, option)))
 						: inputControl({ className: 'at-decisioninput', value: answers[index], placeholder: question.recommendation ?? t('decisionAnswer'), onChange: (event) => setAnswer(index, event.target.value) }),
 					question.recommendation ? h('div', { className: 'at-decisionrecommend' },
-						h('span', null, t('decisionRecommend') + '：' + question.recommendation),
+						h('span', null, t('decisionRecommend') + ': ' + question.recommendation),
 						h('button', { className: 'at-adopt', type: 'button', onClick: () => setAnswer(index, question.recommendation) }, t('decisionAdopt'))) : null))),
 				areaControl({
 					className: 'at-decisionnote',
@@ -4935,8 +5102,8 @@ window.__ModuleLoader__.load({
 		}
 
 		/**
-		 * 人员池「配置模型」：一次给选中的多位成员（在其所在的全部项目）设同一模型；单人入口也走这里（只勾那一位）。
-		 * 成员资料里的单独设置照旧保留。
+		 * People pool "Configure model": set one model for multiple selected members at once (across all projects they are in); the single-person entry uses this too (check just that one).
+		 * Per-member settings in the profile remain as before.
 		 */
 		function PeopleModelDialog({ t, catalog, catalogError, people, initial, onApply, onClose }) {
 			const [picked, setPicked] = React.useState(() => new Set(initial));
@@ -4968,19 +5135,19 @@ window.__ModuleLoader__.load({
 							inputControl({ type: 'checkbox', checked: picked.has(person.name), onChange: () => toggle(person.name) }),
 							h(Avatar, { name: person.name, human: false, size: 32 }),
 							h('span', null, h('b', null, person.name + (person.role ? ' · ' + person.role : '')),
-								h('small', null, (person.projects ?? []).map((row) => row.projectName).join('、')))))))));
+								h('small', null, (person.projects ?? []).map((row) => row.projectName).join(', ')))))))));
 		}
 
 		/**
-		 * 人员池总览（全局层，11-管理视角 §2）：按"人"聚合各项目身份。
-		 * 数据 = GET /ai-team/api/people（各项目账本 members/tasks 的只读聚合）。
+		 * People pool overview (global layer, 11-Management view §2): aggregate identities across projects by "person".
+		 * Data = GET /ai-team/api/people (read-only aggregation of each project ledger's members/tasks).
 		 */
 		function PeoplePage({ t, people, error, loading, onOpenProject, onRefresh, agents, projectId, onOpenPerson, onChatPerson, onWork, onConfigModel, onBindAlias, aliasDraft }) {
 			const panel = {className:'at-stream',role:'tabpanel',id:'at-panel-people','aria-labelledby':'at-tab-people'};
 			if (error) return h('div', panel,
 				h('div', { className: 'at-streaminner',role:'alert' }, h(EmptyState, { t, icon: 'alert', title: t('peopleTitle'), body: tf(t, 'peopleLoadFailed', { message: error }),action:{label:t('retry'),onClick:onRefresh} })));
-			// loading 用中心区域骨架（流内行），不用整页 Skeleton——本组件位于
-			// at-center 槽位，整页骨架会嵌套出第二个工作台并干扰容器查询。
+			// loading uses a center-region skeleton (in-flow rows), not a whole-page Skeleton — this component sits in
+			// the at-center slot; a whole-page skeleton would nest a second workbench and interfere with container queries.
 			if (loading && !people) {
 				return h('div', { ...panel,'aria-busy':'true' },
 					h('div', { className: 'at-streaminner' },
@@ -5040,7 +5207,7 @@ window.__ModuleLoader__.load({
 									h('button', { className: 'at-btn at-btn-small at-iconbtn', type: 'button', title: t('peopleOpenProject'), 'aria-label': t('peopleOpenProject'), onClick: () => onOpenProject(row.projectId) }, h(Ico, { name: 'chevron', size: 12 })));
 							})),
 							h('div', { className: 'at-pcardfoot' },
-								// R-03 入口统一：在本项目内才能直达资料/私信（跨项目先切项目）。
+								// R-03 unified entry: only within the current project can profile/direct message be opened directly (switch project first across projects).
 								localHere ? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onOpenPerson(localHere) }, withIco('user', t('memberProfileTitle'), 12)) : null,
 								localHere && localHere.status !== 'retired' ? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onChatPerson(localHere) }, withIco('reply', t('agentChat'), 12)) : null,
 								onConfigModel ? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onConfigModel([person.name]) }, withIco('layers', t('personModelBtn'), 12)) : null));
@@ -5048,8 +5215,8 @@ window.__ModuleLoader__.load({
 		}
 
 		/**
-		 * R-01 onboarding 三步（空项目主对话内嵌）：设目录 → 认识成员 → 第一
-		 * 句话。完成态存会话内，不做持久化（避免新增存储）。
+		 * R-01 onboarding three steps (embedded in the main stream of an empty project): set directory → meet members → first
+		 * message. Completion state is stored in the session, not persisted (avoid new storage).
 		 */
 		function Onboarding({ t, project, agents, onSetWorkspace, onTeam, onAddAgent, onExample }) {
 			const workspace = project?.workspacePath?.trim();
@@ -5069,7 +5236,7 @@ window.__ModuleLoader__.load({
 					h('button', { className:cx('at-btn at-btn-small',workspace && count > 0 && 'at-btn-primary'), type:'button', onClick:onExample }, withIco('pen', t('obFill')))));
 		}
 
-		// 账本投递前后 seq 可能变化。优先使用同一条人工消息的幂等键。
+		// The ledger delivery seq may change before and after. Prefer the idempotency key of the same human message.
 		const chatKey = row => row.correlationId ? 'direct:'+row.correlationId : 'session:'+row.seq;
 		function MemberChat({ t, agent, projectId, drafts, runCommand, isCurrentProject, feed, paused, blocked }) {
 			const key = JSON.stringify([projectId,agent.id]);
@@ -5090,7 +5257,7 @@ window.__ModuleLoader__.load({
 				}
 				anchor.current = null;
 			},[history]);
-			// 只在当前成员页读取。后台事件合并到下一次读取，不打断正在翻页的用户。
+			// Read only on the current member page. Background events merge into the next read, not interrupting a user paging.
 			React.useEffect(()=>{
 				const url = '/ai-team/api/projects/'+encodeURIComponent(projectId)+'/members/'+encodeURIComponent(agent.id)+'/history';
 				const controller = new AbortController();
@@ -5169,7 +5336,7 @@ window.__ModuleLoader__.load({
 				} catch (error) {
 					drafts.set(key,{text:draft.text,correlationId,error:tf(t,'sendFailed',{message:error?.message ?? String(error)})});
 				}
-				// 回执可能在切换成员、返回工作台或重新进入同一成员后到达。
+				// The receipt may arrive after switching members, returning to the workbench, or re-entering the same member.
 				feed.current?.notify(projectId,agent.id);
 				requestAnimationFrame(()=>{
 					if (!document.querySelector(modalSelector) && document.activeElement===document.body) box.current?.focus({preventScroll:true});
@@ -5254,7 +5421,7 @@ window.__ModuleLoader__.load({
 
 		function LeftPanel({ t, data, projectId, activeId, scope, inboxUnread, onInbox, teamActive, onTeam, onProject, onNewProject, onFindOpen, onAgentMore, onAgentChat }) {
 			const projects = data.projects.filter((project) => !project.archived);
-			// 完整名册和人才池只在团队管理。项目内保留正在协作的成员直达会话。
+			// The full roster and talent pool belong only to team management. Inside a project, keep direct session access for members collaborating now.
 			const local = scope==='project' && projectId && data.project?.id===projectId && !data.project.archived;
 			const activeAgents = local ? data.agents.filter(agent=>agent.status!=='retired') : [];
 			const involved = new Set();
@@ -5580,7 +5747,7 @@ window.__ModuleLoader__.load({
 				if (record) { record.open=true; record.querySelector('summary')?.focus(); }
 				setTarget(null);
 			},[target]);
-			// 批量变更可共享同一个账本 ID。回放定位原始行，普通引用仍按事件 ID 查找。
+			// Batch changes may share one ledger ID. Replay locates the original row; ordinary references still look up by event ID.
 			const locate = row=>{setFilter('timeline');setTarget(history.events.indexOf(row));};
 			const labels = {'task/created':'replayCreated','task/claimed':'replayClaimed','task/reassigned':'replayReassigned',
 				'task/reopened':'replayReopened','task/cancelled':'stCancelled',submitted:'replaySubmitted',accepted:'replayAccepted',returned:'replayReturned'};
@@ -5651,7 +5818,7 @@ window.__ModuleLoader__.load({
 			const headSeq = thread?.headSeq ?? thread?.entries?.length ?? 0;
 			const stale = replyBase !== null && replyBase !== undefined && headSeq > replyBase;
 			const entries = Array.isArray(thread?.entries) ? thread.entries : [];
-			// #33 任务记录同样打开即在最新回帖：换任务重置，新回帖到达时按是否停在底部决定跟随。
+			// #33 task records also open at the latest reply; switching tasks resets, and new replies follow based on whether at bottom.
 			const threadFollow = useFollowLatest({
 				key: task.id,
 				shown: !converting,
@@ -5706,7 +5873,7 @@ window.__ModuleLoader__.load({
 								type: 'button',
 								onClick: action.onClick,
 							}, action.label)))) : null,
-						// 看板按需加载，任务中心直接定位所选记录。加载后由记录栏刷新。
+						// The board loads on demand; the task center directly locates the selected record. The record panel refreshes after loading.
 						onLoadEvents && (taskEventsData?.taskId!==task.id || taskEventsData.error) ? h('div', { className: 'at-actionrow at-eventsopen' },
 							h('button', {
 								className: 'at-btn at-btn-quiet',
@@ -5890,7 +6057,7 @@ window.__ModuleLoader__.load({
 			const shown = (Array.isArray(items) ? items : []).slice(0, 5);
 			const canList = hasQuadrantList(meta);
 			const title = t(quadrant.name);
-			return h('section', { className: cx('at-quad', 'at-quad-' + quadrant.key), role: 'group', 'aria-label': title + '，' + tf(t, 'itemCount', { n: count }) },
+			return h('section', { className: cx('at-quad', 'at-quad-' + quadrant.key), role: 'group', 'aria-label': title + ', ' + tf(t, 'itemCount', { n: count }) },
 				h('div', { className: 'at-quadhead' },
 					h('span', { className: 'at-qname' }, title),
 					h('span', { className: 'at-qdef' }, t(quadrant.def)),
@@ -5903,7 +6070,7 @@ window.__ModuleLoader__.load({
 						const category = t(CATEGORY_LABEL[item.category] ?? 'catBlocked');
 						const parts = [category];
 						if (quadrant.key === 'q3') {
-							if (blocked.length) parts.push(tf(t, 'waitOn', { ref: blocked.join('、') }));
+							if (blocked.length) parts.push(tf(t, 'waitOn', { ref: blocked.join(', ') }));
 							else if (item.handoffTo) parts.push(tf(t, 'waitOn', { ref: '@' + item.handoffTo }));
 							else parts.push(t('waitDependency'));
 						} else if (quadrant.key === 'q4') {
@@ -6111,7 +6278,7 @@ window.__ModuleLoader__.load({
 					h('div', { className: 'at-overview-grid at-overview-collaboration' }, collaboration.map((row) => {
 						const agent = members.get(row.memberId);
 						if (!agent) return null;
-						const skills = (agent.skills ?? []).join('、');
+						const skills = (agent.skills ?? []).join(', ');
 						const drill = (key, label, scope, day) => memberTasksFor(overview,agent.id,key,day).some(id=>taskById.has(id))
 							? { type:'button', className:'at-tasklink', 'aria-label':agent.name + ' · ' + label,
 								onClick:()=>onDrill({memberId:agent.id, key, day, label:agent.name+' · '+scope}) } : null;
@@ -6157,7 +6324,7 @@ window.__ModuleLoader__.load({
 					h('div', { className: 'at-situationinner' },
 						h(EmptyState, { t, icon: 'dot', title: t('situationAria'), body: '' })));
 			}
-			// 受阻不一定需要人放行。同一张卡还可能有关联的待决问题。
+			// Blocked does not necessarily need a human release. The same card may also have related pending questions.
 			const mood = [
 				quadrants.q1.count > 0 && tf(t, 'teamNeedsYou', { n: quadrants.q1.count }),
 				quadrants.q3.count > 0 && tf(t, 'teamBlocked', { n: quadrants.q3.count }),
@@ -6237,7 +6404,7 @@ window.__ModuleLoader__.load({
 					team.members.map(member => h('div', { key:member.id, className:'at-talent', role:'listitem' },
 						h(TalentInfo, { t, talent:member, lead:member.id === team.lead })))));
 		}
-		/** 人才 / 团队成员的卡片正文（人才市场、组队简介、新建项目的团队成员共用一份）。 */
+		/** Talent / team member card body (shared by talent market, team intro, new-project team members). */
 		function TalentInfo({ t, talent, lead, full }) {
 			const duty = DUTY_LABEL[talent.duty] && t(DUTY_LABEL[talent.duty]);
 			const badge = talent.forked ? withIco('pen', t('talentForked'), 10)
@@ -6254,15 +6421,15 @@ window.__ModuleLoader__.load({
 					badge ? h('span', { className: 'at-talentduty' }, badge) : null)),
 				talent.description ? h('div', { key: 'desc', className: 'at-talentdesc' }, talent.description) : null,
 				full && talent.personality ? h('div', { key: 'pers', className: 'at-modalmeta' }, talent.personality) : null,
-				talent.skills?.length ? h('div', { key: 'skills', className:'at-modalmeta at-talent-skills' }, tf(t, 'talentSkills', { skills: talent.skills.join('、') })) : null,
+				talent.skills?.length ? h('div', { key: 'skills', className:'at-modalmeta at-talent-skills' }, tf(t, 'talentSkills', { skills: talent.skills.join(', ') })) : null,
 			];
 		}
-		/** 「添加成员」弹窗的人才市场页：分类、搜索、卡片；点「招聘」按人才预填表单。 */
+		/** "Add Member" dialog talent market page: categories, search, cards; clicking "Recruit" prefills the form from the talent. */
 		function TalentMarket({ t, talents, error, query, onQuery, category, onCategory, onHire, onFork, onRestore, onCancel, catalog, catalogBusy, catalogNote, onSync, onClear }) {
 			const categories = [...new Set((talents ?? []).map(talent => talent.category).filter(Boolean))];
 			const active = categories.includes(category) ? category : '';
 			const shown = filterTalents(talents, query, active);
-			// Fragment：按钮栏直接挂在弹窗下，由弹窗的标题栏放到右上角。
+			// Fragment: the button bar hangs directly under the dialog, placed top-right by the dialog's title bar.
 			return h(React.Fragment, null,
 				h('div', { className: 'at-modalactions' },
 					onSync && catalog && onClear ? h('button', { type: 'button', className: 'at-btn', disabled: catalogBusy, onClick: onClear }, withIco('undo', t('catalogClear'))) : null,
@@ -6343,7 +6510,7 @@ window.__ModuleLoader__.load({
 		}
 		// </host-skill-import>
 
-		/** 人才和成员共用的技能入口。宿主安装并确认 DSH 可调用后再分配。 */
+		/** Shared skill entry for talent and members. Assign only after the host installs it and confirms DSH can call it. */
 		function HostSkillPicker({ t, projectId, memberId, selectedNames = [], disabled, onChoose, onImportMarkdown }) {
 			const [open, setOpen] = React.useState(false);
 			const [catalog, setCatalog] = React.useState(null);
@@ -6536,7 +6703,7 @@ window.__ModuleLoader__.load({
 						const payload = sk.kind === 'fork' ? { name: sk.name, fromTalent: sk.fromTalent, fromSkill: sk.fromSkill } : sk.kind === 'member' ? { name: sk.name, fromProject: sk.fromProject, fromMember: sk.fromMember } : { name: sk.name, markdown: sk.markdown };
 						const r2 = await fetch('/ai-team/api/talents/' + encodeURIComponent(savedId.current) + '/skills', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
 						const b2 = await r2.json().catch(() => null);
-						if (!r2.ok) throw new Error(((b2 && b2.error && b2.error.message) || ('HTTP ' + r2.status)) + '（' + sk.name + '）');
+						if (!r2.ok) throw new Error(((b2 && b2.error && b2.error.message) || ('HTTP ' + r2.status)) + ' (' + sk.name + ')');
 						writtenSkills.current.add(sk);
 					}
 					onSaved();
@@ -6551,7 +6718,7 @@ window.__ModuleLoader__.load({
 				initial && initial.error ? h('div', { className: 'at-modalerror', role: 'alert' }, initial.error) : null,
 				seed ? h('div', { className: 'at-modalmeta' }, tf(t, 'tcFromMember', { name: seed.sourceName })) : null,
 				seed && seed.model ? h('div', { className: 'at-modalmeta' }, tf(t, 'tcModelKept', { model: [seed.model.provider, seed.model.model].filter(Boolean).join(' / ') })) : null,
-				seed && seed.missing.length ? h('div', { className: 'at-modalmeta' }, tf(t, 'tcMissing', { skills: seed.missing.join('、') })) : null,
+				seed && seed.missing.length ? h('div', { className: 'at-modalmeta' }, tf(t, 'tcMissing', { skills: seed.missing.join(', ') })) : null,
 				h('div', { className: 'at-fieldgrid3' },
 					h('label', { className: 'at-field' }, h('span', null, t('tcName')), inputControl({ value: form.name, onChange: set('name'), 'data-modal-autofocus': true })),
 					h('label', { className: 'at-field' }, h('span', null, t('tcRole')), inputControl({ value: form.role, onChange: set('role') })),
@@ -6601,7 +6768,7 @@ window.__ModuleLoader__.load({
 					setBusy(false);
 				}
 			}
-			// 三栏：人才列表 → 选中人才的简介（加入）→ 已组的团队（改名、定负责人、移除）。按钮在弹窗右上角。
+			// Three columns: talent list → selected talent summary (join) → formed team (rename, set lead, remove). Buttons at the dialog top right.
 			return h(ModalBack, { onClose: onCancel, busy },
 				h('div', { className: 'at-modal at-modal-wide', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('teamComposeTitle') },
 					h('h2', { className: 'at-modaltitle' }, withIco('users', t('teamComposeTitle'), 16)),
@@ -6648,9 +6815,9 @@ window.__ModuleLoader__.load({
 		}
 		function ModelFields({ t, catalog, provider, model, effort, onEffort, onProvider, onModel, error }) {
 			const providers = Array.isArray(catalog?.providers) ? catalog.providers.slice() : [];
-			// 推理等级按「提供商 + 模型」按需解析：不同模型支持的档位不同，宿主也随时可能
-			// 换适配器，写死一份档位表必然漂移。查不到（服务/适配器报错）与「该模型没有档位」
-			// 分开提示，前者不该让用户以为模型不支持推理。
+			// Reasoning effort resolves on demand per "provider + model": different models support different tiers, and the host may switch adapters at any time,
+			// so a hardcoded tier table will inevitably drift. "Not found" (service/adapter error) and "model has no tiers"
+			// are shown separately; the former must not make the user think the model lacks reasoning.
 			const [efforts, setEfforts] = React.useState(null);
 			const [effortsError, setEffortsError] = React.useState('');
 			const [effortsLoading, setEffortsLoading] = React.useState(false);
@@ -6674,8 +6841,8 @@ window.__ModuleLoader__.load({
 					})
 					.then((body) => {
 						if (!alive) return;
-						// 端点用 ok:false 表达「查不到」：不能当成「该模型没有档位」，否则用户
-						// 会以为模型不支持推理，而实际是适配器没回答。
+						// The endpoint uses ok:false to mean "not found": do not treat it as "the model has no tiers", or the user
+						// would think the model lacks reasoning while the adapter simply did not answer.
 						if (body !== null && typeof body === 'object' && body.ok === false) {
 							throw new Error(body?.error?.message ?? t('memberReasoningError'));
 						}
@@ -6692,7 +6859,7 @@ window.__ModuleLoader__.load({
 			}, [provider, model]);
 			const availableEfforts = Array.isArray(efforts?.efforts) ? efforts.efforts : [];
 			const effortOptions = availableEfforts.slice();
-			// 账本里已有的档位若不在当前列表（模型换过/宿主改了档位），保留它以免静默改写。
+			// Keep a tier already in the ledger that is missing from the current list (model changed / host changed tiers) to avoid silent rewriting.
 			if (typeof effort === 'string' && effort !== '' && !effortOptions.some((entry) => entry.id === effort)) {
 				effortOptions.push({ id: effort, name: effort });
 			}
@@ -6767,12 +6934,12 @@ window.__ModuleLoader__.load({
 
 		// <stream-follow>
 		/**
-		 * 主对话的「跟随最新」判定（#33：打开主对话总停在最早的消息，要手动拖到底）。
-		 * 只读写传入元素的 scrollTop/scrollHeight/clientHeight，不碰 DOM 结构，便于单测。
-		 *   - 打开主对话 / 切项目（reset）后贴底，内容晚到或变高时继续贴底；
-		 *   - 用户停在底部附近（≤ threshold）即视为跟随，新消息到达自动贴底；
-		 *   - 用户上翻后不动其位置（数据刷新不得改变用户滚动位置），只累计未读数，
-		 *     由「↓ N 条新消息」按钮（jump）回到底部。
+		 * Main-stream "follow latest" rule (#33: opening main stream always stayed at the oldest message and needed manual scrolling to the bottom).
+		 * Only reads/writes the passed element's scrollTop/scrollHeight/clientHeight, not DOM structure, for unit tests.
+		 *   - after opening main stream / switching projects (reset) stick to bottom; keep sticking when content arrives late or grows;
+		 *   - a user near the bottom (≤ threshold) counts as following, and new messages auto-stick;
+		 *   - after the user scrolls up do not move their position (data refresh must not change user scroll), only accumulate unread count,
+		 *     with the "↓ N new messages" button (jump) returning to the bottom.
 		 */
 		function createStreamFollower({ threshold = 48 } = {}) {
 			let pinned = true;
@@ -6787,7 +6954,7 @@ window.__ModuleLoader__.load({
 					if (pinned) unseen = 0;
 					return unseen;
 				},
-				/** 消息数或内容变化后调用；返回 { scrollTo: number|null, unseen }。 */
+				/** Called after message count or content changes; returns { scrollTo: number|null, unseen }. */
 				onContent(el, nextCount) {
 					const grown = count === null ? 0 : Math.max(0, nextCount - count);
 					count = nextCount;
@@ -6795,7 +6962,7 @@ window.__ModuleLoader__.load({
 					unseen += grown;
 					return { scrollTo: null, unseen };
 				},
-				/** 布局变高（卡片展开、字体晚到）时调用：跟随中才贴底。 */
+				/** Called when layout grows (card expands, font arrives late): stick only when following. */
 				onResize(el) { return pinned ? bottom(el) : null; },
 				jump(el) { pinned = true; unseen = 0; return bottom(el); },
 				get pinned() { return pinned; },
@@ -6805,10 +6972,10 @@ window.__ModuleLoader__.load({
 
 		// <textarea-fit>
 		/**
-		 * 输入框随内容长高（#65：输入框只显示一两行，长文看不全也拉不大）。
-		 *   - 高度 = max(内容高度, 用户拖出来的高度)，封顶 maxHeight，超出才出滚动条；
-		 *   - 用户拖动右下角改过高度（与上次自适应结果不同）即记为下限，清空发送后保持；
-		 * 只读写传入元素的 style/dataset/scrollHeight/offsetHeight，便于单测。
+		 * Composer grows with content (#65: the input showed only one or two lines; long text was neither fully visible nor resizable).
+		 *   - height = max(content height, user-dragged height), capped at maxHeight, scrollbar only beyond that;
+		 *   - if the user dragged the bottom-right corner (differs from last auto-fit), record it as the floor and keep it after clearing/sending;
+		 * Reads/writes only the passed element's style/dataset/scrollHeight/offsetHeight for unit tests.
 		 */
 		function fitTextarea(el, maxHeight) {
 			if (el === null || el === undefined || el.style === undefined) return null;
@@ -6821,7 +6988,7 @@ window.__ModuleLoader__.load({
 			if (el.dataset) el.dataset.fitHeight = String(height);
 			return height;
 		}
-		/** 拖动结束时调用：高度与自适应结果不同 = 用户手动调过，记为下限。 */
+		/** Called at drag end: height differs from auto-fit = user manually adjusted; record as the floor. */
 		function rememberTextareaDrag(el) {
 			if (el === null || el === undefined || !el.dataset) return null;
 			const fitted = Number(el.dataset.fitHeight) || 0;
@@ -6831,7 +6998,7 @@ window.__ModuleLoader__.load({
 		}
 		// </textarea-fit>
 
-		// 输入框跟随实际面板。调整宿主分栏的宽度也会改变换行和所需的高度。
+		// The composer follows the actual panel. Resizing the host split also changes wrapping and required height.
 		function useFitTextarea(ref, value, hasExtras) {
 			function fit() {
 				const el = ref?.current;
@@ -6853,11 +7020,11 @@ window.__ModuleLoader__.load({
 		}
 
 		// <member-copy>
-		// 头像：插件本机按名字画（@suifei/hash-avatar 运行时从 npm 取 latest），人才与按原名招来的成员是同一张脸。
+		// Avatar: the plugin draws locally by name (@suifei/hash-avatar latest fetched from npm at runtime); talent and members hired by original name have the same face.
 		const AVATAR_ROUTE = '/ai-team/api/avatar.svg';
-		/** 库还没报上来之前认的取值（与 lib/domain/avatar.js 的 BASE_OPTIONS 同）。 */
+		/** Values recognized before the library reports (same as BASE_OPTIONS in lib/domain/avatar.js). */
 		const AVATAR_BASE_OPTIONS = { genders: ['male', 'female', 'neutral'], ages: ['baby', 'teen', 'youth', 'middle', 'old'], races: ['asian', 'white', 'black', 'brown', 'auto'], groups: { human: ['asian', 'white', 'black', 'brown', 'auto'] }, arts: ['flat'] };
-		/** 当前头像库：版本进图片地址（换版本即换地址，旧缓存不挡新图），可选值给挑选界面。由 /ai-team/api/avatar/meta 填。 */
+		/** Current avatar library: version goes into the image URL (version change = URL change, old cache does not block new images); allowed values feed the picker. Filled by /ai-team/api/avatar/meta. */
 		const AVATAR_META = { version: '', options: AVATAR_BASE_OPTIONS };
 		function setAvatarMeta(body) {
 			const o = body && body.options;
@@ -6867,24 +7034,24 @@ window.__ModuleLoader__.load({
 			AVATAR_META.options = o ? { genders: list(o.genders, AVATAR_BASE_OPTIONS.genders), ages: list(o.ages, AVATAR_BASE_OPTIONS.ages), races: list(o.races, AVATAR_BASE_OPTIONS.races), groups: Object.keys(groups).length > 0 ? groups : AVATAR_BASE_OPTIONS.groups, arts: list(o.arts, AVATAR_BASE_OPTIONS.arts) } : AVATAR_BASE_OPTIONS;
 			return AVATAR_META;
 		}
-		/** 选项的显示名：有翻译用翻译，库新增、还没配名字的显示原 id。 */
+		/** Option display name: translation if available, otherwise the raw id for library-added values with no name yet. */
 		function avatarLabel(t, key, prefix = 'avatar_') {
 			const text = typeof t === 'function' ? t(prefix + key) : '';
 			return typeof text === 'string' && text !== '' && !text.endsWith(prefix + key) ? text : key;
 		}
-		/** 挑选后的新参数；画风选回库的第一个（默认 flat）就不写进参数。 */
+		/** New parameters after picking; if art goes back to the library's first (default flat), omit it from parameters. */
 		function avatarPickNext(current, key, option) {
 			const next = { ...current, [key]: option };
 			if (key === 'art' && option === AVATAR_META.options.arts[0]) delete next.art;
 			return next;
 		}
-		/** 没设过头像、也查不到来源人才的成员：亚洲人、青年、性别不指定。 */
+		/** Members with no avatar set and no source talent found: Asian, youth, unspecified gender. */
 		const AVATAR_FALLBACK = { gender: 'neutral', age: 'youth', race: 'asian' };
-		/** 自建时的初始选项：亚洲人、青年、男。 */
+		/** Initial options on self-creation: Asian, youth, male. */
 		const AVATAR_PICK_DEFAULT = { gender: 'male', age: 'youth', race: 'asian' };
-		/** 当前项目成员名 → { seed, avatar }，给只拿到名字的地方（消息、人员池）用。 */
+		/** Current project member name → { seed, avatar }, for places that only have a name (messages, people pool). */
 		const AVATAR_INDEX = new Map();
-		/** 画像种子就是名字：人才和按原名招来的成员同一张脸；改名换脸，参数不变。 */
+		/** The avatar seed is the name: talent and members hired by original name share the same face; renaming changes the face, parameters stay. */
 		function avatarSeed(name) {
 			return String(name ?? '').trim() || '?';
 		}
@@ -6897,7 +7064,7 @@ window.__ModuleLoader__.load({
 			const version = AVATAR_META.version ? '&v=' + encodeURIComponent(AVATAR_META.version) : '';
 			return AVATAR_ROUTE + '?name=' + encodeURIComponent(String(seed ?? '')) + '&gender=' + pick('gender') + '&age=' + pick('age') + '&race=' + pick('race') + art + '&size=' + px + version;
 		}
-		/** 成员的头像参数：自己设过的 > 来源人才的 > 默认（负责人按中年）。 */
+		/** Member avatar parameters: self-set > source talent > default (lead uses middle age). */
 		function memberAvatarOf(agent, talents) {
 			if (agent && agent.avatar) return agent.avatar;
 			const talent = (Array.isArray(talents) ? talents : []).find((x) => x && x.id === (agent && agent.talent));
@@ -6911,9 +7078,9 @@ window.__ModuleLoader__.load({
 			}
 		}
 		/**
-		 * 复制成员（#65：想要两个「玄策」一起写代码，只能手工重填一遍）。
-		 * 沿用角色、人格、运行配方、模型、输出上限与技能；不带笔记、会话与任务（那是原成员自己的经历）。
-		 * 名字取「原名去掉尾部数字 + 最小未占用序号」：玄策 → 玄策2，再复制玄策2 → 玄策3。
+		 * Copy member (#65: wanting two "Xuance" to write code together required manually refilling everything).
+		 * Keep role, personality, run config, model, output limit, and skills; no notes, sessions, or tasks (those are the original member's own history).
+		 * Name = original name without trailing digits + smallest free number: Xuance → Xuance2, copying Xuance2 → Xuance3.
 		 */
 		function copyMemberDraft(source, takenNames) {
 			const taken = new Set((Array.isArray(takenNames) ? takenNames : []).map((name) => String(name ?? '').trim()));
@@ -6937,8 +7104,8 @@ window.__ModuleLoader__.load({
 			};
 		}
 		/**
-		 * 人才市场「招聘」：按人才预填新增成员表单（与复制成员同一份草稿形状），名字被占用时加序号；
-		 * 记下来源人才与版本、职责，随 member.add 写进账本。
+		 * Talent market "Recruit": prefill the add-member form from the talent (same draft shape as copy member); append a number if the name is taken;
+		 * record source talent and version, duty, written to the ledger with member.add.
 		 */
 		function hireTalentDraft(talent, takenNames) {
 			const taken = new Set((Array.isArray(takenNames) ? takenNames : []).map((name) => String(name ?? '').trim()));
@@ -6962,7 +7129,7 @@ window.__ModuleLoader__.load({
 				avatar: talent?.avatar ?? null,
 			};
 		}
-		/** 人才市场筛选：分类精确匹配；关键词在名字、岗位、分类、标签、说明、技能里找（不分大小写）。 */
+		/** Talent market filter: exact category match; keyword searched in name, role, category, tags, description, skills (case-insensitive). */
 		function filterTalents(talents, query, category) {
 			const q = String(query ?? '').trim().toLowerCase();
 			return (Array.isArray(talents) ? talents : []).filter((talent) => {
@@ -6975,9 +7142,9 @@ window.__ModuleLoader__.load({
 		function blankTalentForm() {
 			return { name: '', role: '', duty: 'executor', category: '', tags: '', personality: '', avatar: { ...AVATAR_PICK_DEFAULT } };
 		}
-		/** 新建人才表单 → POST /api/talents 的请求体：标签按逗号/顿号/空白拆开，职责只认三种。 */
+		/** New talent form → POST /api/talents request body: tags split by comma/ideographic comma/whitespace, duty only one of three. */
 		function talentFormToBody(form) {
-			const tags = String((form && form.tags) || '').split(/[,，、\s]+/).map((x) => x.trim()).filter(Boolean);
+			const tags = String((form && form.tags) || '').split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
 			return {
 				name: String((form && form.name) || '').trim(),
 				role: String((form && form.role) || '').trim(),
@@ -6989,7 +7156,7 @@ window.__ModuleLoader__.load({
 			};
 		}
 		/**
-		 * 「存为人才」：保留宿主技能引用，暂存可从成员复制的技能，单列找不到的技能。
+		 * "Save as talent": keep host skill references, stash skills that can be copied from the member, list skills not found separately.
 		 */
 		function talentCreatorInit(initial) {
 			const draft = (initial && initial.draft) || {};
@@ -7004,15 +7171,15 @@ window.__ModuleLoader__.load({
 				sourceName: String(draft.name || ''),
 			};
 		}
-		/** 组队草稿 → POST /api/teams 请求体：成员只带人才 id 与（改过的）名字；负责人按下标，越界退回第一位。 */
+		/** Team draft → POST /api/teams request body: members carry only talent id and (changed) name; lead is an index, out of range falls back to the first. */
 		function teamDraftToBody(draft) {
 			const members = (Array.isArray(draft && draft.members) ? draft.members : []).filter((m) => m && m.talent).map((m) => (String(m.name || '').trim() ? { talent: m.talent, name: String(m.name).trim() } : { talent: m.talent }));
 			const lead = Number.isInteger(draft && draft.lead) && draft.lead >= 0 && draft.lead < members.length ? draft.lead : 0;
 			return { name: String((draft && draft.name) || '').trim(), description: String((draft && draft.description) || '').trim(), members, lead };
 		}
-		/** 团队一行摘要：负责人打星，其余按名字列出。 */
+		/** One-line team summary: lead marked with a star, the rest listed by name. */
 		function teamMembersLine(team) {
-			return (Array.isArray(team && team.members) ? team.members : []).map((m) => (m.id === team.lead ? '★' : '') + m.name + (m.role ? '·' + m.role : '')).join('、');
+			return (Array.isArray(team && team.members) ? team.members : []).map((m) => (m.id === team.lead ? '★' : '') + m.name + (m.role ? '·' + m.role : '')).join(', ');
 		}
 		// </member-copy>
 
@@ -7021,8 +7188,8 @@ window.__ModuleLoader__.load({
 			return event.isComposing || event.nativeEvent?.isComposing || event.keyCode === 229;
 		}
 		/**
-		 * 输入框里的 @ 与附件（#65）。纯函数，便于单测；服务端用同一份花名册规则识别 @（rich-message.js）。
-		 * mentionQuery：光标前最近的 @ 到光标之间没有空白、不超过 16 字时，返回 { start, query }。
+		 * @ and attachments in the composer (#65). Pure functions for unit tests; the server recognizes @ with the same roster rule (rich-message.js).
+		 * mentionQuery: when there is no whitespace from the nearest @ before the caret to the caret and no more than 16 chars, returns { start, query }.
 		 */
 		function mentionQuery(text, caret) {
 			const before = String(text ?? '').slice(0, caret);
@@ -7032,7 +7199,7 @@ window.__ModuleLoader__.load({
 			if (/\s/.test(query) || query.length > 16) return null;
 			return { start: at, query };
 		}
-		/** 在岗 agent 中名字以 query 开头的排前、包含的排后，最多 8 个。 */
+		/** Active agents whose name starts with query first, then contains it; at most 8. */
 		function mentionCandidates(agents, query) {
 			const q = String(query ?? '').toLowerCase();
 			const active = (Array.isArray(agents) ? agents : []).filter((agent) => agent?.status !== 'retired' && typeof agent?.name === 'string' && agent.name !== '');
@@ -7040,14 +7207,14 @@ window.__ModuleLoader__.load({
 			const contains = active.filter((agent) => !agent.name.toLowerCase().startsWith(q) && agent.name.toLowerCase().includes(q));
 			return [...starts, ...contains].slice(0, 8);
 		}
-		/** 用「@名字 」替换 start..caret，返回新文本与新光标。 */
+		/** Replace start..caret with "@name ", returning new text and new caret. */
 		function applyMention(text, start, caret, name) {
 			const value = String(text ?? '');
 			const inserted = '@' + name + ' ';
 			return { text: value.slice(0, start) + inserted + value.slice(caret), caret: start + inserted.length };
 		}
 		const ATTACH_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
-		/** 浏览器 File → 上传种类：宿主收的四种图片走 image（会规范化、给模型看），其余一律原样作为文件。 */
+		/** Browser File → upload kind: the four image types the host accepts go as image (normalized, shown to the model); everything else goes verbatim as a file. */
 		function attachmentKind(file) {
 			return ATTACH_IMAGE_TYPES.includes(file?.type) ? 'image' : 'file';
 		}
@@ -7060,11 +7227,11 @@ window.__ModuleLoader__.load({
 		// </composer-rich>
 
 		/**
-		 * 滚动容器「跟随最新」的 React 接线（主对话、任务记录共用这一份）。
-		 *   key   变化即重置并贴底（切项目/标签/任务）；
-		 *   shown 容器在场时才量尺寸；
-		 *   count/tail 条目数与最后一条的标识，变化即按 follower 判定贴底或累计未读。
-		 * 只用 useLayoutEffect：尺寸读写要在绘制前完成，避免先闪到顶部再跳到底。
+		 * React wiring for "follow latest" scroll containers (shared by main stream and task records).
+		 *   key   change resets and sticks to bottom (switch project/tab/task);
+		 *   shown measure size only when the container is present;
+		 *   count/tail item count and the last item's identity; on change, stick or accumulate unread based on follower.
+		 * Use only useLayoutEffect: size reads/writes must finish before paint to avoid flashing to top then jumping to bottom.
 		 */
 		function useFollowLatest({ key, shown, count, tail }) {
 			const ref = React.useRef(null);
@@ -7085,7 +7252,7 @@ window.__ModuleLoader__.load({
 			React.useLayoutEffect(() => {
 				const el = ref.current;
 				if (!shown || el === null || el === undefined || typeof ResizeObserver !== 'function') return undefined;
-				// 观察每个直接子块：容器自身高度固定，内容变高（卡片展开、字体晚到）只体现在子块上。
+				// Observe each direct child block: the container's own height is fixed; content growth (card expand, font late) shows only on children.
 				const observer = new ResizeObserver(() => {
 					const to = followerRef.current.onResize(el);
 					if (to !== null) el.scrollTop = to;
@@ -7105,7 +7272,7 @@ window.__ModuleLoader__.load({
 			};
 		}
 
-		/** 「↓ N 条新消息」：零高度锚点 + 绝对定位按钮，不进文档流，不改变任何滚动位置。 */
+		/** "↓ N new messages": zero-height anchor + absolutely positioned button, out of flow, changing no scroll position. */
 		function JumpToLatest({ t, unseen, onJump }) {
 			if (!(unseen > 0)) return null;
 			return h('div', { className: 'at-streamjumpanchor' },
@@ -7123,7 +7290,7 @@ window.__ModuleLoader__.load({
 			return new Error(label + '. ' + t('bootUnknown503'));
 		}
 
-		// 异步上传和交办回执沿用发起时的项目，不得把 A 的草稿写到当前打开的 B。
+		// Async upload and assignment receipts use the project at initiation; never write A's draft to currently open B.
 		function useProjectValue(projectId, initial) {
 			const [values, setValues] = React.useState({});
 			const read = all => Object.hasOwn(all, projectId) ? all[projectId] : initial;
@@ -7132,7 +7299,7 @@ window.__ModuleLoader__.load({
 			}))];
 		}
 
-		// 每次编辑都有独立快照。即使删除后重新输入相同文字，旧回执也只能清理原稿。
+		// Each edit has an independent snapshot. Even after deleting and re-entering the same text, an old receipt can only clean the original draft.
 		function useProjectDraft(projectId) {
 			const [snapshot, set] = useProjectValue(projectId, null);
 			return [snapshot?.text ?? '', text => set({ text }), () => set(current => current === snapshot ? null : current)];
@@ -7175,10 +7342,10 @@ window.__ModuleLoader__.load({
 			const [reviewDraft, setReviewDraft] = React.useState(null);
 			const [addOpen, setAddOpen] = React.useState(false);
 			const [mCopy, setMCopy] = React.useState(null);
-			// 人才市场（「添加成员」弹窗第一页）：可招聘的人才、筛选条件与当前页。
+			// Talent market ("Add Member" dialog first page): recruitable talent, filters, and current page.
 			const [mTab, setMTab] = React.useState('market');
 			const [talents, setTalents] = React.useState(null);
-			// 头像库 meta 到了就重画一遍（图片地址带上库版本、挑选界面换成库的可选值）。
+			// When avatar library meta arrives, redraw (image URL includes library version, picker switches to library allowed values).
 			const [, setAvatarRev] = React.useState(0);
 			const [talentError, setTalentError] = React.useState('');
 			const [catalogInfo, setCatalogInfo] = React.useState(null);
@@ -7186,7 +7353,7 @@ window.__ModuleLoader__.load({
 			const [catalogNote, setCatalogNote] = React.useState('');
 			const [talentQuery, setTalentQuery] = React.useState('');
 			const [talentCategory, setTalentCategory] = React.useState('');
-			// 「存为人才」：成员草稿（服务端生成），预填新建人才页。
+			// "Save as talent": member draft (server-generated), prefilled into the new talent page.
 			const [talentInit, setTalentInit] = React.useState(null);
 			const [mName, setMName] = React.useState('');
 			const [mRole, setMRole] = React.useState('');
@@ -7202,7 +7369,7 @@ window.__ModuleLoader__.load({
 			const [mError, setMError] = React.useState('');
 			const [profile, setProfile] = React.useState(null);
 			const profileAgent = profile?.projectId===projectId && data?.project?.id===projectId ? profile.agent : null;
-			// 不同项目可复用同一成员编号。旧弹窗的异步回执只能更新原来打开的资料。
+			// Different projects can reuse the same member id. Async receipts from an old dialog can only update the profile that was opened.
 			function setProfileAgent(agent) {
 				setProfile(current=>{
 					if (!current || current.token!==profile?.token) return current;
@@ -7224,7 +7391,7 @@ window.__ModuleLoader__.load({
 			const memberDrafts = React.useRef(new Map());
 			const [pEvolve, setPEvolve] = React.useState('');
 			const [pTab, setPTab] = React.useState('basic');
-			// 人员池「配置模型」弹窗：选中的成员名（null = 关）。
+			// People pool "Configure model" dialog: selected member names (null = closed).
 			const [peopleModel, setPeopleModel] = React.useState(null);
 			const [newOpen, setNewOpen] = React.useState(false);
 			const [nAdvanced,setNAdvanced] = React.useState(false);
@@ -7233,7 +7400,7 @@ window.__ModuleLoader__.load({
 			const suggestedName=Array.from(firstSentence(nGoal)).slice(0,32).join('');
 			const projectName=nName.trim() || suggestedName;
 			const [nWorkspace, setNWorkspace] = React.useState('');
-			// 新建项目选团队（2d）：团队列表、所选团队、组队面板。
+			// New-project team picker (2d): team list, selected team, team panel.
 			const [teamList, setTeamList] = React.useState(null);
 			const [nTeam, setNTeam] = React.useState('');
 			const defaultTeam = React.useRef('');
@@ -7254,19 +7421,19 @@ window.__ModuleLoader__.load({
 				return () => { workspacePickRequest.current += 1; };
 			}, [newOpen, workspaceOpen]);
 			const [memberView, setMemberView] = React.useState(null);
-			// 人员池（全局层）：进入该 scope 时拉取一次聚合视图。
+			// People pool (global layer): fetch the aggregated view once when entering that scope.
 			const [peopleData, setPeopleData] = React.useState(null);
 			const [peopleError, setPeopleError] = React.useState('');
 			const [peopleLoading, setPeopleLoading] = React.useState(false);
-			// 人员池拉取序号：并发/乱序响应只认最新一次。
+			// People pool fetch counter: concurrent/out-of-order responses only honor the latest.
 			const peopleSeqRef = React.useRef(0);
-			// 风险清单（R-07）：进入收件箱时拉取当前项目三类风险。
+			// Risk list (R-07): fetch the current project's three risk kinds when entering inbox.
 			const [riskSnapshot, setRiskSnapshot] = React.useState(null);
 			const risksData = riskSnapshot?.projectId === projectId ? riskSnapshot?.risks : null;
-			// R-18 任务事件历史。
+			// R-18 task event history.
 			const [taskEventsData, setTaskEventsData] = React.useState(null);
 			const riskSeqRef = React.useRef(0);
-			// R-18 任务事件历史（只读）。
+			// R-18 task event history (read-only).
 			function openTaskEvents(taskId, focus = 'timeline', background = false) {
 				const seq = ++historyRequest.current;
 				const task=data?.tasks?.find(row=>row.id===taskId);
@@ -7284,11 +7451,11 @@ window.__ModuleLoader__.load({
 					.catch(() => { if(seq===historyRequest.current) setTaskEventsData(previous=>background?
 						previous?.taskId===taskId && previous.projectId===projectId ? {...previous,stale:true}:previous :{projectId,taskId,error:true}); });
 			}
-			// R-09 待验收跨项目队列。
+			// R-09 cross-project pending-acceptance queue.
 			const [pendingRows, setPendingRows] = React.useState(null);
 			const pendingSeqRef = React.useRef(0);
 			const [inboxSection,setInboxSection] = React.useState('unread');
-			// 拉取失败与「确实没有待验收」必须可区分（旧实现把失败写成空数组）。
+			// Fetch failure and "truly no pending acceptance" must be distinguishable (the old implementation wrote failure as an empty array).
 			const [pendingError, setPendingError] = React.useState('');
 			function loadPending() {
 				const seq=++pendingSeqRef.current;
@@ -7313,11 +7480,11 @@ window.__ModuleLoader__.load({
 					})
 					.catch(() => { if (seq === riskSeqRef.current) setRiskSnapshot({projectId:target,error:true}); });
 			}
-			// 最新 scope 镜像：SSE 回调在 effect 闭包里拿不到最新值。
+			// Latest scope mirror: SSE callbacks cannot get the latest value in the effect closure.
 			const scopeRef = React.useRef(scope);
-			// SSE 断流一次性提示：只提示一次，恢复后重置。
+			// SSE stream-down one-time notice: show once, reset after recovery.
 			const streamDownRef = React.useRef(false);
-			// 发送在途守卫：双击按钮或连按 Ctrl+Enter 会重复提交同一条消息/回复。
+			// Send in-flight guard: double-clicking or pressing Ctrl+Enter repeatedly would submit the same message/reply twice.
 			const sendingRef = React.useRef(false);
 			scopeRef.current = scope;
 			const [nBusy, setNBusy] = React.useState(false);
@@ -7335,21 +7502,21 @@ window.__ModuleLoader__.load({
 			const [pBusy, setPBusy] = React.useState(false);
 			const [pError, setPError] = React.useState('');
 			const [replyBase, setReplyBase] = React.useState(null);
-			// R-06 决策回流高亮：主对话中被指认的 stream 消息 id。
+			// R-06 decision feedback highlight: the stream message id pointed to in the main stream.
 			const [streamHighlight, setStreamHighlight] = React.useState(null);
-			// P1b 批量取消的忙碌标志——必须位于 Skeleton early-return 之前
-			// （React hooks 数量在渲染间必须恒定，否则 #310）。
+			// P1b bulk-cancel busy flag — must be before the Skeleton early-return
+			// (React hook counts must be constant between renders, else #310).
 			const [cancelAllBusy, setCancelAllBusy] = React.useState(false);
-			// P17 同人绑定输入（同上：hooks 必须在 early-return 之前）。
+			// P17 person alias binding input (same as above: hooks before early-return).
 			const [aliasName, setAliasName] = React.useState('');
 			const [aliasTarget, setAliasTarget] = React.useState('');
-			// 自绘确认/输入对话框（替代原生 prompt/confirm，观感与宿主一致）。
+			// Self-drawn confirm/input dialog (replaces native prompt/confirm, consistent with host look).
 			// dialog: { mode: 'confirm'|'prompt'|'choice', title, body, placeholder,
-			//           value, options, resolve } — resolve(false|null|字符串)。
+			//           value, options, resolve } — resolve(false|null|string).
 			const [dialog, setDialog] = React.useState(null);
 			const dialogSeqRef = React.useRef(0);
-			// 每次打开新对话框自增 key：WorkbenchDialog 以全新实例挂载，
-			// 输入框的初始值（useState 初值）随之生效。
+			// Increment key on each new dialog: WorkbenchDialog mounts as a new instance,
+			// so the input's initial value (useState initial) takes effect.
 			const askConfirm = (title, body) => new Promise((resolve) => {
 				dialogSeqRef.current += 1;
 				setDialog({ mode: 'confirm', title, body, resolve });
@@ -7371,7 +7538,7 @@ window.__ModuleLoader__.load({
 			const triggerRef = React.useRef(null);
 			const mobileRef = React.useRef(null);
 			const [menuOpen,setMenuOpen] = React.useState(false);
-			// #33 主对话跟随最新（useFollowLatest / createStreamFollower）。
+			// #33 main-stream follow latest (useFollowLatest / createStreamFollower).
 			const streamItems = Array.isArray(data?.stream) ? data.stream : [];
 			const mainFollow = useFollowLatest({
 				key: projectId + '|' + scope + '|' + tab,
@@ -7383,7 +7550,7 @@ window.__ModuleLoader__.load({
 			const streamUnseen = mainFollow.unseen;
 			const onStreamScroll = mainFollow.onScroll;
 			const jumpToLatest = mainFollow.jump;
-			// R-08 快捷键：composer 聚焦句柄 + `?` 帮助浮层开关。
+			// R-08 shortcuts: composer focus handle + `?` help overlay toggle.
 			const composerInputRef = React.useRef(null);
 			const [pendingFiles, setPendingFiles] = useProjectValue(projectId, []);
 			const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
@@ -7396,7 +7563,7 @@ window.__ModuleLoader__.load({
 			const loadSeqRef = React.useRef(0);
 			const concurrencyFeed = React.useRef({});
 			const applyData = (next) => {
-				// 加载期间送达的并发帧比同一次 bootstrap 的快照更新，不能随看板回读倒退。
+				// Concurrent frames delivered during loading are newer than the same bootstrap snapshot; they must not go backward with board reread.
 				const {latest} = concurrencyFeed.current;
 				if (latest?.seq !== loadSeqRef.current || latest?.projectId !== next.project?.id) {
 					concurrencyFeed.current.latest = {projectId:next.project?.id,stats:next.concurrency};
@@ -7404,8 +7571,8 @@ window.__ModuleLoader__.load({
 				if (dataRef.current?.project?.id !== next.project?.id) setProfile(null);
 				dataRef.current = next;
 				setData(next);
-				// 首次使用：默认项目没有工作目录时，插件还不完整可用——直接把「工作
-				// 目录」编辑器打开，并把宿主建议的目录填进去，用户确认后才继续。
+				// First use: when the default project has no workspace, the plugin is not fully usable — open the "workspace
+				// directory" editor directly and prefill the host-suggested directory; continue only after user confirmation.
 				if (next?.setupRequired === true && next?.project?.workspacePath === '') {
 					setWorkspaceDraft(next.defaultWorkspace ?? '');
 					setWorkspaceError('');
@@ -7417,9 +7584,9 @@ window.__ModuleLoader__.load({
 				let alive = true;
 				const controller = typeof AbortController === 'function' ? new AbortController() : null;
 				// The package is @suifei/dsh-ai-team; the Host prefix is /ai-team.
-				// 头像要按成员的来源人才取参数：进工作台（切项目）时顺带取人才列表（没设过头像的老成员靠它）。
+				// Avatar parameters come from the member's source talent: fetch the talent list when entering the workbench (switching projects) (old members with no avatar set rely on it).
 				void loadTalents();
-				// 头像库版本与可选值（首次启动时服务端会等库下载完，最多 15 秒）。
+				// Avatar library version and allowed values (on first start the server waits for the library download, up to 15 seconds).
 				void loadAvatarMeta();
 				const query = projectId ? '?project=' + encodeURIComponent(projectId) : '';
 				async function load() {
@@ -7459,9 +7626,9 @@ window.__ModuleLoader__.load({
 				load();
 				// Event-driven refresh only; the Host sends one frame per command and
 				// no heartbeat/timer. A project is required — no magic fallback id here.
-				// EventSource 只在**临时**失败时自动重连；一旦被判死（readyState
-				// CLOSED，例如服务端返回 4xx/5xx），它不会再试，界面会永远停在
-				// 「正在自动重连…」的假承诺上。这里自己接管重建，并在恢复后清掉提示。
+				// EventSource auto-reconnects only on **transient** failures; once judged dead (readyState
+				// CLOSED, e.g. server returned 4xx/5xx), it will not retry and the UI stays forever on the false promise
+				// "reconnecting automatically…". Here we take over rebuilding ourselves and clear the notice after recovery.
 				let source = null;
 				let retryTimer = null;
 				let retryDelay = 2000;
@@ -7482,7 +7649,7 @@ window.__ModuleLoader__.load({
 						concurrencyFeed.current.latest = {projectId,stats,seq:loadSeqRef.current};
 						concurrencyFeed.current.notify?.();
 					});
-					// 新成员会话让宿主同步刷新侧栏。仅在启动时回传绘制进度，后台窗口不等待动画帧。
+					// New member sessions make the host refresh the sidebar synchronously. Report paint progress only at startup; background windows do not wait for animation frames.
 					source.addEventListener('session-frame', ({data:id}) => {
 						if (!alive) return;
 						const ack = () => {
@@ -7511,7 +7678,7 @@ window.__ModuleLoader__.load({
 						retryDelay = 2000;
 						if (streamDownRef.current) {
 							streamDownRef.current = false;
-							// 恢复后清掉断流提示；否则「正在自动重连」会一直挂着。
+							// Clear the stream-down notice after recovery; otherwise "reconnecting automatically" stays forever.
 							say('');
 							pushToast(t('streamUp'));
 						}
@@ -7521,8 +7688,8 @@ window.__ModuleLoader__.load({
 						} catch (error) {
 							console.error(PKG + ': malformed SSE frame', error);
 						}
-						// R-05：人员池驻留时，任何团队变化都触发重拉（无定时器，
-						// 事件驱动刷新——与宿主 SSE 合帧节奏一致）。
+						// R-05: while the people pool is resident, any team change triggers a refetch (no timer,
+						// event-driven refresh — matching the host SSE frame-coalescing cadence).
 						if (scopeRef.current === 'people') loadPeople();
 						if (scopeRef.current === 'inbox') { loadPending(); loadRisks(projectId); }
 						load();
@@ -7535,8 +7702,8 @@ window.__ModuleLoader__.load({
 							streamDownRef.current = true;
 							say(t('streamDown'));
 						}
-						// CONNECTING 时浏览器自己会重试，保持原样；CLOSED 表示已放弃，
-						// 必须由我们按退避重建，否则永远不会恢复。
+						// While CONNECTING the browser retries itself, leave it; CLOSED means it gave up,
+						// and we must rebuild with backoff, or it never recovers.
 						if (source !== null && source.readyState === 2) {
 							try { source.close(); } catch { /* already closed */ }
 							source = null;
@@ -7594,19 +7761,19 @@ window.__ModuleLoader__.load({
 				if (!selected && data.tasks[0]) setSelected(data.tasks[0].id);
 			}, [data, projectId, selected]);
 
-			// 切卡时重置面板编辑状态。同一卡片的交付版本变化不影响回复草稿。
+			// Reset panel edit state when switching cards. A delivered version change of the same card does not affect the reply draft.
 			React.useEffect(() => {
 				const current = dataRef.current;
 				const thread = threadFor(current, selected);
-				// 宿主投影里没有 baseSeq：读 headSeq。否则 ConflictBanner 永不出现。
+				// The host projection has no baseSeq: read headSeq. Otherwise ConflictBanner never appears.
 				setReplyBase(replies[replyKey]?.base ?? thread?.headSeq ?? null);
 				setReviewDraft(null);
 				setConverting(false);
 				setCTitle('');
 				setCDod('');
 				setRightNote('');
-				// 换任务时清掉上一个任务的事件历史，避免张冠李戴（R-18）。放在既有
-				// effect 里而不是新增一个：hook 顺序变化会让 headless 渲染夹具错位。
+				// Clear the previous task's event history when switching tasks, to avoid mixing them up (R-18). Put it in the existing
+				// effect rather than adding a new one: hook order changes would break headless render fixtures.
 				setTaskEventsData(prev=>prev?.projectId===projectId && prev.taskId===selected ? prev : null);
 			}, [selected,projectId]);
 
@@ -7634,7 +7801,7 @@ window.__ModuleLoader__.load({
 					if (event.key !== 'Escape' || composingKey(event)) return;
 					// Host overlays handle Escape first (defaultPrevented); don't swallow.
 					if (event.defaultPrevented) return;
-					// 插件自身的模态（确认/表单）是更上层：让位，先关模态。
+					// The plugin's own modals (confirm/form) are higher: yield and close the modal first.
 					if (document.querySelector(modalSelector)) return;
 					event.preventDefault();
 					event.stopPropagation();
@@ -7646,9 +7813,9 @@ window.__ModuleLoader__.load({
 				return () => window.removeEventListener('keydown', onKey);
 			}, [threadOpen, converting, memberView]);
 
-			// R-08 快捷键体系（渐进增强）：`g` 前缀导航（i 收件箱 / b 看板 /
-			// p 人员 / c 对话）、`/` 聚焦 composer、`?` 帮助浮层。规则：
-			// ① 焦点在输入控件时旁路；② 模态栈非空时让位；③ 序列窗口 600ms。
+			// R-08 shortcut system (progressive enhancement): `g` prefix navigation (i inbox / b board /
+			// p people / c chat), `/` focuses composer, `?` help overlay. Rules:
+			// ① bypass when focus is in an input control; ② yield when the modal stack is non-empty; ③ sequence window 600ms.
 			React.useEffect(() => {
 				const outsideMenu = event => {
 					const menu = mobileRef.current;
@@ -7671,9 +7838,9 @@ window.__ModuleLoader__.load({
 						setShortcutsOpen(true);
 						return;
 					}
-					// g 前缀：先按 g 记录时间戳并返回；下一个键才做分发。
-					// 旧实现把这两个动作写在同一个 `key !== 'g'` 判断之后，
-					// 导致 i/b/p/c 永远走不到（g 前缀导航整体失效）。
+					// g prefix: first record the timestamp on g and return; dispatch only on the next key.
+					// The old implementation wrote these two actions after the same `key !== 'g'` check,
+					// so i/b/p/c were never reached (g prefix navigation was entirely broken).
 					const key = event.key.toLowerCase();
 					if (key === 'g') {
 						gPrefixRef.current = Date.now();
@@ -7705,7 +7872,7 @@ window.__ModuleLoader__.load({
 			const [centerFilter,setCenterFilter] = React.useState(null);
 			const [decisionFilter, setDecisionFilter] = React.useState(null);
 			const activeReply = React.useRef(null);
-			// 关闭面板仍保留选中的卡。等待期间收起再展开，也要接续自己的最新回复。
+			// Closing the panel keeps the selected card. If collapsed and reopened while waiting, it must continue its own latest reply.
 			activeReply.current = replyKey;
 			if (phase === 'error' && !data) {
 				return h('div', { className: 'at-root', role: 'alert' },
@@ -7732,7 +7899,7 @@ window.__ModuleLoader__.load({
 			const blueprintDecision = blueprintDecisions.find((item) => item.ref.humanOnly) ?? blueprintDecisions[0];
 			const boardTaskCount = tasks.filter((task) => ['pending', 'in_progress', 'pending_acceptance', 'done'].includes(task.status)).length;
 			const selectedTask = tasks.find((task) => task.id === selected) ?? (!selected ? tasks[0] : null) ?? null;
-			// 退回、重提可能合并成一次刷新。渲染和提交只认本版勾选，不等 effect 重置。
+			// Return and resubmit may merge into one refresh. Rendering and submission use only this version's checks and do not wait for the effect reset.
 			const reviewKey = JSON.stringify([projectId, selectedTask?.id, selectedTask?.revision]);
 			const reviewFor = draft => draft?.key === reviewKey ? draft : {
 				key: reviewKey, confirmed: false,
@@ -7741,7 +7908,7 @@ window.__ModuleLoader__.load({
 			const { confirmed: acceptChecked, checks: qaChecks } = reviewFor(reviewDraft);
 			const thread = threadFor(data, selectedTask?.id);
 			const quadrants = deriveQuadrants(data);
-			// P1b：批量取消全部待处理（逐卡 task.cancel，Human-only；汇总结果）。
+			// P1b: bulk cancel all pending (per-card task.cancel, Human-only; aggregate results).
 			async function cancelAllPending(pendingTasks) {
 				if (!Array.isArray(pendingTasks) || pendingTasks.length === 0) return;
 				setCancelAllBusy(true);
@@ -7771,8 +7938,8 @@ window.__ModuleLoader__.load({
 					sayRight(tf(t, 'sendFailed', { message: error?.message ?? String(error) }));
 				}
 			}
-			// P17：人员池同人绑定（把另一个名字并到某人）——host 路由
-			// POST /ai-team/api/people-aliases，绑定后聚合按 personId 合并。
+			// P17: people pool person binding (merge another name into someone) — host route
+			// POST /ai-team/api/people-aliases; after binding, aggregation merges by personId.
 			function bindAlias(personName) {
 				const other = aliasName.trim();
 				const target = (personName ?? aliasTarget).trim();
@@ -7789,8 +7956,8 @@ window.__ModuleLoader__.load({
 					loadPeople();
 				}).catch((error) => sayRight(tf(t, 'sendFailed', { message: error?.message ?? String(error) })));
 			}
-			// P2：人员池配置模型——选中的成员在其所在的全部项目逐个 member.config.update（批量；单人也走这里）。
-			// 成员资料里的单独设置保留，不受影响（以后再单独改即可）。
+			// P2: people pool configure model — for each selected member, in every project they are in, call member.config.update (batch; single-person uses this too).
+			// Per-member settings in the profile are preserved and unaffected (they can be changed individually later).
 			function configPersonModel(names) {
 				if (!Array.isArray(names) || names.length === 0) return;
 				setPeopleModel(names);
@@ -7816,7 +7983,7 @@ window.__ModuleLoader__.load({
 				await reloadData();
 				loadPeople();
 			}
-			// P6：项目运行态（启动/停止）+ 交接文档落盘。
+			// P6: project run state (start/stop) + handoff document write.
 			const runStopped = (project?.runState ?? 'running') === 'stopped';
 			async function toggleRunState() {
 				try {
@@ -7837,7 +8004,7 @@ window.__ModuleLoader__.load({
 				}
 			}
 			const inboxItems = (data.inbox ?? []).filter((item) => !isInformationalInboxItem(item));
-			// R-13 老化分档（纯前端派生）：决策项 >24h 加深、>72h 升错误色。
+			// R-13 aging tiers (pure frontend derivation): decision items >24h darker, >72h error color.
 			const inboxAge = (item) => {
 				if (item.state !== 'unread') return '';
 				const created = item.createdAt ?? 0;
@@ -7868,8 +8035,8 @@ window.__ModuleLoader__.load({
 			}
 			function sayRight(text) {
 				setRightNote(text);
-				// 右侧提示只在 Thread 面板打开时可见：交接文档路径、归档失败、批量取消
-				// 汇总这类消息在面板关闭时等于丢失。同一句话再走 toast，保证用户看得到。
+				// Right-side hints are visible only when the Thread panel is open: handoff document path, archive failure, bulk cancel
+				// summary messages are lost when the panel is closed. Send the same sentence through a toast so the user sees it.
 				try { pushToast(String(text ?? '')); } catch { /* toast is best effort */ }
 			}
 			function pushToast(text) {
@@ -8002,7 +8169,7 @@ window.__ModuleLoader__.load({
 				setTeamComposeOpen(true);
 				void loadTalents();
 			}
-			// R-05：可复用的拉取（页头刷新按钮与 toast 触发共用），序号守卫防乱序。
+			// R-05: reusable fetch (shared by the header refresh button and toast trigger), with a sequence guard against out-of-order responses.
 			function loadPeople() {
 				const seq = ++peopleSeqRef.current;
 				setPeopleLoading(true);
@@ -8062,8 +8229,8 @@ window.__ModuleLoader__.load({
 				setNAdvanced(false);
 				setNName('');
 				setNGoal('');
-				// 默认工作目录由宿主给出（与初装默认项目同源）：留空会让新项目没有
-				// 工作目录，成员只能在插件数据目录里跑，workspace attach 也会被拒。
+				// The default workspace comes from the host (same source as the fresh-install default project): leaving it empty would make a new project have no
+				// workspace, so members could only run in the plugin data directory and workspace attach would also be rejected.
 				setNWorkspace(data?.defaultWorkspace ?? '');
 				setNError('');
 				setNTeam('');
@@ -8154,7 +8321,7 @@ window.__ModuleLoader__.load({
 					setWorkspaceBusy(false);
 				}
 			}
-			/** 每次打开新建项目现取团队列表：刚组的队、刚改的 team.yml 立刻可选。select 留空表示沿用设置里的默认团队。 */
+			/** Fetch the team list each time the new-project dialog opens: a just-formed team or just-changed team.yml is immediately selectable. Empty select means use the default team from settings. */
 			async function loadTeams(select) {
 				const seq = ++teamLoadSeqRef.current;
 				setTeamLoadError('');
@@ -8325,7 +8492,7 @@ window.__ModuleLoader__.load({
 				loadTalents();
 				loadCatalogInfo();
 			}
-			/** 每次打开弹窗现取：用户刚改了 talent.yml 也能立刻看到。 */
+			/** Fetch each time the dialog opens: a just-changed talent.yml is visible immediately. */
 			async function loadAvatarMeta() {
 				try {
 					const response = await fetch('/ai-team/api/avatar/meta?wait=15000', { headers: { accept: 'application/json' } });
@@ -8334,7 +8501,7 @@ window.__ModuleLoader__.load({
 					setAvatarMeta(body);
 					setAvatarRev((n) => n + 1);
 				} catch {
-					// 取不到就用默认可选值；图片照样按名字取，失败退回首字母。
+					// If unavailable, use the default allowed values; images still load by name, falling back to initials.
 				}
 			}
 			async function loadTalents() {
@@ -8349,7 +8516,7 @@ window.__ModuleLoader__.load({
 					setTalentError(error?.message ?? String(error));
 				}
 			}
-			/** 第 3 步：在线人才库的本机状态（版本、同步时间）。 */
+			/** Step 3: local status of the online catalog (version, sync time). */
 			async function loadCatalogInfo() {
 				try {
 					const response = await fetch('/ai-team/api/catalog', { headers: { accept: 'application/json' } });
@@ -8357,7 +8524,7 @@ window.__ModuleLoader__.load({
 					if (response.ok) setCatalogInfo(body?.official ?? null);
 				} catch {}
 			}
-			/** 同步官方在线人才库：成功后重读人才列表；失败保留现有的并提示原因。 */
+			/** Sync the official online catalog: reread the talent list after success; keep existing on failure and show the reason. */
 			async function syncCatalog() {
 				setCatalogBusy(true);
 				setCatalogNote('');
@@ -8388,7 +8555,7 @@ window.__ModuleLoader__.load({
 					setCatalogBusy(false);
 				}
 			}
-			/** 2c：内置人才 fork 成可编辑副本（同 id 遮盖内置，已招成员下次激活读副本）。 */
+			/** 2c: fork a built-in talent into an editable copy (same id shadows the built-in; hired members read the copy on next activation). */
 			async function forkTalent(talent) {
 				try {
 					const response = await fetch('/ai-team/api/talents/' + encodeURIComponent(talent.id) + '/fork', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
@@ -8399,7 +8566,7 @@ window.__ModuleLoader__.load({
 					setTalentError(error?.message ?? String(error));
 				}
 			}
-			/** 删掉可编辑副本，恢复内置版（副本里改过的技能一并丢弃）。 */
+			/** Delete the editable copy and restore the built-in (skills changed in the copy are discarded too). */
 			async function restoreTalent(talent) {
 				if (!(await askConfirm(t('talentRestore'), tf(t, 'talentRestoreConfirm', { name: talent.name })))) return;
 				try {
@@ -8411,7 +8578,7 @@ window.__ModuleLoader__.load({
 					setTalentError(error?.message ?? String(error));
 				}
 			}
-			/** 2c：技能「进化」——服务端必要时先 fork 人才，再私信成员按 SkillOpt 两步优化这份技能。 */
+			/** 2c: skill "evolve" — the server forks the talent first if needed, then privately messages the member to optimize this skill in two SkillOpt steps. */
 			async function evolveSkill(agent, name) {
 				setPEvolve('');
 				try {
@@ -8423,7 +8590,7 @@ window.__ModuleLoader__.load({
 					setPEvolve(tf(t, 'skillEvolveFailed', { error: error?.message ?? String(error) }));
 				}
 			}
-			/** 招聘：按人才预填表单，切到自定义页让 Human 改名、换模型后再确认。 */
+			/** Recruit: prefill the form from the talent and switch to the custom page so the Human can rename, change model, then confirm. */
 			function hireTalent(talent) {
 				const draft = hireTalentDraft(talent, (data?.agents ?? []).map((agent) => agent.name));
 				const defaults = modelCatalog?.defaultModel ?? data?.runtime?.defaultModel ?? {};
@@ -8437,7 +8604,7 @@ window.__ModuleLoader__.load({
 				setMError('');
 				setMTab('custom');
 			}
-			/** #65：从成员资料「复制成员」——新增表单按原成员预填，人格/配方/上限/技能随创建一并写入。 */
+			/** #65: "Copy member" from member profile — prefill the add form from the original member; personality/config/limit/skills are written with creation. */
 			function openCopyAgent(source) {
 				const draft = copyMemberDraft(source, (data?.agents ?? []).map((agent) => agent.name));
 				setMName(draft.name);
@@ -8452,7 +8619,7 @@ window.__ModuleLoader__.load({
 				setMError('');
 				setAddOpen(true);
 			}
-			/** 存为人才：取服务端草稿（职责按身份判定、标出找不到正文的技能），在「新建人才」页预填。 */
+			/** Save as talent: fetch the server draft (duty by identity, marks skills with no body), prefill on the "New talent" page. */
 			async function openSaveAsTalent(source) {
 				try {
 					const response = await fetch('/ai-team/api/projects/' + encodeURIComponent(projectId) + '/members/' + encodeURIComponent(source.id) + '/talent-draft', { headers: { accept: 'application/json' } });
@@ -8475,7 +8642,7 @@ window.__ModuleLoader__.load({
 					const result=await runCommand('member.add',{id:candidate.id,name:candidate.name,role:t('reviewRole'),kind:'agent',duty:'qa'},projectId);
 					if (result?.member?.id!==candidate.id) throw new Error(t('reviewChanged'));
 				} finally {
-					// 断线后也先回读名册，避免将同一次操作换成另一个成员重发。
+					// Reread the roster even after disconnect, to avoid resending the same operation as another member.
 					await reloadData(projectId).catch(error=>say(error.message));
 				}
 			}
@@ -8515,8 +8682,8 @@ window.__ModuleLoader__.load({
 					await runCommand('member.activate', {
 						memberId,
 						prompt: mPrompt.trim() || (mOwner
-							? '你是 Project owner。等待 Human 的 Main stream 消息；收到后用 team 工具 create 开卡并推进。不要修改无关文件。'
-							: '你已加入 AI Team。等待 Team event；先读 tasks/inbox，再行动。不要修改无关文件。'),
+							? 'You are the Project owner. Wait for Human Main stream messages; when received, use the team tool create to open cards and advance. Do not modify unrelated files.'
+							: 'You have joined AI Team. Wait for Team events; first read tasks/inbox, then act. Do not modify unrelated files.'),
 					});
 					if (mOwner) {
 						await runCommand('project.owner.update', { ownerMemberId: memberId, reason: 'workbench add member' });
@@ -8603,7 +8770,7 @@ window.__ModuleLoader__.load({
 					if (pPreset !== (config.preset ?? profileAgent.preset ?? 'standard')) patch.preset = pPreset;
 					if (pProvider.trim() !== (config.provider ?? '')) patch.provider = pProvider.trim();
 					if (pModel.trim() !== (config.model ?? '')) patch.model = pModel.trim();
-					// 空串 = 跟随模型默认，显式写 null 才能真正清掉账本里的旧档位。
+					// Empty string = follow model default; explicitly writing null is the only way to truly clear an old tier in the ledger.
 					const nextEffort = pEffort.trim();
 					if (nextEffort !== (config.reasoningEffort ?? '')) patch.reasoningEffort = nextEffort === '' ? null : nextEffort;
 					const maxTokens = Number(pMaxTokens);
@@ -8665,7 +8832,7 @@ window.__ModuleLoader__.load({
 					await runCommand('member.retry', { memberId: profileAgent.id });
 					const result = await runCommand('member.activate', {
 						memberId: profileAgent.id,
-						prompt: '你已被重试。先读 tasks/inbox，继续未完成的工作；不要修改无关文件。',
+						prompt: 'You have been retried. First read tasks/inbox and continue unfinished work; do not modify unrelated files.',
 					});
 					setProfileAgent(result.member);
 					say(t('retried'));
@@ -8676,9 +8843,9 @@ window.__ModuleLoader__.load({
 					setPBusy(false);
 				}
 			}
-			// 会话重建（reseat）：旧会话 cwd 是创建时钉死的（历史账本目录兜底
-			// 或先建项目后设目录的成员），resume 不覆盖；force 重建让新会话落
-			// 在当前项目工作目录。
+			// Session rebuild (reseat): the old session's cwd is pinned at creation (historical ledger-directory fallback
+			// or members whose project directory was set after creation), and resume does not override it; force rebuild puts the new session
+			// in the current project workspace.
 			async function reseatProfile() {
 				if (!profileAgent || pBusy) return;
 				if (!(await askConfirm(t('reseatSession'), t('reseatConfirm')))) return;
@@ -8688,7 +8855,7 @@ window.__ModuleLoader__.load({
 					const result = await runCommand('member.activate', {
 						memberId: profileAgent.id,
 						force: true,
-						prompt: '你的会话已在当前项目工作目录重建。先读 tasks/inbox 与项目简报，再继续未完成的工作；不要修改无关文件。',
+						prompt: 'Your session has been rebuilt in the current project workspace. First read tasks/inbox and the project brief, then continue unfinished work; do not modify unrelated files.',
 					});
 					setProfileAgent(result.member);
 					say(t('reseatDone'));
@@ -8750,7 +8917,7 @@ window.__ModuleLoader__.load({
 					await runCommand('member.rejoin', { memberId: agent.id, reason: 'workbench recruit' });
 					await runCommand('member.activate', {
 						memberId: agent.id,
-						prompt: '你从人才库回到团队。先读 tasks/inbox；若有遗留工作，由 Human/新 owner 决定是否接手。不要修改无关文件。',
+						prompt: 'You have returned to the team from the talent pool. First read tasks/inbox; if there is leftover work, the Human/new owner decides whether to take it over. Do not modify unrelated files.',
 					});
 					say(t('recruited'));
 					await reloadData();
@@ -8759,8 +8926,8 @@ window.__ModuleLoader__.load({
 				}
 			}
 			/**
-			 * 加人建议涉及几张卡、几个人：每张卡一个按钮（写卡号），停摆的成员各一个「恢复」按钮（打开成员资料窗，「重试」就在那里），
-			 * 而不是只给一个打开第一张卡的「打开 Task」。旧条目没有卡号时按序号写。
+			 * Staffing advice involves several cards and people: one button per card (with card number), and a "Recover" button for each stalled member (opens the member profile window, where "Retry" is),
+			 * instead of only one "Open Task" button for the first card. Old entries without card numbers are written by sequence.
 			 */
 			function staffingAdviceActions(item) {
 				const ids = Array.isArray(item.ref?.taskIds) && item.ref.taskIds.length ? item.ref.taskIds : item.ref?.taskId ? [item.ref.taskId] : [];
@@ -8783,8 +8950,8 @@ window.__ModuleLoader__.load({
 				if (!id) { say(t('quadrantMissing')); return; }
 				if (target !== projectId) {
 					const switched = await switchProject({ id: item.projectId, name: item.projectName }, 'inbox');
-					// 切换失败（含 project.activate 被拒）时中止：不把 selected 指向
-					// 本项目里不存在的任务卡（否则 effect 会误开第一张卡）。
+					// Abort on switch failure (including project.activate rejected): do not point selected at
+					// a task card that does not exist in this project (otherwise the effect would wrongly open the first card).
 					if (!switched) return;
 				}
 				const current = dataRef.current;
@@ -8801,8 +8968,8 @@ window.__ModuleLoader__.load({
 					say(tf(t, 'sendFailed', { message: error?.message ?? String(error) }));
 				}
 			}
-			// R-06 决策回流：切到决策所在项目 → 主对话 → 高亮决策之后的首条非 Human
-			// 消息（团队接下来的动作）。不做滚动（全局规格 #6），只用左缘强调条。
+			// R-06 decision feedback: switch to the project containing the decision → main stream → highlight the first non-Human
+			// message after the decision (the team's next action). Do not scroll (global spec #6); only a left-edge emphasis bar.
 			async function followUpDecision(item) {
 				if (item.projectId && item.projectId !== projectId) {
 					const switched = await switchProject({ id: item.projectId, name: item.projectName });
@@ -8841,7 +9008,7 @@ window.__ModuleLoader__.load({
 					say(tf(t, 'sendFailed', { message: error?.message ?? String(error) }));
 				}
 			}
-			/** #65：选中/粘贴/拖入的文件立即上传进 DSH 附件存储；发送时只带已上传好的块。 */
+			/** #65: selected/pasted/dropped files upload immediately into DSH attachment storage; sending carries only already-uploaded blocks. */
 			function attachFiles(files,change=setPendingFiles) {
 				for (const file of files) {
 					const id = 'att-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
@@ -8891,7 +9058,7 @@ window.__ModuleLoader__.load({
 				return !projectSwitchRef.current && dataRef.current?.project?.id === target;
 			}
 			function refreshAfterSubmit() {
-				// 命令已成功，不应让刷新失败触发重发，或让读取阻塞下一条输入。
+				// The command already succeeded; a refresh failure must not trigger resend or block the next input.
 				void reloadData().catch(() => { if (isCurrentProject()) pushToast(t('submittedRefreshFailed')); });
 			}
 			async function send() {
@@ -8909,7 +9076,7 @@ window.__ModuleLoader__.load({
 				}
 			}
 			async function sendOnce(text) {
-				// 讨论可以先入队，保存目录后由宿主补投原消息。
+				// Discussion can queue first; after saving the directory, the host re-delivers the original message.
 				if (!project?.workspacePath && mode === 'task') {
 					say(t('workspaceRequired'));
 					openWorkspaceEditor();
@@ -8974,7 +9141,7 @@ window.__ModuleLoader__.load({
 			async function sendReply() {
 				const text = reply.trim();
 				if (!text || !selectedTask || !isCurrentProject()) return;
-				// 与发送共用同一个在途守卫：连按 Ctrl+Enter 会写出两条相同回复。
+				// Share the same in-flight guard with sending: pressing Ctrl+Enter repeatedly writes two identical replies.
 				if (sendingRef.current) return;
 				sendingRef.current = true;
 				try {
@@ -9162,7 +9329,7 @@ window.__ModuleLoader__.load({
 			const memberViewAgent = memberView?.projectId===projectId && data.project?.id===projectId ? data.agents.find((agent) => agent.id === memberView.id) : null;
 			const memberViewTasks = memberViewAgent ? tasks.filter(task=>memberOfTask(task,memberViewAgent.id)) : [];
 			const headerTitle = inTeam || inPeople ? t('teamManagement') : inInbox ? t('inboxTitle') : project?.name ?? t('noProject');
-			// 只拿到名字的地方（消息、人员池、批量配置）按这张表找成员的头像参数。
+			// Places with only a name (messages, people pool, batch config) look up member avatar parameters in this table.
 			rememberAvatars(data?.agents, talents);
 			const headerGoal = inTeam ? '' : inPeople ? t('peopleGoal') : inInbox ? t('inboxGoal') : (project?.goal ?? '');
 			const unread = inboxUnread > 99 ? '99+' : inboxUnread;
@@ -9212,7 +9379,7 @@ window.__ModuleLoader__.load({
 									Array.isArray(question.options) && question.options.length
 										? h('span', { className: 'at-inboxoptions' }, question.options.join(' / '))
 										: null,
-									question.recommendation ? h('span', { className: 'at-inboxrecommend' }, t('decisionRecommend') + '：' + question.recommendation) : null)))
+									question.recommendation ? h('span', { className: 'at-inboxrecommend' }, t('decisionRecommend') + ': ' + question.recommendation) : null)))
 							: null,
 						h('div', { className: 'at-inboxmeta' },
 							item.projectName ? item.projectName + ' · ' : '',
@@ -9230,7 +9397,7 @@ window.__ModuleLoader__.load({
 						item.type === 'decision_required' && item.state !== 'unread' && Array.isArray(item.ref?.questions) && item.ref.questions.length
 							? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => reopenDecision(item) }, t('decisionReopen'))
 							: null,
-						// R-06 决策回流：处理完回到项目现场，看团队接下来的动作。
+						// R-06 decision feedback: after handling, return to the project scene to see the team's next action.
 						item.state !== 'unread' ? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => { void followUpDecision(item); } }, t('decisionFollowUp')) : null,
 						item.state === 'unread' && !(item.type === 'decision_required' && Array.isArray(item.ref?.questions) && item.ref.questions.length)
 							? h('button', { className: 'at-btn at-btn-small at-btn-primary', type: 'button', onClick: () => ackInbox(item) }, t('inboxAck'))
@@ -9270,7 +9437,7 @@ window.__ModuleLoader__.load({
 						risksData.blocked.map((row) => h('div', { key: 'b' + row.taskId, className: 'at-peopleproject' },
 							h('span', { className: 'at-peopleprojectname' }, '#' + (row.taskNumber ?? row.taskId) + ' ' + row.title),
 							h('span', { className: 'at-peoplestate' }, t('riskBlocked')),
-							h('span', { className: 'at-peoplefail' }, t('dependsOn') + ' ' + row.blockedBy.map((id) => '#' + id).join('、')),
+							h('span', { className: 'at-peoplefail' }, t('dependsOn') + ' ' + row.blockedBy.map((id) => '#' + id).join(', ')),
 							h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => openInboxTask({ ref: { taskId: row.taskId }, projectId: projectId }) }, t('inboxOpenTask')))),
 						risksData.failures.map((row) => h('div', { key: 'f' + row.memberId, className: 'at-peopleproject' },
 							h('span', { className: 'at-peopleprojectname' }, row.name),
@@ -9353,9 +9520,9 @@ window.__ModuleLoader__.load({
 					onMember:(id,event)=>{const member=data.agents.find(a=>a.id===id); if(member) openMemberView(member,event); else setCenterFilter({projectId,ids:tasks.filter(x=>memberOfTask(x,id)).map(x=>x.id)});},
 					onSend:async (body,targets,parentEventId,draftRevisions)=>{
 						const taskIds = targets.map(task=>task.id);
-						const verdict = body.replace(/^[#＃]\d+\s*/,'').trim();
-						const changes = /^(?:请?退回修改|request changes)\s*[,，:：]\s*\S/i.test(verdict);
-						const accept = /^(?:(已逐项核对|all items verified)[,， ]+)?(?:复验通过|验收通过|review passed)(?:[,， ]+(确认不可逆操作|confirm irreversible action))?[。.!！]?$/i.exec(verdict);
+						const verdict = body.replace(/^#\d+\s*/,'').trim();
+						const changes = /^(?:request changes)\s*[,:]\s*\S/i.test(verdict);
+						const accept = /^(?:(?:all items verified)[, ]+)?(?:review passed)(?:[, ]+(?:confirm irreversible action))?[.!]?$/i.exec(verdict);
 						let result;
 						if (changes || accept) {
 							const task = targets.length === 1 && targets[0];
@@ -9530,8 +9697,8 @@ window.__ModuleLoader__.load({
 							t,
 							mode,
 							draft,
-							// R-04：无目录只限制「任务」模式（执行需要工作目录），讨论仍可发；
-							// 输入框本体不禁用，保持轻入口可用。
+							// R-04: missing directory restricts only "task" mode (execution needs a workspace); discussion can still send;
+							// the input itself is not disabled, keeping the lightweight entry usable.
 							disabled: mode === 'task' && (!project || !project.workspacePath),
 							qaRequired: qaTask,
 							definition: taskDefinition,
@@ -9690,11 +9857,11 @@ window.__ModuleLoader__.load({
 							h('div', { className: 'at-modalactions' },
 								h('button', { className: 'at-btn', type: 'button', onClick: () => setProfileAgent(null), disabled: pBusy }, withIco('close', t('cancel'))),
 								h('button', { className: 'at-btn at-btn-primary', type: 'submit', disabled: pBusy || !pName.trim() }, withIco('check', pBusy ? t('saving') : t('save')))),
-							// R-02 权限可见性：把守卫背后的运行事实亮给用户（P6 诚实边界）。
+							// R-02 permission visibility: show the user the runtime facts behind the guard (P6 honest boundary).
 							h('div', { className: 'at-permbadge', title: t('permissionNote') },
 								t('permissionBadge') + ' @ ' + (project?.workspacePath || '—')),
 							pError ? h('div', { className: 'at-modalerror', role: 'alert' }, pError) : null,
-							// 仿系统设置：按用途分页签，一页只放一类设置。
+							// Like system settings: tabs by purpose, one page for one kind of setting.
 							h('div', { className: 'at-mode at-addtabs', role: 'tablist', 'aria-label': t('memberProfileTitle') },
 								[['basic', 'user', 'profileTabBasic'], ['model', 'layers', 'profileTabModel'], ['skills', 'spark', 'profileTabSkills'], ['collab', 'reply', 'profileTabCollab']].map(([id, icon, key]) => h('button', {
 									key: id,
@@ -9840,12 +10007,12 @@ window.__ModuleLoader__.load({
 										areaControl({ value: nGoal, rows: 3, required: nBlueprintMode, placeholder:nBlueprintMode ? undefined : t('projectGoalHint'), maxLength: nBlueprintMode ? 500 : undefined, onChange: (event) => setNGoal(event.target.value) })),
 									nBlueprintMode ? null : h('label', { className: 'at-field' }, h('span', null, t('projectTeam')),
 										teamList === null ? h('div', { className: 'at-modalmeta' }, t('talentLoading'))
-											: selectControl({ value: nTeam, onChange: (event) => setNTeam(event.target.value) }, teamList.filter((entry) => !entry.broken).map((entry) => h('option', { key: entry.id, value: entry.id }, entry.name + '（' + entry.members.length + '）' + (entry.source === 'user' ? ' · ' + t('talentUser') : ''))))),
+											: selectControl({ value: nTeam, onChange: (event) => setNTeam(event.target.value) }, teamList.filter((entry) => !entry.broken).map((entry) => h('option', { key: entry.id, value: entry.id }, entry.name + ' (' + entry.members.length + ')' + (entry.source === 'user' ? ' · ' + t('talentUser') : ''))))),
 									teamLoadError ? h('div', { className: 'at-modalerror', role: 'alert' }, teamLoadError) : null,
 									nBlueprintMode ? null : h('div', { className: 'at-tcpick' },
 										h('button', { className: 'at-btn at-btn-small at-btn-accent', type: 'button', onClick: openTeamComposer }, withIco('users', t('teamCompose'), 12)),
 										selectedTeam && selectedTeam.source === 'user' ? h('button', { className: 'at-btn at-btn-small at-btn-danger', type: 'button', onClick: () => void removeTeam(selectedTeam) }, withIco('close', t('teamDelete'), 12)) : null)),
-								// 右栏：选中团队的成员卡片（名字、岗位、职责、简介、技能；负责人标出来）。
+								// Right column: member cards of the selected team (name, role, duty, description, skills; lead marked).
 								nBlueprintMode ? h(BlueprintIntake, { t, intake: nIntake, onChange: setNIntake, useCases: blueprintOptions })
 									: h(TeamPreview, { t, team:selectedTeam }))))) : null,
 					project && backgroundProject === project.id ? h(BackgroundWorkDialog, {
@@ -10050,7 +10217,7 @@ window.__ModuleLoader__.load({
 				if (!node) return;
 				node.showPopover({source:event.currentTarget});
 				node.scrollTop=0;
-				// 键盘打开时直接到首选行动，鼠标打开时保持输入框的插入位置。
+				// When opened by keyboard go straight to the preferred action; when opened by mouse keep the input caret position.
 				if (event.detail===0) (node.querySelector('.at-engineering-choice') ?? node.querySelector('button'))?.focus({preventScroll:true});
 			}
 			function panel(ref,label,icon,...children) {
@@ -10129,7 +10296,7 @@ window.__ModuleLoader__.load({
 			}, `${PKG}: styles`);
 			ctx.effect(() => ctx.locale.register(NS, { zh, en }), `${PKG}: locale`);
 			const t = ctx.locale.bind(NS);
-			// 宿主以 main slot 的 key 切换面板，跳转意图在工作台挂载时消费一次。
+			// The host switches panels by main slot key; the jump intent is consumed once when the workbench mounts.
 			let boardEntry = null;
 			const layout = () => ctx.get?.('layout');
 			const openBoard = (projectId) => {

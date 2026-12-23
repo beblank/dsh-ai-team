@@ -1,14 +1,14 @@
 ---
 name: analysis-synthesis
-description: 分析综合：
-whenToUse: 对比材料、提炼结论之前加载。
+description: "Analysis and synthesis:"
+whenToUse: "Load before comparing materials and distilling conclusions."
 ---
 
-分析综合：
+Analysis and synthesis:
 
-- 把材料对比、归类、提炼；
-- 结论只走到证据能支撑的地方，写清推理链与前提；
-- 指出反例、例外与不确定性；
-- 不夸大、不把相关当因果。
+- Compare, classify, and distill materials.
+- Take conclusions only as far as the evidence supports, and state the reasoning chain and assumptions.
+- Point out counterexamples, exceptions, and uncertainty.
+- Do not exaggerate or treat correlation as causation.
 
-产出：结论 + 推理链 + 存疑与反例。
+Deliverables: conclusions + reasoning chain + open questions and counterexamples.

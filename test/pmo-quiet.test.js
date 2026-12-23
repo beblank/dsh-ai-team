@@ -8,7 +8,7 @@ import { TeamService } from '../lib/host/service.js';
 import { pmoHasNews } from '../lib/ledger/fold.js';
 
 // r09: after both goals were done the PMO was pushed every 10 minutes anyway — each push
-// pulled 5 members into a meeting and ended in another "状态不变" post (8 pushes / 40
+// pulled 5 members into a meeting and ended in another "no status change" post (8 pushes / 40
 // meeting wakes in 35 minutes), and wave_done + pmo_continue fired in the same second.
 // The idle-board push is only due when there is news since the PMO last saw the board.
 
@@ -27,7 +27,7 @@ async function withService(run) {
 	try {
 		const service = new TeamService({ ledger });
 		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'h1', name: 'Human', kind: 'human' } });
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'lead', name: '墨渊', kind: 'agent' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'lead', name: 'Moyuan', kind: 'agent' } });
 		await service.dispatch({ type: 'project.create', actor: human, payload: { workspacePath: process.cwd(), name: 'Q', ownerId: 'lead' } });
 		await run(service, reopen);
 	} finally {
@@ -37,7 +37,7 @@ async function withService(run) {
 }
 
 async function finishOneTask(service) {
-	const created = await service.dispatch({ type: 'task.create', actor: agent, projectId: 'prj_q', payload: { title: '排序', resultDefinition: 'x', ownerId: 'lead' } });
+	const created = await service.dispatch({ type: 'task.create', actor: agent, projectId: 'prj_q', payload: { title: 'Sorting', resultDefinition: 'x', ownerId: 'lead' } });
 	const claimed = await service.dispatch({ type: 'task.claim', actor: agent, projectId: 'prj_q', payload: { taskId: created.task.id, expectedRevision: created.task.revision } });
 	const submitted = await service.dispatch({ type: 'task.submit', actor: agent, projectId: 'prj_q', payload: { taskId: created.task.id, expectedRevision: claimed.task.revision, summary: 'ok', evidence: ['node t.js'] } });
 	await service.dispatch({ type: 'task.accept', actor: human, projectId: 'prj_q', payload: { taskId: created.task.id, expectedRevision: submitted.task.revision } });
@@ -61,7 +61,7 @@ test('after a push the PMO stays quiet until a Human acts or a task ends', async
 		await service.recordWake('lead', { ok: true, reason: 'thread_reply' }, 'prj_q');
 		assert.equal(pmoHasNews(service.state), false);
 		// A failed push did not show the PMO anything.
-		await service.dispatch({ type: 'stream.post', actor: human, payload: { body: '再加一种' } });
+		await service.dispatch({ type: 'stream.post', actor: human, payload: { body: 'add another kind' } });
 		assert.equal(pmoHasNews(service.state), true);
 		await service.recordWake('lead', { ok: false, reason: 'pmo_continue', error: 'timeout' }, 'prj_q');
 		assert.equal(pmoHasNews(service.state), true);
@@ -70,7 +70,7 @@ test('after a push the PMO stays quiet until a Human acts or a task ends', async
 
 test('answering the Human consumes the news, so chat alone never triggers a push', async () => {
 	await withService(async (service) => {
-		await service.dispatch({ type: 'stream.post', actor: human, payload: { body: '在吗' } });
+		await service.dispatch({ type: 'stream.post', actor: human, payload: { body: 'Are you there?' } });
 		await service.recordWake('lead', { ok: true, reason: 'human_message' }, 'prj_q');
 		assert.equal(pmoHasNews(service.state), false);
 	});

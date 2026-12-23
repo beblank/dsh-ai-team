@@ -24,8 +24,8 @@ const a2 = { kind: 'agent', memberId: 'a2' };
 function make(overrides = {}) {
 	return createTask({
 		number: 1,
-		title: '修复登录回归',
-		resultDefinition: 'build 与 browser 门禁全绿',
+		title: 'Fix the login regression',
+		resultDefinition: 'build and browser gates all green',
 		ownerId: 'a1',
 		...overrides,
 	}).task;
@@ -60,7 +60,7 @@ test('claim requires ready, unassigned, one in_progress per member; claimHistory
 
 	expectCode(() => claimTask(task, a2, {}, { expectedRevision: 2 }), 'E_INVALID_STATE');
 
-	const released = releaseTask(task, a1, { expectedRevision: 2, reason: '缺权限' });
+	const released = releaseTask(task, a1, { expectedRevision: 2, reason: 'Missing permissions' });
 	task = released.task;
 	assert.equal(task.status, 'pending');
 	assert.equal(task.assigneeId, null);
@@ -93,7 +93,7 @@ test('request changes returns the task to in_progress and keeps history', () => 
 	let task = make();
 	task = claimTask(task, a1, {}).task;
 	task = submitTask(task, a1, { summary: 'done', evidence: [{ kind: 'path', value: 'a.log' }] }).task;
-	const changed = requestChangesTask(task, a2, { note: 'browser 8/8 失败' }, { expectedRevision: task.revision });
+	const changed = requestChangesTask(task, a2, { note: 'browser 8/8 failed' }, { expectedRevision: task.revision });
 	assert.equal(changed.task.status, 'in_progress');
 	assert.equal(changed.task.assigneeId, 'a1');
 	assert.equal(changed.task.reviewRound, 1);
@@ -124,19 +124,19 @@ test('irreversible task requires Human confirmation and rejects Agent acceptance
 test('owner/Human can cancel, reopen, reassign and delete under the stated bounds', () => {
 	let task = make();
 	expectCode(() => cancelTask(task, a2, { reason: 'x' }), 'E_UNAUTHORIZED');
-	const cancelled = cancelTask(task, a1, { reason: '方向取消' }, { expectedRevision: 1 });
+	const cancelled = cancelTask(task, a1, { reason: 'Direction cancelled' }, { expectedRevision: 1 });
 	assert.equal(cancelled.task.status, 'cancelled');
-	expectCode(() => reopenTask(cancelled.task, a1, { reason: '重开' }), 'E_INVALID_STATE');
+	expectCode(() => reopenTask(cancelled.task, a1, { reason: 'Reopen' }), 'E_INVALID_STATE');
 
 	let done = make();
 	done = claimTask(done, a1, {}).task;
 	done = submitTask(done, a1, { summary: 's', evidence: [{ kind: 'path', value: 'p' }] }).task;
 	done = acceptTask(done, a2, { note: 'ok' }).task;
 	expectCode(() => cancelTask(done, human, { reason: 'x' }), 'E_INVALID_STATE');
-	const reopened = reopenTask(done, human, { reason: '回归' }, { expectedRevision: done.revision });
+	const reopened = reopenTask(done, human, { reason: 'Regression' }, { expectedRevision: done.revision });
 	assert.equal(reopened.task.status, 'in_progress');
 
-	const reassigned = reassignTask(make(), human, 'a2', { reason: '换 owner' });
+	const reassigned = reassignTask(make(), human, 'a2', { reason: 'Change owner' });
 	assert.equal(reassigned.task.ownerId, 'a2');
 	expectCode(() => deleteTask(make({ blockedBy: [] }), a2), 'E_UNAUTHORIZED');
 	const deleted = deleteTask(make(), a1, { expectedRevision: 1 });
@@ -149,7 +149,7 @@ test('reopen with a retired assignee returns to pending and clears the assignee'
 	task = claimTask(task, a1, {}).task;
 	const submitted = submitTask(task, a1, { summary: 's', evidence: [{ kind: 'path', value: 'p' }] }).task;
 	const reopened = reopenTask(submitted, human, {
-		reason: '原执行者已退役',
+		reason: 'The original executor retired',
 		expectedRevision: submitted.revision,
 		members: { a1: { id: 'a1', status: 'retired' } },
 	});
@@ -169,18 +169,18 @@ test('pre-assignment does not enter claimHistory; only claim does', () => {
 });
 
 test('a late Agent reply is accepted and reports what it missed; a reply ahead of the head is rejected', () => {
-	// r09：会议里 5 名成员读同一个 head 后同时回帖，旧规则只放行第一条，其余反复
-	// E_STALE_REPLY（一轮 46 次，「三次回帖均因会议并发被拒」）。迟到不等于错误。
+	// r09: five members in a meeting read the same head and replied at the same time; the old rule let only the first through and the rest repeatedly hit
+	// E_STALE_REPLY (46 times in one round: "all three replies were rejected for meeting concurrency"). Arriving late is not an error.
 	let thread = createThread('tsk_1');
-	thread = appendReply(thread, { authorId: 'a1', baseSeq: 0, body: '第一条' }, { at: 1 }).thread;
-	thread = appendReply(thread, { authorId: 'a2', baseSeq: 1, body: '第二条' }, { at: 2 }).thread;
-	const late = appendReply(thread, { authorId: 'a3', baseSeq: 0, body: '旧回复' }, { at: 3 });
+	thread = appendReply(thread, { authorId: 'a1', baseSeq: 0, body: 'First' }, { at: 1 }).thread;
+	thread = appendReply(thread, { authorId: 'a2', baseSeq: 1, body: 'Second' }, { at: 2 }).thread;
+	const late = appendReply(thread, { authorId: 'a3', baseSeq: 0, body: 'Old reply' }, { at: 3 });
 	assert.equal(late.thread.headSeq, 3);
 	assert.equal(late.entry.baseSeq, 0, 'the entry records the head it was written against');
 	assert.deepEqual(late.missed.map((entry) => entry.seq), [1, 2]);
-	const current = appendReply(late.thread, { authorId: 'a1', baseSeq: 3, body: '最新' });
+	const current = appendReply(late.thread, { authorId: 'a1', baseSeq: 3, body: 'Latest' });
 	assert.deepEqual(current.missed, []);
-	expectCode(() => appendReply(thread, { authorId: 'a1', baseSeq: 9, body: '超前' }), 'E_INVALID_ARGUMENT');
+	expectCode(() => appendReply(thread, { authorId: 'a1', baseSeq: 9, body: 'Ahead of head' }), 'E_INVALID_ARGUMENT');
 });
 
 test('inbox decision items cannot be bulk-read or done without a decision', () => {

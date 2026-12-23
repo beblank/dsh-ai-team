@@ -1,14 +1,14 @@
 ---
 name: experiment-design
-description: 实验设计：
-whenToUse: 设计实验、定变量与对照、估样本量之前加载。
+description: "Experiment design:"
+whenToUse: "Load before designing experiments, defining variables and controls, or estimating sample size."
 ---
 
-实验设计：
+Experiment design:
 
-- 把假设写成可证伪的命题；明确自变量、因变量与控制变量，设对照组；
-- 样本量按预期效应与功效估算；随机化与盲法降低偏倚；
-- 预先登记指标与分析方法，防止事后挑数据；
-- 写清可复现的操作步骤与材料。
+- Write hypotheses as falsifiable statements; make independent, dependent, and control variables explicit, and include a control group.
+- Estimate sample size from the expected effect and power; use randomization and blinding to reduce bias.
+- Pre-register metrics and analysis methods to prevent post-hoc cherry-picking.
+- Write down reproducible procedures and materials.
 
-产出：实验方案（假设、变量、分组、样本量、指标、步骤）。
+Deliverables: an experiment plan (hypotheses, variables, groups, sample size, metrics, steps).

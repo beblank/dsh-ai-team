@@ -54,11 +54,11 @@ test('concurrent meeting replies all land; late ones get the entries they missed
 		await service.dispatch({ type: 'project.create', actor: human, payload: { workspacePath: process.cwd(), name: 'M', ownerId: 'lead' } });
 		const tool = createTeamTool({ getState: () => service.state, dispatch: (command) => service.dispatch(command) });
 		const as = (id) => ({ agent: { id: `s-${id}` } });
-		const created = await tool.execute({ action: 'create', title: '复盘', resultDefinition: 'x', ownerId: 'lead' }, as('lead'));
+		const created = await tool.execute({ action: 'create', title: 'Retrospective', resultDefinition: 'x', ownerId: 'lead' }, as('lead'));
 		const taskId = created.task.id;
 
 		const read = await tool.execute({ action: 'thread', taskId }, as('a2'));
-		const replies = await Promise.all(['lead', 'a2', 'a3'].map((id) => tool.execute({ action: 'reply', taskId, baseSeq: read.headSeq, body: `${id} 的意见` }, as(id))));
+		const replies = await Promise.all(['lead', 'a2', 'a3'].map((id) => tool.execute({ action: 'reply', taskId, baseSeq: read.headSeq, body: `${id}'s opinion` }, as(id))));
 		assert.deepEqual(replies.map((reply) => reply.ok), [true, true, true]);
 		assert.equal(service.state.threads[taskId].headSeq, 3);
 		assert.deepEqual(service.state.threads[taskId].entries.map((entry) => entry.authorId), ['lead', 'a2', 'a3']);
@@ -67,7 +67,7 @@ test('concurrent meeting replies all land; late ones get the entries they missed
 		assert.match(replies[2].note, /2 replies landed after you read/);
 
 		// Your own earlier post is not reported as missed.
-		const own = await tool.execute({ action: 'reply', taskId, baseSeq: 2, body: '补一句' }, as('a3'));
+		const own = await tool.execute({ action: 'reply', taskId, baseSeq: 2, body: 'One more point' }, as('a3'));
 		assert.deepEqual(own.missed, undefined);
 
 		const paged = createTeamTool({ getState: () => service.state, dispatch: command => service.dispatch(command), maxThreadEntries: 2 });
@@ -75,13 +75,13 @@ test('concurrent meeting replies all land; late ones get the entries they missed
 		const latest = await call({ action: 'thread', taskId, afterSeq: 1, baseSeq: 0 });
 		assert.deepEqual(latest.entries.map(e => e.seq), [3, 4]);
 		assert.equal(latest.headSeq, 4);
-		const append = await tool.execute({ action: 'reply', taskId, body: '分页期间新增', baseSeq: 4 }, as('lead'));
+		const append = await tool.execute({ action: 'reply', taskId, body: 'Added during pagination', baseSeq: 4 }, as('lead'));
 		const older = await call(latest.nextPage);
 		assert.deepEqual(older.entries.map(e => e.seq), [2]);
 		assert.equal(older.nextPage, undefined);
 		assert.equal(older.headSeq, latest.headSeq);
 		assert.deepEqual(await call(latest.nextPage), older);
-		const posted = await call({ action: 'reply', taskId, baseSeq: older.headSeq, body: '已读完' });
+		const posted = await call({ action: 'reply', taskId, baseSeq: older.headSeq, body: 'Finished reading' });
 		assert.deepEqual(posted.missed.map(e => e.seq), [append.entry.seq]);
 		const delta = await call({ action: 'thread', taskId, afterSeq: latest.headSeq });
 		assert.deepEqual(delta.entries.map(e => e.seq), [5, 6]);

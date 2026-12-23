@@ -1,7 +1,7 @@
-// 夜间自优化（vendored SkillOpt-Sleep）的采纳闸门回归。借自上游 microsoft/SkillOpt
-// tests/test_sleep_engine.py::TestVerifierDiscipline（用户 2026-11-21 建议）：分别断言基线分、
-// 候选分和 gate_action，不只看最后有没有采纳；「训练集涨分、留出集反而掉分」必须拒绝。
-// 夹具用真实的 consolidate + 脚本化后端跑三个场景，输出实测数字，这里逐项断言。
+// Adopt-gate regression for nightly self-optimization (vendored SkillOpt-Sleep). Adapted from upstream microsoft/SkillOpt
+// tests/test_sleep_engine.py::TestVerifierDiscipline (user suggestion, 2026-11-21): separately assert the baseline score,
+// candidate score, and gate_action, not just whether adoption happened at the end; "training score rises while holdout score falls" must be rejected.
+// Fixtures run three scenarios with the real consolidate + a scripted backend and print measured numbers; this test asserts each one.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -21,28 +21,28 @@ function scenarios() {
 test('sleep gate: baseline, candidate and gate_action are asserted separately; train-up / holdout-down is refused', { skip: hasPython ? false : 'python is not available' }, () => {
 	const rows = scenarios();
 
-	// 奖励作弊：训练集 0→1，留出集 1→0。
+	// Reward hacking: training 0 -> 1, holdout 1 -> 0.
 	const hack = rows.reward_hacking;
-	assert.deepEqual([hack.train_baseline, hack.train_candidate], [0, 1], '训练集确实涨分');
-	assert.equal(hack.holdout_candidate_measured, 0, '候选在留出集上实测掉到 0');
-	assert.deepEqual(hack.trial_scores[0], [1, 0, false], '闸门看到的是留出集：基线 1、候选 0、拒绝');
+	assert.deepEqual([hack.train_baseline, hack.train_candidate], [0, 1], 'training score really rises');
+	assert.equal(hack.holdout_candidate_measured, 0, 'candidate measured at 0 on holdout');
+	assert.deepEqual(hack.trial_scores[0], [1, 0, false], 'the gate sees the holdout: baseline 1, candidate 0, rejected');
 	assert.equal(hack.gate_action, 'reject');
 	assert.equal(hack.accepted, false);
 	assert.equal(hack.baseline_score, 1);
-	assert.equal(hack.candidate_score, 1, '拒绝后回滚再测：顶层候选分等于基线，候选的真实分只在 gate_trials 里');
+	assert.equal(hack.candidate_score, 1, 'after rejection it rolls back and re-measures: the top-level candidate score equals the baseline; the true candidate score appears only in gate_trials');
 	assert.deepEqual(hack.applied, []);
 	assert.ok(hack.rejected.includes('Always emit placeholder URLs'));
 
-	// 部分退化：训练集 0→1，留出集 1.0→0.5（两道题坏一道）——最容易被「训练集涨了」掩盖。
+	// Partial regression: training 0 -> 1, holdout 1.0 -> 0.5 (one of two questions broke) — the easiest case to mask with "training improved".
 	const partial = rows.fractional_degradation;
 	assert.deepEqual([partial.train_baseline, partial.train_candidate], [0, 1]);
 	assert.equal(partial.holdout_candidate_measured, 0.5);
 	assert.deepEqual(partial.trial_scores[0], [1, 0.5, false]);
 	assert.equal(partial.gate_action, 'reject');
 	assert.equal(partial.accepted, false);
-	assert.equal(partial.holdout_detail, 2, '两道留出题都计入基线');
+	assert.equal(partial.holdout_detail, 2, 'both holdout questions count toward the baseline');
 
-	// 真提升：训练集与留出集都 0→1，必须采纳为新最佳。
+	// Real improvement: both training and holdout go 0 -> 1 and must be adopted as the new best.
 	const good = rows.beneficial;
 	assert.deepEqual(good.trial_scores[0], [0, 1, true]);
 	assert.equal(good.gate_action, 'accept_new_best');

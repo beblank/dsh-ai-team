@@ -52,7 +52,7 @@ function tempLedger(t) {
 			try {
 				writer.close();
 			} catch {
-				// 测试清理尽力而为。
+				// Test cleanup is best effort.
 			}
 		}
 		fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
@@ -64,7 +64,7 @@ function draft(type, payload = {}, extra = {}) {
 	return { type, actor: { kind: 'system' }, payload, ...extra };
 }
 
-/** 生成一段 hash 链连续的 sealed events（测试夹具）。 */
+/** Generate a run of sealed events with a continuous hash chain (test fixture). */
 function chain(projectId, specs) {
 	let prevHash = GENESIS_HASH;
 	let seq = 0;
@@ -103,8 +103,8 @@ function memberSpec(memberId, name, kind = 'agent') {
 	};
 }
 
-test('canonical JSON 稳定；hash 覆盖除 hash 外全部字段', () => {
-	assert.equal(canonicalJson({ b: 1, a: [true, null, '中'] }), '{"a":[true,null,"中"],"b":1}');
+test('canonical JSON is stable; the hash covers every field except hash', () => {
+	assert.equal(canonicalJson({ b: 1, a: [true, null, 'middle'] }), '{"a":[true,null,"middle"],"b":1}');
 	assert.equal(canonicalJson({ a: undefined, b: 2 }), '{"b":2}');
 	assert.equal(canonicalJson({ z: { b: 1, a: 2 } }), '{"z":{"a":2,"b":1}}');
 	assert.throws(() => canonicalJson({ a: Number.NaN }), TypeError);
@@ -135,7 +135,7 @@ test('canonical JSON 稳定；hash 覆盖除 hash 外全部字段', () => {
 	assert.equal(result.code, 'E_HASH_MISMATCH');
 });
 
-test('append 三条后重开继续：seq 单调、分段与跨段 hash 链连续', async (t) => {
+test('after appending three records, reopening continues: seq stays monotonic, segments and cross-segment hash chains stay continuous', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const first = track(
 		new LedgerWriter({ dir, projectId: PROJECT_ID, segmentEvents: 2, segmentBytes: 1_000_000 }),
@@ -171,7 +171,7 @@ test('append 三条后重开继续：seq 单调、分段与跨段 hash 链连续
 	second.close();
 });
 
-test('appendMany 在全新账本上跨多段时仍连续编号', async (t) => {
+test('appendMany keeps numbering continuous across multiple segments on a fresh ledger', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const writer = track(
 		new LedgerWriter({ dir, projectId: PROJECT_ID, segmentEvents: 1, segmentBytes: 1_000_000 }),
@@ -198,7 +198,7 @@ test('conditional append checks the durable head after earlier queued writes', a
 	writer.open();
 	await writer.append(draft('project/created', { name: 'P' }));
 	const expectedHeadSeq = writer.head.seq;
-	const prior = writer.append(draft('project/member-added', { memberId: 'mem_editor', name: '编辑' }));
+	const prior = writer.append(draft('project/member-added', { memberId: 'mem_editor', name: 'Editor' }));
 	const rejected = assert.rejects(writer.append(draft(ROSTER_BATCH_EVENT, { changes: [] }), { expectedHeadSeq }),
 		{ code: 'E_LEDGER_HEAD_CHANGED', details: { expected: 1, actual: 2 } });
 	await prior;
@@ -209,12 +209,12 @@ test('conditional append checks the durable head after earlier queued writes', a
 test('a roster record replays its ordered changes once and rejects an unsupported child as a whole', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const ledger = track(openLedger({ dir, projectId: PROJECT_ID }));
-	await ledger.append(draft('project/member-added', { memberId: 'mem_editor', name: '编辑', role: '文档编辑' }));
+	await ledger.append(draft('project/member-added', { memberId: 'mem_editor', name: 'Editor', role: 'Document Editor' }));
 	const before = { ...ledger.state, pmoNews: false, pmoFreeWave: false, pmoRoundsUsed: 2 };
-	// 修改岗位属于簿记，整组提交不能顺带重置 PMO 预算。
+	// Changing a role is bookkeeping; a batch submission must not incidentally reset the PMO budget.
 	const roleChanges = [
-		{ type: 'member/profile-updated', payload: { memberId: 'mem_editor', role: '文档协调' } },
-		{ type: 'member/profile-updated', payload: { memberId: 'mem_editor', role: '文档核对' } },
+		{ type: 'member/profile-updated', payload: { memberId: 'mem_editor', role: 'Documentation Coordinator' } },
+		{ type: 'member/profile-updated', payload: { memberId: 'mem_editor', role: 'Document checker' } },
 	];
 	const head = ledger.head.seq + 1;
 	const envelope = {
@@ -223,7 +223,7 @@ test('a roster record replays its ordered changes once and rejects an unsupporte
 	};
 	const once = applyEvent(before, envelope);
 	assert.equal(once.lastSeq, head);
-	assert.equal(once.members.mem_editor.role, '文档核对');
+	assert.equal(once.members.mem_editor.role, 'Document checker');
 	assert.equal(once.members.mem_editor.profileVersion, 3);
 	assert.equal(once.pmoNews, false);
 	assert.equal(once.pmoRoundsUsed, 2);
@@ -233,7 +233,7 @@ test('a roster record replays its ordered changes once and rejects an unsupporte
 	assert.equal(malformed.members, before.members);
 });
 
-test('账本被篡改 1 字节时 hash 链检出，且不会误当尾撕裂截断', async (t) => {
+test('a 1-byte ledger tamper is caught by the hash chain and never mistaken for a torn tail', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const writer = track(new LedgerWriter({ dir, projectId: PROJECT_ID }));
 	writer.open();
@@ -261,7 +261,7 @@ test('账本被篡改 1 字节时 hash 链检出，且不会误当尾撕裂截�
 	assert.equal(fs.statSync(file).size, tamperedSize);
 });
 
-test('尾部半行被识别并修复，修复后 seq 从最后完整事件继续', async (t) => {
+test('a half-written tail line is detected and repaired, and seq continues from the last complete event', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const writer = track(new LedgerWriter({ dir, projectId: PROJECT_ID }));
 	writer.open();
@@ -295,7 +295,7 @@ test('尾部半行被识别并修复，修复后 seq 从最后完整事件继续
 	repairedWriter.close();
 });
 
-test('readAll 在未 open 的只读句柄上也默认修复尾部半行', async (t) => {
+test('readAll also repairs a half-written tail by default on a read-only handle that was never opened', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const writer = track(new LedgerWriter({ dir, projectId: PROJECT_ID }));
 	writer.open();
@@ -314,7 +314,7 @@ test('readAll 在未 open 的只读句柄上也默认修复尾部半行', async 
 	reader.close();
 });
 
-test('单写者锁生效；陈旧锁可被接管并记录修复', async (t) => {
+test('a single-writer lock holds; a stale lock can be taken over and the repair is recorded', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const first = track(new LedgerWriter({ dir, projectId: PROJECT_ID }));
 	first.open();
@@ -341,10 +341,10 @@ test('单写者锁生效；陈旧锁可被接管并记录修复', async (t) => {
 	assert.equal(fs.existsSync(lockPath), false);
 });
 
-test('空锁记录在写入宽限期内不被接管，超过宽限期才视为崩溃残留', async (t) => {
+test('an empty lock record is not taken over during the write grace period; only past it counts as crash residue', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const lockPath = path.join(dir, LOCK_FILE);
-	// 锁文件在写入 payload 之前就是 0 字节的正常形态。
+	// A lock file is legitimately 0 bytes before its payload is written.
 	fs.writeFileSync(lockPath, '');
 	const racing = track(new LedgerWriter({ dir, projectId: PROJECT_ID }));
 	assert.throws(
@@ -354,7 +354,7 @@ test('空锁记录在写入宽限期内不被接管，超过宽限期才视为�
 	);
 	assert.equal(fs.existsSync(lockPath), true, 'takeover must not delete a lock inside the grace window');
 
-	// 把 mtime 退到宽限期之外：此时才认定是崩溃残留。
+	// Move mtime beyond the grace period: only then is it treated as crash residue.
 	const past = new Date(Date.now() - LOCK_WRITE_GRACE_MS * 3);
 	fs.utimesSync(lockPath, past, past);
 	const recover = track(new LedgerWriter({ dir, projectId: PROJECT_ID }));
@@ -363,7 +363,7 @@ test('空锁记录在写入宽限期内不被接管，超过宽限期才视为�
 	recover.close();
 });
 
-test('接管标记存在时拒绝第二个接管者，避免互相删除活锁', async (t) => {
+test('a takeover marker rejects a second taker, avoiding mutual deletion of a live lock', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const lockPath = path.join(dir, LOCK_FILE);
 	fs.writeFileSync(lockPath, `${JSON.stringify({ pid: 2 ** 30, host: os.hostname(), startedAt: 1 })}\n`);
@@ -375,7 +375,7 @@ test('接管标记存在时拒绝第二个接管者，避免互相删除活锁',
 	);
 });
 
-test('写入/fsync 失败回滚到写前长度，内存 head 不变且可继续写', async (t) => {
+test('a write/fsync failure rolls back to the pre-write length, the in-memory head is unchanged, and writing can continue', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const originalFsync = fs.fsyncSync.bind(fs);
 	let fail = false;
@@ -419,7 +419,7 @@ test('写入/fsync 失败回滚到写前长度，内存 head 不变且可继续�
 	writer.close();
 });
 
-test('fold：Task 全生命周期（含 delete tombstone 与失效 assignee reopen）', () => {
+test('fold: full Task lifecycle (including delete tombstones and reopening with an invalid assignee)', () => {
 	const events = chain(PROJECT_ID, [
 		projectSpec,
 		memberSpec('mem_a', 'A'),
@@ -580,7 +580,7 @@ test('fold：Task 全生命周期（含 delete tombstone 与失效 assignee reop
 
 	state = applyEvent(state, next());
 	task = state.tasks.tsk_1;
-	// 预分派不改变状态，也不进入 claimHistory（INV-07）。
+	// Pre-assignment does not change status and does not enter claimHistory (INV-07).
 	assert.equal(task.status, TASK_STATUS.PENDING);
 	assert.equal(task.assigneeId, 'mem_b');
 	assert.equal(task.revision, 4);
@@ -597,7 +597,7 @@ test('fold：Task 全生命周期（含 delete tombstone 与失效 assignee reop
 	state = applyEvent(state, next());
 	task = state.tasks.tsk_1;
 	assert.equal(task.status, TASK_STATUS.PENDING_ACCEPTANCE);
-	// 提交不递增 reviewRound；验收结论才递增。
+	// Submission does not increment reviewRound; the acceptance verdict does.
 	assert.equal(task.reviewRound, 0);
 	assert.equal(task.summary, 'ready');
 	assert.deepEqual(task.evidence, ['test.log']);
@@ -662,7 +662,7 @@ test('fold：Task 全生命周期（含 delete tombstone 与失效 assignee reop
 	state = applyEvent(state, next());
 	assert.deepEqual(state.tasks.tsk_3.claimHistory, ['mem_b']);
 	assert.equal(isEligibleReviewer(state, 'tsk_3', 'mem_b'), false);
-	// mem_a 是项目主理人：主理人只调度交付、不核对产出，不在验收候选里（2026-11-18）。
+	// mem_a is the project lead: the lead only schedules delivery and does not check outputs, so it is not an acceptance candidate (2026-11-18).
 	assert.equal(isEligibleReviewer(state, 'tsk_3', 'mem_a'), false);
 	assert.equal(isEligibleReviewer(state, 'tsk_3', 'mem_c'), true);
 	assert.equal(isEligibleReviewer(state, 'tsk_3', 'mem_h'), true);
@@ -687,7 +687,7 @@ test('fold：Task 全生命周期（含 delete tombstone 与失效 assignee reop
 	assert.equal(offset, events.length);
 });
 
-test('纯 fold 并发 claim：同 revision 只有先到者成功', () => {
+test('pure-fold concurrent claims: for the same revision only the first arrival succeeds', () => {
 	const setup = [
 		projectSpec,
 		memberSpec('mem_a', 'A'),
@@ -711,7 +711,7 @@ test('纯 fold 并发 claim：同 revision 只有先到者成功', () => {
 	assert.deepEqual(right.tasks.tsk_race.claimHistory, ['mem_b']);
 });
 
-test('Thread headSeq 单调：baseSeq 不回退 headSeq，重复 seq 不追加', () => {
+test('Thread headSeq is monotonic: baseSeq never rolls back headSeq, and a duplicate seq is not appended', () => {
 	const events = chain(PROJECT_ID, [
 		projectSpec,
 		{
@@ -743,11 +743,11 @@ test('Thread headSeq 单调：baseSeq 不回退 headSeq，重复 seq 不追加',
 	assert.deepEqual(thread.entries.map((entry) => entry.baseSeq), [0, 1, 5]);
 	assert.equal(thread.entries[thread.entries.length - 1].authorId, 'mem_a');
 	assert.equal(isTaskBlocked(state, 'tsk_thread'), true);
-	// 已应用事件再次 apply 返回原引用。
+	// Applying an already-applied event returns the same reference.
 	assert.equal(applyEvent(state, events[2]), state);
 });
 
-test('同一事件重放幂等；未知事件返回原引用', () => {
+test('replaying the same event is idempotent; an unknown event returns the same reference', () => {
 	const events = chain(PROJECT_ID, [
 		projectSpec,
 		memberSpec('mem_a', 'A'),
@@ -777,7 +777,7 @@ test('同一事件重放幂等；未知事件返回原引用', () => {
 	assert.equal(fold([], once), once);
 });
 
-test('checkpoint 原子保存/加载一致；损坏回退备份，再坏全量重放', async (t) => {
+test('checkpoint save/load is atomic and consistent; corruption falls back to the backup, further corruption replays everything', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const writer = track(new LedgerWriter({ dir, projectId: PROJECT_ID }));
 	writer.open();
@@ -877,7 +877,7 @@ test('checkpoint 原子保存/加载一致；损坏回退备份，再坏全量�
 	writer.close();
 });
 
-test('checkpoint lastHash 与账本不一致时被拒绝并触发全量重放', async (t) => {
+test('a checkpoint lastHash that disagrees with the ledger is rejected and triggers a full replay', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const writer = track(new LedgerWriter({ dir, projectId: PROJECT_ID }));
 	writer.open();
@@ -902,7 +902,7 @@ test('checkpoint lastHash 与账本不一致时被拒绝并触发全量重放', 
 			return true;
 		},
 	);
-	// 不传 hashAt 时只做结构校验（用于构造“被外部写坏”的样本）。
+	// Without hashAt this is a structural check only (used to build an "externally corrupted" sample).
 	saveCheckpoint(dir, {
 		stateVersion: FOLD_STATE_VERSION,
 		lastSeq: writer.head.seq,
@@ -929,13 +929,13 @@ test('checkpoint lastHash 与账本不一致时被拒绝并触发全量重放', 
 	writer.close();
 });
 
-test('openLedger 门面：append 成功才推进 state，重开后状态一致', async (t) => {
+test('openLedger facade: state advances only after append succeeds, and reopening keeps the state consistent', async (t) => {
 	const { dir } = tempLedger(t);
 	const ledger = openLedger({ dir, projectId: PROJECT_ID, segmentEvents: 2 });
 	assert.deepEqual(ledger.state, initialState());
 	assert.equal(ledger.events.length, 0);
 
-	// 验证调用方提前解构 state 也能看到后续更新（门面保持同一对象引用）。
+	// Verify that callers who destructured state early still see later updates (the facade keeps the same object reference).
 	const liveState = ledger.state;
 	const created = await ledger.append({
 		type: 'project/created',
@@ -971,7 +971,7 @@ test('openLedger 门面：append 成功才推进 state，重开后状态一致',
 	reopened.close();
 });
 
-test('fold：stream / inbox 投影与 ack 终态幂等', () => {
+test('fold: stream / inbox projections and ack terminal states are idempotent', () => {
 	const events = chain(PROJECT_ID, [
 		projectSpec,
 		{ type: 'stream/posted', payload: { kind: 'milestone', body: 'hi' } },
@@ -997,7 +997,7 @@ test('fold：stream / inbox 投影与 ack 终态幂等', () => {
 	assert.equal(state.stream[0].body, 'hi');
 	assert.equal(state.inbox.inb_1.state, 'done');
 	assert.equal(state.inbox.inb_1.disposition, 'done');
-	// 终态后 ack 不覆盖（A-INV-09）。
+	// ack after the terminal state does not overwrite (A-INV-09).
 	assert.equal(state.inbox.inb_1.ackedAt, events[4].at);
 });
 
@@ -1016,7 +1016,7 @@ test('ledger.onEvent fires after state is updated', async (t) => {
 	assert.deepEqual(seen, [{ seq: 1, hasState: 1 }]);
 });
 
-test('fold 可直接重放 host service/domain 写入的快照事件', async (t) => {
+test('fold can directly replay snapshot events written by host service/domain', async (t) => {
 	const { dir } = tempLedger(t);
 	const ledger = openLedger({ dir, projectId: PROJECT_ID });
 	const service = new TeamService({ ledger, now: () => BASE_AT });
@@ -1139,7 +1139,7 @@ test('fold 可直接重放 host service/domain 写入的快照事件', async (t)
 	assert.ok(bootstrap.tasks.some((entry) => entry.id === created.task.id));
 	assert.ok(bootstrap.members.some((member) => member.id === 'a1' && member.kind === 'agent'));
 
-	// 检查点必须能保存/恢复同一份快照投影（含 JSON 往返）。
+	// The checkpoint must save/restore the same snapshot projection (including a JSON round trip).
 	const snapshot = ledger.state;
 	saveCheckpoint(
 		dir,
@@ -1168,7 +1168,7 @@ test('fold 可直接重放 host service/domain 写入的快照事件', async (t)
 	checkpointWriter.close();
 });
 
-test('checkpoint 状态自述水位与账本水位不一致时被拒绝', async (t) => {
+test('a checkpoint whose self-reported watermark disagrees with the ledger watermark is rejected', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const writer = track(new LedgerWriter({ dir, projectId: PROJECT_ID }));
 	writer.open();
@@ -1184,7 +1184,7 @@ test('checkpoint 状态自述水位与账本水位不一致时被拒绝', async 
 					stateVersion: FOLD_STATE_VERSION,
 					lastSeq: writer.head.seq,
 					lastHash: writer.hashAt(writer.head.seq),
-					// 投影被截断/错位而外层水位仍然有效
+					// The projection is truncated/misaligned while the outer watermark remains valid
 					state: { ...full, lastSeq: full.lastSeq - 1 },
 				},
 				{ hashAt: (seq) => writer.hashAt(seq) },
@@ -1197,7 +1197,7 @@ test('checkpoint 状态自述水位与账本水位不一致时被拒绝', async 
 	writer.close();
 });
 
-test('回滚本身失败时把 writer 置为 poisoned，后续写入必须重新 open', async (t) => {
+test('when rollback itself fails, the writer becomes poisoned and later writes must reopen', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const original = { fsyncSync: fs.fsyncSync.bind(fs), openSync: fs.openSync.bind(fs) };
 	let failWrite = false;
@@ -1213,7 +1213,7 @@ test('回滚本身失败时把 writer 置为 poisoned，后续写入必须重新
 			return original.fsyncSync(fd);
 		},
 		openSync(target, flags, ...rest) {
-			// 回滚路径用 'r+' 打开原段做 ftruncate；让它失败 → 回滚不完整。
+			// The rollback path opens the original segment with 'r+' to ftruncate; make that fail -> an incomplete rollback.
 			if (failTruncate && flags === 'r+') {
 				const error = new Error('EPERM: cannot truncate');
 				error.code = 'EPERM';
@@ -1241,14 +1241,14 @@ test('回滚本身失败时把 writer 置为 poisoned，后续写入必须重新
 
 	failWrite = false;
 	failTruncate = false;
-	// 回滚不完整：本句柄不可继续写，避免把新事件追加到未知状态之后。
+	// Incomplete rollback: this handle cannot keep writing, to avoid appending new events after an unknown state.
 	await assert.rejects(
 		writer.append(draft('project/member-added', { memberId: 'mem_b', name: 'B' })),
 		(error) => error.code === 'E_LEDGER_POISONED',
 	);
 });
 
-test('当前段 fd 丢失时按磁盘最大段号续写，不会复用已存在的段号', async (t) => {
+test('when the current segment fd is lost, writing resumes from the largest segment number on disk without reusing existing segment numbers', async (t) => {
 	const { dir, track } = tempLedger(t);
 	const writer = track(new LedgerWriter({ dir, projectId: PROJECT_ID, lock: false }));
 	writer.open();
@@ -1256,7 +1256,7 @@ test('当前段 fd 丢失时按磁盘最大段号续写，不会复用已存在�
 	const firstSegment = path.join(dir, 'ledger-000001.jsonl');
 	assert.equal(fs.existsSync(firstSegment), true);
 
-	// 模拟「回滚失败留下 fd=null 的当前段」：段文件仍在，句柄不可用。
+	// Simulate a rollback failure leaving fd=null for the current segment: the segment file remains, but the handle is unusable.
 	writer._current = { ...writer._current, fd: null };
 	await writer.append(draft('project/member-added', { memberId: 'mem_a', name: 'A' }));
 
@@ -1302,8 +1302,8 @@ test('repair() rebuilds from disk and lifts the poison flag', async (t) => {
 		writer.append(draft('project/member-added', { memberId: 'mem_b', name: 'B' })),
 		(error) => error.code === 'E_LEDGER_POISONED',
 	);
-	// 错误信息建议「close and open again」，但生产代码没有调用点；repair 会按
-	// 磁盘真相重建 head/ids，此时应解除 poison，否则 writer 只能等重启。
+	// The error message suggests "close and open again", but production code has no caller; repair rebuilds head/ids
+	// from the truth on disk, at which point poison must lift, otherwise the writer can only wait for a restart.
 	const repaired = writer.repair();
 	assert.equal(repaired.recoveredFromPoison, true);
 	const appended = await writer.append(draft('project/member-added', { memberId: 'mem_b', name: 'B' }));
@@ -1312,10 +1312,10 @@ test('repair() rebuilds from disk and lifts the poison flag', async (t) => {
 });
 
 test('a provider/model change marks the member route stale until the session is rebuilt', () => {
-	// 实机事故：成员改到 qwen 后仍按 deepseek-official 调用（缺 key），且改完不会重建。
-	// 路由变更 → routeStale；新会话绑定 → 清除，避免每次唤醒都重建。
+	// Real incident: after switching a member to qwen it was still called as deepseek-official (missing key), and the change did not rebuild the session.
+	// Route change -> routeStale; new session binding -> clear, to avoid rebuilding on every wake.
 	const events = chain('prj_route', [
-		{ type: 'project/member-added', payload: { kind: 'agent', memberId: 'mem_a', name: 'A', role: '执行', status: 'idle' } },
+		{ type: 'project/member-added', payload: { kind: 'agent', memberId: 'mem_a', name: 'A', role: 'Executor', status: 'idle' } },
 		{ type: 'member/session-bound', payload: { memberId: 'mem_a', sessionId: 's1', status: 'running' } },
 		{ type: 'member/config-updated', payload: { memberId: 'mem_a', config: { provider: 'qwen', model: 'Q4' }, configVersion: 1, routeChanged: true } },
 	]);
@@ -1329,20 +1329,20 @@ test('a provider/model change marks the member route stale until the session is 
 	assert.equal(rebuilt.members.mem_a.routeStale, false);
 	assert.equal(rebuilt.members.mem_a.sessionId, 's2');
 
-	// 非路由变更不置标记（只改预算/预设等），避免无谓重建。
+	// Non-route changes do not set the flag (only budget/preset etc.), avoiding needless rebuilds.
 	const quiet = fold(chain('prj_route2', [
-		{ type: 'project/member-added', payload: { kind: 'agent', memberId: 'mem_b', name: 'B', role: '执行', status: 'idle' } },
+		{ type: 'project/member-added', payload: { kind: 'agent', memberId: 'mem_b', name: 'B', role: 'Executor', status: 'idle' } },
 		{ type: 'member/config-updated', payload: { memberId: 'mem_b', config: { provider: 'qwen', model: 'Q4' }, routeChanged: false } },
 	]));
 	assert.equal(quiet.members.mem_b.routeStale, false);
 });
 
 test('replaying a ledger that already switched models marks the route stale (no migration script)', () => {
-	// 实机序列：先按 deepseek-official 失败（attempt 1），随后 6 个成员被改成 qwen，
-	// 再失败一次（attempt 2，provider 仍是 deepseek）。重新折叠这段历史时，
-	// 「配置路由 ≠ 上次失败路由」就必须把成员标成 routeStale——老数据无需手工迁移。
+	// Real sequence: first failed on deepseek-official (attempt 1), then 6 members were switched to qwen,
+	// and it failed again (attempt 2, provider still deepseek). When re-folding this history,
+	// "configured route != last failed route" must mark the member routeStale — old data needs no manual migration.
 	const events = chain('prj_backfill', [
-		{ type: 'project/member-added', payload: { kind: 'agent', memberId: 'mem_lead', name: '墨渊', role: '主理人', status: 'idle' } },
+		{ type: 'project/member-added', payload: { kind: 'agent', memberId: 'mem_lead', name: 'Moyuan', role: 'PMO Lead', status: 'idle' } },
 		{ type: 'member/session-bound', payload: { memberId: 'mem_lead', sessionId: 's-old', status: 'running' } },
 		{ type: 'member/llm-failed', payload: { memberId: 'mem_lead', attempt: 1, provider: 'deepseek-official', model: null, category: 'unknown', message: 'no API key', fatal: true } },
 		{ type: 'member/config-updated', payload: { memberId: 'mem_lead', config: { provider: 'qwen', model: 'Qwen3.8' }, configVersion: 1 } },
@@ -1352,7 +1352,7 @@ test('replaying a ledger that already switched models marks the route stale (no 
 	assert.equal(state.members.mem_lead.status, 'failed');
 	assert.equal(state.members.mem_lead.routeStale, true, 'the session still runs the old route');
 
-	// 重建会话后清除；之后再改配置也不会误判（失败记录已与新路由一致）。
+	// Cleared after the session is rebuilt; later config changes are not misjudged (the failure record matches the new route).
 	const rebuilt = fold([...events, ...chain('prj_backfill', [
 		{ type: 'member/session-bound', payload: { memberId: 'mem_lead', sessionId: 's-new', status: 'running' } },
 	]).map((event, index) => ({ ...event, seq: events.length + index + 1 }))]);

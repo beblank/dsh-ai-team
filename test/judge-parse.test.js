@@ -3,19 +3,19 @@ import assert from 'node:assert/strict';
 import { decideByMajority, judgeRecord, parseJudgeOutput } from '../lib/skillopt/judge.js';
 import { decideReviewVotes } from '../lib/skillopt/reviewer.js';
 
-// 用户 2026-11-21：排查评分时把「评分解析失败」和「有效评分但没提升」分开记。
+// User, 2026-11-21: when diagnosing scores, record "score parse failure" and "valid score without improvement" separately.
 test('judge records separate unparseable votes (inconclusive) from a valid no-improvement verdict (revert)', () => {
 	const noGain = decideByMajority(['worse', 'worse', 'better']);
 	assert.equal(noGain.unparsed, 0);
-	assert.deepEqual(judgeRecord(noGain), { status: 'revert', note: '1-2 revert' }, '三票都有效、评审说没提升：真结论');
+	assert.deepEqual(judgeRecord(noGain), { status: 'revert', note: '1-2 revert' }, 'all three votes are valid and the judges say no improvement: a real verdict');
 	const broken = decideByMajority([null, null, 'worse']);
 	assert.equal(broken.unparsed, 2);
-	assert.deepEqual(judgeRecord(broken), { status: 'inconclusive', note: '0-1 inconclusive · unparsed 2/3' }, '两票解析不出：评审坏了，不是改动的结论');
+	assert.deepEqual(judgeRecord(broken), { status: 'inconclusive', note: '0-1 inconclusive · unparsed 2/3' }, 'two votes cannot be parsed: the review is broken, not a verdict on the change');
 	const allBroken = decideByMajority([null, null, null]);
 	assert.deepEqual(judgeRecord(allBroken), { status: 'inconclusive', note: '0-0 inconclusive · unparsed 3/3' });
 	const keptDespiteOne = decideByMajority(['better', 'better', null]);
-	assert.deepEqual(judgeRecord(keptDespiteOne), { status: 'keep', note: '2-0 keep · unparsed 1/3' }, '采纳也记下有一票无效');
-	// 评审卡：解析不出的回帖在 parseReviewReplies 里被跳过，按应投数量补成无效票。
+	assert.deepEqual(judgeRecord(keptDespiteOne), { status: 'keep', note: '2-0 keep · unparsed 1/3' }, 'adoption also records that one vote was invalid');
+	// Review card: unparsable replies are skipped in parseReviewReplies and padded to the expected voter count as invalid votes.
 	const review = decideReviewVotes([{ better: 'A', aIsAfter: true }], 3);
 	assert.equal(review.verdict, 'inconclusive');
 	assert.equal(review.unparsed, 2);
@@ -31,7 +31,7 @@ test('a single surviving vote out of three cannot decide keep', () => {
 test('two valid votes out of three decide normally', () => {
 	assert.equal(decideByMajority(['better', 'better', null]).verdict, 'keep');
 	assert.equal(decideByMajority(['worse', 'worse', null]).verdict, 'revert');
-	// 两票里 1 better / 1 worse 仍是 better >= worse
+	// With 1 better / 1 worse out of two votes, better >= worse still holds
 	assert.equal(decideByMajority(['better', 'worse', null]).verdict, 'keep');
 });
 
@@ -43,21 +43,21 @@ test('five ballots need three valid votes', () => {
 
 test('parseJudgeOutput skips a template object echoed before the real verdict', () => {
 	const output = [
-		'示例格式：{"better":"A","margin":"clear","reason":"一句话理由"}',
-		'我的结论：',
+		'Example format: {"better":"A","margin":"clear","reason":"one-line reason"}',
+		'My conclusion:',
 		'```json',
-		'{"better":"B","margin":"slight","reason":"B 的检查点更具体"}',
+		'{"better":"B","margin":"slight","reason":"B has more specific checkpoints"}',
 		'```',
 	].join('\n');
 	const parsed = parseJudgeOutput(output);
 	assert.equal(parsed.better, 'B');
 	assert.equal(parsed.margin, 'slight');
-	assert.match(parsed.reason, /检查点/);
+	assert.match(parsed.reason, /checkpoints/);
 });
 
 test('parseJudgeOutput tolerates braces inside strings and noise before the object', () => {
-	const parsed = parseJudgeOutput('前言 { 不是 JSON } 结论 {"better":"tie","reason":"用了 {} 说明"} 尾巴');
+	const parsed = parseJudgeOutput('Preface { not JSON } conclusion {"better":"tie","reason":"used {} as explanation"} tail');
 	assert.equal(parsed.better, 'tie');
-	assert.equal(parsed.reason, '用了 {} 说明');
-	assert.equal(parseJudgeOutput('没有结论'), null);
+	assert.equal(parsed.reason, 'used {} as explanation');
+	assert.equal(parseJudgeOutput('no conclusion'), null);
 });

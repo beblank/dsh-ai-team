@@ -4,7 +4,7 @@ import { PMO_DISPATCH_LIMIT, planDispatch, planTaskNudges } from '../lib/host/pm
 import { classifyLlmFailure, retryDecision } from '../lib/runtime/failure-policy.js';
 import { FOLD_STATE_VERSION, applyEvent, initialState, isHumanIntent } from '../lib/ledger/fold.js';
 
-// #18（0.4.91 审计）逐条复核后确认的缺陷。每条都先用 il2c 实账本量化过（.ptc/rounds/r27）。
+// Defects confirmed after reviewing #18 (0.4.91 audit) one by one. Each was first quantified against the real il2c ledger (.ptc/rounds/r27).
 
 const MINUTE = 60_000;
 const now = 10_000_000;
@@ -21,7 +21,7 @@ const pending = { id: 't1', status: 'pending', ownerId: 'lead', assigneeId: 'mak
 const idle = () => false;
 
 test('pending re-dispatch judges busy by the live turn, not the ledger projection that never leaves running', () => {
-	// 账本投影里两人都是 running（session-bound 之后永远如此）——旧判定因此从不补派。
+	// In the ledger projection both are running (always so after session-bound) — the old check therefore never supplemented dispatch.
 	assert.equal(planDispatch(pending, state, { inTurn: idle, now }), 'maker', 'assignee first');
 	assert.equal(planDispatch({ ...pending, assigneeId: null }, state, { inTurn: idle, now }), 'lead', 'owner when unassigned');
 	assert.equal(planDispatch(pending, state, { inTurn: (id) => id === 's-maker', now }), null, 'a member mid-turn is not interrupted');
@@ -46,10 +46,10 @@ test('a card awaiting acceptance is nudged for review whether or not it requires
 });
 
 test('upper-case host failure codes are classified: billing codes stop, transient codes retry', () => {
-	const quota = classifyLlmFailure({ code: 'QUOTA', message: '额度已用尽' });
+	const quota = classifyLlmFailure({ code: 'QUOTA', message: 'quota exhausted' });
 	assert.equal(quota.category, 'billing', 'codeOf() is upper-case; the billing pattern must be too');
 	for (const code of ['SERVER', 'TIMEOUT', 'TRANSPORT', 'STREAM_CLOSED', 'EMPTY_RESPONSE']) {
-		const failure = classifyLlmFailure({ code, message: '上游失败' });
+		const failure = classifyLlmFailure({ code, message: 'upstream failure' });
 		assert.equal(failure.retryable, true, `${code} without an HTTP status is transient`);
 		assert.equal(retryDecision(failure, {}, 1).action, 'retry', `${code} retries the same route once`);
 	}
@@ -64,13 +64,13 @@ test('editing settings is not a Human instruction: the autonomy budget and PMO n
 	}
 	assert.equal(isHumanIntent({ type: 'stream/posted', actor: human }), true, 'a Human message still is');
 	assert.equal(isHumanIntent({ type: 'task/created', actor: human }), true);
-	// 折叠：预算用掉 2 轮后改一次成员资料，不得清零。
+	// Folding: after spending a budget of 2 rounds, editing a member profile once must not reset it.
 	const spent = { ...initialState(), lastSeq: 5, pmoFreeWave: false, pmoRoundsUsed: 2, pmoNews: false, members: { a1: { id: 'a1', kind: 'agent', name: 'A', status: 'idle' } } };
 	const next = applyEvent(spent, { seq: 6, type: 'member/profile-updated', actor: human, at: now, payload: { memberId: 'a1', patch: { personality: 'x' } } });
 	assert.equal(next.pmoRoundsUsed, 2);
 	assert.equal(next.pmoFreeWave, false);
 	assert.equal(next.pmoNews, false);
-	const direct = applyEvent(next, {seq:7,type:'member/message',actor:human,at:now,payload:{memberId:'a1',direct:true,body:'解释一下这个步骤'}});
+	const direct = applyEvent(next, {seq:7,type:'member/message',actor:human,at:now,payload:{memberId:'a1',direct:true,body:'Explain this step'}});
 	assert.equal(direct.pmoRoundsUsed,2);
 	assert.equal(direct.pmoFreeWave,false);
 	assert.equal(direct.pmoNews,false);

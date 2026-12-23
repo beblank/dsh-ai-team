@@ -1,14 +1,14 @@
 ---
 name: storyboarding
-description: 分镜：
-whenToUse: 把脚本拆成镜头、排分镜之前加载。
+description: "Storyboarding:"
+whenToUse: "Load before breaking a script into shots and arranging a storyboard."
 ---
 
-分镜：
+Storyboarding:
 
-- 按脚本把每段拆成镜头：画面内容、景别、时长、字幕、转场；
-- 服务叙事节奏，不堆炫技；
-- 关键信息镜头给够时长；
-- 与脚本和剪辑对齐口径。
+- Break each script segment into shots: frame content, shot size, duration, captions, transitions.
+- Serve narrative pacing rather than showing off.
+- Give shots carrying key information enough duration.
+- Align with the script and editing.
 
-产出：分镜表（镜头、景别、时长、转场）。
+Deliverables: a storyboard table (shot, shot size, duration, transition).

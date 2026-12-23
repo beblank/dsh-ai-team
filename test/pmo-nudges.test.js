@@ -13,7 +13,7 @@ test('a QA executor can hand off to Human without repeated PMO escalation; a new
 	const task = { id: 'task', ownerId: owner.id, assigneeId: qa.id, status: 'pending', blockedBy: [], qaRequired: true, updatedAt: 1_000_000, revision: 4 };
 	const state = { tasks: { task }, members: { qa, lead: owner }, projects: { p: { ownerMemberId: owner.id } } };
 	const wake = type => planWakes(state, { event: { type, payload: { taskId: task.id } } });
-	assert.match(wake('pmo/dispatch')[0].prompt, /人工验收/);
+	assert.match(wake('pmo/dispatch')[0].prompt, /manually accepted/);
 	task.status = 'pending_acceptance';
 	task.claimHistory = [qa.id];
 	const tick = () => planTaskNudges(task, { state, now: task.updatedAt + 61 * MIN });
@@ -35,7 +35,7 @@ test('a QA executor can hand off to Human without repeated PMO escalation; a new
 
 /**
  * Drive the 60s PMO tick for `minutes` over one task, with the executor answering
- * every heartbeat in the Thread (r06: 观澜 replied to each heartbeat while the card
+ * every heartbeat in the Thread (r06: Guanlan replied to each heartbeat while the card
  * sat in_progress, waiting on a Thread @mention that wakes nobody).
  */
 function simulate(task, minutes, { replyToHeartbeat = true } = {}) {

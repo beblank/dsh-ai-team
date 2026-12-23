@@ -1,14 +1,14 @@
 ---
 name: reimplementation
-description: 算法复刻：从还原的逻辑产出干净、可读、可测试的实现。
-whenToUse: 把还原的算法重写成干净可运行代码之前加载。
+description: "Algorithm reimplementation: produce clean, readable, testable implementations from recovered logic."
+whenToUse: "Load before rewriting a recovered algorithm into clean, runnable code."
 ---
 
-算法复刻：从还原的逻辑产出干净、可读、可测试的实现。
+Algorithm reimplementation: produce clean, readable, testable implementations from recovered logic.
 
-- 不搬运反编译器的噪音（临时变量、goto 面条），按还原出的算法意图重写；
-- 先用原程序在多组输入上造测试向量（输入 → 输出），复刻版必须逐条字节一致；
-- 对齐实现细节：整数位宽与溢出回绕、字节序、有无符号、浮点舍入、填充与对齐；
-- 覆盖边界与异常输入（空、超长、非法），和原程序表现一致；与验收席约定对账口径。
+- Do not copy decompiler noise (temporary variables, goto spaghetti); rewrite according to the recovered algorithm's intent.
+- First generate test vectors (input -> output) from the original program across multiple inputs; the reimplementation must match byte for byte on every vector.
+- Align implementation details: integer width and overflow wraparound, byte order, signedness, floating-point rounding, padding, and alignment.
+- Cover boundary and exceptional inputs (empty, oversized, invalid) with behavior matching the original; agree on reconciliation criteria with QA.
 
-产出：可运行的复刻实现 + 测试向量集 + 与原程序逐条一致的证据。
+Deliverables: a runnable reimplementation + a test vector set + evidence that it matches the original entry by entry.

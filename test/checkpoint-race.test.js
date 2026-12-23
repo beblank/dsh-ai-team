@@ -27,16 +27,16 @@ test('interleaved batches: checkpoint state never lags its own lastSeq after cra
 			dir, projectId: 'prj_race', fsync: false,
 			checkpoint: { stateVersion: FOLD_STATE_VERSION, saveEvery: 50 },
 		});
-		// 三批并发（各 20 条）：B 可在 A 的 facade 续体推进 state 之前提交
-		// （写队列只串行化批次本身）；累计 60 条 ≥ saveEvery 50 → 批间触发
-		// 周期保存，正是竞态窗口。旧实现按 writer.head 落盘 → lastSeq=60 而
-		// state 可能停在 40。
+		// Three concurrent batches (20 each): B can commit before A's facade continuation advances state
+		// (the write queue only serializes the batches themselves); 60 cumulative records >= saveEvery 50 -> triggers between batches
+		// a periodic save, which is exactly the race window. The old implementation persisted writer.head -> lastSeq=60 while
+		// state could still be at 40.
 		await Promise.all([
 			ledger.appendMany(Array.from({ length: 20 }, (_, i) => DRAFT(i + 100))),
 			ledger.appendMany(Array.from({ length: 20 }, (_, i) => DRAFT(i + 200))),
 			ledger.appendMany(Array.from({ length: 20 }, (_, i) => DRAFT(i + 300))),
 		]);
-		// 模拟崩溃：不调用 close，直接丢弃实例重开（lock:false 模拟陈旧锁接管）。
+		// Simulate a crash: discard the instance without calling close and reopen (lock:false simulates taking over a stale lock).
 	}
 	const reopened = openLedger({
 		dir, projectId: 'prj_race', fsync: false, lock: false,
@@ -44,16 +44,16 @@ test('interleaved batches: checkpoint state never lags its own lastSeq after cra
 	});
 	try {
 		const saved = JSON.parse(await readFile(join(dir, 'checkpoint.json'), 'utf8'));
-		// 水位语义：检查点的 lastSeq 与其携带的 state 自洽。
+		// Watermark semantics: the checkpoint's lastSeq is self-consistent with the state it carries.
 		assert.equal(saved.lastSeq, saved.state.lastSeq, 'checkpoint watermark == state progress');
-		// 齐平判定不会采信落后快照：尾部被真实重放。
+		// The catch-up decision does not trust a lagging snapshot: the tail is really replayed.
 		const head = reopened.headSeq;
 		if (saved.lastSeq === head) {
 			assert.equal(reopened.recovery.tailReplayed, 0);
 		} else {
 			assert.ok(reopened.recovery.tailReplayed > 0, 'stale checkpoint triggers a real tail replay');
 		}
-		// 关键不变量：重开后的投影必须包含账本全部事件（无静默丢失）。
+		// Key invariant: the projection after reopening must contain every ledger event (no silent loss).
 		assert.equal(reopened.state.streamTotal, head, 'reopened projection covers every ledger event');
 		assert.equal(reopened.state.stream.length, Math.min(500, head));
 	} finally {

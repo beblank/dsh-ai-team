@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { commandOfToolCall, inspectShellCommand, registerShellGuard } from '../lib/runtime/shell-guard.js';
 
 test('the hidden-window PowerShell launch that tripped antivirus is recognised', () => {
-	// 实机命令（成员自己写的 serve.ps1 + 隐藏窗口常驻进程）：
+	// Real command (a member-written serve.ps1 + a hidden-window resident process):
 	const command = `Start-Process -FilePath 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe' `
 		+ `-ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','D:\\works\\localservice\\tools\\serve.ps1','-Port','8766' -WindowStyle Hidden -WorkingDirectory 'D:\\works\\localservice'`;
 	const hit = inspectShellCommand(command);
@@ -23,7 +23,7 @@ test('other persistence and download-to-shell patterns are recognised', () => {
 	]) {
 		assert.notEqual(inspectShellCommand(command), null, command);
 	}
-	// 正常命令不得误报
+	// Normal commands must not be false-positived
 	for (const command of ['git status', 'npm run build', 'curl -s https://example.com', 'node --test']) {
 		assert.equal(inspectShellCommand(command), null, command);
 	}
@@ -37,28 +37,28 @@ test('the guard only inspects team member sessions and can block or warn', () =>
 	const dispose = registerShellGuard({ tools, memberSessions: () => members, diag: { append: (row) => rows.push(row) }, mode: 'block' });
 
 	const risky = { name: 'pwsh', agent: { id: 'member-session' }, arguments: { command: 'start-process -windowstyle hidden x' } };
-	assert.match(String(guard(risky)), /已阻止/);
+	assert.match(String(guard(risky)), /Blocked/);
 	assert.equal(rows.at(-1).ev, 'member.shell-risk.fail');
 	assert.equal(rows.at(-1).action, 'block');
 
-	// Human/host 会话不受影响
+	// Human/host sessions are unaffected
 	assert.equal(guard({ ...risky, agent: { id: 'human-session' } }), undefined);
-	// 无害命令不拦
+	// Harmless commands are not blocked
 	assert.equal(guard({ ...risky, arguments: { command: 'git status' } }), undefined);
-	// 非 shell 工具不看
+	// Non-shell tools are not inspected
 	assert.equal(guard({ ...risky, name: 'read' }), undefined);
 
 	dispose();
 	assert.equal(guard, null);
 
-	// warn 模式：记录但放行
+	// warn mode: record but allow
 	const rows2 = [];
 	let guard2 = null;
 	registerShellGuard({ tools: { guard: (fn) => { guard2 = fn; return () => {}; } }, memberSessions: () => members, diag: { append: (row) => rows2.push(row) }, mode: 'warn' });
 	assert.equal(guard2(risky), undefined);
 	assert.equal(rows2.at(-1).action, 'warn');
 
-	// off 模式：连守卫都不注册
+	// off mode: do not even register the guard
 	let called = false;
 	registerShellGuard({ tools: { guard: () => { called = true; return () => {}; } }, memberSessions: () => members, diag: { append: () => {} }, mode: 'off' });
 	assert.equal(called, false);

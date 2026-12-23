@@ -1,8 +1,8 @@
-# 文档团队：从人才市场（talents/）挑人组队。teamPreset 设成 docs 即用于新建的 Project。
-# 岗位规程沿用内置默认团队的主理人/执行/验收三份；领域专长在各人才里。
+# Documentation team: pick people from the talent market (talents/) to form a team. Set teamPreset to docs to use it for new Projects.
+# The procedures use the built-in default team's lead/executor/QA instructions; domain expertise lives in each talent.
 
-name: 文档团队
-description: 写文档、手册、知识库：定读者、分章写作、配图、事实核查。
+name: "Documentation Team"
+description: "Write documentation, manuals, and knowledge bases: define readers, split chapters for writing, add diagrams, and fact-check."
 lead: mem_lead
 members:
   - { talent: editorial-lead, id: mem_lead }

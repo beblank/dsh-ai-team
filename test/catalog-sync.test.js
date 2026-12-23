@@ -1,4 +1,4 @@
-// 人才市场第 3 步：官方在线人才库同步。用进程内 HTTP 假镜像（npmmirror 同形）真打下载、校验、落盘与路由。
+// Talent market step 3: official online catalog sync. Uses an in-process HTTP fake mirror (npmmirror-shaped) to exercise real download, verification, persistence and routes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -16,8 +16,8 @@ const PKG = CATALOG_PACKAGE;
 
 
 /**
- * 假镜像：versions = { '1.0.0': { 'path': 'content' } }。registry 路由（latest / 版本 manifest / tgz，与 npmmirror、npmjs 同形）
- * 与 CDN 路由（/cdn/<pkg>@<v>/<path>，jsDelivr 同形）。state.index[v] 覆盖包里的 index.json；state.badIntegrity 让 registry 给错 integrity。
+ * Fake mirror: versions = { '1.0.0': { 'path': 'content' } }. Registry routes (latest / version manifest / tgz, same shape as npmmirror and npmjs)
+ * plus CDN routes (/cdn/<pkg>@<v>/<path>, same shape as jsDelivr). state.index[v] overrides the package index.json; state.badIntegrity makes the registry return a wrong integrity.
  */
 async function mirrorServer(state) {
 	const hits = [];
@@ -52,9 +52,9 @@ async function mirrorServer(state) {
 	return { base, hits, cdn, mirrors: catalogMirrors({ DSH_AI_TEAM_CATALOG_MIRROR: base }), close: () => new Promise((r) => server.close(r)) };
 }
 
-const talentYml = (name, version = '1.0.0') => `version: ${version}\nname: ${name}\nrole: 执行\nduty: executor\ncategory: 测试\npersonality: 只做测试\nskills: [drill]\n`;
+const talentYml = (name, version = '1.0.0') => `version: ${version}\nname: ${name}\nrole: Executor\nduty: executor\ncategory: Testing\npersonality: Only does testing\nskills: [drill]\n`;
 
-/** 给一组文件补上 index.json（与打包脚本同一个 buildIndex）。 */
+/** Add index.json to a set of files (using the same buildIndex as the packaging script). */
 function withIndex(dir, files, version) {
 	for (const [path, content] of Object.entries(files)) {
 		const full = join(dir, ...path.split('/'));
@@ -72,10 +72,10 @@ test('isCatalogPath only admits talent.yml / team.yml / skills markdown under ta
 	assert.equal(compareVersions('1.0.0', '1.0.0'), 0);
 	assert.ok(Number.isNaN(compareVersions('x', '1.0.0')));
 	assert.deepEqual(MIRRORS.map((m) => `${m.name}:${m.kind}`), ['npmmirror:registry', 'jsdelivr:cdn', 'npmjs:registry']);
-	assert.equal(MIRRORS[0].manifest(PKG, '1.0.0'), `https://registry.npmmirror.com/${PKG}/1.0.0`, 'npmmirror 按文件接口只对白名单包开放（403），走整包');
+	assert.equal(MIRRORS[0].manifest(PKG, '1.0.0'), `https://registry.npmmirror.com/${PKG}/1.0.0`, 'the npmmirror file API is open only to allowlisted packages (403), so fetch the whole package');
 	assert.equal(MIRRORS[1].file(PKG, '1.0.0', 'teams/default/team.yml'), `https://cdn.jsdelivr.net/npm/${PKG}@1.0.0/teams/default/team.yml`);
 	assert.equal(catalogMirrors({}), MIRRORS);
-	assert.equal(catalogMirrors({ DSH_AI_TEAM_CATALOG_MIRROR: 'file:///etc' }), MIRRORS, '只认 http(s)');
+	assert.equal(catalogMirrors({ DSH_AI_TEAM_CATALOG_MIRROR: 'file:///etc' }), MIRRORS, 'only http(s) is accepted');
 });
 
 test('buildIndex over the repo covers every bundled talent and team file, and validateIndex rejects tampered indexes', () => {
@@ -86,14 +86,14 @@ test('buildIndex over the repo covers every bundled talent and team file, and va
 	assert.equal(index.files.filter((f) => f.path.endsWith('/team.yml')).length, catalog.teams.size);
 	assert.equal(index.files.every((f) => f.sha256 === sha256(readFileSync(join(BUNDLED_CATALOG_DIR, f.path)))), true);
 	const reject = (patch, re, opts = {}) => assert.throws(() => validateIndex({ ...index, ...patch }, { version: '1.0.0', ...opts }), re);
-	reject({ format: 2 }, /格式号/);
-	reject({ version: '9.9.9' }, /不一致/);
-	reject({ minPlugin: '9.0.0' }, /需要插件/, { pluginVersion: '0.4.130' });
-	reject({ files: [{ path: '../evil/talent.yml', size: 1, sha256: 'a'.repeat(64) }] }, /路径不允许/);
+	reject({ format: 2 }, /format/);
+	reject({ version: '9.9.9' }, /does not match/);
+	reject({ minPlugin: '9.0.0' }, /requires plugin/, { pluginVersion: '0.4.130' });
+	reject({ files: [{ path: '../evil/talent.yml', size: 1, sha256: 'a'.repeat(64) }] }, /path not allowed/);
 	reject({ files: [{ path: 'talents/a/talent.yml', size: 1, sha256: 'xyz' }] }, /sha256/);
-	reject({ files: [{ path: 'talents/a/talent.yml', size: 10_000_000, sha256: 'a'.repeat(64) }] }, /大小/);
-	reject({ files: [index.files[0], index.files[0]] }, /重复/);
-	reject({ files: [] }, /没有文件/);
+	reject({ files: [{ path: 'talents/a/talent.yml', size: 10_000_000, sha256: 'a'.repeat(64) }] }, /size/);
+	reject({ files: [index.files[0], index.files[0]] }, /Duplicate/);
+	reject({ files: [] }, /no file list/);
 });
 
 test('syncOfficialCatalog downloads, verifies and swaps in a version; official sits between user and bundled; bad updates keep the old version', async (t) => {
@@ -101,10 +101,10 @@ test('syncOfficialCatalog downloads, verifies and swaps in a version; official s
 	const src = await mkdtemp(join(tmpdir(), 'ai-team-sync-src-'));
 	const state = { latest: '1.0.0', versions: {}, index: {} };
 	state.versions['1.0.0'] = withIndex(join(src, 'v1'), {
-		'talents/executor/talent.yml': talentYml('在线执行', '9.0.0'),
-		'talents/executor/skills/drill/SKILL.md': '---\nname: drill\n---\n在线版技能',
-		'talents/online-only/talent.yml': talentYml('只在线有'),
-		'talents/old-editor/talent.yml': talentYml('旧编辑', '0.0.1'),
+		'talents/executor/talent.yml': talentYml('Online Executor', '9.0.0'),
+		'talents/executor/skills/drill/SKILL.md': '---\nname: drill\n---\nOnline version skill',
+		'talents/online-only/talent.yml': talentYml('Online only'),
+		'talents/old-editor/talent.yml': talentYml('Old Editor', '0.0.1'),
 	}, '1.0.0');
 	const mirror = await mirrorServer(state);
 	t.after(async () => { await mirror.close(); await rm(home, { recursive: true, force: true }); await rm(src, { recursive: true, force: true }); });
@@ -117,45 +117,45 @@ test('syncOfficialCatalog downloads, verifies and swaps in a version; official s
 	assert.deepEqual(catalogRoots({ dshHome: home }).map((r) => r.source), ['user', 'official', 'bundled']);
 	assert.deepEqual(readdirSync(join(home, 'ai-team', 'catalog', 'official')).sort(), ['1.0.0', 'current.json']);
 	const cat = loadCatalog({ roots: catalogRoots({ dshHome: home }) });
-	assert.deepEqual([cat.talents.get('executor').source, cat.talents.get('executor').name], ['official', '在线执行']);
+	assert.deepEqual([cat.talents.get('executor').source, cat.talents.get('executor').name], ['official', 'Online Executor']);
 	assert.equal(cat.talents.get('online-only').source, 'official');
-	assert.equal(cat.talents.get('editor').source, 'bundled', '在线库没有的人才照旧用内置');
+	assert.equal(cat.talents.get('editor').source, 'bundled', 'talents absent from the online catalog still use the bundled copy');
 	assert.equal(listTalents(cat).find((x) => x.id === 'online-only').forked, false);
-	// 内置团队引用在线版人才时，名单用在线版的。
+	// When a bundled team references an online talent, the roster uses the online one.
 	assert.equal(resolveTeam(cat, 'default').team.members.find((m) => m.talent.id === 'executor').talent.source, 'official');
 
-	// 已是最新：只问版本，不再下文件。
+	// Already current: ask only for the version, download no files.
 	const before = mirror.hits.length;
 	assert.deepEqual(await sync(), { updated: false, version: '1.0.0', latest: '1.0.0' });
 	assert.deepEqual(mirror.hits.slice(before), [`/${PKG}/latest`]);
 
-	// 新版本里一个文件被篡改：sha256 不符，旧版本原样保留、临时目录清掉。
-	state.versions['1.1.0'] = withIndex(join(src, 'v2'), { 'talents/executor/talent.yml': talentYml('新版执行', '9.1.0') }, '1.1.0');
-	state.versions['1.1.0']['talents/executor/talent.yml'] = talentYml('被篡改', '9.1.0');
+	// One file in the new version was tampered with: sha256 mismatches, the old version stays intact and the temp directory is removed.
+	state.versions['1.1.0'] = withIndex(join(src, 'v2'), { 'talents/executor/talent.yml': talentYml('New Executor', '9.1.0') }, '1.1.0');
+	state.versions['1.1.0']['talents/executor/talent.yml'] = talentYml('Tampered', '9.1.0');
 	state.latest = '1.1.0';
-	await assert.rejects(sync(), /校验不符：talents\/executor\/talent\.yml/);
+	await assert.rejects(sync(), /Verification failed: talents\/executor\/talent\.yml/);
 	assert.equal(officialStatus(home).version, '1.0.0');
 	assert.deepEqual(readdirSync(join(home, 'ai-team', 'catalog', 'official')).sort(), ['1.0.0', 'current.json']);
 
-	// index 要求更新的插件：拒绝，换镜像也没用。
+	// The index requires a newer plugin: reject; changing mirrors does not help.
 	state.versions['1.2.0'] = { 'talents/executor/talent.yml': 'x' };
 	state.index['1.2.0'] = { format: 1, name: PKG, version: '1.2.0', minPlugin: '9.0.0', files: [{ path: 'talents/executor/talent.yml', size: 1, sha256: sha256(Buffer.from('x')) }] };
 	state.latest = '1.2.0';
-	await assert.rejects(sync(), /需要插件 ≥ 9\.0\.0/);
+	await assert.rejects(sync(), /requires plugin ≥ 9\.0\.0/);
 	assert.equal(officialStatus(home).version, '1.0.0');
 
-	// 合格的新版本：整体替换，旧版本目录删掉；新版本里没了的人才退回内置/消失。
-	state.versions['1.1.0'] = withIndex(join(src, 'v3'), { 'talents/executor/talent.yml': talentYml('新版执行', '9.1.0') }, '1.1.0');
+	// A valid new version: replaced wholesale and the old version directory removed; talents gone from the new version fall back to bundled/disappear.
+	state.versions['1.1.0'] = withIndex(join(src, 'v3'), { 'talents/executor/talent.yml': talentYml('New Executor', '9.1.0') }, '1.1.0');
 	state.latest = '1.1.0';
 	const second = await sync();
 	assert.deepEqual([second.updated, second.version, second.previous, second.files], [true, '1.1.0', '1.0.0', 1]);
 	assert.deepEqual(readdirSync(join(home, 'ai-team', 'catalog', 'official')).sort(), ['1.1.0', 'current.json']);
 	const cat2 = loadCatalog({ roots: catalogRoots({ dshHome: home }) });
-	assert.equal(cat2.talents.get('executor').name, '新版执行');
+	assert.equal(cat2.talents.get('executor').name, 'New Executor');
 	assert.equal(cat2.talents.has('online-only'), false);
 
-	// 镜像全挂：报错，不动现有。
-	await assert.rejects(syncOfficialCatalog({ dshHome: home, pluginVersion: '0.4.130', mirrors: catalogMirrors({ DSH_AI_TEAM_CATALOG_MIRROR: 'http://127.0.0.1:1' }), timeoutMs: 2000 }), /取不到在线人才库版本/);
+	// All mirrors fail: error, leave the current version intact.
+	await assert.rejects(syncOfficialCatalog({ dshHome: home, pluginVersion: '0.4.130', mirrors: catalogMirrors({ DSH_AI_TEAM_CATALOG_MIRROR: 'http://127.0.0.1:1' }), timeoutMs: 2000 }), /Could not get the official catalog version/);
 	assert.equal(officialStatus(home).version, '1.1.0');
 
 	clearOfficialCatalog(home);
@@ -168,20 +168,20 @@ test('a bundled talent newer than the stale online copy wins; user copies still 
 	t.after(() => rm(home, { recursive: true, force: true }));
 	const bundledVersion = loadCatalog({ roots: [{ source: 'bundled', dir: BUNDLED_CATALOG_DIR }] }).talents.get('editor').version;
 	const official = join(home, 'ai-team', 'catalog', 'official');
-	for (const [path, body] of [['talents/editor/talent.yml', talentYml('旧在线编辑', '0.0.1')], ['talents/copywriter/talent.yml', talentYml('新在线文案', '99.0.0')], ['talents/online-x/talent.yml', talentYml('在线X')]]) {
+	for (const [path, body] of [['talents/editor/talent.yml', talentYml('Old online editor', '0.0.1')], ['talents/copywriter/talent.yml', talentYml('New online copywriter', '99.0.0')], ['talents/online-x/talent.yml', talentYml('Online X')]]) {
 		mkdirSync(join(official, '1.0.0', ...path.split('/').slice(0, -1)), { recursive: true });
 		writeFileSync(join(official, '1.0.0', ...path.split('/')), body);
 	}
 	writeFileSync(join(official, 'current.json'), JSON.stringify({ version: '1.0.0' }));
 	const user = join(home, 'ai-team', 'catalog', 'user', 'talents', 'online-x');
 	mkdirSync(user, { recursive: true });
-	writeFileSync(join(user, 'talent.yml'), talentYml('我改的X'));
+	writeFileSync(join(user, 'talent.yml'), talentYml('My edited X'));
 	const cat = loadCatalog({ roots: catalogRoots({ dshHome: home }) });
 	assert.deepEqual([cat.talents.get('editor').source, cat.talents.get('editor').version], ['bundled', bundledVersion]);
 	assert.deepEqual([cat.talents.get('copywriter').source, cat.talents.get('copywriter').version], ['official', '99.0.0']);
 	const x = listTalents(cat).find((entry) => entry.id === 'online-x');
-	assert.deepEqual([x.source, x.forked], ['user', true], '遮盖在线人才的用户副本也标「已改」');
-	// current.json 指向不存在的目录 / 写坏：当没同步过。
+	assert.deepEqual([x.source, x.forked], ['user', true], 'a user copy shadowing an online talent is also marked as edited');
+	// current.json points to a missing directory or is corrupt: treat as never synced.
 	writeFileSync(join(official, 'current.json'), '{bad');
 	assert.equal(officialStatus(home), null);
 	assert.ok(existsSync(join(official, '1.0.0')));
@@ -194,14 +194,14 @@ test('registry mirrors fetch the whole tgz and check its integrity; a bad regist
 	const home = await mkdtemp(join(tmpdir(), 'ai-team-sync-tgz-'));
 	const src = await mkdtemp(join(tmpdir(), 'ai-team-sync-tgz-src-'));
 	const state = { latest: '1.0.0', versions: {}, index: {}, badIntegrity: true };
-	state.versions['1.0.0'] = withIndex(src, { 'talents/online-only/talent.yml': talentYml('只在线有') }, '1.0.0');
+	state.versions['1.0.0'] = withIndex(src, { 'talents/online-only/talent.yml': talentYml('Online only') }, '1.0.0');
 	const mirror = await mirrorServer(state);
 	t.after(async () => { await mirror.close(); await rm(home, { recursive: true, force: true }); await rm(src, { recursive: true, force: true }); });
 	const result = await syncOfficialCatalog({ dshHome: home, pluginVersion: '0.4.130', mirrors: [...mirror.mirrors, mirror.cdn] });
-	assert.deepEqual([result.updated, result.mirror, result.files], [true, 'cdn', 1], 'registry integrity 不符就换 CDN');
+	assert.deepEqual([result.updated, result.mirror, result.files], [true, 'cdn', 1], 'a registry integrity mismatch falls back to the CDN');
 	assert.ok(mirror.hits.some((u) => u.startsWith('/tgz/')) && mirror.hits.some((u) => u.startsWith('/cdn/')));
 	state.badIntegrity = false;
-	await assert.rejects(syncOfficialCatalog({ dshHome: home, pluginVersion: '0.4.130', mirrors: [mirror.cdn], fetchImpl: async () => new Response('', { status: 503 }) }), /取不到在线人才库版本/);
+	await assert.rejects(syncOfficialCatalog({ dshHome: home, pluginVersion: '0.4.130', mirrors: [mirror.cdn], fetchImpl: async () => new Response('', { status: 503 }) }), /Could not get the official catalog version/);
 	const fresh = await syncOfficialCatalog({ dshHome: home, pluginVersion: '0.4.130', mirrors: mirror.mirrors, force: true });
 	assert.deepEqual([fresh.updated, fresh.mirror], [true, 'custom']);
 });
@@ -212,7 +212,7 @@ test('routes: GET /api/catalog, POST /api/catalog/sync against a mirror, the mar
 	const root = await mkdtemp(join(tmpdir(), 'ai-team-sync-routes-'));
 	const src = await mkdtemp(join(tmpdir(), 'ai-team-sync-routes-src-'));
 	const state = { latest: '1.0.0', versions: {}, index: {} };
-	state.versions['1.0.0'] = withIndex(src, { 'talents/online-only/talent.yml': talentYml('只在线有'), 'talents/online-only/skills/drill/SKILL.md': '---\nname: drill\n---\n练' }, '1.0.0');
+	state.versions['1.0.0'] = withIndex(src, { 'talents/online-only/talent.yml': talentYml('Online only'), 'talents/online-only/skills/drill/SKILL.md': '---\nname: drill\n---\nPractice' }, '1.0.0');
 	const mirror = await mirrorServer(state);
 	const prev = { home: process.env.DSH_HOME, profile: process.env.DSH_PROFILE, mirror: process.env.DSH_AI_TEAM_CATALOG_MIRROR };
 	process.env.DSH_HOME = root;
@@ -250,23 +250,23 @@ test('routes: GET /api/catalog, POST /api/catalog/sync against a mirror, the mar
 	const synced = await call('POST', '/ai-team/api/catalog/sync', {});
 	assert.equal(synced.status, 200, JSON.stringify(synced.body));
 	assert.deepEqual([synced.body.updated, synced.body.version, synced.body.files, synced.body.official.version], [true, '1.0.0', 2, '1.0.0']);
-	assert.equal(JSON.stringify(synced.body).includes('ai-team-sync-routes-'), false, '不回本机路径');
+	assert.equal(JSON.stringify(synced.body).includes('ai-team-sync-routes-'), false, 'does not echo local paths');
 	const online = (await call('GET', '/ai-team/api/talents')).body.talents.find((x) => x.id === 'online-only');
 	assert.deepEqual([online?.source, online?.skills], ['official', ['drill']]);
-	// 在线人才只读：删 / 装技能被拒；可以 fork 成可编辑副本。
+	// Online talents are read-only: delete / install-skill are rejected; they can be forked into editable copies.
 	assert.equal((await call('POST', '/ai-team/api/talents/delete', { id: 'online-only' })).status, 409);
 	assert.equal((await call('POST', '/ai-team/api/talents/online-only/skills', { name: 'x', markdown: 'x' })).status, 409);
 	const forked = await call('POST', '/ai-team/api/talents/online-only/fork', {});
 	assert.deepEqual([forked.status, forked.body.forked, forked.body.talent.forked], [200, true, true]);
 	assert.ok(existsSync(join(root, 'ai-team', 'catalog', 'user', 'talents', 'online-only', 'skills', 'drill', 'SKILL.md')));
 	assert.equal((await call('POST', '/ai-team/api/catalog/sync', {})).body.updated, false);
-	// 上游坏了：502 + 现有状态。
+	// Upstream fails: 502 plus the current state.
 	state.latest = '2.0.0';
 	const bad = await call('POST', '/ai-team/api/catalog/sync', {});
 	assert.deepEqual([bad.status, bad.body.error.code, bad.body.official.version], [502, 'E_UPSTREAM', '1.0.0']);
 	assert.deepEqual((await call('POST', '/ai-team/api/catalog/clear', {})).body, { ok: true, official: null });
 	assert.equal(existsSync(join(root, 'ai-team', 'catalog', 'official')), false);
-	// 发布默认 diagLevel=errors：只留失败行 catalog.sync.fail（成功行在 full 下才记）。
+	// Shipped default diagLevel=errors keeps only failure rows catalog.sync.fail (success rows are logged only at full).
 	const diagText = (function walk(dir) { let out = ''; for (const e of readdirSync(dir, { withFileTypes: true })) { const f = join(dir, e.name); if (e.isDirectory()) out += walk(f); else if (/diag/i.test(f)) out += readFileSync(f, 'utf8'); } return out; })(root);
 	assert.ok(diagText.includes('"catalog.sync.fail"'), 'catalog.sync.fail');
 });

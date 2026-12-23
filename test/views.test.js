@@ -36,7 +36,7 @@ test('project overview uses acceptance timestamps, workflow ownership and eviden
 			a3: { id: 'a3', kind: 'agent', status: 'retired' },
 		},
 		tasks: {
-			t1: task('t1', { status: 'done', assigneeId: 'a1', reviewerId: 'a2', acceptedAt: now, claimedAt: now - 20 * 60_000, reviewRound: 1, evidence: ['核对记录'] }),
+			t1: task('t1', { status: 'done', assigneeId: 'a1', reviewerId: 'a2', acceptedAt: now, claimedAt: now - 20 * 60_000, reviewRound: 1, evidence: ['Verification record'] }),
 			t2: task('t2', { status: 'done', assigneeId: 'a1', reviewerId: 'a2', acceptedAt: second, claimedAt: second - 40 * 60_000, reviewRound: 2, evidence: ['   '] }),
 			t3: task('t3', { status: 'done', assigneeId: 'a3', acceptedAt: old, reviewRound: 1, updatedAt: now }),
 			t4: task('t4', { status: 'pending_acceptance', assigneeId: 'a2', reviewRound: 1 }),
@@ -65,8 +65,8 @@ const state = {
 	lastSeq: 10,
 	members: {
 		h1: { id: 'h1', name: 'Human', kind: 'human', status: 'idle' },
-		a1: { id: 'a1', name: '沈舟', kind: 'agent', status: 'running' },
-		a2: { id: 'a2', name: '林岚', kind: 'agent', status: 'idle' },
+		a1: { id: 'a1', name: 'Shenzhou', kind: 'agent', status: 'running' },
+		a2: { id: 'a2', name: 'Linlan', kind: 'agent', status: 'idle' },
 	},
 	tasks: {
 		t1: task('t1', { status: 'in_progress', assigneeId: 'a1' }),
@@ -97,15 +97,15 @@ const state = {
 	inbox: {
 		in1: { id: 'in1', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'unread', createdAt: now - 40_000, ref: { taskId: 't3' } },
 		in2: { id: 'in2', memberId: 'a1', type: 'decision_required', requiresDecision: true, state: 'unread', createdAt: now - 40_000, ref: {} },
-		in3: { id: 'in3', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'unread', createdAt: now - 30_000, ref: { category: 'thread_mention', title: '进度汇报' } },
+		in3: { id: 'in3', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'unread', createdAt: now - 30_000, ref: { category: 'thread_mention', title: 'Progress report' } },
 	},
 	followers: { t1: ['h1'] },
 };
 
 test('taskCard carries owner, assignee, reply count, blocked and following', () => {
 	const card = taskCard(state, state.tasks.t1);
-	assert.equal(card.owner, '沈舟');
-	assert.equal(card.assignee, '沈舟');
+	assert.equal(card.owner, 'Shenzhou');
+	assert.equal(card.assignee, 'Shenzhou');
 	assert.equal(card.replies, 2);
 	const live = taskCard({...state,threads:{t1:{headSeq:3,lastAt:now}}},{...state.tasks.t1,createdAt:old});
 	assert.equal(live.createdAt,old);
@@ -133,7 +133,7 @@ test('quadrantsView puts each task in one quadrant and Q1 only where Human must 
 	assert.deepEqual(view.q1.taskIds, ['t4', 't3', 't9']);
 	assert.deepEqual(view.q1.inboxIds, ['in1'], 'a decision with a task reference is still an inbox item');
 	assert.deepEqual(view.q1.items.map((item) => item.category), ['irreversible', 'review', 'decision', 'owner_blocked']);
-	assert.equal(view.q1.items.some((item) => item.title === '进度汇报'), false);
+	assert.equal(view.q1.items.some((item) => item.title === 'Progress report'), false);
 	assert.equal(view.q2.count, 1);
 	assert.deepEqual(view.q2.items.map((item) => item.taskId), ['t1']);
 	assert.equal(view.q3.count, 1);
@@ -173,11 +173,11 @@ test('quadrantsView honours q4Limit while q4 totals stay exact', () => {
 test('taskCard exposes the submission and completion fields the panels read', () => {
 	const submitted = task('t9', {
 		status: 'pending_acceptance',
-		summary: '迁移完成',
+		summary: 'Migration complete',
 		evidence: [{ kind: 'text', value: 'npm test 172/172' }, 'commit 926f320'],
 	});
 	const card = taskCard(state, submitted);
-	assert.equal(card.submission.summary, '迁移完成');
+	assert.equal(card.submission.summary, 'Migration complete');
 	assert.deepEqual(card.submission.evidence, [
 		{ label: 'npm test 172/172', ref: '' },
 		{ label: 'commit 926f320', ref: '' },
@@ -192,6 +192,6 @@ test('taskCard exposes the submission and completion fields the panels read', ()
 	});
 	const done = taskCard(state, accepted);
 	assert.equal(done.completedAt, now - 1000);
-	assert.equal(done.acceptedBy, '沈舟', 'renders the reviewer NAME, which is what the panel prints');
+	assert.equal(done.acceptedBy, 'Shenzhou', 'renders the reviewer NAME, which is what the panel prints');
 	assert.equal(done.submission, null, 'a task without a submission reports null, not an empty shell');
 });

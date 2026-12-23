@@ -18,7 +18,7 @@ test('upgrade distinguishes the old implied off from an explicit opt-out in the 
 		const dir = join(root, optedOut ? 'opt-out' : 'untouched');
 		const options = { dir, projectId, fsync: false };
 		const old = openLedger(options);
-		await old.append({ type: 'project/created', projectId, actor: { kind: 'human' }, payload: { name: '旧项目' } });
+		await old.append({ type: 'project/created', projectId, actor: { kind: 'human' }, payload: { name: 'Old Project' } });
 		if (optedOut) {
 			for (const compactHandoff of [true, false]) {
 				await old.append({ type: 'project/handoff-updated', projectId, actor: { kind: 'human' }, payload: { compactHandoff } });
@@ -50,14 +50,14 @@ test('compact handoff follows the project setting through real claims and replay
 	const tool = createTeamTool({ getState: () => service.state, dispatch: cmd => service.dispatch(cmd) });
 	const run = (args, sessionId = 'worker') => tool.execute(args, { agent: { id: sessionId }, projectId });
 	let number = 0;
-	const create = async (blockedBy = []) => (await command('task.create', { title: '交付 ' + ++number, resultDefinition: '验收实物', blockedBy, ownerId: 'w' })).task;
+	const create = async (blockedBy = []) => (await command('task.create', { title: 'Delivery ' + ++number, resultDefinition: 'Accepted deliverables', blockedBy, ownerId: 'w' })).task;
 	const claim = task => run({ action: 'claim', taskId: task.id, expectedRevision: task.revision });
 	const inspectClaim = async task => {
 		const claimed = await claim(task);
 		assert.equal(claimed.ok, true, JSON.stringify(claimed.error));
 		const sent = await run({ action: 'submit', taskId: task.id, expectedRevision: claimed.task.revision, summary: 'done', evidence: ['report'] });
 		assert.equal(sent.ok, true);
-		const reviewed = await run({ action: 'accept', taskId: task.id, expectedRevision: sent.task.revision, note: '核实' }, 'reviewer');
+		const reviewed = await run({ action: 'accept', taskId: task.id, expectedRevision: sent.task.revision, note: 'Verified' }, 'reviewer');
 		assert.equal(reviewed.ok, true);
 		return claimed;
 	};
@@ -76,7 +76,7 @@ test('compact handoff follows the project setting through real claims and replay
 		assert.equal(start.handoff, undefined);
 		const proof = 'report.md ' + 'x'.repeat(500);
 		const submit = await run({ action: 'submit', taskId: first.id, expectedRevision: start.task.revision, summary: 'ready', evidence: [proof] });
-		const done = await run({ action: 'accept', taskId: first.id, expectedRevision: submit.task.revision, note: '独立复核完成' }, 'reviewer');
+		const done = await run({ action: 'accept', taskId: first.id, expectedRevision: submit.task.revision, note: 'Independent review complete' }, 'reviewer');
 		assert.equal(done.task.status, 'done');
 		const next = await create([first.id]);
 		const wake = { memberId: 'w', projectId, taskId: next.id, reason: 'task_assigned', prompt: 'claim' };
@@ -91,14 +91,14 @@ test('compact handoff follows the project setting through real claims and replay
 		ledger = openLedger(options);
 		service = new TeamService({ ledger });
 		assert.equal(service.state.projects[projectId].compactHandoff, true);
-		assert.match(describeWake(wake, service.state), /claim 返回/);
-		assert.doesNotMatch(describeWake({ ...wake, reason: 'review_requested' }, service.state), /claim 返回/);
-		assert.doesNotMatch(describeWake({ ...wake, projectId: 'prj_b' }, service.state), /claim 返回/);
+		assert.match(describeWake(wake, service.state), /returned by claim/);
+		assert.doesNotMatch(describeWake({ ...wake, reason: 'review_requested' }, service.state), /returned by claim/);
+		assert.doesNotMatch(describeWake({ ...wake, projectId: 'prj_b' }, service.state), /returned by claim/);
 		const claimed = await inspectClaim(await create([first.id]));
 		assert.equal(claimed.ok, true, JSON.stringify(claimed.error));
 		const { handoff } = claimed;
 		assert.equal(handoff.sources[0].taskId, first.id);
-		assert.equal(handoff.sources[0].conclusion, '独立复核完成');
+		assert.equal(handoff.sources[0].conclusion, 'Independent review complete');
 		assert.ok(handoff.sources[0].evidence[0].endsWith('…'));
 		const record = (await run({ action: 'tasks', taskId: first.id })).tasks[0];
 		assert.equal(record.submission.evidence[0].label, proof);

@@ -57,7 +57,7 @@
     }
     function enlarge(full) {
       box.classList.toggle('full', full);
-      zoom.textContent = full ? '适应窗口' : '原图';
+      zoom.textContent = full ? 'Fit window' : 'Original size';
       zoom.setAttribute('aria-pressed', String(full));
       box.scrollTo(0, 0);
     }
@@ -73,10 +73,10 @@
       img.src = source(current);
       img.alt = title + ' · ' + note;
       $('.viewer h1').textContent = title;
-      document.title = title + ' · 文渊阁界面导览';
+      document.title = title + ' · Wenyuan Pavilion Gallery';
       $('#note').textContent = note;
-      const origin = image === 'conversation' || image.startsWith('mac-') ? 'DSH Web · 模拟 macOS 布局'
-        : current <= 4 || current >= 22 ? 'DSH 实测 · 受控模型' : '界面演示 · 虚构数据';
+      const origin = image === 'conversation' || image.startsWith('mac-') ? 'DSH Web · simulated macOS layout'
+        : current <= 4 || current >= 22 ? 'DSH measured · controlled model' : 'UI demo · fictional data';
       $('#source').textContent = group + '  /  ' + origin;
       $('#manual').href = doc + '.html';
       $('#count').textContent = current + ' / ' + shots.length;
@@ -129,7 +129,7 @@
       const wrapper = document.createElement('div');
       wrapper.className = 'snippet';
       const copy = document.createElement('button');
-      copy.textContent = '复制';
+      copy.textContent = 'Copy';
       copy.type = 'button';
       copy.setAttribute('aria-live', 'polite');
       pre.replaceWith(wrapper);
@@ -137,12 +137,12 @@
       copy.onclick = async () => {
         try {
           await navigator.clipboard.writeText(pre.textContent.trimEnd());
-          copy.textContent = '已复制';
+          copy.textContent = 'Copied';
         } catch {
           window.getSelection().selectAllChildren(pre);
-          copy.textContent = '请手动复制';
+          copy.textContent = 'Select and copy manually';
         }
-        setTimeout(() => { copy.textContent = '复制'; }, 2000);
+        setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
       };
     }
     const headings = all('article h2');

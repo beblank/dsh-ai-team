@@ -1,14 +1,14 @@
 ---
 name: dynamic-debugging
-description: 动态调试与内存取证：用 x64dbg / WinDbg / gdb / lldb 下断点、单步、看寄存器与栈，用脚本自动化。
-whenToUse: 下断点、内存 dump、运行时 hook、trace 之前加载。
+description: "Dynamic debugging and memory forensics: set breakpoints, step, inspect registers and stack, and automate with scripts using x64dbg / WinDbg / gdb / lldb."
+whenToUse: "Load before setting breakpoints, dumping memory, or adding runtime hooks and traces."
 ---
 
-动态调试与内存取证：用 x64dbg / WinDbg / gdb / lldb 下断点、单步、看寄存器与栈，用脚本自动化。
+Dynamic debugging and memory forensics: set breakpoints, step, inspect registers and stack, and automate with scripts using x64dbg / WinDbg / gdb / lldb.
 
-- 先在关键 API（加解密、文件、网络、授权）下断，确认数据流向与调用时机；
-- dump 运行期解密 / 解壳后的代码和数据（内存比磁盘更接近真相）；
-- 用 frida 在运行时 hook 关键函数，打印参数、返回值与调用栈；用 Unicorn/Qiling 单独跑一段代码；
-- 对加壳/反调试样本：识别 TLS 回调、时间差检测、断点扫描，绕过后再分析。
+- Set breakpoints at key APIs (crypto, file, network, licensing) to confirm data flow and call timing.
+- Dump code and data decrypted/unpacked at runtime (memory is closer to the truth than disk).
+- Use frida to hook key functions at runtime and print arguments, return values, and call stacks; run a code fragment standalone with Unicorn/Qiling.
+- For packed/anti-debug samples: identify TLS callbacks, timing checks, and breakpoint scans, bypass them, then analyze.
 
-产出：触发路径、内存快照、hook / trace 脚本与实测日志。未知样本只在隔离虚机或沙箱里运行，不碰真实主机。
+Deliverables: trigger paths, memory snapshots, hook/trace scripts, and real test logs. Run unknown samples only in an isolated VM or sandbox, never on a real host.

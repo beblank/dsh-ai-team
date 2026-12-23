@@ -1,14 +1,14 @@
 ---
 name: curriculum-design
-description: 课程设计：
-whenToUse: 拆知识点、排难度梯度之前加载。
+description: "Curriculum design:"
+whenToUse: "Load before breaking down knowledge points and laying out difficulty progression."
 ---
 
-课程设计：
+Curriculum design:
 
-- 按学段课标拆知识点，排由易到难的梯度与前后依赖；
-- 每个点配够量的练习与讲解思路；
-- 贴合真实复习场景，不超纲、不堆难题；
-- 标明目标与常见易错。
+- Break knowledge points down by grade-level standards, and order them from easy to hard with dependencies.
+- Give each point enough practice and teaching guidance.
+- Fit real review scenarios; stay within scope and do not pile on hard problems.
+- State goals and common mistakes.
 
-产出：知识点大纲（梯度、依赖、练习量、易错点）。
+Deliverables: a knowledge-point outline (progression, dependencies, amount of practice, common mistakes).

@@ -9,56 +9,56 @@ import { seedDefaultRoster } from '../lib/host/default-roster.js';
 import { catalogRoots, forkTalent, listTalents, listTeams, loadCatalog, matchTeamPresets, parseTalent, parseTeam, procedureText, resolveTeam, suggestTeamSupplements } from '../lib/domain/catalog.js';
 import { findSkill, findSkillText, loadSkillContext } from '../lib/runtime/skill-loader.js';
 
-// 人才市场（2026-11-18）：人才 talents/<人才>/ → 团队 teams/<团队>/（只引用人才）→ 项目成员（账本实例）。
-// 之前默认名单是 JS 常量、三份岗位规程放在 skills/ 按岗位文字猜，名单与提示词离散，也不能自由组队。
+// Talent market (2026-11-18): talent talents/<talent>/ -> team teams/<team>/ (references talents only) -> project members (ledger instances).
+// Previously the default roster was a JS constant and the three role procedures sat in skills/ guessed from role text; roster and prompts were scattered and teams could not be assembled freely.
 
 const human = { kind: 'human', memberId: 'mem_human' };
 
 test('preset matching keeps positive evidence, ambiguity, and unavailable templates distinct', () => {
 	const catalog = loadCatalog();
-	assert.deepEqual(matchTeamPresets(catalog, '整理接口文档，再更新 ＲＥＡＤＭＥ'), [
-		{ id: 'docs', name: '文档团队', terms: ['文档', 'readme'] },
+	assert.deepEqual(matchTeamPresets(catalog, 'Organize the documentation and update README'), [
+		{ id: 'docs', name: 'Documentation Team', terms: ['documentation', 'readme'] },
 	]);
-	assert.deepEqual(matchTeamPresets(catalog, '不用剪视频，整理知识库').map(({ id }) => id), ['docs']);
-	assert.deepEqual(matchTeamPresets(catalog, '写培训教材并拍视频').map(({ id }) => id).sort(), ['education', 'video']);
-	assert.deepEqual(matchTeamPresets(catalog, '推进工作'), []);
+	assert.deepEqual(matchTeamPresets(catalog, 'No video editing; organize the knowledge base').map(({ id }) => id), ['docs']);
+	assert.deepEqual(matchTeamPresets(catalog, 'Write a textbook and shoot a video').map(({ id }) => id).sort(), ['education', 'video']);
+	assert.deepEqual(matchTeamPresets(catalog, 'Advance the work'), []);
 	assert.deepEqual(matchTeamPresets(catalog, 'archive-readmebackup'), []);
 	const docs = catalog.teams.get('docs');
 	catalog.teams.set('docs', { ...docs, source: 'official' });
-	assert.equal(matchTeamPresets(catalog, '整理文档')[0].id, 'docs');
+	assert.equal(matchTeamPresets(catalog, 'Organize documentation')[0].id, 'docs');
 	catalog.teams.set('docs', { ...docs, source: 'user' });
-	assert.deepEqual(matchTeamPresets(catalog, '整理文档'), []);
+	assert.deepEqual(matchTeamPresets(catalog, 'Organize documentation'), []);
 	catalog.teams.set('docs', docs);
 	catalog.talents.delete(docs.members[0].talent);
-	assert.deepEqual(matchTeamPresets(catalog, '整理文档'), []);
+	assert.deepEqual(matchTeamPresets(catalog, 'Organize documentation'), []);
 });
 
 test('roster supplements fill only the requested gap with distinct goal evidence', () => {
 	const catalog = loadCatalog();
 	const docs = resolveTeam(catalog, 'docs');
-	const review = '整理接口文档，做交互体验评审';
+	const review = 'Organize the interface documentation, do an interaction experience review';
 	const six = suggestTeamSupplements(catalog, docs, review, 6);
-	assert.deepEqual(six.added.map(({ member, terms }) => [member.talent.id, terms]), [['ux-designer', ['体验', '交互']]]);
+	assert.deepEqual(six.added.map(({ member, terms }) => [member.talent.id, terms]), [['ux-designer', ['Experience', 'Interaction']]]);
 	assert.equal(six.preset.team.lead, docs.team.lead);
 	assert.deepEqual(six.preset.team.members.slice(0, -1), docs.team.members);
 	assert.equal(docs.team.members.length, 5);
 	assert.equal(six.preset.team.members.length, 6);
-	for (const goal of ['整理接口文档', '整理接口文档，不需要交互体验评审']) {
+	for (const goal of ['Organize the interface documentation', 'Organize the interface documentation, no interaction experience review needed']) {
 		assert.deepEqual(suggestTeamSupplements(catalog, docs, goal, 6).added, []);
 	}
 	for (const size of [null, 4, 5, 7]) {
 		assert.equal(suggestTeamSupplements(catalog, docs, review, size).preset, docs);
 	}
 	const education = resolveTeam(catalog, 'education');
-	assert.deepEqual(suggestTeamSupplements(catalog, education, '做交互体验评审', 7).suggestions, [], 'UX is already covered');
-	const independent = `${review}和独立验收`;
+	assert.deepEqual(suggestTeamSupplements(catalog, education, 'do an interaction experience review', 7).suggestions, [], 'UX is already covered');
+	const independent = `${review} and independent acceptance`;
 	assert.equal(suggestTeamSupplements(catalog, docs, independent, 6).suggestions.length, 2);
 	assert.deepEqual(suggestTeamSupplements(catalog, docs, independent, 6).added, []);
 	assert.equal(suggestTeamSupplements(catalog, docs, independent, 7).added.length, 2);
 	for (const id of ['qa-acceptor', 'ux-designer']) {
-		catalog.talents.set(id, { ...catalog.talents.get(id), tags: ['对照演示'] });
+		catalog.talents.set(id, { ...catalog.talents.get(id), tags: ['Demo'] });
 	}
-	const shared = suggestTeamSupplements(catalog, docs, '整理接口文档并完成对照演示', 7);
+	const shared = suggestTeamSupplements(catalog, docs, 'Organize the interface documentation and complete the demo', 7);
 	assert.equal(shared.suggestions.length, 2);
 	assert.equal(shared.preset, docs, 'a shared phrase is not two independent requirements');
 });
@@ -83,18 +83,18 @@ test('the bundled default team picks six talents from the market and keeps the s
 	const preset = resolveTeam(loadCatalog());
 	assert.deepEqual([preset.id, preset.source, preset.team.lead], ['default', 'bundled', 'mem_lead']);
 	assert.deepEqual(preset.team.members.map((m) => [m.id, m.name, m.role, m.duty, m.talent.id]), [
-		['mem_lead', '墨渊', '主理人', 'lead', 'pmo-lead'],
-		['mem_maker', '青岚', '执行', 'executor', 'executor'],
-		['mem_check', '白砚', '验收', 'qa', 'qa-acceptor'],
-		['mem_coder', '玄策', '编程', 'executor', 'engineer'],
-		['mem_ux', '知微', 'UX 设计', 'executor', 'ux-designer'],
-		['mem_biz', '观澜', '业务', 'executor', 'biz-analyst'],
+		['mem_lead', 'Moyuan', 'PMO Lead', 'lead', 'pmo-lead'],
+		['mem_maker', 'Qinglan', 'Executor', 'executor', 'executor'],
+		['mem_check', 'Baiyan', 'QA Acceptor', 'qa', 'qa-acceptor'],
+		['mem_coder', 'Xuance', 'Engineer', 'executor', 'engineer'],
+		['mem_ux', 'Zhiwei', 'UX Designer', 'executor', 'ux-designer'],
+		['mem_biz', 'Guanlan', 'Business Analyst', 'executor', 'biz-analyst'],
 	]);
 	assert.ok(preset.team.members.every((m) => m.personality.length > 10 && /^\d+\.\d+\.\d+$/.test(m.talent.version)));
-	assert.match(procedureText(preset, 'lead'), /交付调度/);
-	assert.match(procedureText(preset, 'qa'), /验收成员/);
-	assert.match(procedureText(preset, 'executor'), /执行成员/);
-	// 人才市场里还有不在默认团队的角色可招。
+	assert.match(procedureText(preset, 'lead'), /Delivery Scheduling/);
+	assert.match(procedureText(preset, 'qa'), /AI Team QA member/);
+	assert.match(procedureText(preset, 'executor'), /AI Team executor member/);
+	// The talent market also has roles outside the default team that can be hired.
 	const market = listTalents(loadCatalog());
 	assert.ok(market.length >= 10);
 	assert.ok(market.some((t) => t.id === 'code-reviewer' && t.duty === 'qa'));
@@ -114,65 +114,65 @@ test('the bundled reverse-engineering team seeds seven RE talents, each with its
 		['algo-reimplementer', 'executor', ['reimplementation']],
 		['re-verifier', 'qa', ['behavior-diff']],
 	]);
-	// 没带自己的岗位规程 → 退回内置默认团队的三份。
-	assert.match(procedureText(rev, 'lead'), /交付调度/);
-	assert.match(procedureText(rev, 'executor'), /执行成员/);
-	// RE 人才都在人才市场里，分类为「逆向」。
-	const re = listTalents(c).filter((t) => t.category === '逆向');
+	// Without its own procedures, fall back to the three built-in default-team procedures.
+	assert.match(procedureText(rev, 'lead'), /Delivery Scheduling/);
+	assert.match(procedureText(rev, 'executor'), /AI Team executor member/);
+	// RE talents are all in the talent market, categorized as Reverse Engineering.
+	const re = listTalents(c).filter((t) => t.category === 'Reverse Engineering');
 	assert.equal(re.length, 7);
 	assert.ok(re.every((t) => t.description && t.personality));
 });
 
 test('talent.yml and team.yml are validated with messages that name the field', () => {
-	assert.throws(() => parseTalent('role: x', 'a.yml'), /name 不能为空/);
-	assert.throws(() => parseTalent('name: A\nrole: B\nduty: boss'), /duty 只认 lead \/ qa \/ executor/);
-	assert.throws(() => parseTalent('name: A\nrole: B\nversion: v2'), /version 必须形如 1\.2\.3/);
-	assert.throws(() => parseTalent('name: A\nrole: B\nskills: [../x]'), /不是合法的技能名/);
-	assert.throws(() => parseTalent('name: [', 'a.yml'), /YAML 解析失败/);
-	assert.throws(() => parseTeam('members: []'), /members 至少要有一位成员/);
-	assert.throws(() => parseTeam('members:\n  - { talent: Bad_Id }'), /talent 必须是人才 id/);
-	assert.throws(() => parseTeam('members:\n  - { talent: dev }\n  - { talent: dev }'), /id 重复：mem_dev（同一人才招两位时给每位写 id）/);
-	assert.throws(() => parseTeam('lead: mem_x\nmembers:\n  - { talent: dev }'), /lead「mem_x」不在 members 的 id 里/);
-	assert.throws(() => parseTeam('procedures: { boss: x }\nmembers:\n  - { talent: dev }'), /procedures\.boss 不是职责/);
-	const team = parseTeam('members:\n  - { talent: dev-ops }\n  - { talent: dev-ops, id: mem_ops2, name: 二号 }');
+	assert.throws(() => parseTalent('role: x', 'a.yml'), /name must not be empty/);
+	assert.throws(() => parseTalent('name: A\nrole: B\nduty: boss'), /only accepts lead \/ qa \/ executor/);
+	assert.throws(() => parseTalent('name: A\nrole: B\nversion: v2'), /version must look like 1\.2\.3/);
+	assert.throws(() => parseTalent('name: A\nrole: B\nskills: [../x]'), /is not a valid skill name/);
+	assert.throws(() => parseTalent('name: [', 'a.yml'), /failed to parse YAML/);
+	assert.throws(() => parseTeam('members: []'), /members needs at least one member/);
+	assert.throws(() => parseTeam('members:\n  - { talent: Bad_Id }'), /talent must be a talent id/);
+	assert.throws(() => parseTeam('members:\n  - { talent: dev }\n  - { talent: dev }'), /id is duplicated: mem_dev \(give each its own id when hiring the same talent twice\)/);
+	assert.throws(() => parseTeam('lead: mem_x\nmembers:\n  - { talent: dev }'), /lead "mem_x" is not among the members ids/);
+	assert.throws(() => parseTeam('procedures: { boss: x }\nmembers:\n  - { talent: dev }'), /procedures\.boss is not a duty/);
+	const team = parseTeam('members:\n  - { talent: dev-ops }\n  - { talent: dev-ops, id: mem_ops2, name: Number Two }');
 	assert.deepEqual([team.lead, team.members.map((m) => m.id), team.procedures.lead], ['mem_dev_ops', ['mem_dev_ops', 'mem_ops2'], 'ai-team-core']);
 });
 
 test('user talents and teams override bundled ones by id; broken files are skipped with a .fail row', async () => {
 	await withUser(async ({ user, catalog }) => {
-		await put(user, 'talents/engineer/talent.yml', 'name: 阿码\nrole: 全栈\nversion: 2.0.0\n');
+		await put(user, 'talents/engineer/talent.yml', 'name: Ama\nrole: Full-stack\nversion: 2.0.0\n');
 		await put(user, 'talents/broken/talent.yml', 'name: [');
 		await put(user, 'teams/duo/team.yml', 'members:\n  - { talent: engineer }\n  - { talent: nobody }\n');
 		const rows = [];
 		const diag = { append: (row) => rows.push(row) };
 		const c = catalog(diag);
-		assert.deepEqual([c.talents.get('engineer').name, c.talents.get('engineer').source, c.talents.get('executor').source], ['阿码', 'user', 'bundled']);
+		assert.deepEqual([c.talents.get('engineer').name, c.talents.get('engineer').source, c.talents.get('executor').source], ['Ama', 'user', 'bundled']);
 		assert.equal(c.talents.has('broken'), false);
-		// 团队引用了不存在的人才 → 退回默认团队。
+		// A team references a nonexistent talent -> fall back to the default team.
 		assert.equal(resolveTeam(c, 'duo', { diag }).id, 'default');
 		assert.equal(resolveTeam(c, '../etc', { diag }).id, 'default');
 		assert.deepEqual(rows.map((row) => row.ev), ['catalog.load.fail', 'catalog.team.fail', 'catalog.team.fail']);
-		assert.match(rows[0].message, /YAML 解析失败/);
+		assert.match(rows[0].message, /failed to parse YAML/);
 	});
 });
 
 test("a member gets its team's procedure for its duty and finds skills in its talent folder first", async () => {
 	await withUser(async ({ user, catalog }) => {
-		await put(user, 'talents/research-assistant/talent.yml', 'name: 助研\nrole: 研究助理\nduty: executor\nskills: [paper-review]\n');
-		await put(user, 'talents/research-assistant/skills/paper-review/SKILL.md', skillMd('paper-review', '审稿要点：方法、数据、可复现。'));
-		await put(user, 'talents/pi/talent.yml', 'name: 导师\nrole: 导师\nduty: lead\n');
+		await put(user, 'talents/research-assistant/talent.yml', 'name: Research Assistant\nrole: Research Assistant\nduty: executor\nskills: [paper-review]\n');
+		await put(user, 'talents/research-assistant/skills/paper-review/SKILL.md', skillMd('paper-review', 'Review checklist: methods, data, reproducibility.'));
+		await put(user, 'talents/pi/talent.yml', 'name: Advisor\nrole: Advisor\nduty: lead\n');
 		await put(user, 'teams/lab/team.yml', 'procedures: { executor: lab-exec }\nmembers:\n  - { talent: pi }\n  - { talent: research-assistant }\n');
-		await put(user, 'teams/lab/skills/lab-exec/SKILL.md', skillMd('lab-exec', '你是课题组的研究助理：先查文献再动手。'));
+		await put(user, 'teams/lab/skills/lab-exec/SKILL.md', skillMd('lab-exec', 'You are the research assistant of the lab group: check the literature before acting.'));
 		const c = catalog();
 		const preset = resolveTeam(c, 'lab');
 		const ra = preset.team.members[1];
 		assert.deepEqual([ra.id, ra.skills, ra.talent], ['mem_research_assistant', ['paper-review'], { id: 'research-assistant', version: '1.0.0', source: 'user' }]);
 		const text = await loadSkillContext({ id: ra.id, role: ra.role, duty: ra.duty, skills: ra.skills }, [c.talents.get('research-assistant').dir], { vars: {}, ownerId: 'mem_pi', preset });
-		assert.match(text, /课题组的研究助理/);
-		assert.match(text, /### paper-review\n[\s\S]*审稿要点/);
-		// 团队没带的规程退回内置；duty 写明的职责胜过岗位文字。
-		assert.match(await loadSkillContext({ id: 'mem_pi', role: '导师', duty: 'lead' }, [], { vars: {}, preset }), /交付调度/);
-		assert.match(await loadSkillContext({ id: 'mem_x', role: '质检', duty: 'qa' }, [], { vars: {}, preset }), /验收成员/);
+		assert.match(text, /research assistant of the lab group/);
+		assert.match(text, /### paper-review\n[\s\S]*Review checklist/);
+		// Procedures not supplied by the team fall back to built-in ones; an explicit duty beats role text.
+		assert.match(await loadSkillContext({ id: 'mem_pi', role: 'Advisor', duty: 'lead' }, [], { vars: {}, preset }), /Delivery Scheduling/);
+		assert.match(await loadSkillContext({ id: 'mem_x', role: 'Quality Inspector', duty: 'qa' }, [], { vars: {}, preset }), /AI Team QA member/);
 	});
 });
 
@@ -181,7 +181,7 @@ async function withProject(run) {
 	const ledger = openLedger({ dir: join(root, 'ledger'), projectId: 'prj_s', fsync: false });
 	try {
 		const service = new TeamService({ ledger });
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'mem_human', name: '你', kind: 'human' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'mem_human', name: 'You', kind: 'human' } });
 		await service.dispatch({ type: 'project.create', actor: human, payload: { id: 'prj_s', name: 'S', ownerId: 'mem_human', workspacePath: root } });
 		await run(service, root);
 	} finally {
@@ -192,16 +192,16 @@ async function withProject(run) {
 
 test('a new Project is seeded from the chosen team: members remember team, talent@version, duty and skills', async () => {
 	await withProject(async (service, root) => {
-		await put(root, 'ai-team/catalog/user/talents/dev/talent.yml', 'name: 阿码\nrole: 编程\nduty: executor\nversion: 1.2.0\nskills: [tdd]\npersonality: 先写测试\n');
-		await put(root, 'ai-team/catalog/user/teams/duo/team.yml', 'lead: mem_pm\nmembers:\n  - { talent: dev }\n  - { talent: pmo-lead, id: mem_pm, name: 阿策 }\n');
+		await put(root, 'ai-team/catalog/user/talents/dev/talent.yml', 'name: Ama\nrole: Engineer\nduty: executor\nversion: 1.2.0\nskills: [tdd]\npersonality: Write tests first\n');
+		await put(root, 'ai-team/catalog/user/teams/duo/team.yml', 'lead: mem_pm\nmembers:\n  - { talent: dev }\n  - { talent: pmo-lead, id: mem_pm, name: Ace }\n');
 		const preset = resolveTeam(loadCatalog({ roots: catalogRoots({ dshHome: root }) }), 'duo');
 		assert.deepEqual(await seedDefaultRoster(service, 'prj_s', { preset }), { seeded: true, members: ['mem_dev', 'mem_pm'], renamed: [] });
 		const dev = service.state.members.mem_dev;
-		assert.deepEqual([dev.team, dev.talent, dev.talentVersion, dev.duty, dev.skills, dev.personality], ['duo', 'dev', '1.2.0', 'executor', ['tdd'], '先写测试']);
+		assert.deepEqual([dev.team, dev.talent, dev.talentVersion, dev.duty, dev.skills, dev.personality], ['duo', 'dev', '1.2.0', 'executor', ['tdd'], 'Write tests first']);
 		const pm = service.state.members.mem_pm;
-		assert.deepEqual([pm.name, pm.role, pm.talent, pm.duty], ['阿策', '主理人', 'pmo-lead', 'lead']);
+		assert.deepEqual([pm.name, pm.role, pm.talent, pm.duty], ['Ace', 'PMO Lead', 'pmo-lead', 'lead']);
 		assert.equal(service.state.projects.prj_s.ownerMemberId, 'mem_pm');
-		// 招聘信息也进成员视图（给界面标来源与版本）。
+		// Hiring info also enters the member view (to label source and version in the UI).
 		const boot = service.bootstrap('prj_s');
 		const view = [...(boot.agents ?? []), ...(boot.members ?? [])].find((m) => m.id === 'mem_dev');
 		assert.deepEqual([view.talent, view.talentVersion, view.duty], ['dev', '1.2.0', 'executor']);
@@ -210,7 +210,7 @@ test('a new Project is seeded from the chosen team: members remember team, talen
 
 test('an existing Project is left alone by a user team; only the bundled team back-fills missing roles', async () => {
 	await withProject(async (service, root) => {
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'mem_lead', name: '墨渊', role: '主理人', kind: 'agent' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'mem_lead', name: 'Moyuan', role: 'PMO Lead', kind: 'agent' } });
 		assert.deepEqual([service.state.members.mem_lead.team, service.state.members.mem_lead.talent], [null, null]);
 		await put(root, 'ai-team/catalog/user/teams/duo/team.yml', 'members:\n  - { talent: engineer }\n');
 		const custom = resolveTeam(loadCatalog({ roots: catalogRoots({ dshHome: root }) }), 'duo');
@@ -222,27 +222,27 @@ test('an existing Project is left alone by a user team; only the bundled team ba
 });
 
 test('2d: back-fill only runs for the bundled default team on default-team projects; another bundled team never stuffs existing projects', async () => {
-	// 0.4.124 起内置团队不止 default：设置换成 science 后重启，旧逻辑（只看 source === 'bundled'）
-	// 会把启元、立验…塞进每个已有项目。
+	// Since 0.4.124 there is more than one bundled team: after switching the setting to science and restarting, the old logic (only checking source === 'bundled')
+	// stuffed Qiyuan, Liyan, ... into every existing project.
 	await withProject(async (service) => {
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'mem_lead', name: '墨渊', role: '主理人', kind: 'agent' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'mem_lead', name: 'Moyuan', role: 'PMO Lead', kind: 'agent' } });
 		const science = resolveTeam(loadCatalog(), 'science');
 		assert.equal(science.source, 'bundled');
 		assert.deepEqual(await seedDefaultRoster(service, 'prj_s', { preset: science }), { seeded: false, members: [], renamed: [] });
-		assert.equal(Object.values(service.state.members).filter((m) => m.kind === 'agent').length, 1, '科研团队的人没被塞进老项目');
+		assert.equal(Object.values(service.state.members).filter((m) => m.kind === 'agent').length, 1, 'science team members were not stuffed into old projects');
 	});
-	// 用 science 建的项目，重启时按默认团队打开：不补默认团队的岗位。
+	// A project created with science opens on the default team after restart: do not back-fill default-team roles.
 	await withProject(async (service) => {
 		assert.equal((await seedDefaultRoster(service, 'prj_s', { preset: resolveTeam(loadCatalog(), 'science') })).seeded, true);
 		const before = Object.keys(service.state.members).length;
-		assert.deepEqual((await seedDefaultRoster(service, 'prj_s')).members, [], '科研项目不被补进 UX/业务');
+		assert.deepEqual((await seedDefaultRoster(service, 'prj_s')).members, [], 'a science project is not back-filled with UX/business');
 		assert.equal(Object.keys(service.state.members).length, before);
 	});
 });
 
 test('hiring from the market through member.add records the talent and duty; a bad duty is refused', async () => {
 	await withProject(async (service) => {
-		const { member } = await service.dispatch({ type: 'member.add', actor: human, payload: { name: '评审官', role: '评审', kind: 'agent', talent: 'code-reviewer', talentVersion: '1.0.0', duty: 'qa' } });
+		const { member } = await service.dispatch({ type: 'member.add', actor: human, payload: { name: 'Pingshenguan', role: 'Reviewer', kind: 'agent', talent: 'code-reviewer', talentVersion: '1.0.0', duty: 'qa' } });
 		assert.deepEqual([service.state.members[member.id].talent, service.state.members[member.id].talentVersion, service.state.members[member.id].duty], ['code-reviewer', '1.0.0', 'qa']);
 		await assert.rejects(service.dispatch({ type: 'member.add', actor: human, payload: { name: 'X', kind: 'agent', duty: 'boss' } }), /duty must be one of/);
 	});
@@ -255,8 +255,8 @@ test('2b: uniqueTalentId never reuses a taken id; talentFromMember carries role,
 	assert.equal(uniqueTalentId(catalog, 'coach'), 'coach-3');
 	assert.equal(uniqueTalentId(catalog, 'editor'), 'editor-2');
 	assert.equal(uniqueTalentId(catalog, 'Bad Id'), '');
-	const member = { name: '青岚', role: '执行', personality: '先交付再汇报', notes: ['私人经历'], skills: ['delivery-checklist', '../etc', 'ok.v2'], config: { provider: 'qwen', model: 'q-max', reasoningEffort: 'high' } };
-	assert.deepEqual(talentFromMember(member, 'qa'), { name: '青岚', role: '执行', duty: 'qa', category: '', tags: [], personality: '先交付再汇报', model: { provider: 'qwen', model: 'q-max', reasoningEffort: 'high' }, avatar: null, skills: ['delivery-checklist', 'ok.v2'] });
+	const member = { name: 'Qinglan', role: 'Executor', personality: 'Deliver first, then report', notes: ['Private experience'], skills: ['delivery-checklist', '../etc', 'ok.v2'], config: { provider: 'qwen', model: 'q-max', reasoningEffort: 'high' } };
+	assert.deepEqual(talentFromMember(member, 'qa'), { name: 'Qinglan', role: 'Executor', duty: 'qa', category: '', tags: [], personality: 'Deliver first, then report', model: { provider: 'qwen', model: 'q-max', reasoningEffort: 'high' }, avatar: null, skills: ['delivery-checklist', 'ok.v2'] });
 	assert.equal(talentFromMember({ name: 'x' }, 'boss').duty, 'executor');
 	assert.equal(talentFromMember({ name: 'x' }, 'lead').model, null);
 });
@@ -271,11 +271,11 @@ test('2c: forkTalent copies a bundled talent with its skills into the user root 
 		assert.deepEqual([copy.source, copy.version, copy.skills], ['user', bundled.version, bundled.skills]);
 		assert.equal(listTalents(catalog()).find((x) => x.id === 'executor').forked, true);
 		assert.equal(listTalents(catalog()).find((x) => x.id === 'editor').forked, false);
-		// 改过的副本不会被第二次 fork 冲掉。
-		await put(user, 'talents/executor/skills/delivery-checklist/SKILL.md', skillMd('delivery-checklist', '进化后的版本'));
+		// An edited copy is not overwritten by a second fork.
+		await put(user, 'talents/executor/skills/delivery-checklist/SKILL.md', skillMd('delivery-checklist', 'Evolved version'));
 		assert.equal(forkTalent(user, bundled).forked, false);
-		assert.match(await findSkillText([copy.dir], 'delivery-checklist'), /进化后的版本/);
-		// findSkill 报命中的根与路径：先命中者胜。
+		assert.match(await findSkillText([copy.dir], 'delivery-checklist'), /Evolved version/);
+		// findSkill reports the matching root and path: the first match wins.
 		const hit = await findSkill([copy.dir, bundled.dir], 'delivery-checklist');
 		assert.deepEqual([hit.root, hit.path, hit.name], [copy.dir, join(copy.dir, 'skills', 'delivery-checklist', 'SKILL.md'), 'delivery-checklist']);
 		assert.equal(await findSkill([copy.dir], '../etc'), null);

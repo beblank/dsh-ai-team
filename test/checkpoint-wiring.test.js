@@ -24,7 +24,7 @@ test('checkpoint: saveEvery writes floors, reopen replays nothing, lazy events r
 	{
 		const ledger = openLedger({ dir, projectId: 'prj_ckpt', fsync: false, checkpoint: { stateVersion: FOLD_STATE_VERSION, saveEvery: 50 } });
 		for (let i = 0; i < 60; i++) await ledger.append(STREAM_DRAFT(i));
-		// saveEvery 钳底 50：追加到第 50 条时落一次地板（防抖下限）。
+		// saveEvery floors at 50: appending the 50th record writes a floor checkpoint (debounce minimum).
 		assert.ok(existsSync(join(dir, 'checkpoint.json')));
 		const saved = JSON.parse(await readFile(join(dir, 'checkpoint.json'), 'utf8'));
 		assert.equal(saved.stateVersion, FOLD_STATE_VERSION);
@@ -32,14 +32,14 @@ test('checkpoint: saveEvery writes floors, reopen replays nothing, lazy events r
 		ledger.close();
 	}
 	{
-		// 齐平重开：close 已落 seq 60 的地板 → 零尾放，惰性 events 仍读全史。
+		// Reopen at parity: close already wrote the seq 60 floor -> zero tail replay, and lazy events still read the full history.
 		const ledger = openLedger({ dir, projectId: 'prj_ckpt', fsync: false, checkpoint: { stateVersion: FOLD_STATE_VERSION, saveEvery: 50 } });
 		assert.equal(ledger.recovery.source, 'primary');
 		assert.equal(ledger.recovery.tailReplayed, 0);
 		assert.equal(ledger.state.stream.length, 60);
 		assert.equal(ledger.state.streamTotal, 60);
 		assert.equal(ledger.events.length, 60, 'lazy events materialize the full history');
-		// 追加后 events 继续追加、检查点在 close 落盘齐平。
+		// After appending, events keep growing and the checkpoint is flushed at parity on close.
 		await ledger.append(STREAM_DRAFT(99));
 		assert.equal(ledger.events.length, 61);
 		ledger.close();
@@ -47,7 +47,7 @@ test('checkpoint: saveEvery writes floors, reopen replays nothing, lazy events r
 		assert.equal(saved.lastSeq, 61);
 	}
 	{
-		// 再开一次：地板已含 61 条 → 仍零尾放。
+		// Reopen again: the floor already has 61 records -> still zero tail replay.
 		const ledger = openLedger({ dir, projectId: 'prj_ckpt', fsync: false, checkpoint: { stateVersion: FOLD_STATE_VERSION, saveEvery: 50 } });
 		assert.equal(ledger.recovery.source, 'primary');
 		assert.equal(ledger.recovery.tailReplayed, 0);
@@ -71,11 +71,11 @@ test('checkpoint: corrupt file falls back to full replay with identical state', 
 	}
 	const ledger = openLedger({ dir, projectId: 'prj_bad', fsync: false, checkpoint: { stateVersion: FOLD_STATE_VERSION, saveEvery: 10 } });
 	try {
-		// primary 已损坏 → 回退到 saveCheckpoint 备份过的上一份有效检查点。
+		// primary is corrupted -> fall back to the last valid checkpoint backed up by saveCheckpoint.
 		assert.equal(ledger.recovery.source, 'backup');
 		assert.equal(ledger.state.streamTotal, 5);
 		assert.equal(ledger.state.stream.length, 5);
-		// 恢复后立即落一份干净地板。
+		// After recovery, immediately write a clean floor.
 		const saved = JSON.parse(await readFile(join(dir, 'checkpoint.json'), 'utf8'));
 		assert.equal(saved.lastSeq, 5);
 	} finally {
@@ -99,7 +99,7 @@ test('fold caps: stream and thread entries stay bounded while headSeq/counts sta
 		});
 		const created = await ledger.append({
 			type: 'task/created', actor: { kind: 'human', memberId: 'h1' }, projectId: 'prj_cap',
-			payload: { id: 'tsk_cap1', title: '长讨论', resultDefinition: 'done', ownerId: 'h1' },
+			payload: { id: 'tsk_cap1', title: 'Long discussion', resultDefinition: 'done', ownerId: 'h1' },
 		});
 		assert.equal(created.type, 'task/created');
 		const taskId = Object.keys(ledger.state.tasks).at(-1);
@@ -115,7 +115,7 @@ test('fold caps: stream and thread entries stay bounded while headSeq/counts sta
 		const state = ledger.state;
 		assert.equal(state.streamTotal, total, 'total counter stays exact');
 		assert.equal(state.stream.length, STREAM_TAIL_LIMIT, 'stream projection is capped');
-		// stream 与 thread 事件交错追加：最新 stream 条目是倒数第二个账本事件。
+		// stream and thread events are appended interleaved: the newest stream entry is the second-to-last ledger event.
 		assert.equal(state.stream.at(-1).seq, state.lastSeq - 1, 'capped tail keeps the newest entries');
 		const thread = state.threads[taskId];
 		assert.equal(thread.headSeq, total, 'thread headSeq stays exact');
@@ -136,8 +136,8 @@ test('events stay unique when appends happen before the first events read', asyn
 		ledger.close();
 	}
 	{
-		// 重开时检查点与账本齐平 → events 惰性为 null。若先 append 后 readAll，
-		// 刚写入的事件会被读出来再 push 一次（seq 会出现 1,2,3,3,4）。
+		// On reopen the checkpoint is at parity with the ledger -> events is lazily null. If append happens before readAll,
+		// the just-written event is read and pushed again (seq would show 1,2,3,3,4).
 		const ledger = openLedger({ dir, projectId: 'prj_dup', fsync: false, checkpoint: { stateVersion: FOLD_STATE_VERSION, saveEvery: 1000 } });
 		await ledger.append(STREAM_DRAFT(9));
 		await ledger.append(STREAM_DRAFT(10));

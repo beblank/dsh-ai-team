@@ -1,14 +1,14 @@
 ---
 name: code-review
-description: 代码评审：
-whenToUse: 评审代码改动之前加载。
+description: "Code review:"
+whenToUse: "Load before reviewing a code change."
 ---
 
-代码评审：
+Code review:
 
-- 先确认改动意图，再逐行找正确性缺陷、边界条件、回归风险；
-- 每条意见给出具体的失败场景（什么输入→什么错）和最小修改；
-- 看错误处理、并发、资源释放、输入校验；
-- 不提无关的风格偏好。
+- Confirm the intent of the change first, then look line by line for correctness defects, boundary conditions, and regression risks.
+- For each comment, give a concrete failure scenario (which input -> which error) and the minimal fix.
+- Check error handling, concurrency, resource release, and input validation.
+- Do not raise unrelated style preferences.
 
-产出：评审意见（问题、失败场景、修改建议），按严重度排序。
+Deliverables: review comments (problem, failure scenario, suggested fix) sorted by severity.

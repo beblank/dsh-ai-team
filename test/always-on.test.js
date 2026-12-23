@@ -43,7 +43,7 @@ test('project-level answers return only to the requester, resume after restart a
 	await f.command('decision.answer', { itemId, answers:[{ id:'q1', value:'beta' }] });
 	const [plan] = await f.tick();
 	assert.equal(plan.memberId,'worker'); assert.equal(plan.taskId,null);
-	assert.match(describeWake(plan, f.service.state), /Which target\?[：:] beta/);
+	assert.match(describeWake(plan, f.service.state), /Which target\?[:] beta/);
 	assert.ok(!JSON.stringify(plan).includes('beta'));
 	await f.command('project.runState', {runState:'stopped'});
 	f.restart(); assert.deepEqual(await f.tick(),[]);
@@ -79,7 +79,7 @@ test('auto answer returns through the same route, existing thread recipients get
 	}
 	await f.service.autoAnswerDecisions('project-a');
 	const plans = await f.tick(); assert.equal(plans.length,1);
-	assert.equal(plans[0].taskId,null); assert.match(describeWake(plans[0],f.service.state),/PMO已答复/);
+	assert.equal(plans[0].taskId,null); assert.match(describeWake(plans[0],f.service.state),/PMO answered your/);
 });
 
 test('one-shot admission, durable pending occurrence, cancellation and matching receipt', async t => {

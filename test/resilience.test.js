@@ -92,7 +92,7 @@ test('a throttled response carrying quota wording is a rate limit, not fatal bil
 	const failure = classifyLlmFailure({ status: 429, message: 'insufficient quota for this minute; rate limit hit' });
 	assert.equal(failure.category, 'rate_limit');
 	assert.equal(failure.retryable, true);
-	// 有备用路由时必须能换路，而不是当成计费错误直接停
+	// With a fallback route available it must switch routes, not stop as a fatal billing error
 	const decision = retryDecision(failure, { provider: 'p', model: 'm', fallback: [{ provider: 'p2', model: 'm2' }] }, 1);
 	assert.equal(decision.action, 'fallback');
 });

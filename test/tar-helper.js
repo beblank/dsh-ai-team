@@ -1,7 +1,7 @@
-// 测试共用：npm 包同形的 tgz（在线人才库、头像库的假 registry 都用它）。
+// Shared by tests: an npm-package-shaped tgz (used by the fake registries for the online talent catalog and avatar library).
 import { gzipSync } from 'node:zlib';
 
-/** 测试用 tar 打包（ustar；长路径走 pax 头），与 npm pack 同形：文件都在 package/ 下。 */
+/** Tar packing for tests (ustar; long paths use pax headers), same shape as npm pack: every file lives under package/. */
 export function tarOf(files) {
 	const blocks = [];
 	const header = (name, size, type) => {

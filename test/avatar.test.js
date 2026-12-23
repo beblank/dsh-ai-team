@@ -24,7 +24,7 @@ test('parseAvatar: absent is null, partial fills the defaults, typos are refused
 	assert.deepEqual(parseAvatar({ gender: 'female' }), { ...DEFAULT_AVATAR, gender: 'female' });
 	assert.deepEqual(parseAvatar({ gender: 'male', age: 'old', race: 'auto' }), { gender: 'male', age: 'old', race: 'auto' });
 	assert.throws(() => parseAvatar({ age: 'elder' }), /avatar\.age/);
-	assert.throws(() => parseAvatar('male'), /必须是对象/);
+	assert.throws(() => parseAvatar('male'), /must be an object/);
 });
 
 test('every bundled talent ships an Asian avatar preset; teams and the market carry it to the cards', () => {
@@ -45,9 +45,9 @@ test('every bundled talent ships an Asian avatar preset; teams and the market ca
 test('custom talents keep the chosen avatar; save-as-talent carries the member avatar', () => {
 	const root = mkdtempSync(join(tmpdir(), 'ai-team-avatar-'));
 	try {
-		const saved = writeTalent(root, 'my-artist', { name: '画眉', role: '插画', avatar: { gender: 'female', age: 'teen', race: 'white' } });
+		const saved = writeTalent(root, 'my-artist', { name: 'Huamei', role: 'Illustrator', avatar: { gender: 'female', age: 'teen', race: 'white' } });
 		assert.deepEqual(saved.avatar, { gender: 'female', age: 'teen', race: 'white' });
-		const plain = writeTalent(root, 'plain', { name: '素', role: '执行' });
+		const plain = writeTalent(root, 'plain', { name: 'Su', role: 'Executor' });
 		assert.equal(plain.avatar, null);
 		assert.deepEqual(talentFromMember({ name: 'x', role: 'y', avatar: { gender: 'neutral', age: 'old', race: 'black' } }, 'executor').avatar, { gender: 'neutral', age: 'old', race: 'black' });
 	} finally {
@@ -57,13 +57,13 @@ test('custom talents keep the chosen avatar; save-as-talent carries the member a
 
 test('the ledger remembers a member avatar from member-added and profile-updated; bad shapes keep the old one', () => {
 	let state = initialState();
-	state = applyEvent(state, { seq: 1, type: 'project/member-added', at: 1, actor: { kind: 'human' }, payload: { memberId: 'mem_a', name: '甲', kind: 'agent', avatar: { gender: 'male', age: 'youth', race: 'asian' } } });
+	state = applyEvent(state, { seq: 1, type: 'project/member-added', at: 1, actor: { kind: 'human' }, payload: { memberId: 'mem_a', name: 'A', kind: 'agent', avatar: { gender: 'male', age: 'youth', race: 'asian' } } });
 	assert.deepEqual(state.members.mem_a.avatar, { gender: 'male', age: 'youth', race: 'asian' });
 	state = applyEvent(state, { seq: 2, type: 'member/profile-updated', at: 2, actor: { kind: 'human' }, payload: { memberId: 'mem_a', avatar: { gender: 'female', age: 'old', race: 'brown' } } });
 	assert.deepEqual(state.members.mem_a.avatar, { gender: 'female', age: 'old', race: 'brown' });
-	state = applyEvent(state, { seq: 3, type: 'member/profile-updated', at: 3, actor: { kind: 'human' }, payload: { memberId: 'mem_a', name: '乙', avatar: { gender: 'x' } } });
+	state = applyEvent(state, { seq: 3, type: 'member/profile-updated', at: 3, actor: { kind: 'human' }, payload: { memberId: 'mem_a', name: 'B', avatar: { gender: 'x' } } });
 	assert.deepEqual(state.members.mem_a.avatar, { gender: 'female', age: 'old', race: 'brown' });
-	assert.equal(state.members.mem_a.name, '乙');
+	assert.equal(state.members.mem_a.name, 'B');
 });
 
 test('service: member.add keeps the avatar, an avatar-only profile update is a change, a typo is INVALID_ARGUMENT', async (t) => {
@@ -73,17 +73,17 @@ test('service: member.add keeps the avatar, an avatar-only profile update is a c
 	t.after(() => rmSync(dir, { recursive: true, force: true }));
 	const service = new TeamService({ ledger: openLedger({ dir, projectId: 'prj_av' }) });
 	const human = { kind: 'human', memberId: 'h1' };
-	await service.dispatch({ type: 'member.add', actor: human, projectId: 'prj_av', payload: { id: 'h1', name: '你', kind: 'human', role: 'Human' } });
-	await service.dispatch({ type: 'member.add', actor: human, projectId: 'prj_av', payload: { id: 'a1', name: '甲', role: '执行', avatar: { gender: 'female', age: 'youth', race: 'asian' } } });
+	await service.dispatch({ type: 'member.add', actor: human, projectId: 'prj_av', payload: { id: 'h1', name: 'You', kind: 'human', role: 'Human' } });
+	await service.dispatch({ type: 'member.add', actor: human, projectId: 'prj_av', payload: { id: 'a1', name: 'A', role: 'Executor', avatar: { gender: 'female', age: 'youth', race: 'asian' } } });
 	assert.deepEqual(service.state.members.a1.avatar, { gender: 'female', age: 'youth', race: 'asian' });
 	await service.dispatch({ type: 'member.profile.update', actor: human, projectId: 'prj_av', payload: { memberId: 'a1', avatar: { gender: 'male', age: 'old', race: 'white' } } });
 	assert.deepEqual(service.state.members.a1.avatar, { gender: 'male', age: 'old', race: 'white' });
 	await assert.rejects(service.dispatch({ type: 'member.profile.update', actor: human, projectId: 'prj_av', payload: { memberId: 'a1', avatar: { gender: 'male', age: 'old', race: 'white' } } }), /required/);
-	await assert.rejects(service.dispatch({ type: 'member.add', actor: human, projectId: 'prj_av', payload: { id: 'a2', name: '乙', avatar: { age: 'elder' } } }), (error) => error.code === 'E_INVALID_ARGUMENT' || /avatar\.age/.test(error.message));
+	await assert.rejects(service.dispatch({ type: 'member.add', actor: human, projectId: 'prj_av', payload: { id: 'a2', name: 'B', avatar: { age: 'elder' } } }), (error) => error.code === 'E_INVALID_ARGUMENT' || /avatar\.age/.test(error.message));
 	assert.equal(service.state.members.a2, undefined);
 });
 
-/** 假 hash-avatar：形状与真库一致（GENDERS / AGES / RACES / ARTS / GROUPS / svg），svg 回显收到的参数，便于核对。 */
+/** Fake hash-avatar: same shape as the real library (GENDERS / AGES / RACES / ARTS / GROUPS / svg); svg echoes the received arguments for easy verification. */
 const fakeLib = (tag, extra = '') => `const RACES = ['asian', 'white', 'black', 'brown', 'auto', 'elf'${extra}];
 module.exports = { version: 'v1', GENDERS: ['male', 'female', 'neutral'], AGES: ['baby', 'teen', 'youth', 'middle', 'old'], RACES, ARTS: ['flat', 'pixel'],
 	GROUPS: { human: RACES.slice(0, 5), fantasy: RACES.slice(5) },
@@ -91,7 +91,7 @@ module.exports = { version: 'v1', GENDERS: ['male', 'female', 'neutral'], AGES: 
 `;
 const loadFake = (tag, extra) => { const m = { exports: {} }; new Function('module', 'exports', fakeLib(tag, extra))(m, m.exports); return m.exports; };
 
-/** 假 registry（npmmirror / npmjs 同形）：state.versions[v] = 包内文件；state.badIntegrity 给错 integrity；state.down 全回 503。 */
+/** Fake registry (npmmirror / npmjs shape): state.versions[v] = files in the package; state.badIntegrity returns a wrong integrity; state.down makes every request return 503. */
 async function avatarRegistry(state) {
 	const hits = [];
 	let base = '';
@@ -121,21 +121,21 @@ test('options and validation follow the loaded library: new kinds and styles pas
 	useAvatarLib(null);
 	assert.equal(avatarOptions(), BASE_OPTIONS);
 	assert.throws(() => parseAvatar({ race: 'elf' }), /avatar\.race/);
-	assert.equal(renderAvatarSvg('墨渊', {}), null, 'no library yet: the route answers 503 and the client falls back to the initial');
+	assert.equal(renderAvatarSvg('Moyuan', {}), null, 'no library yet: the route answers 503 and the client falls back to the initial');
 	useAvatarLib(loadFake('A'), { version: '1.3.0' });
 	const options = avatarOptions();
 	assert.ok(options.races.includes('elf'));
 	assert.deepEqual(plainGroups(options.groups), { human: ['asian', 'white', 'black', 'brown', 'auto'], fantasy: ['elf'] });
 	assert.deepEqual(parseAvatar({ gender: 'female', race: 'elf', art: 'pixel' }), { gender: 'female', age: 'youth', race: 'elf', art: 'pixel' });
-	assert.throws(() => parseAvatar({ race: 'asain' }), /avatar\.race 只认/);
+	assert.throws(() => parseAvatar({ race: 'asain' }), /avatar\.race only accepts/);
 	assert.throws(() => parseAvatar({ art: 'oil' }), /avatar\.art/);
-	assert.equal(parseTalent('name: 精灵\nrole: 设计\navatar: { gender: female, age: youth, race: elf, art: pixel }\n', 'x').avatar.race, 'elf');
-	// 渲染：参数原样交给库；小图去指纹、去动效，大图都开；写错的按默认；画风只带库认的。
+	assert.equal(parseTalent('name: Elf\nrole: Design\navatar: { gender: female, age: youth, race: elf, art: pixel }\n', 'x').avatar.race, 'elf');
+	// Render: parameters go to the library as-is; small images disable fingerprint/animation, large ones enable both; invalid values fall back to defaults; art passes only values the library accepts.
 	const args = (svg) => JSON.parse(svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('<')));
-	assert.deepEqual(args(renderAvatarSvg('墨渊', { gender: 'male', age: 'middle', race: 'elf', art: 'pixel', size: 64 })), ['墨渊', { gender: 'male', age: 'middle', race: 'elf', art: 'pixel', size: 64, fingerprint: false, animate: false }]);
+	assert.deepEqual(args(renderAvatarSvg('Moyuan', { gender: 'male', age: 'middle', race: 'elf', art: 'pixel', size: 64 })), ['Moyuan', { gender: 'male', age: 'middle', race: 'elf', art: 'pixel', size: 64, fingerprint: false, animate: false }]);
 	assert.deepEqual(args(renderAvatarSvg('', { gender: 'robot', race: 'x', art: 'oil', size: 99999 })), ['?', { ...DEFAULT_AVATAR, size: 1024, fingerprint: true, animate: true }]);
-	assert.throws(() => useAvatarLib({ version: 'v1' }), /缺 svg/);
-	// 没归组的取值（真库 1.3.0 的 any）落进 other。
+	assert.throws(() => useAvatarLib({ version: 'v1' }), /svg\(\) is missing/);
+	// Ungrouped values (any in the real 1.3.0 library) go into other.
 	const lib = loadFake('B', ", 'any'");
 	useAvatarLib({ ...lib, GROUPS: { human: lib.RACES.slice(0, 5), fantasy: ['elf'] } });
 	assert.deepEqual(plainGroups(avatarOptions().groups).other, ['any']);
@@ -150,40 +150,40 @@ test('syncAvatarLib pulls the latest hash-avatar from npm at runtime, verifies t
 	useAvatarLib(null);
 	const first = await syncAvatarLib({ dshHome: home, mirrors: registry.mirrors });
 	assert.deepEqual([first.updated, first.version, first.previous, first.contract], [true, '1.0.0', null, 'v1']);
-	assert.match(renderAvatarSvg('青岚', { size: 64 }), /data-lib="one"/);
+	assert.match(renderAvatarSvg('Qinglan', { size: 64 }), /data-lib="one"/);
 	assert.ok(existsSync(join(avatarLibDir(home), '1.0.0', 'hash-avatar.cjs')));
 	assert.equal(JSON.parse(readFileSync(join(avatarLibDir(home), 'current.json'), 'utf8')).version, '1.0.0');
 	assert.equal((await syncAvatarLib({ dshHome: home, mirrors: registry.mirrors })).updated, false, 'same version: nothing downloaded');
-	// npm 上出了新版：换上，旧目录清掉。
+	// A new version on npm: swap it in and remove the old directory.
 	state.latest = '1.3.0';
 	state.versions['1.3.0'] = { 'src/hash-avatar.js': fakeLib('three', ", 'cat'") };
 	const second = await syncAvatarLib({ dshHome: home, mirrors: registry.mirrors });
 	assert.deepEqual([second.updated, second.version, second.previous], [true, '1.3.0', '1.0.0']);
-	assert.match(renderAvatarSvg('青岚', { size: 64 }), /data-lib="three"/);
+	assert.match(renderAvatarSvg('Qinglan', { size: 64 }), /data-lib="three"/);
 	assert.ok(avatarOptions().races.includes('cat'));
 	assert.deepEqual(readdirSync(avatarLibDir(home)).sort(), ['1.3.0', 'current.json']);
-	// 坏包：integrity 不符、缺文件、不是头像库——都拒绝，当前版本不动。
+	// Bad package: integrity mismatch, missing file, not an avatar library — reject all and leave the current version untouched.
 	state.latest = '1.4.0';
 	state.versions['1.4.0'] = { 'src/hash-avatar.js': fakeLib('four') };
 	state.badIntegrity = true;
 	await assert.rejects(syncAvatarLib({ dshHome: home, mirrors: registry.mirrors }), /integrity/);
 	state.badIntegrity = false;
 	state.versions['1.4.0'] = { 'src/other.js': 'x' };
-	await assert.rejects(syncAvatarLib({ dshHome: home, mirrors: registry.mirrors }), /缺文件/);
+	await assert.rejects(syncAvatarLib({ dshHome: home, mirrors: registry.mirrors }), /Missing file in package/);
 	state.versions['1.4.0'] = { 'src/hash-avatar.js': 'module.exports = { version: "v1" };' };
-	await assert.rejects(syncAvatarLib({ dshHome: home, mirrors: registry.mirrors }), /缺 svg/);
-	assert.match(renderAvatarSvg('青岚', {}), /data-lib="three"/);
+	await assert.rejects(syncAvatarLib({ dshHome: home, mirrors: registry.mirrors }), /svg\(\) is missing/);
+	assert.match(renderAvatarSvg('Qinglan', {}), /data-lib="three"/);
 	assert.deepEqual(readdirSync(avatarLibDir(home)).sort(), ['1.3.0', 'current.json']);
-	// 重启：从本机缓存装上，不联网。
+	// Restart: load from the local cache without network.
 	useAvatarLib(null);
 	const hitsBefore = registry.hits.length;
 	const runtime = startAvatarLib({ dshHome: home, mirrors: registry.mirrors, clock: () => 0, checkEveryMs: 1000 });
-	assert.match(renderAvatarSvg('青岚', {}), /data-lib="three"/);
+	assert.match(renderAvatarSvg('Qinglan', {}), /data-lib="three"/);
 	assert.equal(registry.hits.length, hitsBefore, 'loading the cache does not touch the network');
 	runtime.dispose();
 });
 
-test('头像库首次安装遇到短暂占用只重试落盘，永久失败保留原版本', async (t) => {
+test('avatar library first install retries only the disk write on a brief lock, and a permanent failure keeps the old version', async (t) => {
 	const home = mkdtempSync(join(tmpdir(), 'ai-team-avatar-lock-'));
 	const state = { latest: '1.0.0', versions: { '1.0.0': { 'src/hash-avatar.js': fakeLib('original') }, '1.1.0': { 'src/hash-avatar.js': fakeLib('next') } } };
 	const registry = await avatarRegistry(state);
@@ -210,12 +210,12 @@ test('头像库首次安装遇到短暂占用只重试落盘，永久失败保�
 	});
 	assert.equal((await runtime.ready(5000))?.version, '1.0.0');
 	assert.equal(attempts.length, 4);
-	assert.equal(new Set(attempts).size, 1, '原地重试同一份已校验的包');
+	assert.equal(new Set(attempts).size, 1, 'retry the same verified package in place');
 	assert.equal(registry.hits.filter(url => url.endsWith('.tgz')).length, 1);
 	state.latest = '1.1.0';
 	await assert.rejects(syncAvatarLib(options), /EIO/);
-	assert.equal(attempts.length, 5, '永久错误一次即报');
-	assert.match(renderAvatarSvg('青岚', {}), /data-lib="original"/);
+	assert.equal(attempts.length, 5, 'report a permanent error once');
+	assert.match(renderAvatarSvg('Qinglan', {}), /data-lib="original"/);
 	assert.deepEqual(readdirSync(avatarLibDir(home)).sort(), ['1.0.0', 'current.json']);
 });
 
@@ -229,18 +229,18 @@ test('startAvatarLib: first use waits for the download, later uses only re-check
 	const rows = [];
 	const runtime = startAvatarLib({ dshHome: home, mirrors: registry.mirrors, diag: { append: (row) => rows.push(row) }, clock: () => now, checkEveryMs: 10_000 });
 	assert.deepEqual(rows.map((r) => r.ev), ['avatar.lib.missing']);
-	// 离线：等一次、失败，60 秒内的后续请求直接回 null，不再打网。
+	// Offline: wait once, fail; requests within the next 60 seconds return null without hitting the network.
 	assert.equal(await runtime.ready(5000), null);
 	assert.ok(rows.some((r) => r.ev === 'avatar.lib.sync.fail'));
 	const offlineHits = registry.hits.length;
 	assert.equal(await runtime.ready(5000), null);
 	assert.equal(registry.hits.length, offlineHits);
-	// 恢复联网、过了节流：下载并装上。
+	// Back online and past the throttle: download and install.
 	state.down = false;
 	now = 61_000;
 	assert.equal((await runtime.ready(5000))?.version, '1.3.0');
 	assert.ok(rows.some((r) => r.ev === 'avatar.lib.update' && r.version === '1.3.0'));
-	// 已就绪：节流内不查；过了节流在后台查一次。
+	// Already ready: no check within the throttle; after the throttle, check once in the background.
 	const readyHits = registry.hits.length;
 	await runtime.ready();
 	assert.equal(registry.hits.length, readyHits);
@@ -286,7 +286,7 @@ test('GET /ai-team/api/avatar/meta and avatar.svg: the plugin fetches the librar
 	const base = `http://127.0.0.1:${server.address().port}`;
 	const meta = await (await fetch(`${base}/ai-team/api/avatar/meta?wait=5000`)).json();
 	if (!meta.ready) {
-		// 失败现场随临时目录销毁。仅等异步诊断落盘，不再请求或改变本次响应。
+		// Failure state is destroyed with the temp directory. Only wait for async diagnostics to persist; do not request or change this response.
 		await new Promise(resolve => setTimeout(resolve, 50));
 		const { rows } = await createDiagLogger({ dir: join(root, 'ai-team') }).tail();
 		t.diagnostic(JSON.stringify({ version: meta.version, contract: meta.contract, ready: meta.ready, hits: registry.hits, failures: rows.filter(row => row.ev === 'avatar.lib.sync.fail') }));
@@ -294,11 +294,11 @@ test('GET /ai-team/api/avatar/meta and avatar.svg: the plugin fetches the librar
 	assert.deepEqual([meta.package, meta.version, meta.contract, meta.ready], [AVATAR_PACKAGE, '1.3.0', 'v1', true]);
 	assert.ok(meta.options.races.includes('elf'));
 	assert.deepEqual(meta.options.arts, ['flat', 'pixel']);
-	const r = await fetch(`${base}/ai-team/api/avatar.svg?name=${encodeURIComponent('青岚')}&gender=female&age=youth&race=elf&art=pixel&size=80&v=1.3.0`);
+	const r = await fetch(`${base}/ai-team/api/avatar.svg?name=${encodeURIComponent('Qinglan')}&gender=female&age=youth&race=elf&art=pixel&size=80&v=1.3.0`);
 	assert.equal(r.status, 200);
 	assert.match(r.headers.get('content-type'), /^image\/svg\+xml/);
 	assert.match(r.headers.get('cache-control'), /immutable/);
-	assert.equal(await r.text(), renderAvatarSvg('青岚', { gender: 'female', age: 'youth', race: 'elf', art: 'pixel', size: 80 }));
+	assert.equal(await r.text(), renderAvatarSvg('Qinglan', { gender: 'female', age: 'youth', race: 'elf', art: 'pixel', size: 80 }));
 	useAvatarLib(null);
 	rmSync(join(root, 'ai-team', 'vendor'), { recursive: true, force: true });
 	state.latest = '9.9.9';
@@ -310,29 +310,29 @@ test('client: the picker and image URLs follow the library meta (version in the 
 	const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
 	const between = (tag) => source.slice(source.indexOf(`// <${tag}>`), source.indexOf(`// </${tag}>`));
 	const c = vm.runInNewContext(`${between('member-copy')}\n({ avatarUrl, setAvatarMeta, avatarLabel, avatarPickNext, AVATAR_META })`);
-	assert.equal(c.avatarUrl('墨渊', { gender: 'male', age: 'middle', race: 'elf' }, 24), '/ai-team/api/avatar.svg?name=%E5%A2%A8%E6%B8%8A&gender=male&age=middle&race=asian&size=48', 'before meta: only the base set, no version');
+	assert.equal(c.avatarUrl('Moyuan', { gender: 'male', age: 'middle', race: 'elf' }, 24), '/ai-team/api/avatar.svg?name=Moyuan&gender=male&age=middle&race=asian&size=48', 'before meta: only the base set, no version');
 	c.setAvatarMeta({ version: '1.3.0', options: { genders: ['male', 'female', 'neutral'], ages: ['youth', 'middle'], races: ['asian', 'elf'], groups: { human: ['asian'], fantasy: ['elf'] }, arts: ['flat', 'pixel'] } });
-	assert.equal(c.avatarUrl('墨渊', { gender: 'male', age: 'middle', race: 'elf', art: 'pixel' }, 24), '/ai-team/api/avatar.svg?name=%E5%A2%A8%E6%B8%8A&gender=male&age=middle&race=elf&art=pixel&size=48&v=1.3.0');
-	assert.equal(c.avatarUrl('墨渊', { gender: 'male', age: 'middle', race: 'elf', art: 'flat' }, 24), '/ai-team/api/avatar.svg?name=%E5%A2%A8%E6%B8%8A&gender=male&age=middle&race=elf&size=48&v=1.3.0');
+	assert.equal(c.avatarUrl('Moyuan', { gender: 'male', age: 'middle', race: 'elf', art: 'pixel' }, 24), '/ai-team/api/avatar.svg?name=Moyuan&gender=male&age=middle&race=elf&art=pixel&size=48&v=1.3.0');
+	assert.equal(c.avatarUrl('Moyuan', { gender: 'male', age: 'middle', race: 'elf', art: 'flat' }, 24), '/ai-team/api/avatar.svg?name=Moyuan&gender=male&age=middle&race=elf&size=48&v=1.3.0');
 	assert.deepEqual(JSON.parse(JSON.stringify(c.avatarPickNext({ gender: 'male', art: 'pixel' }, 'art', 'flat'))), { gender: 'male' });
-	const t = (key) => ({ avatar_elf: '精灵', avatar_art_pixel: '像素' })[key] ?? key;
-	assert.deepEqual([c.avatarLabel(t, 'elf'), c.avatarLabel(t, 'pixel', 'avatar_art_'), c.avatarLabel(t, 'capybara2')], ['精灵', '像素', 'capybara2']);
+	const t = (key) => ({ avatar_elf: 'Elf', avatar_art_pixel: 'Pixel' })[key] ?? key;
+	assert.deepEqual([c.avatarLabel(t, 'elf'), c.avatarLabel(t, 'pixel', 'avatar_art_'), c.avatarLabel(t, 'capybara2')], ['Elf', 'Pixel', 'capybara2']);
 });
 
 test('avatarFile writes the face to a stable on-disk SVG that DSH markdown can show through its own /api/file (r41)', (t) => {
-	// r41：DSH 会话 markdown 只直接放行绝对 http(s) 图片，插件路由相对地址被当成文件路径 →「图片无法预览」。
+	// r41: DSH session markdown only allows absolute http(s) images; the plugin route's relative address is treated as a file path -> "image cannot preview".
 	const home = mkdtempSync(join(tmpdir(), 'avatar-file-'));
 	t.after(() => { useAvatarLib(null); rmSync(home, { recursive: true, force: true }); });
 	useAvatarLib(null);
-	assert.equal(avatarFile(home, '墨渊', null), null, 'no library yet: no avatar, the report still shows the name');
+	assert.equal(avatarFile(home, 'Moyuan', null), null, 'no library yet: no avatar, the report still shows the name');
 	useAvatarLib(loadFake('A'), { version: '1.3.0' });
-	const first = avatarFile(home, '墨渊', { gender: 'male', age: 'middle', race: 'asian' });
+	const first = avatarFile(home, 'Moyuan', { gender: 'male', age: 'middle', race: 'asian' });
 	assert.ok(first.startsWith(avatarFileDir(home).split(sep).join('/') + '/') && first.endsWith('.svg'));
 	assert.ok(!first.includes(sep === '/' ? '\0' : sep) && !first.includes('?'), 'forward slashes, no query: DSH treats it as a local file');
 	assert.ok(readFileSync(first, 'utf8').startsWith('<svg'));
-	assert.equal(avatarFile(home, '墨渊', { gender: 'male', age: 'middle', race: 'asian' }), first, 'same name + settings + library version → same file');
-	assert.notEqual(avatarFile(home, '玄策', null), first);
+	assert.equal(avatarFile(home, 'Moyuan', { gender: 'male', age: 'middle', race: 'asian' }), first, 'same name + settings + library version → same file');
+	assert.notEqual(avatarFile(home, 'Xuance', null), first);
 	useAvatarLib(loadFake('A'), { version: '1.4.0' });
-	assert.notEqual(avatarFile(home, '墨渊', { gender: 'male', age: 'middle', race: 'asian' }), first, 'a new library version never rewrites a file old messages point at');
+	assert.notEqual(avatarFile(home, 'Moyuan', { gender: 'male', age: 'middle', race: 'asian' }), first, 'a new library version never rewrites a file old messages point at');
 	assert.equal(readdirSync(avatarFileDir(home)).filter((name) => name.endsWith('.tmp')).length, 0);
 });

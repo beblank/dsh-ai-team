@@ -25,19 +25,19 @@ test('host skills are scoped to the member workspace and survive saving as a tal
 		if (oldProfile === undefined) delete process.env.DSH_PROFILE; else process.env.DSH_PROFILE = oldProfile;
 		await rm(home, { recursive: true, force: true });
 	});
-	// 工作目录覆盖存于旧成员账本，复用真实的回放和 HTTP 路由。
+	// Workspace overrides live in the legacy member ledger; reuse real replay and HTTP routes.
 	const runtime = await ProjectRuntime.open({ rootDir: join(home, 'ai-team', 'skill-test'), workspacePath: projectDir });
 	try {
 		await runtime.ledger.append({
 			type: 'project/member-added', projectId: 'prj_main', actor: { kind: 'human', memberId: 'mem_human' },
-			payload: { memberId: 'mem_local', name: '执行', kind: 'agent', talent: 'executor', workspace: memberDir, skills: ['delivery-checklist'] },
+			payload: { memberId: 'mem_local', name: 'Executor', kind: 'agent', talent: 'executor', workspace: memberDir, skills: ['delivery-checklist'] },
 		});
 	} finally {
 		runtime.close();
 	}
-	const globalSkill = { name: 'personal-pack', source: 'user-dsh', description: '个人技能包' };
-	const workspaceSkill = { name: 'member-pack', source: 'project-dsh', description: '成员工作区技能包' };
-	const importedSkill = { name: 'imported-pack', source: 'project-dsh', description: '新导入工作区技能包' };
+	const globalSkill = { name: 'personal-pack', source: 'user-dsh', description: 'Personal skill pack' };
+	const workspaceSkill = { name: 'member-pack', source: 'project-dsh', description: 'Member workspace skill pack' };
+	const importedSkill = { name: 'imported-pack', source: 'project-dsh', description: 'Newly imported workspace skill pack' };
 	const catalogCache = new Map();
 	let registryReady = true;
 	let imported = false;
@@ -80,7 +80,7 @@ test('host skills are scoped to the member workspace and survive saving as a tal
 	await new Promise((done) => server.listen(0, '127.0.0.1', done));
 	const origin = `http://127.0.0.1:${server.address().port}`;
 	const endpoint = `${origin}/ai-team/api/host-skills`;
-	assert.equal((await fetch(endpoint)).status, 503, 'registry 未就绪时不可导入');
+	assert.equal((await fetch(endpoint)).status, 503, 'cannot import when the registry is not ready');
 	registryReady = true;
 	assert.equal((await fetch(endpoint, { headers: { origin: 'https://untrusted.example' } })).status, 403);
 	assert.equal((await fetch(`${endpoint}?member=mem_local`)).status, 400);
@@ -92,7 +92,7 @@ test('host skills are scoped to the member workspace and survive saving as a tal
 	});
 	const project = await (await fetch(`${endpoint}?project=prj_main`)).json();
 	assert.equal(project.workspace, projectDir);
-	assert.equal(project.targetRoot, 'project-dsh:' + resolve(projectDir), '导入使用文渊阁的工作目录');
+	assert.equal(project.targetRoot, 'project-dsh:' + resolve(projectDir), 'import uses the Wenyuan Pavilion workspace directory');
 	assert.ok(project.skills.some((skill) => skill.name === 'project-pack'));
 	const memberEndpoint = `${endpoint}?project=prj_main&member=mem_local`;
 	const member = await (await fetch(memberEndpoint)).json();
@@ -102,13 +102,13 @@ test('host skills are scoped to the member workspace and survive saving as a tal
 	assert.ok(member.skills.every((skill) => !['project-pack', 'disabled-pack'].includes(skill.name)));
 	imported = true;
 	assert.deepEqual(await (await fetch(memberEndpoint)).json(), member);
-	assert.equal(invalidations, 0, '普通读取保留 DSH 缓存');
+	assert.equal(invalidations, 0, 'ordinary reads keep the DSH cache');
 	const refreshed = await (await fetch(`${memberEndpoint}&refresh=1`)).json();
 	assert.ok(refreshed.skills.some((skill) => skill.name === importedSkill.name));
 	assert.equal(invalidations, 1);
 	const folder = [
 		{ path: 'outer/SKILL.md', contentBase64: Buffer.from('---\nname: direct-import\ndescription: A project skill\n---\nRead references/guide.md.\n').toString('base64') },
-		{ path: 'outer/references/guide.md', contentBase64: Buffer.from('中文参考文档').toString('base64') },
+		{ path: 'outer/references/guide.md', contentBase64: Buffer.from('Chinese reference document').toString('base64') },
 	];
 	const upload = (files, requestOrigin = origin) => fetch(memberEndpoint, {
 		method: 'POST', headers: { origin: requestOrigin, 'content-type': 'application/json' },
@@ -123,7 +123,7 @@ test('host skills are scoped to the member workspace and survive saving as a tal
 	assert.deepEqual(savedPack.skill, { name: 'direct-import', description: 'A project skill', source: 'project-dsh' });
 	const workspaceSkills = join(memberDir, '.dsh', 'skills');
 	assert.deepEqual(await readdir(workspaceSkills), ['direct-import']);
-	assert.equal(await readFile(join(workspaceSkills, 'direct-import', 'references', 'guide.md'), 'utf8'), '中文参考文档');
+	assert.equal(await readFile(join(workspaceSkills, 'direct-import', 'references', 'guide.md'), 'utf8'), 'Chinese reference document');
 	assert.ok((await (await fetch(memberEndpoint)).json()).skills.some((skill) => skill.name === savedPack.skill.name));
 	assert.ok(!(await (await fetch(endpoint)).json()).skills.some((skill) => skill.name === savedPack.skill.name));
 	assert.ok(!(await (await fetch(endpoint + '?project=prj_main')).json()).skills.some((skill) => skill.name === savedPack.skill.name));
@@ -137,7 +137,7 @@ test('host skills are scoped to the member workspace and survive saving as a tal
 	assert.deepEqual(draft.draft.skills, [
 		{ name: 'delivery-checklist', found: true }, { name: workspaceSkill.name, found: true, host: true },
 	]);
-	const savedResponse = await post('/talents', { id: 'pack-user', name: '技能包成员', role: '执行', skills: [workspaceSkill.name] });
+	const savedResponse = await post('/talents', { id: 'pack-user', name: 'Skill pack member', role: 'Executor', skills: [workspaceSkill.name] });
 	assert.equal(savedResponse.status, 200, await savedResponse.clone().text());
 	const saved = await savedResponse.json();
 	assert.deepEqual(saved.talent.skills, [workspaceSkill.name]);

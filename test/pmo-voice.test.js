@@ -13,7 +13,7 @@ import { fold } from '../lib/ledger/fold.js';
 // Core model: the PMO is the team's single voice to Human in the Main stream —
 // it answers chat directly, announces the tasks it opens, and reports results
 // back when a wave is done. Before this, members had no way to post to the Main
-// stream at all, so "在吗" was forced into a Task and finished work never came
+// stream at all, so "Are you there?" was forced into a Task and finished work never came
 // back to the conversation (r08: Human only saw their own message).
 
 const human = { kind: 'human', memberId: 'h1' };
@@ -24,8 +24,8 @@ async function withTeam(run) {
 	const service = new TeamService({ ledger });
 	try {
 		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'h1', name: 'Human', kind: 'human' } });
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'lead', name: '墨渊', kind: 'agent' } });
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'coder', name: '玄策', kind: 'agent' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'lead', name: 'Moyuan', kind: 'agent' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'coder', name: 'Xuance', kind: 'agent' } });
 		await service.dispatch({ type: 'member.bind', actor: human, payload: { memberId: 'lead', sessionId: 's-lead' } });
 		await service.dispatch({ type: 'member.bind', actor: human, payload: { memberId: 'coder', sessionId: 's-coder' } });
 		await service.dispatch({ type: 'project.create', actor: human, payload: { workspacePath: process.cwd(), name: 'V', ownerId: 'lead' } });
@@ -40,14 +40,14 @@ async function withTeam(run) {
 
 test('only the PMO speaks in the Main stream, as a milestone that never reads as a Human instruction', async () => {
 	await withTeam(async ({ service, tool, as }) => {
-		const said = await tool.execute({ action: 'say', body: '在的，有什么需要？' }, as('s-lead'));
+		const said = await tool.execute({ action: 'say', body: 'Yes, what do you need?' }, as('s-lead'));
 		assert.equal(said.ok, true);
 		const entry = service.state.stream.at(-1);
 		assert.equal(entry.authorId, 'lead');
 		assert.equal(entry.kind, 'milestone');
-		assert.equal(entry.body, '在的，有什么需要？');
+		assert.equal(entry.body, 'Yes, what do you need?');
 
-		const denied = await tool.execute({ action: 'say', body: '我也来说两句' }, as('s-coder'));
+		const denied = await tool.execute({ action: 'say', body: 'Let me say a few words too' }, as('s-coder'));
 		assert.equal(denied.ok, false);
 		assert.equal(denied.error.code, 'E_UNAUTHORIZED');
 
@@ -57,40 +57,40 @@ test('only the PMO speaks in the Main stream, as a milestone that never reads as
 	});
 });
 
-test('执行清单期间允许重取原交办回执，拒绝无法建卡的新交办，收尾后再发送可开新清单', async () => {
+test('while executing the checklist, re-fetching the original dispatch receipt is allowed, a new dispatch that cannot create a card is rejected, and after closing out another send can open a new checklist', async () => {
 	await withTeam(async ({service}) => {
 		const command = (type, payload, correlationId) => service.dispatch({type, projectId:'prj_v', actor:human, payload, correlationId});
-		const dispatch = key => command('stream.post', {body:'新任务：核验订单'}, key);
+		const dispatch = key => command('stream.post', {body:'New task: verify orders'}, key);
 		const sent = await dispatch('quick-first');
-		const plan = await command('project.plan', {goals:[{title:'订单',steps:[{title:'复核',assigneeId:'coder',resultDefinition:'完成核对'}]}]});
+		const plan = await command('project.plan', {goals:[{title:'Order',steps:[{title:'Review',assigneeId:'coder',resultDefinition:'Complete verification'}]}]});
 		assert.equal(service.bootstrap('prj_v').planOptions.active, true);
 		assert.deepEqual(await dispatch('quick-first'), sent);
 		await assert.rejects(dispatch('quick-second'), {code:'E_TASK_BLOCKED'});
 		assert.equal(service.state.stream.length, 1);
-		await command('stream.post', {body:'请补充中文样例'});
+		await command('stream.post', {body:'Please add a Chinese sample'});
 		assert.equal(service.state.goalPlanLocked, true);
 		const [task] = plan.tasks;
-		await command('task.cancel', {taskId:task.id, expectedRevision:task.revision, note:'本轮已结束'});
+		await command('task.cancel', {taskId:task.id, expectedRevision:task.revision, note:'This round is over'});
 		assert.equal(service.bootstrap('prj_v').planOptions.active, false);
 		await dispatch('quick-second');
 		assert.equal(service.state.goalPlanLocked, false);
 	});
 });
 
-test('开工整批列目标，验收前不越过焦点，返工与重放按原卡保留进度', async () => {
+test('kickoff lists all goals in one batch, focus is not bypassed before acceptance, and rework and replay keep progress on the original card', async () => {
 	await withTeam(async ({ service, tool, as }) => {
 		const projectId = 'prj_v';
 		const command = (type, payload) => service.dispatch({ type, projectId, actor: human, payload });
 		const lead = args => tool.execute(args, as('s-lead'));
 		const worker = args => tool.execute(args, as('s-coder'));
-		const step = title => ({ title, assigneeId: 'coder', resultDefinition: '可核实的' + title });
+		const step = title => ({ title, assigneeId: 'coder', resultDefinition: 'Verifiable ' + title });
 		const plan = { action: 'plan', goals: [
-			{ title: '抽样', steps: [step('列出处'), step('核数量')] },
-			{ title: '复核', steps: [step('交报告')] },
+			{ title: 'Sampling', steps: [step('List sources'), step('Check counts')] },
+			{ title: 'Review', steps: [step('Submit report')] },
 		] };
 		await command('project.pmo.update', { pmoAuto: false });
-		await command('stream.post', { body: '先抽样再复核' });
-		assert.equal((await lead({ action: 'create', ...step('绕过计划') })).error.code, 'E_INVALID_STATE');
+		await command('stream.post', { body: 'First sample, then review' });
+		assert.equal((await lead({ action: 'create', ...step('Bypass the plan') })).error.code, 'E_INVALID_STATE');
 		assert.equal((await worker(plan)).error.code, 'E_UNAUTHORIZED');
 		const bad = structuredClone(plan);
 		bad.goals[1].steps[0].assigneeId = 'missing';
@@ -107,27 +107,27 @@ test('开工整批列目标，验收前不越过焦点，返工与重放按原�
 		assert.ok(wakes.length && wakes.every(wake => wake.taskId === one.id));
 		const progress = () => service.bootstrap(projectId).goalProgress;
 		assert.equal(progress().focus, one.id);
-		const pmoAdvice = { text: '核对原始样本。', why: '清单缺少出处。', revision: 1, basedOn: service.state.lastSeq };
+		const pmoAdvice = { text: 'Verify the original sample.', why: 'The checklist is missing sources.', revision: 1, basedOn: service.state.lastSeq };
 		await service.recordWake('coder', { ok: false, taskId: one.id, reason: 'task_assigned', pmoAdvice });
 		assert.equal(progress().goals[0].advice, undefined);
 		await service.recordWake('coder', { ok: true, taskId: one.id, reason: 'task_assigned', pmoAdvice });
 		assert.equal(fold(service.ledger.events).pmoAdvice.text, pmoAdvice.text);
 		assert.equal(progress().goals[0].advice.why, pmoAdvice.why);
 		assert.equal(progress().goals[1].blocker.detail, 2);
-		assert.equal((await lead({ action: 'create', ...step('旁支') })).error.code, 'E_TASK_BLOCKED');
+		assert.equal((await lead({ action: 'create', ...step('Side branch') })).error.code, 'E_TASK_BLOCKED');
 		assert.equal((await worker({ action: 'claim', taskId: two.id, expectedRevision: 1 })).error.code, 'E_TASK_BLOCKED');
-		const idleTeam = { ...service.state, members: { ...service.state.members, spare: { id: 'spare', kind: 'agent', role: '开发' } } };
+		const idleTeam = { ...service.state, members: { ...service.state.members, spare: { id: 'spare', kind: 'agent', role: 'Engineer' } } };
 		assert.equal(planIdleStaffing(idleTeam, { now: Date.now(), inTurn: () => false }), null);
 		for (const task of [one, two, three]) {
 			const taskId = task.id;
 			const claimed = await worker({ action: 'claim', taskId, expectedRevision: 1 });
 			if (task === one) assert.equal(progress().goals[0].advice.text, pmoAdvice.text);
-			const submit = expectedRevision => worker({ action: 'submit', taskId, expectedRevision, summary: '完成', evidence: ['proof.txt'] });
+			const submit = expectedRevision => worker({ action: 'submit', taskId, expectedRevision, summary: 'Done', evidence: ['proof.txt'] });
 			let submitted = await submit(claimed.task.revision);
 			assert.equal(progress().focus, taskId);
 			if (task === one) {
-				const changes = await command('task.request_changes', { taskId, expectedRevision: submitted.task.revision, note: '缺第一条出处' });
-				assert.equal(progress().goals[0].blocker.detail, '缺第一条出处');
+				const changes = await command('task.request_changes', { taskId, expectedRevision: submitted.task.revision, note: 'Missing source for item 1' });
+				assert.equal(progress().goals[0].blocker.detail, 'Missing source for item 1');
 				assert.equal(progress().goals[0].advice, undefined);
 				submitted = await submit(changes.task.revision);
 			}
@@ -144,26 +144,26 @@ test('开工整批列目标，验收前不越过焦点，返工与重放按原�
 		await command('project.pmo.update', { pmoAuto: true });
 		const event = { type: 'task/accepted', payload: { taskId: three.id }, seq: service.state.lastSeq };
 		const report = planWakes(service.state, { event }).find(wake => wake.reason === 'wave_done');
-		assert.match(report.prompt, /逐项汇报.*不要续开/);
+		assert.match(report.prompt, /Report each item in the goal list.*Do not start new tasks/);
 		assert.equal((await service.pmoGate(projectId)).admitted, false);
 		assert.equal((await lead(plan)).error.code, 'E_TASK_BLOCKED');
-		assert.equal((await lead({ action: 'create', ...step('自发续开') })).error.code, 'E_TASK_BLOCKED');
-		await command('stream.post', { body: '再抽一组' });
-		assert.equal((await lead({ action: 'create', ...step('跳过第二轮清单') })).error.code, 'E_INVALID_STATE');
+		assert.equal((await lead({ action: 'create', ...step('Self-started continuation') })).error.code, 'E_TASK_BLOCKED');
+		await command('stream.post', { body: 'Sample another group' });
+		assert.equal((await lead({ action: 'create', ...step('Skip the second-round checklist') })).error.code, 'E_INVALID_STATE');
 		assert.equal((await lead(plan)).ok, true);
 		assert.equal(progress().goals.length, 4);
 	});
 });
 
-test('目标编排按全局序号并行开工，显式前置验收即解锁，省略前置汇合全部分支', async () => {
+test('goal planning starts in parallel by global step index, explicit prerequisites unlock on acceptance, and omitted prerequisites merge all branches', async () => {
 	await withTeam(async ({service, tool, as}) => {
 		const command = (type, payload, actor = human) => service.dispatch({type, projectId:'prj_v', actor, payload});
-		await command('member.add', {id:'writer', name:'文案', kind:'agent'});
-		const step = (title, assigneeId, after) => ({title, assigneeId, after, writeScopes:[title], resultDefinition:'交付'+title});
+		await command('member.add', {id:'writer', name:'Copywriter', kind:'agent'});
+		const step = (title, assigneeId, after) => ({title, assigneeId, after, writeScopes:[title], resultDefinition:'Deliver '+title});
 		const before = service.ledger.events.length;
 		const result = await tool.execute({action:'plan', goals:[
-			{title:'开发', steps:[step('接口','coder'), step('文档','writer',[])]},
-			{title:'验证', steps:[step('接口测试','lead',[1,1]), step('联调','coder'), step('交付','lead')]},
+			{title:'Development', steps:[step('API','coder'), step('Documentation','writer',[])]},
+			{title:'Verification', steps:[step('API tests','lead',[1,1]), step('Integration','coder'), step('Delivery','lead')]},
 		]}, as('s-lead'));
 		assert.equal(result.ok, true, JSON.stringify(result));
 		assert.equal(service.ledger.events.length, before + 1);
@@ -173,7 +173,7 @@ test('目标编排按全局序号并行开工，显式前置验收即解锁，�
 		assert.deepEqual(wakes.map(wake => wake.taskId), [api.id,docs.id]);
 		const act = (action, task, memberId) => command('task.'+action, {
 			taskId:task.id, expectedRevision:service.state.tasks[task.id].revision,
-			summary:'提交', evidence:['result.md'], note:'验收',
+			summary:'Submit', evidence:['result.md'], note:'Acceptance',
 		}, memberId ? {kind:'agent', memberId} : human);
 		await Promise.all([act('claim',api,'coder'), act('claim',docs,'writer')]);
 		await act('submit',api,'coder');
@@ -191,64 +191,64 @@ test('目标编排按全局序号并行开工，显式前置验收即解锁，�
 	});
 });
 
-test('编排拒绝非法前置且整批不落账，同人和写入冲突只等待实际相关的分支', async () => {
+test('planning rejects invalid prerequisites without recording the batch, and same-person and write conflicts wait only on actually related branches', async () => {
 	await withTeam(async ({service}) => {
 		const command = (type, payload) => service.dispatch({type, projectId:'prj_v', actor:human, payload});
 		for (const id of ['web','api']) await command('member.add',{id,name:id,kind:'agent'});
 		const step = (title, assigneeId, scope, after) => ({title, assigneeId, writeScopes:[scope], resultDefinition:title, after});
-		const plan = steps => command('project.plan', {goals:[{title:'功能联调', steps}]});
-		const one = step('准备接口','coder','src/api/**');
+		const plan = steps => command('project.plan', {goals:[{title:'Feature integration', steps}]});
+		const one = step('Prepare the API','coder','src/api/**');
 		const before = service.ledger.events.length;
 		for (const invalid of [null, '1', 1, [0], [-1], [1.5], ['1'], [2], [1,3]]) {
-			await assert.rejects(plan([one, step('页面','web','web/',invalid)]), {code:'E_INVALID_ARGUMENT'});
+			await assert.rejects(plan([one, step('Page','web','web/',invalid)]), {code:'E_INVALID_ARGUMENT'});
 		}
 		assert.equal(service.ledger.events.length, before);
 		assert.deepEqual(service.state.tasks,{});
-		const {tasks} = await plan([one, step('页面','web','web/',[]), step('补全接口','api','SRC/API/user.js',[]),
-			step('更新说明','coder','README.md',[]), step('串联','lead','web/app.js',[3]),
-			step('核对','lead','checks',[]), step('验收','coder','test')]);
+		const {tasks} = await plan([one, step('Page','web','web/',[]), step('Complete the API','api','SRC/API/user.js',[]),
+			step('Update docs','coder','README.md',[]), step('Wire up','lead','web/app.js',[3]),
+			step('Verify','lead','checks',[]), step('Acceptance','coder','test')]);
 		const [a,b,c,d,e,f] = tasks;
 		assert.deepEqual(tasks.map(task=>task.blockedBy), [[],[],[a.id],[a.id],[b.id,c.id],[e.id],[d.id,f.id]]);
 	});
 });
 
-test('编排先检查规模与在岗状态，提交过大的流程或失效预览不留半条路径', async t => {
+test('planning checks size and active status first; an oversized flow or an invalid preview leaves no partial path', async t => {
 	await withTeam(async ({service})=>{
 		const command = (type,payload) => service.dispatch({type,projectId:'prj_v',actor:human,payload});
 		const options = () => service.bootstrap('prj_v').planOptions;
-		const plan = steps => command('project.plan',{goals:[{title:'可验收的目标',steps}]});
-		const step = {title:'记录复现步骤',assigneeId:'coder',resultDefinition:'给出操作和预期结果'};
+		const plan = steps => command('project.plan',{goals:[{title:'A verifiable goal',steps}]});
+		const step = {title:'Record reproduction steps',assigneeId:'coder',resultDefinition:'Give the operation and expected result'};
 		const { limits, assignees } = options();
 		assert.deepEqual(assignees,['lead','coder']);
 		const seq = service.state.lastSeq;
-		await assert.rejects(plan(Array(limits.steps+1).fill(step)), /拆分流程/);
-		await assert.rejects(plan(Array.from({length:8},(_,i)=>({...step,title:'步骤'+i,resultDefinition:'验'.repeat(limits.result)}))), /拆分流程/);
-		// 来源引用在请求里只出现一次，但会随每张卡落盘。整批超限时不应进入逐卡暂存。
+		await assert.rejects(plan(Array(limits.steps+1).fill(step)), /split the flow/);
+		await assert.rejects(plan(Array.from({length:8},(_,i)=>({...step,title:'Step '+i,resultDefinition:'🎯'.repeat(limits.result)}))), /split the flow/);
+		// The origin reference appears once in the request but is persisted with every card. An oversized batch must not enter per-card staging.
 		const create = t.mock.method(TeamService.prototype, 'createTask');
-		const goals = [{ title:'复验', steps:[step,{...step,title:'验证修复'}] }];
+		const goals = [{ title:'Re-verify', steps:[step,{...step,title:'Verify the fix'}] }];
 		const originRefs = ['evt_' + 'a'.repeat(limits.bytes / 2)];
-		await assert.rejects(command('project.plan',{goals,originRefs}), /拆分流程/);
+		await assert.rejects(command('project.plan',{goals,originRefs}), /split the flow/);
 		assert.equal(create.mock.callCount(),0);
 		assert.deepEqual(service.state.tasks,{});
 		assert.equal(service.state.lastSeq,seq);
-		await command('member.fail',{memberId:'coder',reason:'模型不可用'});
+		await command('member.fail',{memberId:'coder',reason:'Model unavailable'});
 		assert.deepEqual(options().assignees,['lead']);
-		await assert.rejects(plan([{...step,assigneeId:'lead'},step]), /暂不可用/);
+		await assert.rejects(plan([{...step,assigneeId:'lead'},step]), /unavailable/);
 		assert.equal(service.state.lastSeq,seq+1);
 		assert.deepEqual(service.state.tasks,{});
 	});
 });
 
-test('工作台手动编排只唤醒当前执行人，跨成员返工复验后再交接，重放保持收尾', async () => {
+test('manual workbench orchestration wakes only the current executor, cross-member rework is re-verified before handoff, and replay keeps the wrap-up', async () => {
 	await withTeam(async ({ service, tool, as }) => {
 		const projectId = 'prj_v';
 		const command = (type, payload) => service.dispatch({ type, projectId, actor: human, payload });
-		await command('member.add', { id: 'qa', name: '白砚', role: '验收', kind: 'agent' });
+		await command('member.add', { id: 'qa', name: 'Baiyan', role: 'QA Acceptor', kind: 'agent' });
 		await command('member.bind', { memberId: 'qa', sessionId: 's-qa' });
-		const steps = ['复现注册失败', '修复并测试', '汇总结果'].map((title, i) => ({
+		const steps = ['Reproduce registration failure', 'Fix and test', 'Summarize results'].map((title, i) => ({
 			title, resultDefinition: title, assigneeId: i === 1 ? 'coder' : 'lead',
 		}));
-		const plan = () => command('project.plan', { goals: [{ title: '注册', steps }] });
+		const plan = () => command('project.plan', { goals: [{ title: 'Registration', steps }] });
 		const { tasks } = await plan();
 		const seq = service.state.lastSeq;
 		await assert.rejects(plan, { code: 'E_CONFLICT' });
@@ -289,7 +289,7 @@ test('工作台手动编排只唤醒当前执行人，跨成员返工复验后�
 			assert.equal(queued('pmo_dispatch'), false);
 			await submit();
 			if (assigneeId === 'coder') {
-				await act('qa', 'requestChanges', { note: '补回归用例' });
+				await act('qa', 'requestChanges', { note: 'Add regression tests' });
 				assert.equal(queued('review_requested', 'qa'), false);
 				assert.deepEqual(wakes(), [['changes_requested', 'coder', taskId]]);
 				assert.deepEqual(dispatchable(), []);
@@ -297,7 +297,7 @@ test('工作台手动编排只唤醒当前执行人，跨成员返工复验后�
 				await submit();
 				assert.equal(queued('changes_requested'), false);
 			}
-			await act('qa', 'accept', { note: '复核通过' });
+			await act('qa', 'accept', { note: 'Review passed' });
 			assert.equal(progress().focus, tasks[i + 1]?.id ?? null);
 			const expected = i === tasks.length - 1 ? [['wave_done', 'lead', taskId]] : [];
 			assert.deepEqual(wakes(), expected);
@@ -314,8 +314,8 @@ test('工作台手动编排只唤醒当前执行人，跨成员返工复验后�
 
 test('say attaches only real task ids as cards', async () => {
 	await withTeam(async ({ service, tool, as }) => {
-		const created = await tool.execute({ action: 'create', title: '3 种排序', resultDefinition: 'node test.js 全部通过', ownerId: 'coder' }, as('s-lead'));
-		const said = await tool.execute({ action: 'say', body: '已安排玄策实现', taskIds: [created.task.id, 'tsk_missing', created.task.id] }, as('s-lead'));
+		const created = await tool.execute({ action: 'create', title: '3 sorting algorithms', resultDefinition: 'node test.js all pass', ownerId: 'coder' }, as('s-lead'));
+		const said = await tool.execute({ action: 'say', body: 'Assigned Xuance to implement', taskIds: [created.task.id, 'tsk_missing', created.task.id] }, as('s-lead'));
 		assert.equal(said.ok, true);
 		assert.deepEqual(service.state.stream.at(-1).taskIds, [created.task.id]);
 	});
@@ -338,48 +338,48 @@ test('the last acceptance on the board wakes the PMO to report back; earlier one
 		assert.equal(report?.memberId, 'lead');
 		const prompt = describeWake(report, service.state);
 		assert.match(prompt, /action=say/);
-		// il2c 11-16：旧提示词「只汇报，不要在本回合续开新任务」+ wave_done 消耗新进展 = 看板空转 7 小时。
-		// 自动推进开启时，汇报完在同一回合判断下一步（预算由建卡门禁把关）。
-		assert.match(prompt, /同一回合里接着判断下一步/);
-		assert.match(prompt, /不要把下一步推迟到某个时间点或等 Human 说「继续」/);
-		assert.doesNotMatch(prompt, /不要在本回合续开新任务/);
-		// 自动推进关闭：只汇报并写明建议，由 Human 决定。
+		// il2c 11-16: the old prompt "only report; do not start new tasks this turn" plus wave_done consuming new progress = the board idled for 7 hours.
+		// With auto-advance on, decide the next step in the same turn after reporting (the card-creation gate enforces the budget).
+		assert.match(prompt, /decide the next step in the same turn/);
+		assert.match(prompt, /do not postpone the next step to a future time or wait for the Human to say "continue"/);
+		assert.doesNotMatch(prompt, /Do not start new tasks this turn/);
+		// Auto-advance off: only report and state the recommendation, leaving the decision to the Human.
 		await service.dispatch({ type: 'project.pmo.update', actor: human, projectId: 'prj_v', payload: { projectId: 'prj_v', pmoAuto: false } });
 		const replanned = planWakes(service.state, { event: { type: 'task/accepted', payload: { taskId: second.task.id }, seq: service.state.lastSeq } }, {});
 		const manual = describeWake(replanned.find((plan) => plan.reason === 'wave_done'), service.state);
-		assert.match(manual, /PMO 自动推进已关闭/);
-		assert.doesNotMatch(manual, /同一回合里接着判断下一步/);
+		assert.match(manual, /PMO auto-advance is off/);
+		assert.doesNotMatch(manual, /decide the next step in the same turn/);
 	});
 });
 
 test('a Human message no longer forces a Task: the PMO decides between answering and opening cards', async () => {
 	await withTeam(async ({ service }) => {
-		const posted = await service.dispatch({ type: 'stream.post', actor: human, payload: { body: '在吗' } });
+		const posted = await service.dispatch({ type: 'stream.post', actor: human, payload: { body: 'Are you there?' } });
 		const plans = planWakes(service.state, { event: { type: 'stream/posted', payload: posted.entry, seq: posted.entry.seq } }, {});
 		const wake = plans.find((plan) => plan.reason === 'human_message');
 		assert.equal(wake.memberId, 'lead');
 		const prompt = wake.prompt ?? describeWake(wake, service.state);
-		assert.doesNotMatch(prompt, /必须.*创建至少一个 Task/);
-		assert.match(prompt, /不建卡/);
+		assert.doesNotMatch(prompt, /must.*create at least one Task/);
+		assert.match(prompt, /do not create cards/);
 		assert.match(prompt, /action=say/);
 	});
 });
 
 test('a member Human @-mentioned answers that mention once in the Main stream, then the floor returns to the PMO (il2c 11-17 21:44)', async () => {
-	// il2c 11-17 21:44：Human「@tony老师 hi」，tony 老师被直接叫醒，可 say 被拒，只能请墨渊代发。
+	// il2c 11-17 21:44: the Human sent "@Teacher Tony hi"; Teacher Tony was woken directly, but say was rejected, so Moyuan had to post on its behalf.
 	await withTeam(async ({ service, tool, as }) => {
-		await service.dispatch({ type: 'stream.post', actor: human, projectId: 'prj_v', payload: { body: '@玄策 hi，进度如何？' } });
-		const answered = await tool.execute({ action: 'say', body: '在推 #3，今晚交单。' }, as('s-coder'));
+		await service.dispatch({ type: 'stream.post', actor: human, projectId: 'prj_v', payload: { body: '@Xuance hi, how is progress?' } });
+		const answered = await tool.execute({ action: 'say', body: 'Working on #3, submitting tonight.' }, as('s-coder'));
 		assert.equal(answered.ok, true);
 		assert.deepEqual([service.state.stream.at(-1).authorId, service.state.stream.at(-1).kind], ['coder', 'milestone']);
-		const again = await tool.execute({ action: 'say', body: '再补一句' }, as('s-coder'));
+		const again = await tool.execute({ action: 'say', body: 'One more point' }, as('s-coder'));
 		assert.equal(again.ok, false);
 		assert.match(again.error.message, /@-mentioned/);
-		// 下一次点名再换一次发言；没被点名的普通 Human 消息不给发言权。
-		await service.dispatch({ type: 'stream.post', actor: human, projectId: 'prj_v', payload: { body: '大家辛苦' } });
-		assert.equal((await tool.execute({ action: 'say', body: '不客气' }, as('s-coder'))).ok, false);
-		await service.dispatch({ type: 'stream.post', actor: human, projectId: 'prj_v', payload: { body: '@玄策 再确认下' } });
-		assert.equal((await tool.execute({ action: 'say', body: '确认，今晚交单。' }, as('s-coder'))).ok, true);
-		assert.equal((await tool.execute({ action: 'say', body: '照常发言' }, as('s-lead'))).ok, true);
+		// The next mention grants one more reply; ordinary Human messages without a mention grant no speaking right.
+		await service.dispatch({ type: 'stream.post', actor: human, projectId: 'prj_v', payload: { body: 'Thanks everyone' } });
+		assert.equal((await tool.execute({ action: 'say', body: 'You are welcome' }, as('s-coder'))).ok, false);
+		await service.dispatch({ type: 'stream.post', actor: human, projectId: 'prj_v', payload: { body: '@Xuance please confirm again' } });
+		assert.equal((await tool.execute({ action: 'say', body: 'Confirmed, submitting tonight.' }, as('s-coder'))).ok, true);
+		assert.equal((await tool.execute({ action: 'say', body: 'Speaking as usual' }, as('s-lead'))).ok, true);
 	});
 });

@@ -1,14 +1,14 @@
 ---
 name: scriptwriting
-description: 脚本文案：
-whenToUse: 写视频脚本与解说词之前加载。
+description: "Script writing:"
+whenToUse: "Load before writing a video script or narration."
 ---
 
-脚本文案：
+Script writing:
 
-- 开头 3 秒给钩子，留住观众；
-- 一条主线，每段一个点，信息密度适中；
-- 口语化、可朗读，配合画面不啰嗦；
-- 给镜头和字幕留提示。
+- Hook the audience in the first 3 seconds.
+- One through-line, one point per segment, moderate information density.
+- Conversational and readable aloud, aligned with visuals without rambling.
+- Leave cues for camera and captions.
 
-产出：分段脚本（解说词 + 画面/字幕提示）。
+Deliverables: a segmented script (narration + visual/caption cues).

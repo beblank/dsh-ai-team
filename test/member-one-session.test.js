@@ -7,9 +7,9 @@ import { openLedger } from '../lib/ledger/writer.js';
 import { TeamService } from '../lib/host/service.js';
 import { FAILURE_CATEGORY } from '../lib/runtime/failure-policy.js';
 
-// 一个成员一个会话（官方契约：可续接子智能体只在首次 startActivation 创建，之后一律
-// subagents.sendMessage，离线由宿主冷恢复）。原会话续接不上时插件不新建子智能体，
-// 而是把成员记为 failed、给 Human 一条决策项（host.test 覆盖「不新建」那一半）。
+// One session per member (official contract: a resumable subagent is created only at the first startActivation; afterwards always
+// subagents.sendMessage; offline recovery is cold-started by the host). When the original session cannot resume, the plugin does not create a new subagent,
+// but marks the member failed and gives the Human a decision item (host.test covers the "does not create" half).
 
 const human = { kind: 'human', memberId: 'h1' };
 
@@ -20,7 +20,7 @@ test('an unresumable session stops the member and asks Human; rebinding keeps th
 	const service = new TeamService({ ledger });
 	try {
 		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'h1', name: 'Human', kind: 'human' } });
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: '玄策', kind: 'agent' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: 'Xuance', kind: 'agent' } });
 		await service.dispatch({ type: 'project.create', actor: human, payload: { workspacePath: process.cwd(), name: 'S', ownerId: 'a1' } });
 		await service.dispatch({ type: 'member.bind', actor: human, payload: { memberId: 'a1', sessionId: 's-1' } });
 
@@ -31,11 +31,11 @@ test('an unresumable session stops the member and asks Human; rebinding keeps th
 		assert.equal(result.inboxItem.ref.kind, 'member_failure');
 		assert.equal(result.inboxItem.ref.category, 'session');
 
-		// 同一失败不重复刷决策项。
+		// The same failure does not spam decision items.
 		const again = await service.recordMemberFailure('a1', { category: 'session', code: 'NOT_RESUMABLE', message: 'not resumable' }, 'prj_s');
 		assert.equal(again.inboxItem, null);
 
-		// Human 选择复用：重新绑定同一会话即回到 running，不产生新会话。
+		// Human chooses to reuse: rebinding the same session returns it to running without creating a new session.
 		await service.dispatch({ type: 'member.bind', actor: human, payload: { memberId: 'a1', sessionId: 's-1' } });
 		assert.equal(service.state.members.a1.status, 'running');
 		assert.equal(service.state.members.a1.sessionId, 's-1');

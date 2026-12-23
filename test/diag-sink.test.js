@@ -1,8 +1,8 @@
 /**
- * 端到端验证 0.4.54：**库模块**的失败（拿不到 diag 实例的那些）是否真的落进诊断日志。
+ * End-to-end verification of 0.4.54: do failures in **library modules** (which cannot get diag instances) really land in the diagnostic log?
  *
- * 之前只单测了共享汇本身（mock sink），没有验证「插件装好 sink 后，一次真实的库失败
- * 会被写成 `.fail` 行并落盘」。这里制造一次 `ProjectRegistry.load` 的损坏路径。
+ * Previously only the shared sink itself was unit-tested (mock sink); we did not verify "after the plugin installs the sink, a real library failure
+ * is written as a `.fail` row and persisted." Here we create a corrupt path for `ProjectRegistry.load`.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,8 +14,8 @@ import { apply } from '../index.js';
 
 test('a corrupt projects.json lands in the diagnostic log as registry.corrupt.fail', async (t) => {
 	const root = await mkdtemp(join(tmpdir(), 'ai-team-diag-'));
-	// 诊断 logger 的写入是串行排队、可能在用例结束后仍在落盘：删除临时目录要允许
-	// 重试，否则会以 ENOTEMPTY 失败（这是夹具清理，不是产品行为）。
+	// Diagnostic logger writes are queued serially and may still be flushing after the test ends: deleting the temp directory must allow
+	// retries; otherwise it fails with ENOTEMPTY (this is fixture cleanup, not product behavior).
 	t.after(async () => {
 		for (let attempt = 0; attempt < 5; attempt += 1) {
 			try { await rm(root, { recursive: true, force: true }); return; } catch { await new Promise((resolve) => setTimeout(resolve, 50)); }
@@ -29,7 +29,7 @@ test('a corrupt projects.json lands in the diagnostic log as registry.corrupt.fa
 		process.env.DSH_HOME = previousHome;
 		process.env.DSH_PROFILE = previousProfile;
 	});
-	// 预置一个损坏的 projects.json：ProjectRegistry.load 会改名保留并 console.error。
+	// Pre-seed a corrupt projects.json: ProjectRegistry.load renames it aside and logs to console.error.
 	const dataDir = join(root, 'ai-team', 'diagtest');
 	await mkdir(dataDir, { recursive: true });
 	await writeFile(join(dataDir, 'projects.json'), '{ this is not json', 'utf8');
@@ -56,7 +56,7 @@ test('a corrupt projects.json lands in the diagnostic log as registry.corrupt.fa
 	const diagDir = join(root, 'diag');
 	let server = null;
 	try {
-		// 静音库模块的 console 输出（我们要验证的是落盘，不是终端）。
+		// Mute library modules' console output (we verify persistence to disk, not the terminal).
 		const realWarn = console.warn;
 		const realError = console.error;
 		console.warn = () => {};
@@ -70,7 +70,7 @@ test('a corrupt projects.json lands in the diagnostic log as registry.corrupt.fa
 		assert.ok(route, 'workbench route must be registered');
 		server = createServer((req, res) => route.handler(req, res));
 		await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-		// 触发一次 bootstrap，确保 boot 已完成、诊断行已排队落盘。
+		// Trigger bootstrap once to ensure boot finished and diagnostic rows are queued for persistence.
 		const { port } = server.address();
 		const response = await fetch(`http://127.0.0.1:${port}/ai-team/api/health`);
 		assert.equal(response.status, 200);
@@ -117,7 +117,7 @@ async function bootRows(t, preset) {
 		console.error = realError;
 	});
 	let disposeEffect = null;
-	// 只有权限与 webServer：没有 tools / systemPrompt / sessions / subagents——受限宿主的形状。
+	// Only permissions and webServer: no tools / systemPrompt / sessions / subagents — the shape of a restricted host.
 	const ctx = {
 		effect(fn) { disposeEffect = fn(); },
 		on() { return () => {}; },
@@ -156,8 +156,8 @@ async function bootRows(t, preset) {
 }
 
 test('a refused host logs boot.refused once, not the capability gaps that follow from it', async (t) => {
-	// il2c 11-16：受限宿主每次加载都记 boot.refused + team.discipline.section.unavailable.fail
-	// + skillopt.skip.fail，后两行是同一原因的派生（42 次/天）。
+	// il2c 11-16: on a restricted host, every load records boot.refused + team.discipline.section.unavailable.fail
+	// + skillopt.skip.fail; the last two rows derive from the same cause (42 times a day).
 	const events = await bootRows(t, 'workspace-write');
 	assert.ok(events.includes('boot.refused'), JSON.stringify(events));
 	assert.equal(events.includes('skillopt.skip.fail'), false, JSON.stringify(events));

@@ -66,12 +66,12 @@ test('host refuses a profile without danger-full-access', async () => {
 test('host mounts the workbench routes on a real default-project ledger', async () => {
 	const routes = [];
 	const memberSessions = new Map();
-	// 激活计数：跨 ctx.get('subagents') 调用共享（每次激活 = 新 childId）。
+	// Activation count: shared across ctx.get('subagents') calls (each activation = a new childId).
 	let activationCounter = 0;
 	const activationSpecs = [];
 	const workspaceAttachments = [];
 	const workspaceDetachments = [];
-	// 下一次 sendMessage 抛出的错误（按序消费）：模拟会话无法续接。
+	// The next sendMessage error to throw (consumed in order): simulates a session that cannot resume.
 	const sendFailures = [];
 	const toolGuards = [];
 	const archivedSessions = [];
@@ -85,9 +85,9 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 	let toolRegistration = null;
 	const root = await mkdtemp(join(tmpdir(), 'ai-team-host-'));
 	await mkdir(join(root, 'skills'));
-	await writeFile(join(root, 'skills', 'selected-pack.md'), '读取参考资料的原始指令，不应出现在激活提示里。', 'utf8');
-	await writeFile(join(root, 'skills', 'human-only-pack.md'), '仅供 Human 的原始正文，不应出现在激活提示里。', 'utf8');
-	await writeFile(join(root, 'skills', 'legacy-notes.md'), '旧版仅存 Markdown，正文仍应内联。', 'utf8');
+	await writeFile(join(root, 'skills', 'selected-pack.md'), 'Original instructions for reading references, which should not appear in the activation prompt.', 'utf8');
+	await writeFile(join(root, 'skills', 'human-only-pack.md'), 'Raw body for the Human only; must not appear in the activation prompt.', 'utf8');
+	await writeFile(join(root, 'skills', 'legacy-notes.md'), 'Legacy stored only Markdown; the body should still be inlined.', 'utf8');
 	const previousHome = process.env.DSH_HOME;
 	const previousProfile = process.env.DSH_PROFILE;
 	process.env.DSH_HOME = root;
@@ -149,9 +149,9 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			}
 			if (id === 'agentDefaultModel') return { currentSelection: () => ({ provider: 'p1', model: 'm1' }) };
 			if (id === 'skills') return { list: async () => [
-				{ name: 'selected-pack', description: '已安装的技能包' },
-				{ name: 'human-only-pack', description: '仅供人类调用', invocation: { modelInvocable: false } },
-				{ name: 'delivery-checklist', description: '与人才自带技能同名' },
+				{ name: 'selected-pack', description: 'Installed skill pack' },
+				{ name: 'human-only-pack', description: 'For human invocation only', invocation: { modelInvocable: false } },
+				{ name: 'delivery-checklist', description: "Same name as the talent's built-in skill" },
 			] };
 			if (id === 'llm') {
 				return {
@@ -176,8 +176,8 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 					list: () => ['local'],
 					startActivation: async (spec) => {
 						activationSpecs.push(spec);
-						// 每次激活分配新 childId：reseat 断言依赖「重建 = 新会话」。
-						// counter 必须跨 ctx.get 调用共享（放在外层激活计数）。
+						// Each activation allocates a new childId: the reseat assertions rely on "rebuild = new session".
+						// The counter must be shared across ctx.get calls (kept in the outer activation count).
 						activationCounter += 1;
 						const childId = 'session-member-' + activationCounter;
 						memberSessions.set(childId, { id: childId, sandbox: 'workspace-write' });
@@ -185,7 +185,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 							childId,
 							messageId: 'msg-member-' + activationCounter,
 							result: Promise.resolve({ output: [], stopReason: 'completed' }),
-							// reseat 断言依赖「旧 activation 被 dispose」：记录到共享数组。
+							// The reseat assertions rely on "the old activation is disposed": record it in a shared array.
 							dispose: async () => { disposedHandles.push(childId); },
 						};
 					},
@@ -241,14 +241,14 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		const boot = await fetch(`${base}/ai-team/api/bootstrap`);
 		assert.equal(boot.status, 200);
 		const data = await boot.json();
-		assert.equal(data.project.name, '我的项目');
+		assert.equal(data.project.name, 'My Project');
 		assert.equal(data.projects.length, 1);
 		assert.equal(data.tasks.length, 0);
 		assert.equal(data.agents.length, 6);
 		assert.equal(data.members.length, 7);
-		assert.deepEqual(data.agents.map((agent) => agent.name), ['墨渊', '青岚', '白砚', '玄策', '知微', '观澜']);
-		assert.equal(data.agents.find((agent) => agent.name === '墨渊').role, '主理人');
-		assert.equal(data.agents.find((agent) => agent.name === '白砚').qa, true);
+		assert.deepEqual(data.agents.map((agent) => agent.name), ['Moyuan', 'Qinglan', 'Baiyan', 'Xuance', 'Zhiwei', 'Guanlan']);
+		assert.equal(data.agents.find((agent) => agent.name === 'Moyuan').role, 'PMO Lead');
+		assert.equal(data.agents.find((agent) => agent.name === 'Baiyan').qa, true);
 		assert.equal(data.project?.owner, 'mem_lead');
 		assert.equal(data.project?.pmoAuto, true);
 		assert.equal(data.projects[0].pmoAuto, true);
@@ -261,14 +261,14 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			return response.json();
 		};
 		assert.deepEqual(await sessionProject(), { projectId: null });
-		assert.deepEqual(await sessionProject('【我的项目】文渊阁·PMO'), { projectId: null });
+		assert.deepEqual(await sessionProject('[My Project] Wenyuan Pavilion · PMO'), { projectId: null });
 
 		// #166: a fresh project accepts main-chat messages before workspace setup.
 		// Let the first delivery attempt pass, then set the directory without re-posting.
 		const postQuick = () => fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ type: 'stream.post', correlationId:'quick-lost-response', payload: { body: '先做第一件事' } }),
+			body: JSON.stringify({ type: 'stream.post', correlationId:'quick-lost-response', payload: { body: 'Do the first thing' } }),
 		});
 		const stream = await postQuick();
 		assert.equal(stream.status, 200);
@@ -276,12 +276,12 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		const receipt = await (await postQuick()).json();
 		await new Promise(resolve => setTimeout(resolve, 40));
 		const waiting = await (await fetch(`${base}/ai-team/api/bootstrap`)).json();
-		assert.equal(waiting.stream.filter(row => row.body === '先做第一件事').length, 1);
+		assert.equal(waiting.stream.filter(row => row.body === 'Do the first thing').length, 1);
 		assert.equal(waiting.stream.at(-1).id, receipt.event.id);
-		assert.equal(waiting.stream.at(-1).body, '先做第一件事');
+		assert.equal(waiting.stream.at(-1).body, 'Do the first thing');
 		assert.equal(activationCounter, 0);
 
-		// P5b：目录必须真实存在——测试用真实临时目录（假路径会被校验拒绝）。
+		// P5b: the directory must really exist — the test uses a real temp directory (fake paths are rejected by validation).
 		const realWorkspace = await mkdtemp(join(tmpdir(), 'ai-team-ws-'));
 		const workspace = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
 			method: 'POST',
@@ -296,7 +296,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		const afterWorkspace = await (await fetch(`${base}/ai-team/api/bootstrap`)).json();
 		assert.equal(afterWorkspace.project.workspacePath, realWorkspace);
 
-		// P5b 回归：不存在的目录必须被拒绝（成员会话 cwd 无效会让回合全失败）。
+		// P5b regression: a nonexistent directory must be rejected (an invalid member session cwd fails every turn).
 		const badWorkspace = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
@@ -307,7 +307,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		});
 		assert.equal(badWorkspace.status, 409, 'a non-existent workspace must be rejected');
 
-		// P4 回归：最后一个 active 项目不可归档（host 层用全局 registry 判定）。
+		// P4 regression: the last active project cannot be archived (the host uses the global registry to decide).
 		const lastArchive = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
@@ -321,14 +321,14 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			if (afterStream.stream.at(-1).delivery === 'delivered') break;
 			await new Promise(resolve => setTimeout(resolve, 20));
 		}
-		assert.equal(afterStream.stream.at(-1).body, '先做第一件事');
+		assert.equal(afterStream.stream.at(-1).body, 'Do the first thing');
 		assert.equal(afterStream.agents.find((agent) => agent.id === 'mem_lead').sessionId !== null, true);
 		assert.equal(waiting.stream.at(-1).delivery, 'workspace');
 		assert.equal(afterStream.stream.at(-1).delivery, 'delivered');
 		assert.equal(activationCounter, 1);
-		assert.match(activationSpecs[0].prompt[0].text, /先做第一件事/);
+		assert.match(activationSpecs[0].prompt[0].text, /Do the first thing/);
 
-		// 项目开关只停新派发，已取得的成员回合和 activation 均可继续。
+		// The project switch stops only new dispatch; already-started member turns and activations may continue.
 		const leadSession = afterStream.agents.find((agent) => agent.id === 'mem_lead').sessionId;
 		const stop = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
 			method: 'POST',
@@ -338,17 +338,17 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		assert.equal(stop.status, 200);
 		assert.deepEqual(interrupts, []);
 		assert.ok(!disposedHandles.includes(leadSession));
-		// 停止即停：停止期间团队会话（PMO / 成员）用宿主内置工具唤醒或派生智能体一律拒绝
-		// （实机：PMO 收到「成员被停」通知后用 send_message 把成员续跑了 25 分钟）。
+		// Stopped means stopped: while stopped, team sessions (PMO/members) are refused when using host built-in tools to wake or spawn agents
+		// (real run: after the PMO received the "member stopped" notice it used send_message to keep a member running for 25 minutes).
 		const hostSession = [...memberAgents.keys()].find((id) => id.startsWith('session-team-host'));
 		assert.equal(typeof hostSession, 'string', 'the PMO session exists');
-		const mainSessionProject = { projectId: 'prj_main', projectName: '我的项目' };
+		const mainSessionProject = { projectId: 'prj_main', projectName: 'My Project' };
 		assert.deepEqual(await sessionProject(hostSession), mainSessionProject);
 		assert.deepEqual(await sessionProject(leadSession), mainSessionProject);
 		const guardSays = (name, sessionId) => toolGuards.map((guard) => guard({ name, agent: { id: sessionId }, arguments: {} })).find((verdict) => typeof verdict === 'string');
-		assert.match(guardSays('send_message', leadSession) ?? '', /已被 Human 停止/, 'a member cannot wake anyone while stopped');
-		assert.match(guardSays('subagent', leadSession) ?? '', /已被 Human 停止/, 'nor spawn a subagent');
-		assert.match(guardSays('send_message', hostSession) ?? '', /已被 Human 停止/, 'the PMO cannot re-wake members while stopped');
+		assert.match(guardSays('send_message', leadSession) ?? '', /has been stopped from dispatching by the Human/, 'a member cannot wake anyone while stopped');
+		assert.match(guardSays('subagent', leadSession) ?? '', /has been stopped from dispatching by the Human/, 'nor spawn a subagent');
+		assert.match(guardSays('send_message', hostSession) ?? '', /has been stopped from dispatching by the Human/, 'the PMO cannot re-wake members while stopped');
 		assert.equal(guardSays('read', leadSession), undefined, 'other tools are untouched');
 		assert.equal(guardSays('send_message', 'session-not-in-team'), undefined, 'sessions outside the team are untouched');
 		for (let i = 0; i < 4; i++) {
@@ -392,18 +392,18 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({
 				type: 'task.create',
-				payload: { title: '第一条真实任务', resultDefinition: '验收通过', ownerId: 'mem_human' },
+				payload: { title: 'First real task', resultDefinition: 'Acceptance passed', ownerId: 'mem_human' },
 			}),
 		});
 		assert.equal(create.status, 200);
 		const created = await create.json();
-		assert.equal(created.task.title, '第一条真实任务');
+		assert.equal(created.task.title, 'First real task');
 		assert.equal(created.task.status, 'pending');
 
 		const after = await fetch(`${base}/ai-team/api/bootstrap`);
 		const afterBody = await after.json();
 		assert.equal(afterBody.tasks.length, 1);
-		assert.equal(afterBody.tasks[0].title, '第一条真实任务');
+		assert.equal(afterBody.tasks[0].title, 'First real task');
 		assert.equal(afterBody.runtime.defaultModel.provider, 'p1');
 		assert.deepEqual(afterBody.runtime.providers, ['local']);
 
@@ -413,7 +413,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			body: JSON.stringify({
 				type: 'member.add',
 				payload: {
-					id: 'a1', name: '临时成员', kind: 'agent', status: 'provisioning', talent: 'executor',
+					id: 'a1', name: 'Temporary member', kind: 'agent', status: 'provisioning', talent: 'executor',
 					skills: ['selected-pack', 'human-only-pack', 'delivery-checklist', 'legacy-notes'],
 				},
 			}),
@@ -426,26 +426,26 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		});
 		assert.equal(activate.status, 200, await activate.clone().text());
 		const activated = await activate.json();
-		const prompt = activationSpecs.find((spec) => spec.label === '临时成员').prompt[0].text;
-		assert.match(prompt, /selected-pack（已为你配置）/);
-		assert.match(prompt, /需要时用 skill 工具/);
-		assert.match(prompt, /### delivery-checklist\n[\s\S]*提交前自检/);
-		assert.match(prompt, /旧版仅存 Markdown，正文仍应内联/);
-		assert.doesNotMatch(prompt, /原始指令|human-only-pack|仅供 Human 的原始正文|与人才自带技能同名/);
+		const prompt = activationSpecs.find((spec) => spec.label === 'Temporary member').prompt[0].text;
+		assert.match(prompt, /selected-pack \(configured for you\)/);
+		assert.match(prompt, /use the skill tool/);
+		assert.match(prompt, /### delivery-checklist\n[\s\S]*Pre-submission self-check/);
+		assert.match(prompt, /Legacy stored only Markdown; the body should still be inlined/);
+		assert.doesNotMatch(prompt, /Original instructions|human-only-pack|Raw body for the Human only|Same name as the talent's built-in skill/);
 		assert.equal(activated.member.status, 'running');
 		const memberSessionId = activated.member.sessionId;
 		assert.equal(typeof memberSessionId, 'string');
 		assert.equal(workspaceAttachments.includes(memberSessionId), true);
 		assert.equal(memberSessions.get(memberSessionId).sandbox, 'danger-full-access');
 		assert.ok(toolRegistration !== null);
-		// team 的可见性不再按「请求者是不是已知成员」判定：成员的首个 model step 发生在
-		// bindMemberSession 写入 sessionId 之前，按请求者判定会把 team 从首回合滤掉。
-		// 现在只要 AI Team runtime 已 boot，工具即对 agent 可见；非成员调用由工具本身
-		// 以 E_NOT_MEMBER 拒绝（见下方 toolTasksOld 断言）。
+		// team visibility no longer depends on "is the requester a known member": a member's first model step happens
+		// before bindMemberSession writes sessionId, so requester-based checks filtered team out of the first turn.
+		// Now, as long as the AI Team runtime is booted, the tool is visible to agents; non-member calls are rejected
+		// by the tool itself with E_NOT_MEMBER (see the toolTasksOld assertion below).
 		assert.equal(toolRegistration.options.when({ agent: { id: memberSessionId } }), true);
 		assert.equal(toolRegistration.options.when({ agent: { id: 'other' } }), true);
 
-		// 会话重建（reseat）：force 重建同一成员 → 旧句柄被 dispose、绑定切换到新会话。
+		// Session rebuild (reseat): force rebuilds the same member -> the old handle is disposed and the binding switches to a new session.
 		const reseat = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
@@ -456,18 +456,18 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		assert.equal(reseated.member.status, 'running');
 		assert.notEqual(reseated.member.sessionId, memberSessionId, 'reseat binds a NEW session');
 		assert.ok(disposedHandles.includes(memberSessionId), 'old activation handle disposed before rebuild');
-		// 被替换的旧会话从工作区摘下：否则每次重建都在侧栏/工作区列表里多留一个
-		// 死会话（实机 il2c 两天累积 323 个）。新会话照常挂上。
+		// The replaced old session is removed from the workspace: otherwise every rebuild leaves one more
+		// dead session in the sidebar/workspace list (real il2c accumulated 323 in two days). The new session is attached as usual.
 		assert.ok(workspaceDetachments.includes(memberSessionId), 'stale session detached from the workspace');
 		assert.ok(workspaceAttachments.includes(reseated.member.sessionId), 'new session attached');
 		assert.ok(!workspaceDetachments.includes(reseated.member.sessionId));
 
-		// reseat 后成员绑定的是新会话：工具可见性随新会话走。
+		// After reseat the member is bound to the new session: tool visibility follows the new session.
 		const toolTasks = await toolRegistration.definition.execute({ action: 'tasks' }, { agent: { id: reseated.member.sessionId } });
 		assert.equal(toolTasks.ok, true);
 		const toolTasksOld = await toolRegistration.definition.execute({ action: 'tasks' }, { agent: { id: memberSessionId } });
 		assert.equal(toolTasksOld.ok, false, 'old session is no longer a team member');
-		// reseat 之后的下游断言一律使用新会话 id。
+		// All downstream assertions after reseat use the new session id.
 		const reseatedSessionId = reseated.member.sessionId;
 
 		const agentTask = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
@@ -475,7 +475,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({
 				type: 'task.create',
-				payload: { title: 'Agent 的任务', resultDefinition: 'agent 完成', ownerId: 'a1' },
+				payload: { title: 'Agent task', resultDefinition: 'agent done', ownerId: 'a1' },
 			}),
 		});
 		assert.equal(agentTask.status, 200);
@@ -485,14 +485,14 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		assert.equal(wakeCalls[0].targetId, reseatedSessionId);
 		assert.match(wakeCalls[0].content[0].text, new RegExp(agentTaskBody.task.id));
 
-		// 一个成员一个会话：唤醒时原会话无法续接（NOT_RESUMABLE），插件**不新建**子智能体
-		// （实机 il2c：自愈重建两天建了 322 个），成员记 failed、交给 Human 决策。
+		// One session per member: when the original session cannot resume (NOT_RESUMABLE), the plugin does **not** create a new subagent
+		// (real il2c: self-heal rebuilt 322 in two days); the member is marked failed and handed to the Human for a decision.
 		const activationsBefore = activationCounter;
 		sendFailures.push(Object.assign(new Error(`subagent "${reseatedSessionId}" is unavailable`), { code: 'NOT_RESUMABLE' }));
 		const resumeTask = await (await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ type: 'task.create', payload: { title: '续接任务', resultDefinition: 'x', ownerId: 'a1' } }),
+			body: JSON.stringify({ type: 'task.create', payload: { title: 'Continuation task', resultDefinition: 'x', ownerId: 'a1' } }),
 		})).json();
 		await new Promise((resolve) => setTimeout(resolve, 300));
 		assert.equal(sendFailures.length, 0, 'the wake reached sendMessage');
@@ -501,19 +501,19 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		const failedA1 = afterUnresumable.members.find((member) => member.id === 'a1');
 		assert.equal(failedA1.status, 'failed');
 		assert.equal(failedA1.sessionId, reseatedSessionId, 'the member keeps its one session');
-		// Human 决定复用同一会话：重新绑定后照常投递，仍是同一个会话。
+		// The Human decides to reuse the same session: after rebinding, delivery continues as usual in the same session.
 		const rebind = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ type: 'member.bind', payload: { memberId: 'a1', sessionId: reseatedSessionId } }),
 		});
 		assert.equal(rebind.status, 200, await rebind.clone().text());
-		// 同一会话正常跑完一轮：失败计数归零，后续断言（requestError 等）的前提不变。
+		// The same session completes a turn normally: the failure count resets to zero and the preconditions of later assertions (requestError etc.) stay unchanged.
 		await sessionEventListeners[0]({ id: reseatedSessionId }, { type: 'turn/end', data: { reason: { kind: 'completed' } } });
 		const afterRebind = await (await fetch(`${base}/ai-team/api/bootstrap`)).json();
 		assert.equal(afterRebind.members.find((member) => member.id === 'a1').status, 'running');
 		assert.equal(activationCounter, activationsBefore, 'still the same subagent');
-		// 收回这张卡：后续看板计数断言按原有卡片数。
+		// Take this card back: later board count assertions use the original card count.
 		const removed = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
@@ -534,8 +534,8 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		assert.equal(retry, undefined);
 		assert.equal(nextCalls, 1);
 		const afterRate = await (await fetch(`${base}/ai-team/api/bootstrap`)).json();
-		assert.equal(afterRate.agents.find((agent) => agent.name === '临时成员').lastFailure.category, 'rate_limit');
-		assert.equal(afterRate.agents.find((agent) => agent.name === '临时成员').attempts, 1);
+		assert.equal(afterRate.agents.find((agent) => agent.name === 'Temporary member').lastFailure.category, 'rate_limit');
+		assert.equal(afterRate.agents.find((agent) => agent.name === 'Temporary member').attempts, 1);
 
 		assert.equal(sessionEventListeners.length, 1);
 		await sessionEventListeners[0](
@@ -543,9 +543,9 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			{ type: 'turn/end', data: { reason: { kind: 'completed' } } },
 		);
 		const afterRecovery = await (await fetch(`${base}/ai-team/api/bootstrap`)).json();
-		assert.equal(afterRecovery.agents.find((agent) => agent.name === '临时成员').attempts, 0);
-		assert.equal(afterRecovery.agents.find((agent) => agent.name === '临时成员').status, 'running');
-		assert.ok(afterRecovery.agents.find((agent) => agent.name === '临时成员').lastRecoveredAt !== undefined);
+		assert.equal(afterRecovery.agents.find((agent) => agent.name === 'Temporary member').attempts, 0);
+		assert.equal(afterRecovery.agents.find((agent) => agent.name === 'Temporary member').status, 'running');
+		assert.ok(afterRecovery.agents.find((agent) => agent.name === 'Temporary member').lastRecoveredAt !== undefined);
 
 		const timeout = { agent: {id: reseatedSessionId}, provider:'p1', failure:{code:'TIMEOUT'} };
 		const requestError = requestErrorListeners[0];
@@ -581,15 +581,15 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		// nextCalls now counts the rate-limit turn above plus this auth failure.
 		assert.equal(nextCalls, 2);
 		const afterAuth = await (await fetch(`${base}/ai-team/api/bootstrap`)).json();
-		assert.equal(afterAuth.agents.find((agent) => agent.name === '临时成员').status, 'failed');
-		assert.equal(afterAuth.agents.find((agent) => agent.name === '临时成员').lastFailure.category, 'auth');
+		assert.equal(afterAuth.agents.find((agent) => agent.name === 'Temporary member').status, 'failed');
+		assert.equal(afterAuth.agents.find((agent) => agent.name === 'Temporary member').lastFailure.category, 'auth');
 
 		const board = await fetch(`${base}/ai-team/api/projects/prj_main/board`);
 		assert.equal(board.status, 200);
 		const boardBody = await board.json();
 		assert.equal(boardBody.counts.todo, 2);
 		assert.equal(boardBody.counts.in_progress, 0);
-		assert.equal(boardBody.columns.todo[0].title, '第一条真实任务');
+		assert.equal(boardBody.columns.todo[0].title, 'First real task');
 
 		const quadrants = await fetch(`${base}/ai-team/api/projects/prj_main/quadrants`);
 		assert.equal(quadrants.status, 200);
@@ -647,7 +647,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({
 				type: 'task.create',
-				payload: { title: 'SSE 第二条', resultDefinition: '收到 change', ownerId: 'mem_human' },
+				payload: { title: 'SSE second event', resultDefinition: 'Received change', ownerId: 'mem_human' },
 			}),
 		});
 		assert.equal(createSecond.status, 200);
@@ -663,9 +663,9 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		assert.equal(changed.board.counts.todo, 3);
 		controller.abort();
 
-		// 首次激活还在准备技能时，用户又发私信并撤销了原任务。私信必须独立投递一次。
+		// While the first activation is still preparing skills, the user sends another direct message and cancels the original task. The direct message must be delivered once independently.
 		{
-			const memberId = 'mem_coder', body = '保留这条独立私信';
+			const memberId = 'mem_coder', body = 'Keep this independent direct message';
 			const command = async (type, payload) => {
 				const res = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
 					method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({type, payload}),
@@ -678,7 +678,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 					if (await predicate()) return;
 					await new Promise(resolve => setTimeout(resolve, 20));
 				}
-				assert.fail('等待成员唤醒状态超时');
+				assert.fail('timed out waiting for member wake state');
 			};
 			const originalGet = ctx.get, gate = Promise.withResolvers();
 			let preparing = false, joined = false;
@@ -689,11 +689,11 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			};
 			const before = activationSpecs.length;
 			try {
-				const {task} = await command('task.create', {title:'待撤销', resultDefinition:'完成', ownerId:'mem_human', assigneeId:memberId});
+				const {task} = await command('task.create', {title:'To be cancelled', resultDefinition:'Done', ownerId:'mem_human', assigneeId:memberId});
 				await waitFor(() => preparing);
 				await command('member.message', {memberId, body});
 				await waitFor(() => joined);
-				await command('task.cancel', {taskId:task.id, expectedRevision:task.revision, reason:'计划变化'});
+				await command('task.cancel', {taskId:task.id, expectedRevision:task.revision, reason:'Plan changed'});
 			} finally {
 				ctx.get = originalGet;
 				gate.resolve();
@@ -707,13 +707,13 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			assert.equal(wakeCalls.length, 0);
 		}
 
-		// project.create 现在要求工作目录真实存在（与 project.workspace.update 一致）。
+		// project.create now requires an existing workspace directory (same as project.workspace.update).
 		const secondWorkspace = join(root, 'p2-workspace');
 		await mkdir(secondWorkspace, { recursive: true });
 		const projectCreate = await fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ type: 'project.create', payload: { name: '并发 P2', goal: '并发运行', workspacePath: secondWorkspace } }),
+			body: JSON.stringify({ type: 'project.create', payload: { name: 'Concurrent P2', goal: 'Run concurrently', workspacePath: secondWorkspace } }),
 		});
 		assert.equal(projectCreate.status, 200);
 		const secondProject = (await projectCreate.json()).project.id;
@@ -724,7 +724,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		const secondTask = await fetch(`${base}/ai-team/api/projects/${secondProject}/commands`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ type: 'task.create', payload: { title: 'P2 任务', resultDefinition: 'done', ownerId: 'mem_human' } }),
+			body: JSON.stringify({ type: 'task.create', payload: { title: 'P2 task', resultDefinition: 'done', ownerId: 'mem_human' } }),
 		});
 		assert.equal(secondTask.status, 200);
 		const p1Board = await (await fetch(`${base}/ai-team/api/projects/prj_main/board`)).json();
@@ -749,7 +749,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		assert.equal(secondLeadCall.status, 200, await secondLeadCall.clone().text());
 		const secondLead = (await secondLeadCall.json()).member.sessionId;
 		assert.ok(secondLead);
-		assert.deepEqual(await sessionProject(secondLead), { projectId: secondProject, projectName: '并发 P2' });
+		assert.deepEqual(await sessionProject(secondLead), { projectId: secondProject, projectName: 'Concurrent P2' });
 		const archiveSecond = await fetch(`${base}/ai-team/api/projects/${secondProject}/commands`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
@@ -758,7 +758,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		assert.equal(archiveSecond.status, 200);
 		assert.deepEqual(await sessionProject(secondLead), { projectId: null });
 
-		// 换新团队会话（Human）：旧 PMO 的子智能体目录永久保留（il2c 挂着 330 个），只能换新 PMO。
+		// Switch to a new team session (Human): the old PMO's subagent catalog is kept forever (il2c had 330), so only a new PMO can be used.
 		const renewCall = (type) => fetch(`${base}/ai-team/api/projects/prj_main/commands`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
@@ -785,12 +785,12 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 					if (row?.receipt) return row;
 					await new Promise(resolve=>setTimeout(resolve,20));
 				}
-				assert.fail('未收到会话投递结果 ' + key);
+				assert.fail('did not receive the session delivery result ' + key);
 			};
-			assert.equal((await post('member.add',{id:memberId,name:'直接对话',kind:'agent',status:'idle'})).status,200);
+			assert.equal((await post('member.add',{id:memberId,name:'Direct conversation',kind:'agent',status:'idle'})).status,200);
 			const switchModel = (provider,model) => post('member.config.update',{memberId,patch:{provider,model}});
 			assert.equal((await switchModel('p1','m1')).routeChanged,true);
-			// 在激活准备阶段再换一次模型，确认实际投递用的是启动瞬间的配置。
+			// Switch the model again during activation setup to confirm delivery uses the configuration at start time.
 			const originalGet = ctx.get, prompts = [];
 			let changedDuringSetup = false;
 			ctx.get = id => id !== 'skills' ? originalGet(id) : {list: async options => {
@@ -798,7 +798,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 				changedDuringSetup = (await switchModel('p2','m2')).routeChanged;
 				return originalGet(id).list(options);
 			}};
-			const long = '会'.repeat(2000) + '请直接回答最后一个问题。';
+			const long = 'x'.repeat(2000) + 'Please answer the last question directly.';
 			const [first,second] = await Promise.all([send('direct-a',long,null), send('direct-a',long,null)]);
 			assert.equal(first.status,200);
 			assert.equal(second.event.seq,first.event.seq);
@@ -807,55 +807,55 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			assert.equal(initial.receipt.type,'wake/delivered');
 			assert.ok(initial.binding);
 			assert.equal(initial.receipt.payload.sessionId,initial.binding);
-			assert.equal(activationSpecs.filter(spec=>spec.label==='直接对话').length,1);
-			const spec = activationSpecs.find(spec=>spec.label==='直接对话');
+			assert.equal(activationSpecs.filter(spec=>spec.label==='Direct conversation').length,1);
+			const spec = activationSpecs.find(spec=>spec.label==='Direct conversation');
 			assert.equal(changedDuringSetup,true);
 			assert.equal(spec.agentOptions.provider,'p2');
 			assert.equal(spec.agentOptions.model,'m2');
 			assert.ok(spec.prompt[0].text.includes(long));
-			assert.match(spec.prompt[0].text,/当前会话用正文直接回答/);
-			assert.equal((await send('direct-a','不同内容')).status,409);
-			assert.equal((await send('direct-b','过期的会话','old')).status,409);
-			assert.ok((await send('direct-b','过长'.repeat(8001))).status>=400);
+			assert.match(spec.prompt[0].text,/Answer directly in the current session body/);
+			assert.equal((await send('direct-a','Different content')).status,409);
+			assert.equal((await send('direct-b','Expired session','old')).status,409);
+			assert.ok((await send('direct-b','x'.repeat(16002))).status>=400);
 			memberSessions.get(initial.binding).header = {id:initial.binding,origin:'subagent',parentSession:spec.parent.id};
 			ctx.get = id => id !== 'subagents' ? originalGet(id) : {...originalGet(id),prompt:async request=>{
 				prompts.push(request);
-				if (request.requestId==='direct-error') throw Object.assign(new Error('投递被拒'),{code:'REJECTED'});
+				if (request.requestId==='direct-error') throw Object.assign(new Error('Delivery rejected'),{code:'REJECTED'});
 				return {messageId:'inbox-'+request.requestId};
 			}};
 			try {
-				assert.equal((await send('direct-b','继续上次对话',initial.binding)).status,200);
+				assert.equal((await send('direct-b','Continue the previous conversation',initial.binding)).status,200);
 				const next = await receipt('direct-b');
 				assert.equal(next.receipt.payload.messageId,'inbox-direct-b');
 				assert.equal(next.receipt.payload.directSeq,next.event.seq);
 				assert.equal(prompts[0].childSessionId,initial.binding);
 				assert.equal(prompts[0].delivery,'queue');
-				assert.deepEqual(prompts[0].content,[{ type:'text', text:'继续上次对话' }]);
-				assert.equal((await send('direct-error','这条不会被接收')).status,200);
+				assert.deepEqual(prompts[0].content,[{ type:'text', text:'Continue the previous conversation' }]);
+				assert.equal((await send('direct-error','This one will not be received')).status,200);
 				const failure = await receipt('direct-error');
 				assert.equal(failure.receipt.type,'wake/failed');
 				assert.equal(failure.receipt.payload.error,'REJECTED');
-				assert.equal((await send('direct-error','这条不会被接收')).event.seq,failure.event.seq);
+				assert.equal((await send('direct-error','This one will not be received')).event.seq,failure.event.seq);
 				memberSessions.get(initial.binding).header.parentSession = 'wrong-project';
-				assert.equal((await send('direct-wrong','不能投到别的项目')).status,200);
+				assert.equal((await send('direct-wrong','Cannot deliver to another project')).status,200);
 				assert.equal((await receipt('direct-wrong')).receipt.payload.error,'E_SESSION_CHANGED');
 				memberSessions.get(initial.binding).header.parentSession = spec.parent.id;
 				assert.equal(prompts.length,2);
 				assert.equal(memberMessages(await read(),memberId).length,4);
 			} finally { ctx.get = originalGet; }
-			assert.equal((await send('direct-relay','兼容旧版宿主')).status,200);
+			assert.equal((await send('direct-relay','Compatible with the older host')).status,200);
 			assert.equal((await receipt('direct-relay')).receipt.type,'wake/delivered');
 			assert.equal(wakeCalls.at(-1).targetId,initial.binding);
-			assert.match(wakeCalls.at(-1).content[0].text,/当前会话用正文直接回答[\s\S]+兼容旧版宿主$/);
-			// 在宿主容量耗尽时入队，等候期间改模型。腾出名额后不能误投给旧会话，也不能自动重置。
+			assert.match(wakeCalls.at(-1).content[0].text,/Answer directly in the current session body[\s\S]+Compatible with the older host$/);
+			// Queue while host capacity is exhausted and change the model while waiting. When a slot frees up it must not deliver to the old session or reset automatically.
 			const previousCalls = wakeCalls.length;
 			ctx.get = id => id !== 'subagents' ? originalGet(id) : {...originalGet(id),capacityOf:()=>({running:12,limit:12})};
 			try {
-				assert.equal((await send('direct-queued','等待并发名额',initial.binding)).status,200);
+				assert.equal((await send('direct-queued','Wait for a concurrency slot',initial.binding)).status,200);
 				for (let i=0; ; i++) {
 					const {concurrency} = await (await fetch(base+'/ai-team/api/bootstrap')).json();
 					if (concurrency.queue.some(row=>row.memberId===memberId && row.reason==='capacity')) break;
-					assert.ok(i<100,'未进入容量等待队列');
+					assert.ok(i<100,'did not enter the capacity wait queue');
 					await new Promise(resolve=>setTimeout(resolve,20));
 				}
 				assert.equal((await switchModel('p1','m1')).routeChanged,true);
@@ -865,16 +865,16 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			assert.equal(queued.receipt.payload.error,'E_SESSION_CHANGED');
 			assert.equal(queued.receipt.payload.sessionId,initial.binding);
 			assert.equal(wakeCalls.length,previousCalls);
-			const stale = await send('direct-stale','不能继续向旧模型发送',initial.binding);
+			const stale = await send('direct-stale','Cannot keep sending to the old model',initial.binding);
 			assert.equal(stale.status,409);
-			assert.match(stale.error.message,/成员资料.*协作与管理.*重置会话/);
+			assert.match(stale.error.message,/reset the session in "Member profile → Collaboration and management"/);
 			assert.equal(memberMessages(await read(),memberId).length,6);
-			assert.equal(activationSpecs.filter(spec=>spec.label==='直接对话').length,1);
-			// 宿主已经接到 p1 的启动请求，返回 childId 前用户又改为 p2。旧回执不能清掉新配置的过期标记。
+			assert.equal(activationSpecs.filter(spec=>spec.label==='Direct conversation').length,1);
+			// The host has received p1's start request; before returning childId the user switches to p2. The old receipt must not clear the stale flag for the new configuration.
 			let switchedInFlight = false;
 			ctx.get = id => id !== 'subagents' ? originalGet(id) : {...originalGet(id),startActivation:async spec=>{
 				const started = await originalGet(id).startActivation(spec);
-				if (spec.label==='直接对话' && spec.agentOptions.provider==='p1') {
+				if (spec.label==='Direct conversation' && spec.agentOptions.provider==='p1') {
 					switchedInFlight = (await switchModel('p2','m2')).routeChanged;
 				}
 				return started;
@@ -885,14 +885,14 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			assert.equal(late.status,200);
 			assert.equal(switchedInFlight,true);
 			assert.equal(late.member.routeStale,true);
-			assert.equal(fold(await read()).members[memberId].routeStale,true,'重放账本后仍保护已改模型的会话');
-			assert.equal((await send('direct-late','不能把新消息投给 p1',late.member.sessionId)).status,409);
+			assert.equal(fold(await read()).members[memberId].routeStale,true,'still protects the session after the model changed when replaying the ledger');
+			assert.equal((await send('direct-late','Cannot deliver new messages to p1',late.member.sessionId)).status,409);
 			assert.equal(memberMessages(await read(),memberId).length,6);
 			const reset = await post('member.activate',{memberId,force:true});
 			assert.equal(reset.status,200);
 			assert.equal(reset.member.routeStale,false);
-			assert.equal(activationSpecs.findLast(spec=>spec.label==='直接对话').agentOptions.provider,'p2');
-			assert.equal((await send('direct-late','改投新会话',reset.member.sessionId)).status,200);
+			assert.equal(activationSpecs.findLast(spec=>spec.label==='Direct conversation').agentOptions.provider,'p2');
+			assert.equal((await send('direct-late','Redirect to the new session',reset.member.sessionId)).status,200);
 			const afterReset = await receipt('direct-late');
 			assert.equal(afterReset.receipt.type,'wake/delivered');
 			assert.equal(afterReset.receipt.payload.sessionId,reset.member.sessionId);

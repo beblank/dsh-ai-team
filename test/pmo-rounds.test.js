@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import { openLedger } from '../lib/ledger/writer.js';
 import { TeamService } from '../lib/host/service.js';
 
-// Issue #1 回归：一句「在吗」之后团队无上限地自拟下一批 Task，跑了 7 小时。
-// 有界自主：一「轮」= 看板清空后成员开出的新一批 Task（PMO 定时推进与主理人回收结果后
-// 自己续开同一口径）。Human 每次操作后的第一批是 Human 指令本身，不计轮；之后最多 cap 批。
-// r06b 实测：只闸 pmo_continue 时，主理人在暂停后 4 秒自己续开了 C1/C2/C4。
+// Issue #1 regression: after one "are you there?" the team kept inventing the next batch of Tasks without limit and ran for 7 hours.
+// Bounded autonomy: one "wave" = a new batch of Tasks members create after the board empties (the PMO timer and the lead reusing the same definition after collecting results).
+// The first batch after each Human action is the Human instruction itself and does not count; after that, at most cap batches.
+// Real r06b run: when only pmo_continue was gated, the lead autonomously continued C1/C2/C4 4 seconds after the pause.
 
 const human = { kind: 'human', memberId: 'h1' };
 const lead = { kind: 'agent', memberId: 'a1' };
@@ -36,7 +36,7 @@ async function withService({ cap = 1 } = {}, run) {
 }
 
 let serial = 0;
-/** 成员开一批（一张卡）再自己取消，使看板回到空闲。 */
+/** A member opens a wave (one card) and cancels it, returning the board to idle. */
 async function leadWave(service) {
 	serial += 1;
 	const created = await service.dispatch({
@@ -51,7 +51,7 @@ const pauseNotes = (service) => service.state.stream.filter((entry) => entry.aut
 
 test('after one Human action the first wave is free, then exactly cap waves, then E_PMO_PAUSED', async () => {
 	await withService({ cap: 2 }, async (service) => {
-		await leadWave(service); // Human 指令那一批
+		await leadWave(service); // the batch from the Human instruction
 		assert.equal(service.state.pmoRoundsUsed ?? 0, 0);
 		await leadWave(service);
 		await leadWave(service);
@@ -61,7 +61,7 @@ test('after one Human action the first wave is free, then exactly cap waves, the
 		const notes = pauseNotes(service);
 		assert.equal(notes.length, 1, 'the pause is announced exactly once');
 		assert.equal(notes[0].kind, 'milestone', 'a PMO note must never look like a Human instruction');
-		assert.match(notes[0].body, /暂停/);
+		assert.match(notes[0].body, /paused/);
 	});
 });
 
@@ -94,9 +94,9 @@ test('only a Human action renews the budget; agent stream posts do not', async (
 	await withService({ cap: 0 }, async (service) => {
 		await leadWave(service);
 		await assert.rejects(() => leadWave(service), (error) => error.code === 'E_PMO_PAUSED');
-		await service.dispatch({ type: 'stream.post', actor: lead, payload: { body: '我继续了' } });
+		await service.dispatch({ type: 'stream.post', actor: lead, payload: { body: 'I will continue' } });
 		await assert.rejects(() => leadWave(service), (error) => error.code === 'E_PMO_PAUSED');
-		await service.dispatch({ type: 'stream.post', actor: human, payload: { body: '用 js 写 3 种排序算法' } });
+		await service.dispatch({ type: 'stream.post', actor: human, payload: { body: 'write 3 sorting algorithms in js' } });
 		await leadWave(service);
 		await assert.rejects(() => leadWave(service), (error) => error.code === 'E_PMO_PAUSED');
 		assert.equal(pauseNotes(service).length, 2, 'each renewed budget announces its own pause once');

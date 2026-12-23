@@ -7,9 +7,9 @@ import { applyEvent, initialState } from '../lib/ledger/fold.js';
 test('thirteen parallel submissions fit the host tool budget and QA can still fetch each original proof', async () => {
 	const tasks = Object.fromEntries(Array.from({length:13}, (_,n) => {
 		const id = 'task-' + n;
-		return [id, { id, number:n+1, title:'导出检查 '+n, ownerId:'lead', assigneeId:'worker'+n, revision:3,
-			status:'pending_acceptance', resultDefinition:'核对所有交付项', blockedBy:[],
-			summary:'已完成 '+n, evidence:['report-'+n+' \n'+'中文证据'.repeat(120)] }];
+		return [id, { id, number:n+1, title:'Export check '+n, ownerId:'lead', assigneeId:'worker'+n, revision:3,
+			status:'pending_acceptance', resultDefinition:'Verify all deliverables', blockedBy:[],
+			summary:'Completed '+n, evidence:['report-'+n+' \n'+'evidence in Chinese'.repeat(120)] }];
 	}));
 	const state = { projects:{p:{}}, members:{qa:{id:'qa',kind:'agent',sessionId:'s'}}, tasks, threads:{} };
 	const tool = createTeamTool({getState:()=>state});
@@ -37,7 +37,7 @@ test('thirteen parallel submissions fit the host tool budget and QA can still fe
 test('dependency-heavy indexes page by complete cards and retain the absolute continuation offset', async () => {
 	const tasks = Object.fromEntries(Array.from({length:20}, (_,n) => {
 		const id = 'task-' + n;
-		return [id, { id, number:n+1, title:id, status:'pending', revision:1, goalPath:{title:'汇总'},
+		return [id, { id, number:n+1, title:id, status:'pending', revision:1, goalPath:{title:'Summary'},
 			blockedBy:Array.from({length:50},(_,k)=>'prerequisite-task-number-'+k) }];
 	}));
 	const state = { projects:{p:{}}, members:{a:{id:'a',kind:'agent',sessionId:'s'}}, tasks, threads:{} };
@@ -82,7 +82,7 @@ test('large task lists page the active index; lookup and history retain full acc
 test('model output preserves evidence whitespace and the cursor in compact thread results', () => {
 	const result = {
 		ok: true, taskId: 'task', headSeq: 44,
-		entries: [{ seq: 44, body: '验收命令\n  expected: "绿"\n  actual:   "绿"\n', refs: ['proof.txt'] }],
+		entries: [{ seq: 44, body: 'acceptance command\n  expected: "green"\n  actual:   "green"\n', refs: ['proof.txt'] }],
 		nextPage: { action: 'thread', taskId: 'task', baseSeq: 44, offset: 20 },
 	};
 	const [{ text }] = createTeamTool({}).output.render({ action: 'thread' }, result);
@@ -92,13 +92,13 @@ test('model output preserves evidence whitespace and the cursor in compact threa
 
 test('reply rendering omits only a confirmed echo and keeps concurrent feedback and the stored entry intact', () => {
 	const render = createTeamTool({}).output.render;
-	const args = { action: 'reply', body: '  复跑通过。  ' };
-	const entry = { seq: 4, baseSeq: 2, authorId: 'worker', body: '复跑通过。', refs: [] };
-	const receipt = { ok: true, taskId: 'task', headSeq: 4, entry, missed: [{ seq: 3, authorId: 'qa', body: '请附结果' }], note: 'posted' };
+	const args = { action: 'reply', body: '  Re-run passed.  ' };
+	const entry = { seq: 4, baseSeq: 2, authorId: 'worker', body: 'Re-run passed.', refs: [] };
+	const receipt = { ok: true, taskId: 'task', headSeq: 4, entry, missed: [{ seq: 3, authorId: 'qa', body: 'Please attach the result' }], note: 'posted' };
 	const read = (a, v) => JSON.parse(render(a, v)[0].text);
 	const compact = read(args, receipt);
 	assert.deepEqual(compact, { ...receipt, entry: { seq: 4, baseSeq: 2, authorId: 'worker', refs: [] } });
-	assert.equal(receipt.entry.body, '复跑通过。');
+	assert.equal(receipt.entry.body, 'Re-run passed.');
 	assert.deepEqual(read({ ...args, body: 'changed' }, receipt), receipt);
 	assert.deepEqual(read({ action: 'thread' }, receipt), receipt);
 	const error = { ok: false, error: { code: 'E_TEST' }, entry };

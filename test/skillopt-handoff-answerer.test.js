@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { HANDOFF_DIR, readPendingCalls, stepHandoff } from '../lib/skillopt/handoff-answerer.js';
 
-// 与引擎 handoff_backend 写出的 pending.json 同形（il2c 实机：format / answers_dir / pending[]）。
+// Same shape as pending.json written by the engine's handoff_backend (real il2c run: format / answers_dir / pending[]).
 function workspaceWith(ids, { runScript = true } = {}) {
 	const ws = mkdtempSync(join(tmpdir(), 'handoff-'));
 	const dir = join(ws, HANDOFF_DIR);
@@ -95,14 +95,14 @@ test('each pending call is answered by its own one-shot child, then the schedule
 		assert.equal(step.status, 'rerun');
 		assert.deepEqual(host.reruns, [join(ws, '.skillopt-sleep', 'run.ps1')]);
 
-		// 引擎没换批（同样的题）：不得反复重跑，只记一次停滞。
+		// Engine returns the same batch (same questions): do not rerun repeatedly; record one stall.
 		step = await stepHandoff({ workspace: ws, deps: host.deps });
 		step = await stepHandoff({ workspace: ws, deps: host.deps });
 		assert.equal(step.status, 'stalled');
 		assert.equal(host.reruns.length, 1);
 		assert.equal(host.rows.filter((row) => row.ev === 'skillopt.handoff.stalled').length, 1);
 
-		// 引擎续跑后换了一批题：重新作答，再重跑一次。
+		// After the engine resumes, a new batch of questions appears: answer again, then rerun once.
 		writePending(ws, ['e5']);
 		await stepHandoff({ workspace: ws, deps: host.deps });
 		host.settleAll();
@@ -120,9 +120,9 @@ test('an empty or overdue answer is retried, then the batch is reported blocked 
 	try {
 		await stepHandoff({ workspace: ws, deps: host.deps });
 		host.settleAll();
-		await stepHandoff({ workspace: ws, deps: host.deps }); // 空答：第 1 次失败，立即重问
+		await stepHandoff({ workspace: ws, deps: host.deps }); // Empty answer: first failure, immediately ask again
 		assert.equal(host.started.length, 2);
-		host.clock += 16 * 60 * 1000; // 第二个子代理超时
+		host.clock += 16 * 60 * 1000; // Second subagent times out
 		const step = await stepHandoff({ workspace: ws, deps: host.deps });
 		assert.equal(step.status, 'blocked');
 		assert.equal(existsSync(join(ws, HANDOFF_DIR, 'answers', 'a1.md')), false);

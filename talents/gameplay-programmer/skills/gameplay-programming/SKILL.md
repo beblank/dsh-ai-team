@@ -1,14 +1,14 @@
 ---
 name: gameplay-programming
-description: 游戏程序：
-whenToUse: 实现游戏循环、状态与交互、出可玩原型之前加载。
+description: "Game programming:"
+whenToUse: "Load before implementing the game loop, state and interaction, or building a playable prototype."
 ---
 
-游戏程序：
+Game programming:
 
-- 先搭能跑能玩的最小原型验证手感，再加内容；
-- 游戏循环、状态机、输入、碰撞分清楚；
-- 留意帧率与性能；
-- 实测手感优先于纸面设计。
+- First build the smallest runnable, playable prototype to validate game feel, then add content.
+- Keep the game loop, state machines, input, and collision distinct.
+- Watch frame rate and performance.
+- Measured game feel takes priority over paper design.
 
-产出：可玩原型 + 实测手感记录。
+Deliverables: a playable prototype + notes from playtesting game feel.

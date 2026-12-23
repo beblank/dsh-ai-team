@@ -1,14 +1,14 @@
 ---
 name: diagramming
-description: 图示：
-whenToUse: 把概念/流程/结构画成图之前加载。
+description: "Diagrams:"
+whenToUse: "Load before drawing concepts, flows, or structures as diagrams."
 ---
 
-图示：
+Diagrams:
 
-- 先问这张图要让读者看懂什么，再选形式（流程/结构/时序/对比）；
-- 只画承载信息的元素，去装饰；
-- 标注清晰、方向一致、层级分明；
-- 图与正文一致，改正文同步改图。
+- First ask what this diagram should make the reader understand, then choose the form (flow / structure / sequence / comparison).
+- Draw only information-bearing elements; remove decoration.
+- Label clearly, keep direction consistent, and make hierarchy clear.
+- Keep diagrams consistent with the text; update diagrams whenever the text changes.
 
-产出：承载信息的图 + 与正文一致的说明。
+Deliverables: an information-bearing diagram + a caption consistent with the text.

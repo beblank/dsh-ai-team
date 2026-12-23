@@ -1,6 +1,6 @@
-// #26: DSH Desktop 宿主没有 loader.internal 时，dsh-client-modules 的 locatePkgJson 走 CJS 回退：
-//   createRequire(baseUrl).resolve(`${name}/package.json`)，失败被 catch 吞掉 → 客户端行静默丢弃 → 侧边栏无入口。
-// 这里用同一调用从仓库根（包自引用，等价于 profile 的 node_modules 解析）复现该回退分支。
+// #26: When the DSH Desktop host has no loader.internal, locatePkgJson in dsh-client-modules takes the CJS fallback:
+//   createRequire(baseUrl).resolve(`${name}/package.json`); failures are swallowed by catch -> the client row is dropped silently -> no sidebar entry.
+// This test reproduces that fallback branch with the same call from the repo root (package self-reference, equivalent to the profile's node_modules resolution).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

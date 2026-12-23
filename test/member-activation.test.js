@@ -1,8 +1,8 @@
 /**
- * 成员激活契约（0.3.82 新设计）：成员由 DSH 作为**子智能体**管理——
- * activate 走 `subagents.startActivation`（登记 subagent catalog → 出现在
- * DSH「管理的子智能体」面板、不在工作区会话列表），而不是 agents.create
- * 的独立会话。唤醒走 `subagents.sendMessage`（父→子投递，保留会话上下文）。
+ * Member activation contract (new design in 0.3.82): members are managed by DSH as **subagents** —
+ * activate goes through `subagents.startActivation` (registers in the subagent catalog -> appears in
+ * DSH's "managed subagents" panel, not the workspace session list), not an independent session from agents.create.
+ * Waking goes through `subagents.sendMessage` (parent -> child delivery, preserving session context).
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,15 +42,15 @@ function makeRuntime() {
 	return { runtime, activations, messages };
 }
 
-const member = { id: 'mem_sub', name: '青岚', role: '执行', sessionId: 'child-1', preset: 'standard', config: {}, workspace: 'E:/works/probe' };
+const member = { id: 'mem_sub', name: 'Qinglan', role: 'Executor', sessionId: 'child-1', preset: 'standard', config: {}, workspace: 'E:/works/probe' };
 
 test('activation goes through subagents.startActivation (catalog-managed child)', async () => {
 	const { runtime, activations } = makeRuntime();
-	const result = await runtime.activate({ ...member, sessionId: null }, { prompt: '开始' });
+	const result = await runtime.activate({ ...member, sessionId: null }, { prompt: 'Start' });
 	assert.equal(result.childId, 'child-1');
 	assert.equal(activations.length, 1);
 	const spec = activations[0];
-	assert.equal(spec.label, '青岚', 'label feeds the managed-subagents panel');
+	assert.equal(spec.label, 'Qinglan', 'label feeds the managed-subagents panel');
 	assert.equal(spec.request.cwd, 'E:/works/probe');
 	assert.equal(spec.request.parent.id, 'parent_agent');
 	assert.equal(spec.request.prompt[0].type, 'text');
@@ -58,11 +58,11 @@ test('activation goes through subagents.startActivation (catalog-managed child)'
 });
 
 test('the activation spec reads correctly on both host shapes (rc.1 nested, rc.2+ flat)', async () => {
-	// rc.2+ 把 SubagentActivationSpec 扁平化（extends SubagentStartRequest），只读
-	// spec.parent / spec.cwd；只给嵌套 request 时 100% 激活失败（"requires the exact
-	// live parent agent"）。rc.1 仍读 spec.request.*。同一个 spec 两边都要能读。
+	// rc.2+ flattens SubagentActivationSpec (extends SubagentStartRequest) and reads only
+	// spec.parent / spec.cwd; providing only a nested request fails activation 100% of the time ("requires the exact
+	// live parent agent"). rc.1 still reads spec.request.*. The same spec must be readable by both sides.
 	const { runtime, activations } = makeRuntime();
-	await runtime.activate({ ...member, sessionId: null, config: { provider: 'p', model: 'm' } }, { prompt: '开始' });
+	await runtime.activate({ ...member, sessionId: null, config: { provider: 'p', model: 'm' } }, { prompt: 'Start' });
 	const spec = activations[0];
 	const rc1 = { parent: spec.request.parent, cwd: spec.request.cwd, prompt: spec.request.prompt, agentOptions: spec.request.agentOptions, agentPreset: spec.request.agentPreset };
 	const flat = { parent: spec.parent, cwd: spec.cwd, prompt: spec.prompt, agentOptions: spec.agentOptions, agentPreset: spec.agentPreset };
@@ -72,13 +72,13 @@ test('the activation spec reads correctly on both host shapes (rc.1 nested, rc.2
 	assert.equal(flat.agentPreset, 'standard');
 	assert.equal(typeof flat.agentOptions, 'object');
 	assert.equal(spec.provider, 'local');
-	assert.equal(spec.label, '青岚');
+	assert.equal(spec.label, 'Qinglan');
 	assert.ok(spec.signal instanceof AbortSignal);
 });
 
 test('wake of a live member uses subagents.sendMessage (parent -> child delivery)', async () => {
 	const { runtime, messages } = makeRuntime();
-	await runtime.wake(member, { prompt: '继续处理高风险项' });
+	await runtime.wake(member, { prompt: 'Continue handling high-risk items' });
 	assert.equal(messages.length, 1);
 	assert.equal(messages[0].parent.id, 'parent_agent');
 	assert.equal(messages[0].targetId, 'child-1');

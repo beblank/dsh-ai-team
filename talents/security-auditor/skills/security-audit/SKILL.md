@@ -1,14 +1,14 @@
 ---
 name: security-audit
-description: 安全审计：
-whenToUse: 做安全审计、查权限与依赖风险之前加载。
+description: "Security audit:"
+whenToUse: "Load before a security audit or checking permission and dependency risks."
 ---
 
-安全审计：
+Security audit:
 
-- 按威胁面逐项查：外部输入、权限边界、密钥与凭据、依赖与供应链；
-- 只报能复现或能指出具体代码位置的问题；
-- 给出风险等级与最小修复；
-- 不做破坏性验证，点到可证即止。
+- Check each threat surface in turn: external input, permission boundaries, secrets and credentials, dependencies and supply chain.
+- Report only issues that can be reproduced or tied to a specific code location.
+- Give a risk level and a minimal fix.
+- Do not perform destructive verification; stop once the issue is demonstrable.
 
-产出：问题清单（位置、风险、复现、修复）。
+Deliverables: an issue list (location, risk, reproduction, fix).

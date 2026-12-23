@@ -12,7 +12,7 @@ test('a real absolute directory passes project validation', (t) => {
 });
 
 test('shell metacharacters in the project path are rejected before reaching a shell', () => {
-	// 这些会被 `quoteArgv` 的双引号包裹，但 `$(...)`/反引号在双引号内仍被 shell 展开
+	// These values are wrapped in `quoteArgv` double quotes, but `$(...)`/backticks are still expanded by the shell inside double quotes
 	for (const evil of ['E:/tmp/$(touch pwned)', 'E:/tmp/`id`', 'E:/tmp/a;rm -rf b', 'E:/tmp/a|b', 'E:/tmp/a&b', 'E:/tmp/a%PATH%']) {
 		assert.throws(() => assertSafeProjectDir(evil), /metacharacters/, evil);
 	}

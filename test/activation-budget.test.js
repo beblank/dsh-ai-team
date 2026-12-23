@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createActivationBudget } from '../lib/runtime/activation-budget.js';
 
 test('a reseat loop is capped inside the window and becomes visible', () => {
-	// issue #1：一句「在吗」跑了 7 小时、200+ 子代理 —— 失败→重建→再失败无上限。
+	// issue #1: a single "are you there?" ran for 7 hours and spawned 200+ subagents — failure -> rebuild -> failure with no ceiling.
 	const budget = createActivationBudget({ limit: 3, windowMs: 60_000 });
 	const start = 1_000_000;
 	assert.equal(budget.take('mem_lead', start).allowed, true);
@@ -14,12 +14,12 @@ test('a reseat loop is capped inside the window and becomes visible', () => {
 	assert.equal(denied.count, 3);
 	assert.equal(denied.limit, 3);
 
-	// 额度按成员独立
+	// Budgets are per member
 	assert.equal(budget.take('mem_coder', start + 3_000).allowed, true);
-	// 只读查询不消耗额度
+	// Read-only queries do not consume budget
 	assert.equal(budget.peek('mem_lead', start + 3_000), 3);
 
-	// 窗口滑过之后恢复
+	// Budget recovers after the window rolls over
 	assert.equal(budget.take('mem_lead', start + 61_000).allowed, true);
 });
 
@@ -32,6 +32,6 @@ test('reset clears one member and defaults are generous enough for real work', (
 	assert.equal(budget.take('mem_a', now + 10).allowed, false);
 	budget.reset('mem_a');
 	assert.equal(budget.take('mem_a', now + 20).allowed, true);
-	// 非法 id 直接放行（不记账）
+	// Invalid ids pass through directly (not accounted)
 	assert.equal(budget.take('', now).allowed, true);
 });

@@ -61,19 +61,19 @@ test('ZIP skill import retains all files below the manifest and publishes the ma
 	const asset = Buffer.from([0, 17, 128, 255]);
 	const result = await installSkillPack(archive([
 		{ path: 'download/wrapped/SKILL.md', data: manifest },
-		{ path: 'download/wrapped/references/guide.md', data: '验收参考' },
-		{ path: 'download/wrapped/assets/图.bin', data: asset },
+		{ path: 'download/wrapped/references/guide.md', data: 'acceptance reference' },
+		{ path: 'download/wrapped/assets/diagram.bin', data: asset },
 		{ path: 'download/wrapped/examples/demo/SKILL.md', data: '# Example' },
 	]), {
 		baseDir, project: false,
 		async confirm(ready) {
 			assert.equal(await readFile(ready.path, 'utf8'), manifest);
-			assert.deepEqual(await readFile(join(baseDir, 'skills', ready.name, 'assets', '图.bin')), asset);
+			assert.deepEqual(await readFile(join(baseDir, 'skills', ready.name, 'assets', 'diagram.bin')), asset);
 			return ready;
 		},
 	});
 	assert.equal(result.name, 'zipped-skill');
-	assert.equal(await readFile(join(baseDir, 'skills', result.name, 'references', 'guide.md'), 'utf8'), '验收参考');
+	assert.equal(await readFile(join(baseDir, 'skills', result.name, 'references', 'guide.md'), 'utf8'), 'acceptance reference');
 	assert.equal(await readFile(join(baseDir, 'skills', result.name, 'examples', 'demo', 'SKILL.md'), 'utf8'), '# Example');
 	assert.deepEqual(await readdir(join(baseDir, 'skills')), ['zipped-skill']);
 });

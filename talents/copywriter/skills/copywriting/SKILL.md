@@ -1,14 +1,14 @@
 ---
 name: copywriting
-description: 文案：
-whenToUse: 写标题、文案、推文之前加载。
+description: "Copywriting:"
+whenToUse: "Load before writing headlines, ad copy, or social posts."
 ---
 
-文案：
+Copywriting:
 
-- 先想清给谁看、要他读完做什么；
-- 标题与开头给钩子，正文一条主线、例子具体、少空话；
-- 口吻贴合受众与平台；
-- 结尾给明确的下一步。
+- First clarify who the audience is and what they should do after reading.
+- Hook with the headline and opening; keep the body to one through-line with concrete examples and little fluff.
+- Match the tone to the audience and platform.
+- End with a clear next step.
 
-产出：标题备选 + 正文 + 行动指引。
+Deliverables: headline options + body copy + call to action.

@@ -1,8 +1,8 @@
-# 科学研究团队：从人才市场（talents/）挑人组队。teamPreset 设成 science 即用于新建的 Project。
-# 岗位规程沿用内置默认团队的主理人/执行/验收三份；领域专长在各人才里。
+# Scientific research team: pick people from the talent market (talents/) to form a team. Set teamPreset to science to use it for new Projects.
+# The procedures use the built-in default team's lead/executor/QA instructions; domain expertise lives in each talent.
 
-name: 科学研究团队
-description: 课题研究：实验设计、数据分析、论文写作、同行评审。
+name: "Scientific Research Team"
+description: "Topic research: experiment design, data analysis, paper writing, and peer review."
 lead: mem_lead
 members:
   - { talent: principal-investigator, id: mem_lead }

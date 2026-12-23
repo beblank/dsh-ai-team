@@ -1,14 +1,14 @@
 ---
 name: architecture-design
-description: 架构设计：
-whenToUse: 设计架构、定边界与接口、做技术选型之前加载。
+description: "Architecture design:"
+whenToUse: "Load before designing architecture, setting boundaries and interfaces, or making technology choices."
 ---
 
-架构设计：
+Architecture design:
 
-- 先读懂现有结构再动刀：画清模块边界、数据流、失败路径；
-- 给两三个方案并写明取舍（复杂度、维护、性能、风险）；
-- 能复用就不重造，拒绝为未来假设过度设计；
-- 定好接口与契约，再交实现。
+- Understand the existing structure before changing it: map module boundaries, data flow, and failure paths.
+- Present two or three options with explicit trade-offs (complexity, maintenance, performance, risk).
+- Reuse rather than rebuild, and refuse overdesign for hypothetical futures.
+- Define interfaces and contracts before handing off to implementation.
 
-产出：边界与数据流图 + 候选方案对比 + 接口契约。
+Deliverables: boundary and data-flow diagrams + a comparison of candidate options + interface contracts.

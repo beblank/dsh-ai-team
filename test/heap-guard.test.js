@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { watchHeap } from '../lib/runtime/heap-guard.js';
 import { isErrorEvent } from '../lib/diaglog.js';
 
-test('V8 堆按宿主上限判定，过滤尖峰，持续低水位才自动恢复', t => {
+test('V8 heap is judged against the host limit, spikes are filtered, and it auto-recovers only after sustained low water', t => {
 	let used = 0;
 	const changes = [], rows = [];
 	const heap = watchHeap({ read: () => ({ used_heap_size: used, heap_size_limit: 1000 }),

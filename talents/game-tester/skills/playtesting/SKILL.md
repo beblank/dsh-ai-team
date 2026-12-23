@@ -1,14 +1,14 @@
 ---
 name: playtesting
-description: 试玩测试：
-whenToUse: 试玩找 bug、崩手感与失衡之前加载。
+description: "Playtesting:"
+whenToUse: "Load before playtesting for bugs, awkward game feel, and imbalance."
 ---
 
-试玩测试：
+Playtesting:
 
-- 按目标体验独立试玩，记录 bug、卡关、手感别扭、数值失衡；
-- 每条给复现步骤与期望/实际；
-- 覆盖新手与边界玩法；
-- 只按体验定义与实测判定，证据不足退回。
+- Playtest independently against the target experience, recording bugs, blockers, awkward feel, and numerical imbalance.
+- Give reproduction steps and expected/actual results for each.
+- Cover novice play and edge-case play.
+- Judge only against the experience definition and observed results; reject when evidence is insufficient.
 
-产出：问题清单（复现、期望、实际）+ 体验评估。
+Deliverables: an issue list (reproduction, expected, actual) + an experience assessment.

@@ -8,7 +8,7 @@ import { dirBytes, migrateLegacyNamespace, resolveProfile, resolveProfileName } 
 test('profile name is read from every shape the launchers use', () => {
 	assert.equal(resolveProfileName(['node', 'dsh', '--profile', 'ai-team'], {}), 'ai-team');
 	assert.equal(resolveProfileName(['node', 'dsh', '--profile=web'], {}), 'web');
-	// 桌面启动器：profile 目录按位置参数传入
+	// Desktop launcher: the profile directory is passed as a positional argument
 	assert.equal(resolveProfileName(['node', 'app.asar/dsh', 'C:/Users/x/.dsh/profiles/desktop', 'runtime'], {}), 'desktop');
 	assert.equal(resolveProfileName(['node', 'app.asar\\dsh', 'C:\\Users\\x\\.dsh\\profiles\\desktop'], {}), 'desktop');
 	assert.equal(resolveProfileName(['node'], { DSH_PROFILE: 'ai-team' }), 'ai-team');
@@ -37,7 +37,7 @@ test('a legacy namespace with more data is migrated and the old target is preser
 	assert.equal(migrateLegacyNamespace({ fromDir: legacy, toDir: target, diag }), 'migrated');
 	assert.equal(existsSync(legacy), false, 'legacy dir moved away');
 	assert.ok(readFileSync(join(target, 'projects/p1/ledger-000001.jsonl'), 'utf8').length === 500);
-	// 目标原有内容改名保留，不删除
+	// Existing content at the target is renamed and kept, not deleted
 	const preserved = readdirPreserved(root);
 	assert.equal(preserved.length, 1);
 	assert.equal(rows[0].ev, 'ledger.namespace.migrated');
@@ -74,7 +74,7 @@ test('a failed migration restores the target instead of leaving it renamed away'
 	t.after(() => rmSync(root, { recursive: true, force: true }));
 	const legacy = makeDir(root, 'default', { 'projects.json': '{"projects":[]}', 'projects/p1/l': 'z'.repeat(400) });
 	const target = makeDir(root, 'desktop', { 'projects.json': '{"projects":[]}', 'keep.txt': 'keep' });
-	// 让第二步 rename（源 → 目标）失败
+	// Make the second rename (source -> target) fail
 	const outcome = migrateLegacyNamespace({
 		fromDir: legacy,
 		toDir: target,
@@ -84,29 +84,29 @@ test('a failed migration restores the target instead of leaving it renamed away'
 		},
 	});
 	assert.equal(outcome, 'kept');
-	// 目标必须还原（否则下一次 boot 会拿空目录重建 registry）
+	// The target must be restored (otherwise the next boot rebuilds the registry from an empty directory)
 	assert.equal(existsSync(join(target, 'keep.txt')), true);
 	assert.equal(existsSync(legacy), true);
 });
 
 test('a launcher that only passes dsh-root still resolves the single installed profile', async (t) => {
-	// 实机事故：某些启动器只传 dsh-root，argv 里没有 profiles/<name>，于是账本写进
-	// `ai-team/default/`（那台机器的诊断目录就是 ai-team/default）。
+	// Real incident: some launchers pass only dsh-root, with no profiles/<name> in argv, so the ledger was written into
+	// `ai-team/default/` (that machine's diagnostic directory was ai-team/default).
 	const root = mkdtempSync(join(tmpdir(), 'aiteam-ns-single-'));
 	t.after(() => rmSync(root, { recursive: true, force: true }));
 	mkdirSync(join(root, 'profiles', 'desktop'), { recursive: true });
 	const env = { DSH_HOME: root };
 	assert.deepEqual(resolveProfile(['dsh', root], env), { name: 'desktop', source: 'profiles-single' });
 
-	// 有多个 profile 时绝不猜：宁可回退 default，也不把别人的团队挂错。
+	// Never guess when there are multiple profiles: prefer falling back to default rather than attaching another team's ledger wrongly.
 	mkdirSync(join(root, 'profiles', 'web'), { recursive: true });
 	assert.deepEqual(resolveProfile(['dsh', root], env), { name: 'default', source: 'default' });
 
-	// 显式 argv / env 仍然优先于该兜底。
+	// Explicit argv / env still take priority over this fallback.
 	assert.deepEqual(resolveProfile(['dsh', join(root, 'profiles', 'web')], env), { name: 'web', source: 'argv-path' });
 	assert.deepEqual(resolveProfile(['dsh', root], { ...env, DSH_PROFILE: 'ai-team' }), { name: 'ai-team', source: 'env' });
 
-	// 没有 profiles 目录（全新环境）时保持 default。
+	// With no profiles directory (fresh environment), stay on default.
 	const empty = mkdtempSync(join(tmpdir(), 'aiteam-ns-empty-'));
 	t.after(() => rmSync(empty, { recursive: true, force: true }));
 	assert.deepEqual(resolveProfile(['dsh'], { DSH_HOME: empty }), { name: 'default', source: 'default' });

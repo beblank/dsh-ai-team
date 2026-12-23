@@ -1,8 +1,8 @@
-# 深度研究团队：从人才市场（talents/）挑人组队。teamPreset 设成 research 即用于新建的 Project。
-# 岗位规程沿用内置默认团队的主理人/执行/验收三份；领域专长在各人才里。
+# Deep research team: pick people from the talent market (talents/) to form a team. Set teamPreset to research to use it for new Projects.
+# The procedures use the built-in default team's lead/executor/QA instructions; domain expertise lives in each talent.
 
-name: 深度研究团队
-description: 围绕一个问题做深度研究：检索、分析、综述,配事实核查。
+name: "Deep Research Team"
+description: "Deep research on a question: search, analysis, synthesis, plus fact checking."
 lead: mem_lead
 members:
   - { talent: research-lead, id: mem_lead }

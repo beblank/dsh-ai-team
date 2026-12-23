@@ -1,8 +1,8 @@
-# 自媒体写作团队：从人才市场（talents/）挑人组队。teamPreset 设成 content 即用于新建的 Project。
-# 岗位规程沿用内置默认团队的主理人/执行/验收三份；领域专长在各人才里。
+# Self-media writing team: pick people from the talent market (talents/) to form a team. Set teamPreset to content to use it for new Projects.
+# The procedures use the built-in default team's lead/executor/QA instructions; domain expertise lives in each talent.
 
-name: 自媒体写作团队
-description: 公众号 / 博客 / 社媒：选题、文案、分发优化、编辑、核查。
+name: "Self-Media Writing Team"
+description: "WeChat official accounts / blogs / social media: topic selection, copywriting, distribution optimization, editing, and fact checking."
 lead: mem_lead
 members:
   - { talent: content-strategist, id: mem_lead }

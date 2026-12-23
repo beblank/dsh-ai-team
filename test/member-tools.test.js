@@ -15,8 +15,8 @@ test('the team tool reads, claims, submits, threads and accepts through real Tea
 	const service = new TeamService({ ledger });
 	try {
 		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'h1', name: 'Human', kind: 'human' } });
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: '沈舟', kind: 'agent' } });
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a2', name: '林岚', kind: 'agent' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: 'Shenzhou', kind: 'agent' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a2', name: 'Linlan', kind: 'agent' } });
 		await service.dispatch({ type: 'member.bind', actor: human, payload: { memberId: 'a1', sessionId: 's1' } });
 		await service.dispatch({ type: 'member.bind', actor: human, payload: { memberId: 'a2', sessionId: 's2' } });
 		await service.dispatch({ type: 'project.create', actor: human, payload: { workspacePath: process.cwd(), name: 'P', ownerId: 'a1' } });
@@ -32,11 +32,11 @@ test('the team tool reads, claims, submits, threads and accepts through real Tea
 		assert.equal(tasks.tasks[0].id, created.task.id);
 
 		const leadCreate = await tool.execute({
-			action: 'create', title: 'Lead 开的卡', resultDefinition: 'a2 认领并完成', ownerId: 'a2',
+			action: 'create', title: 'Card created by Lead', resultDefinition: 'a2 claims and completes', ownerId: 'a2',
 		}, exec('s1'));
 		assert.equal(leadCreate.ok, true);
 		assert.equal(leadCreate.task.status, 'pending');
-		assert.equal(leadCreate.task.owner, '林岚');
+		assert.equal(leadCreate.task.owner, 'Linlan');
 		const a2Claim = await tool.execute({
 			action: 'claim', taskId: leadCreate.task.id, expectedRevision: leadCreate.task.revision,
 		}, exec('s2'));
@@ -76,7 +76,7 @@ test('the team tool reads, claims, submits, threads and accepts through real Tea
 		assert.equal(submit.task.reviewQueued, true);
 		assert.deepEqual(JSON.parse(JSON.stringify(submit)),submit,'DSH needs an entirely JSON-compatible tool receipt while waiting');
 		const delivered = await tool.execute({
-			action:'submit', taskId:leadCreate.task.id, expectedRevision:a2Claim.task.revision, body:'完成', evidence:'result.log',
+			action:'submit', taskId:leadCreate.task.id, expectedRevision:a2Claim.task.revision, body:'Done', evidence:'result.log',
 		}, exec('s2'));
 		assert.equal(delivered.ok, true);
 		await service.assignPendingReviews('prj_test');
@@ -86,7 +86,7 @@ test('the team tool reads, claims, submits, threads and accepts through real Tea
 		assert.equal(thread.ok, true);
 		assert.equal(thread.headSeq, 0);
 		const reply = await tool.execute({
-			action: 'reply', taskId: created.task.id, baseSeq: thread.headSeq, body: '复跑通过',
+			action: 'reply', taskId: created.task.id, baseSeq: thread.headSeq, body: 'Re-run passed',
 		}, exec('s2'));
 		assert.equal(reply.ok, true);
 		assert.equal(reply.headSeq, 1);
@@ -96,24 +96,24 @@ test('the team tool reads, claims, submits, threads and accepts through real Tea
 		}, exec('s2'));
 		assert.equal(accept.ok, true);
 		assert.equal(accept.task.status, 'done');
-		// 仅有主理人和执行者，执行者自己的卡没有独立人选。先由 Human 验收，再测下面新增的 QA。
+		// With only the lead and an executor, there is no independent reviewer for the executor's own card. Let the Human accept it first, then test the newly added QA below.
 		await service.dispatch({type:'task.accept',actor:human,projectId:'prj_test',payload:{
-			taskId:leadCreate.task.id,expectedRevision:delivered.task.revision,note:'核对 result.log',confirmed:true,
+			taskId:leadCreate.task.id,expectedRevision:delivered.task.revision,note:'Check result.log',confirmed:true,
 		}});
 
 		const selfReview = await tool.execute({
 			action: 'requestChanges', taskId: created.task.id, expectedRevision: accept.task.revision, note: 'x',
 		}, exec('s1'));
 		assert.equal(selfReview.ok, false);
-		// s1 是主理人：主理人不验收/退回别人的产出，先于状态校验被拒。
+		// s1 is the lead: the lead does not accept/return others' output, so it is rejected before the state check.
 		assert.equal(selfReview.error.code, 'E_REVIEWER_NOT_ELIGIBLE');
 
 		const info = await tool.execute({ action: 'member', memberId: 'a2' }, exec('s1'));
 		assert.equal(info.ok, true);
-		assert.equal(info.member.name, '林岚');
-		const note = await tool.execute({ action: 'note', text: '先读 Thread 再回复' }, exec('s1'));
+		assert.equal(info.member.name, 'Linlan');
+		const note = await tool.execute({ action: 'note', text: 'Read the Thread before replying' }, exec('s1'));
 		assert.equal(note.ok, true);
-		assert.deepEqual(note.member.notes, ['先读 Thread 再回复']);
+		assert.deepEqual(note.member.notes, ['Read the Thread before replying']);
 		const skill = await tool.execute({ action: 'skill', skill: 'nuwa-skill' }, exec('s1'));
 		assert.equal(skill.ok, true);
 		assert.deepEqual(skill.member.skills, ['nuwa-skill']);
@@ -121,13 +121,13 @@ test('the team tool reads, claims, submits, threads and accepts through real Tea
 		assert.equal(recall.ok, true);
 		assert.ok(recall.hits.some((hit) => hit.kind === 'note' && hit.text.includes('Thread')));
 		const distilled = await tool.execute({
-			action: 'distill', memberId: 'a2', personality: '复核证据优先，先跑门禁。', reason: 'Lead distill',
+			action: 'distill', memberId: 'a2', personality: 'Re-check evidence first; run the gates first.', reason: 'Lead distill',
 		}, exec('s1'));
 		assert.equal(distilled.ok, true);
 		assert.equal(distilled.member.distillVersion, 1);
-		assert.match(distilled.member.personality, /门禁/);
+		assert.match(distilled.member.personality, /gates/);
 
-		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a3', name: '白砚', kind: 'agent', role: '验收' } });
+		await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a3', name: 'Baiyan', kind: 'agent', role: 'QA Acceptor' } });
 		await service.dispatch({ type: 'member.bind', actor: human, payload: { memberId: 'a3', sessionId: 's3' } });
 		const qaTask = await service.dispatch({
 			type: 'task.create', actor: human, projectId: 'prj_test',

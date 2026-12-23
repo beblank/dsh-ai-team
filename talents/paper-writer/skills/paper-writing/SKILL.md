@@ -1,14 +1,14 @@
 ---
 name: paper-writing
-description: 论文写作：
-whenToUse: 写论文、组织结构之前加载。
+description: "Paper writing:"
+whenToUse: "Load before writing a paper or organizing its structure."
 ---
 
-论文写作：
+Paper writing:
 
-- 按 引言/方法/结果/讨论 组织：引言讲清问题与贡献，方法可照做复现；
-- 结果只陈述数据，讨论不越过证据；
-- 图表自洽、引用规范；
-- 与数据对齐，不美化结果。
+- Organize as introduction / methods / results / discussion: state the problem and contribution in the introduction, and make methods reproducible.
+- Report only data in results, and keep discussion within the evidence.
+- Keep figures and tables self-consistent and citations standard.
+- Align with data and do not embellish results.
 
-产出：结构完整、方法可复现的稿子。
+Deliverables: a full draft with a complete structure and reproducible methods.

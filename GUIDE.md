@@ -1,155 +1,155 @@
-# 文渊阁使用手册
+# Wenyuan Pavilion Guide
 
-[返回项目首页](./README.md)
+[Back to project home](./README.md)
 
-### 从 DSH 会话建队
+### Create a team from a DSH session
 
-在已有工作目录的 DSH 会话中输入以下命令。
-
-```text
-/ai-team 建队 --team docs 整理接口文档
-```
-
-可用 `/ai-team 建队 --recommend 整理接口文档` 根据目标匹配文档、内容、教育、视频或游戏预设。唯一候选会随匹配依据进入草稿。有多个候选或线索不足时，用 `--team` 指定预设。省略这两个选项时使用设置中的团队。
-
-若有明确人数，可用 `/ai-team 建队 --recommend 编写培训教材，配 6 个人`。也可以在目标中说明缺少的分工，例如 `/ai-team 建队 --recommend 整理接口文档，做交互体验评审，配六人`。这个例子在文档预设基础上补入 UX 设计，草稿会标出「体验、交互」作为依据。候选人数或分工有歧义时，先明确目标中的分工，或用 `--team` 指定人数匹配的预设。
-
-会话会显示工作目录、目标、团队预设、人数与岗位。输入草稿末尾的 `/ai-team 确认 草稿ID` 创建项目，或用对应的取消命令丢弃草稿。草稿跟随当前会话，宿主重启后可以重新生成。
-
-新项目会出现在文渊阁，PMO 自动初始关闭。团队准备好后，可以在项目页开启 PMO 自动。
-
-运行中的项目会保存待投递的成员私信、主对话消息、@ 提醒和蓝图决策答复。每条消息按来源事件编号排队，同一成员的队列串行投递。遇到宿主槽位已满或旧代理树尚未释放，插件会保存补投计划与到期时间。重启后重新检查项目状态和成员资格。账本已有投递回执的计划会从恢复队列清除。若宿主恰在接收消息后、插件写入回执前退出，恢复时可能再次投递。
-
-需要一次确认就派发首份样稿时，用 `/ai-team 开工 整理接口文档`。草稿会同时显示推荐团队、执行人、样稿范围和独立验收条件。可在目标末尾写明人数，或用 `/ai-team 开工 --team docs 整理接口文档` 指定预设。确认后可以从看板查看首发任务与派发进展。后续任务也可继续在同一会话起草。
-
-脚本可通过 DSH 已认证的 `commands/execute` 调用同一命令。例如，以目标工作目录创建会话后，在该会话发送：
+In a DSH session with an existing working directory, type the following command.
 
 ```text
-/ai-team 开工 --json {"goal":"整理接口文档","team":"docs","members":5}
+/ai-team create --team docs Organize API documentation
 ```
 
-仅 `goal` 必填。`team` 指定预设，`members` 核对人数，`workingDir` 可传入当前会话的绝对目录。命令成功时解析 `result.text` 中的 JSON，检查预览里的 `members` 与 `firstTask`。随后在同一会话发送 `/ai-team 确认 <draftId>`，成功回执包含 `projectId` 和 `taskId`。同一宿主运行期间重试确认会返回同一回执。
+You can also run `/ai-team create --recommend Organize API documentation` to match a documentation, content, education, video, or game preset to the goal. A single candidate enters the draft along with the matching rationale. When there are multiple candidates or not enough clues, use `--team` to specify a preset. Omit both options to use the team from settings.
 
-### 从 DSH 会话调整编制
+If you need a specific headcount, use `/ai-team create --recommend Write a textbook, with 6 people`. You can also describe missing roles in the goal, for example `/ai-team create --recommend Organize API documentation, add an interaction experience review, with six people`. This example adds UX design on top of the documentation preset, and the draft lists "Experience, Interaction" as the supplement basis. When the candidate count or role split is ambiguous, first make the roles clear in the goal, or use `--team` to specify a preset matched to the headcount.
 
-`/ai-team 编制` 显示当前工作区的项目与成员编号。同一工作区有多个项目时，先选项目，使用 `/ai-team 编制 项目ID` 查看成员。用 `/ai-team 人才 [关键词]` 查看人才编号。
+The session shows the working directory, goal, team preset, headcount, and roles. Type `/ai-team confirm <draftId>` at the end of the draft to create the project, or use the corresponding cancel command to discard the draft. The draft follows the current session and can be regenerated after the host restarts.
 
-可以用 `/ai-team 调整` 在一句话里说明同一个项目的几项调整。同一工作区有多个项目时，在句子前加项目编号。同名成员或人才会列出编号供选择。
+The new project appears in Wenyuan Pavilion, with PMO auto initially off. Once the team is ready, you can turn on PMO auto on the project page.
+
+Running projects save pending member direct messages, main-conversation messages, @-mentions, and blueprint decision replies. Each message queues by source event ID, and the queue for the same member is delivered in order. When host slots are full or the old agent tree has not been released, the plugin saves a redelivery plan and due time. After a restart it re-checks project state and member eligibility. Plans whose delivery receipt is already in the ledger are removed from the recovery queue. If the host exits right after receiving a message but before the plugin writes the receipt, recovery may deliver it again.
+
+When you need one confirmation to dispatch the first sample draft, use `/ai-team kickoff Organize API documentation`. The draft shows the recommended team, executors, sample scope, and independent acceptance criteria at the same time. You can state a headcount at the end of the goal, or use `/ai-team kickoff --team docs Organize API documentation` to specify a preset. After confirming, you can view the first tasks and dispatch progress from the board. Later tasks can also continue to be drafted in the same session.
+
+Scripts can call the same command through DSH's authenticated `commands/execute`. For example, after creating a session with the target working directory, send this in that session:
 
 ```text
-/ai-team 调整 给团队加一位文案
-/ai-team 调整 把校书的岗位改为文档协调
-/ai-team 调整 让墨痕把任务交给校书后离队
-/ai-team 调整 给团队加一位文案，并把校书的岗位改为文档协调，再让墨痕把任务交给校书后离队
+/ai-team kickoff --json {"goal":"Organize API documentation","team":"docs","members":5}
+```
+
+Only `goal` is required. `team` specifies a preset, `members` checks the headcount, and `workingDir` can pass the current session's absolute directory. On success, parse the JSON in `result.text` and check `members` and `firstTask` in the preview. Then send `/ai-team confirm <draftId>` in the same session; a successful receipt contains `projectId` and `taskId`. Retrying confirmation during the same host run returns the same receipt.
+
+### Adjust the roster from a DSH session
+
+`/ai-team roster` shows the projects and member IDs in the current workspace. When there are multiple projects in the same workspace, choose a project first and use `/ai-team roster <projectId>` to view members. Use `/ai-team talent [keyword]` to view talent IDs.
+
+You can use `/ai-team adjust` to describe several adjustments to the same project in one sentence. When there are multiple projects in the same workspace, prefix the sentence with the project ID. Members or talents with the same name are listed with IDs to choose from.
+
+```text
+/ai-team adjust Add a copywriter to the team.
+/ai-team adjust Change Jiaoshu's role to Documentation Coordinator.
+/ai-team adjust Remove Mohen from the team.
+/ai-team adjust Add a copywriter to the team; change Jiaoshu's role to Documentation Coordinator; have Mohen hand off their tasks to Jiaoshu before leaving.
 ```
 
 ```text
-/ai-team 增员 项目ID 人才ID
-/ai-team 改岗位 项目ID 成员ID 新岗位
-/ai-team 离队 项目ID 成员ID [接手人ID]
+/ai-team add <projectId> <talentId>
+/ai-team set-role <projectId> <memberId> <newRole>
+/ai-team leave <projectId> <memberId> [successorId]
 ```
 
-变更命令先显示草稿，用同一会话里的确认命令写入。有未收口任务时须指定项目内会留队的接手人。多项调整共用一条账本记录，确认时重新核对成员、人才与原任务。有冲突或草稿过期时，先重新预览再确认。
+Change commands show a draft first; write it with the confirmation command in the same session. When there are unfinished tasks, you must specify a successor within the project who will stay. Multiple adjustments share one ledger record; confirming re-checks members, talents, and original tasks. If there is a conflict or the draft is stale, preview again before confirming.
 
-### 从 DSH 会话建卡和分派
+### Create and assign cards from a DSH session
 
-用 `/ai-team 任务` 提交首批任务草稿。每行一张卡，用竖线依次分隔标题、执行人和交付标准。第四列可填写独立验收项，多项用分号隔开。执行人用在队成员的名字或编号。
+Use `/ai-team task` to submit a draft of the first batch of tasks. One card per line: `Title | Assignee | Result definition [| Independent QA item]`. The fourth column can hold independent QA items, separated by semicolons. Use the name or ID of a current member as the assignee.
 
 ```text
-/ai-team 任务
-整理接口示例 | 墨痕 | 提供两组请求和响应 | 字段有出处；示例可复核
-统一术语 | 校书 | 列出术语和原文出处
+/ai-team task
+Organize API examples | Mohen | Provide two request/response pairs | Every field has a source; examples can be checked
+Standardize terminology | Jiaoshu | List terms and their original sources
 ```
 
-同一工作区有多个项目时，在 `任务` 或 `分派` 后写明项目编号。用 `/ai-team 分派 #2 校书` 为看板上待领取的原卡更换执行人。两种命令都在当前会话里显示草稿，确认后由项目现有规则派发。首发试跑项目继续在「首发试跑」推进。
+When there are multiple projects in the same workspace, state the project ID after `task` or `assign`. Use `/ai-team assign #2 Jiaoshu` to change the assignee of an unclaimed card on the board. Both commands show a draft in the current session, and after confirmation the project's existing rules dispatch it. Projects in the pilot continue in **Pilot workflow**.
 
-### 按蓝图试跑
+### Start with a blueprint
 
-在「新建项目 → 按蓝图试跑」填写业务、月目标、你保留的工作、每周可投入时间和手工耗时。插件比较候选的已知手工负担，把首发收窄到一个真实样本和一份待审草稿。预览里可以查看岗位提示词、验收清单和七天上线步骤。
+In "New project → Start with a blueprint", fill in the business, monthly goal, the work you keep, weekly time available, and manual effort. The plugin compares candidates' known manual burden and narrows the first release to one real sample and one draft for review. In the preview you can see role prompts, the QA checklist, and seven-day launch steps.
 
-确认蓝图后，项目先建团队负责人和首发执行两个岗位。「试跑流程」显示当前阶段、负责人、证据和下一步。提交真实样本和手工基线后，PMO 按项目开关派发。负责人逐项验收，最多自动退回两轮。
+After confirming the blueprint, the project first creates a team lead and a first-sample executor. "Pilot progress" shows the current stage, owner, evidence, and next step. After you submit a real sample and a manual baseline, the PMO dispatches according to the project switch. The lead accepts item by item, with at most two automatic return rounds.
 
-开启 PMO 自动后，插件依据验收清单和提交证据确认草稿可用。登记含准备与审核的实际人工耗时后，确认省时才加入蓝图里的独立验收岗位，并用原样本复跑。关闭 PMO 自动后，可逐步手动确认。有具体选项的可逆执行决策也可由 PMO 代答。缺失事实、超出返工上限以及发布、发送、删除、付费和永久变更继续由你确认。
+With PMO auto on, the plugin confirms the draft is usable based on the QA checklist and submission evidence. After recording the actual manual time including preparation and review, it confirms the time saving, adds the independent review role from the blueprint, and re-runs with the original sample. With PMO auto off, you can confirm step by step manually. Reversible execution decisions with concrete options can also be answered by the PMO. Missing facts, exceeding the rework limit, publishing, sending, deleting, paying, and permanent changes still require your confirmation.
 
-项目「总览」从账本统计近七天验收、一次通过率和认领至验收的中位耗时。交付流程可跳转到对应看板状态，AI 协作卡可查看成员资料，验收证据可打开原始任务卡。
+The project "Overview" computes accepted items, first-pass rate, and median time from claim to acceptance over the last seven days from the ledger. The delivery flow can jump to the corresponding board state, the AI collaboration card opens member profiles, and acceptance evidence opens the original task card.
 
-### 只读编制巡检试跑
+### Read-only staffing review trial
 
-在当前 DSH profile 的 `ai-team` 配置中设 `staffingReviewMinutes: 180` 和 `diagLevel: full` 后，运行中的普通项目会随现有巡检周期采样，每个时间窗口记录一次。关闭 PMO 自动时，采样建议只写入诊断日志。暂停项目会暂停巡检，`staffingReviewMinutes: 0`（默认）关闭采样。诊断日志中的 `pmo.staffing.review` 记录采样时的 `pmoAuto`、岗位已分配队列、可认领与待验收队列、最长及平均等待，以及采样窗口内每位成员的提交、验收和退回。返工率按退回的本窗口提交除以本窗口提交数计算，零样本为空。
+After setting `staffingReviewMinutes: 180` and `diagLevel: full` in the `ai-team` configuration of the current DSH profile, running ordinary projects are sampled along with the existing inspection cycle, recording once per time window. With PMO auto off, sampling suggestions are only written to the diagnostic log. Pausing a project pauses inspection, and `staffingReviewMinutes: 0` (the default) disables sampling. The `pmo.staffing.review` record in the diagnostic log records `pmoAuto` at sampling time, queues by assigned role, unclaimed and awaiting-acceptance queues, longest and average waits, and each member's submissions, acceptances, and returns within the sampling window. The rework rate is submissions returned in this window divided by submissions in this window; with zero samples it is empty.
 
-待验收队列的等待时间从本轮提交开始计算。更换负责人或交接原卡后沿用原起点，返工后再次提交会开启新一轮等待。
+The wait time in the awaiting-acceptance queue is counted from the submission in this round. Changing the owner or handing over the original card keeps the original start; resubmitting after rework starts a new wait round.
 
-连续窗口按 `afterSeq` 到 `headSeq` 之间新入账的记录统计提交、验收和退回。`afterSeq` 是上一条采样的账本水位。首次采样、重启或窗口中断时，`afterSeq` 为 `null`，按 `(since, now]` 的时间范围开启一段新记录。项目级 `acceptanceActivity` 包含已离队成员和人工处理的结果。通过次数包含人工自验，日志另外列出自验次数。
+Consecutive windows count submissions, acceptances, and returns using new ledger entries between `afterSeq` and `headSeq`. `afterSeq` is the ledger watermark of the previous sample. On the first sample, after a restart, or when the window is interrupted, `afterSeq` is `null`, and a new period of records starts by the time range `(since, now]`. Project-level `acceptanceActivity` includes results from departed members and manual handling. Pass counts include manual self-acceptance; the log lists self-acceptance counts separately.
 
-巡检还会记录没有合格验收人的任务 ID 和在队成员运行回合数。宿主提供 `capacityOf` 时，`host-live` 表示当前代理树的实时槽位快照，`occupiedSlots` 和 `remainingSlots` 分别记录占用和余量。`host` 表示这棵树的容量回执，`default` 表示默认估计。这两种来源的占用和余量字段为空。宿主释放槽位后，插件优先补投本树排队最久的成员。加人建议会提示采样时的槽位不足，长期无人可验收的任务也会进入现有补位建议。
+The inspection also records task IDs with no eligible reviewer and the number of running turns for active members. When the host provides `capacityOf`, `host-live` indicates a live slot snapshot of the current agent tree, and `occupiedSlots` and `remainingSlots` record usage and remaining capacity respectively. `host` indicates the capacity receipt for this tree, and `default` indicates the default estimate. The usage and remaining-capacity fields for these two sources are empty. After the host releases a slot, the plugin first fills in the member who has queued longest in this tree. Staffing suggestions note slot shortages at sampling time, and tasks that have had no eligible reviewer for a long time also enter the existing backfill suggestions.
 
-巡检复用现有派员建议和冷却规则，记录被暂缓的建议。人员动作仍由已有授权流程处理。试跑样本和调整建议可回到 [#116](https://github.com/suifei/dsh-ai-team/issues/116)。
+Inspection reuses existing staffing suggestions and cooldown rules and records suggestions that were deferred. Staffing actions are still handled by existing authorization flows. Trial samples and adjustment suggestions can go back to [#116](https://github.com/suifei/dsh-ai-team/issues/116).
 
-### 打开文渊阁后提示 503
+### 503 after opening Wenyuan Pavilion
 
-先确认插件安装在当前入口使用的 profile。桌面应用可用 `dsh plugin --profile desktop list "@suifei/dsh-ai-team" --depth 0` 回读版本。浏览器入口把命令里的 `desktop` 换成 `web`，并打开当前 Web 进程输出的完整 URL。
+First confirm that the plugin is installed in the profile used by the current entry point. For the desktop app, run `dsh plugin --profile desktop list "@suifei/dsh-ai-team" --depth 0` to read back the version. For the web entry point, replace `desktop` with `web` in the command and open the full URL printed by the current web process.
 
-如果仍报 503，确认同一入口的普通工作区或设置能否打开。在 Issue 里注明操作系统、DSH 与文渊阁版本、安装命令及启动方式，并附去掉查询参数的请求路径与 `error.code`，或一行脱敏启动日志。提交前请删去令牌、Cookie 和个人路径。
+If it still reports 503, check whether an ordinary workspace or settings can open on the same entry point. In the issue, note the operating system, DSH and Wenyuan Pavilion versions, install command, and launch method, and attach the request path without query parameters and `error.code`, or one line of redacted startup log. Before submitting, remove tokens, cookies, and personal paths.
 
-### 常驻任务
+### Background work
 
-在项目标题下点击 **常驻任务**。例如，每周一 10:00 让验收员跟进测试报告，可以选择该成员，填写首次跟进的本地时间，间隔填 `10080` 分钟。留空间隔就是单次跟进。周期使用固定分钟数，跨夏令时仍按实际经过的时间计算。
+Below the project title, click **Background work**. For example, to have the reviewer follow up on a test report every Monday at 10:00, select that member and fill in the local time of the first follow-up, with an interval of `10080` minutes. Leave the interval empty for a one-off follow-up. Cycles use a fixed number of minutes, so actual elapsed time still applies across daylight saving changes.
 
-| 工作台 | 谁来使用 | 插件如何处理 |
+| Workbench | Who uses it | How the plugin handles it |
 | --- | --- | --- |
-| 定时跟进 | 用户可给成员设单次或周期跟进。成员通过 `team followup` 给自己设单次跟进 | 启动时和约每分钟检查到期项。停机错过的多个周期合并成一次，下一次沿原时间表计算。「已唤醒」表示宿主已接收，实际任务结果仍由 Task 与验收记录确认。 |
-| 长期记忆 | 用户维护指令和偏好，成员通过 `remember` 保存项目进展和资料指针 | 每次插件激活或唤醒成员都会带上用户常驻指令，以及最近 12 条普通记忆的名称。成员通过 `recall` 查正文。编辑按版本校验；移除后，成员下次读取时就看不到这条记忆，历史事件仍保留在账本。 |
-| 通知发件箱 | 用户和负责人可排入需要告知团队的结果。负责人使用 `notify`，需要用户决策时继续使用 `askHuman` | 项目每轮最多向主对话投递 3 条。用相同记录名称重试能取得原回执，尚未投递时可取消。负责人离任后，其待发通知会在投递前撤销。 |
+| Follow-ups | Users can set one-off or recurring follow-ups for members. Members can set one-off follow-ups for themselves with `team followup` | Due items are checked at startup and about once a minute. Multiple cycles missed during downtime are merged into one, and the next occurrence follows the original schedule. "Wake delivered" means the host accepted it; the actual task result is still confirmed by the Task and acceptance records. |
+| Project memory | Users maintain instructions and preferences; members save project progress and reference pointers with `remember` | Every plugin activation or member wake-up includes the user's always-on instructions and the names of the latest 12 ordinary memories. Members use `recall` to read the full text. Edits are checked by version; after removal, the member will no longer see that memory on the next read, while historical events remain in the ledger. |
+| Notification outbox | Users and leads can queue results that the team needs to know. The lead uses `notify`; use `askHuman` when a user decision is needed | Each project delivers at most 3 notifications to the main conversation per round. Retrying with the same **Record ID** returns the original receipt; it can be canceled while not yet delivered. After a lead leaves, their pending notifications are canceled before delivery. |
 
-每个项目分别保存计划、记忆和通知。关闭 **PMO 自动** 后，用户已排定的工作仍按时触发。**停止项目** 会暂停投递，恢复运行时立即检查待送答复、已到期的跟进和发件箱。DSH 退出期间，到期工作留到下次启动处理。
+Each project stores schedules, memories, and notifications separately. After turning off **PMO auto**, work already scheduled by the user still triggers on time. Turning off **Project run** pauses delivery; resuming immediately checks pending replies, due follow-ups, and the outbox. Work that becomes due while DSH is exiting is left for the next start.
 
-普通项目里，成员通过 `askHuman` 提问后，用户或 PMO 的结构化答复会回到原提问成员。已有任务讨论负责通知的成员沿用讨论入口，无关联任务的提问会收到答案原文。同一成员重试同一组待答问题时沿用原收件项。提问人、问题、选项或建议变化时，即使标题相同也会分别收答。
+In ordinary projects, after a member asks a question through `askHuman`, a structured answer from the user or PMO returns to the original member who asked. Discussions with existing tasks keep the discussion entry for notification; questions without a linked task receive the answer text. When the same member retries the same set of pending questions, the original inbox item is reused. If the asker, question, options, or suggestion changes, answers are collected separately even when the title is the same.
 
-#### 精简交接
+#### Compact handoff
 
-项目顶部的 **精简交接** 默认开启。升级时，已有项目沿用手动设置；从未设置的项目采用新默认值。开启时，成员领取有前置依赖的任务时，`team claim` 会附上最多四张已完成前卡的验收结论、已记录的 HEAD 和证据位置。按卡号读取 `team tasks` 可查完整证据，用 `team thread` 可补读讨论。关闭后，下次领取即恢复原来的交接方式。
+**Compact handoff** at the top of the project is on by default. On upgrade, existing projects keep their manual setting; projects that were never set adopt the new default. When it is on and a member claims a task with prerequisite dependencies, `team claim` attaches the acceptance conclusions, recorded HEADs, and evidence locations of up to four completed previous cards. Read `team tasks` by card ID for full evidence, and `team thread` to read discussions on demand. After turning it off, the next claim returns to the original handoff method.
 
-这个设置只作用于当前项目的后续领取。成员已有的 DSH 会话仍保留原上下文。可在项目总览对照每张通过卡的输入、输出、首轮验收表现和返工情况，再决定哪些项目适合开启。
+This setting only affects later claims in the current project. Members' existing DSH sessions keep their original context. In the project overview, compare each accepted card's input, output, first-review performance, and rework to decide which projects should enable it.
 
-#### 减少重复唤醒和上下文开销
+#### Reducing repeated wake-ups and context overhead
 
-- **查任务。** 成员收到带 `taskId` 的唤醒后，可以用 `team` 的 `tasks` 动作直接读取该卡的验收条件、依赖和证据。超过 20 张卡的项目默认按页返回活动卡摘要。卡片较少但整页过长时也会返回索引，请按 `taskId` 读取单卡再验收。查历史用 `scope: "all"` 和 `query`，继续翻页用 `nextOffset`。工作台看板仍显示完整数据。
-- **催办。** 同一卡、同一成员、同一任务版本的停滞巡检和升级，只有成功投递才计入退避。首次提醒及第一次重试沿用原间隔，此后间隔逐次加倍，最长 4 小时。任务状态推进后重新计时；同一成员刚收到升级时会略过一分钟内的普通巡检。成员间交接、独立验收和用户消息继续按事件投递。
-- **写成员资料。** 保存笔记、技能或工作方式时，模型收到成员标识和版本回执；用 `member` 或 `recall` 可读回资料。排队中的讨论提醒在投递前会检查卡片是否仍然开放。
-- **补读讨论。** `team thread` 默认显示最近 20 条。需要前文时按返回的 `nextPage` 继续，或用 `query` 在这张卡的发言中查关键词。用首次读取的 `headSeq` 作为 `baseSeq` 可以在同一时点检索和回复，期间的新发言会按已有并发回复规则返回。
+- **Look up tasks.** After receiving a wake-up with a `taskId`, members can use the `team` action `tasks` to read that card's acceptance criteria, dependencies, and evidence directly. Projects with more than 20 cards return summaries of active cards by page by default. When there are few cards but the whole page is too long, an index is also returned; read a single card by `taskId` before accepting. For history, use `scope: "all"` and `query`; continue paging with `nextOffset`. The workbench board still shows full data.
+- **Follow-ups.** Stalled inspection and escalation for the same card, member, and task version count toward backoff only after successful delivery. The first reminder and first retry keep the original interval; after that the interval doubles each time, up to 4 hours. Timing restarts when task status advances; a member who just received an escalation skips ordinary inspections for one minute. Handoffs between members, independent acceptance, and user messages still deliver by event.
+- **Write member profiles.** When saving notes, skills, or working style, the model receives the member ID and a version receipt; use `member` or `recall` to read the profile back. Queued discussion reminders check whether the card is still open before delivery.
+- **Read more discussion.** `team thread` shows the latest 20 entries by default. Continue with the returned `nextPage` when you need earlier text, or use `query` to search keywords in this card's messages. Use `headSeq` from the first read as `baseSeq` to search and reply at the same point in time; new messages in the meantime are returned under the existing concurrent reply rules.
 
-#### 对比优化前后的交付
+#### Comparing delivery before and after optimization
 
-代码任务用 `team submit` 交单时，可随证据填写 `verification`。例如 `{"base":"完整的起点提交号","files":["src/index.js"],"gates":[{"name":"BUILD","result":"PASS"}],"exitCode":0}`。文件和门禁可以分别核对。文件名相对于项目仓库根目录，插件检查已提交、暂存、工作树及未忽略的新文件，相对基准有变动的文件会在交单时留存指纹，验收时再查一次。
+For code tasks, when submitting with `team submit`, you can include `verification` with the evidence. For example `{"base":"full starting commit hash","files":["src/index.js"],"gates":[{"name":"BUILD","result":"PASS"}],"exitCode":0}`. Files and gates can be checked separately. File names are relative to the project repository root; the plugin checks committed, staged, and working-tree files and untracked files that are not ignored. Files changed relative to the base have a fingerprint saved at submission and checked again at acceptance.
 
-在项目根目录用 DSH 的 `pwsh` 或 `bash` 跑门禁，让同一次运行逐行输出如 `BUILD=PASS`、`TEST=FAIL` 的结果，并把最终退出码传回外层进程。插件从执行人的本轮会话读取工具输出与进程结束记录。验收面板会列出不一致的声明，验收人可据此退回。已知残红可以照实交单，由独立验收人按卡面判断。纯文本历史交单沿用原验收流程。
+Run gates in the project root with DSH's `pwsh` or `bash`, have the same run print results line by line such as `BUILD=PASS` and `TEST=FAIL`, and pass the final exit code back to the outer process. The plugin reads tool output and process exit records from the executor's turn session. The acceptance panel lists inconsistent declarations, and the reviewer can return the card based on them. Known residual failures can be submitted honestly, and the independent reviewer judges against the card. Text-only historical submissions keep the original acceptance flow.
 
-在「总览 → 成本与质量」中切换近 7 天、前 7 天或全部历史，可展开查看每张通过任务的明细。未缓存输入和输出 token 按验收通过时归集，只统计可明确关联到单卡的已结束回合，均值仅使用有用量记录的任务。缺失会话、多卡协作与无归属步骤会影响覆盖率。比较前后两期时，请同时查看通过任务数、用量覆盖和未归属步骤。
+In **Overview → Cost & quality**, switch between **Last 7 days**, **Previous 7 days**, and **All time**, and expand to see details for each accepted task. Uncached input and output tokens are attributed when acceptance passes, counting only finished turns clearly linked to a single card; averages use only tasks with usage records. Missing sessions, multi-card collaboration, and unattributed steps affect coverage. When comparing two periods, also look at the number of accepted tasks, usage coverage, and unattributed steps.
 
-「本期项目用量」按步骤发生时间合计已结束回合中的未缓存输入和输出，包含尚未通过验收的任务。未归属部分按回合中未识别到任务编号、涉及多张任务、或编号未匹配本项目分别列出。百分比分别以本期已记录输入、输出为分母。缺少用量的步骤单独计数。
+"Project usage this period" sums uncached input and output in finished turns by the time the step occurred, including tasks not yet accepted. Unattributed parts are listed separately for turns with no recognized task ID, turns involving multiple tasks, or IDs that do not match this project. Percentages use the recorded input and output for the current period as denominators. Steps missing usage are counted separately.
 
-首次验收等待从一张卡第一次提交算到第一次通过或退回，按首次提交所在期间取中位数。返工率按该期间提交的轮次计算，截至期末已退回的轮数除以全部提交轮数，待评轮数单列。一次提交跨过期末才收到结论时，该期仍按待评统计。
+First-review wait is measured from a card's first submission to the first pass or return, taking the median for the period in which the first submission occurred. The rework rate is calculated from rounds submitted in that period: rounds returned by the end of the period divided by all submitted rounds, with pending rounds listed separately. If a submission crosses the end of the period before a verdict arrives, it is still counted as pending for that period.
 
-展开「任务提醒与后续操作」可以查看讨论回复、验收请求、退回和派工到来时，成员刚才操作了哪张卡、哪张卡解除依赖，以及成员何时首次对目标卡调用工具。每个期间列出最近 20 条送达记录。多条提醒可能对应同一次调用，旧回执和缺失会话会显示观测缺口。
+Expanding "Task notices and subsequent actions" shows which card the member was just working on, which card became unblocked, and when the member first called a tool for the target card when a discussion reply, acceptance request, return, or dispatch arrived. Each period lists the latest 20 delivery records. Multiple reminders may correspond to the same call; old receipts and missing sessions show observation gaps.
 
-验收人退回任务时，执行人会在唤醒消息里收到本轮意见。长意见显示前 320 个字符，可用 `team` 的 `tasks` 动作按 `taskId` 读取 `lastReview.note` 全文。重新提交、换执行人或进入下一轮返工后，补投前会重新核对这条提醒。
+When a reviewer returns a task, the executor receives this round's comments in the wake-up message. Long comments show the first 320 characters; use the `team` action `tasks` with `taskId` to read the full `lastReview.note`. After resubmission, a change of executor, or entering the next rework round, this reminder is re-checked before delivery.
 
-交单摘要中可写 `摄时 HEAD=提交号`，插件会与交单工作区当时的 Git HEAD 比对。要核对报告正文，在证据中单列 `REPORT=相对路径`，或传入 `verification.reports`。建卡时也可在 QA 清单中单列 `REPORT=相对路径`，让每轮交单都须提供该文件。支持 Git 忽略的报告，最多 8 份，每份不超过 4 MiB，使用 UTF-8。
+In the submission summary you can write `current HEAD=<commit hash>`, and the plugin compares it with the Git HEAD of the submission workspace at that time. To check the report body, list `REPORT=relative path` separately in the evidence, or pass `verification.reports`. When creating a card, you can also list `REPORT=relative path` in the QA checklist so every submission round must provide that file. Git-ignored reports are supported, up to 8 files, each no larger than 4 MiB, in UTF-8.
 
-正文中明确写下的门禁结果（如 `CLOCK=PASS`）及退出码会与同一次 DSH 运行核对。引用旧结果时可放在「历史结果」标题下，再以同级标题「本轮实测」记录新结果。核对失败会指出来源、行号和实测值。退回后只补报告仍会保留上一轮的文件和门禁核对，执行人须重新运行门禁。验收时还会复核报告指纹。
+Gate results explicitly written in the body (such as `CLOCK=PASS`) and the exit code are checked against the same DSH run. When citing old results, put them under the "Historical results" heading, then record new results under a same-level heading "This round's measurements". A failed check points out the source, line number, and measured value. After a return, supplying only the report still keeps the previous round's file and gate checks; the executor must re-run the gates. Acceptance also re-checks the report fingerprint.
 
-交单证据也支持简写。把 `BASE=完整提交号`、`CHANGED=文件名` 分行写入，或把 `BUILD=PASS` 和 `EXIT=0` 分行写入，插件会自动核对。核对退出码时须有至少一个命名门禁，用来定位同一次运行。建卡时，如果某项必须达到指定结果，可在 QA 清单中单列 `GATE BUILD=PASS` 或 `GATE EXIT=0`。即使已勾选，实际结果不符也无法通过。
+Submission evidence also supports shorthand. Write `BASE=full commit hash` and `CHANGED=file name` on separate lines, or write `BUILD=PASS` and `EXIT=0` on separate lines, and the plugin checks them automatically. Checking the exit code requires at least one named gate to locate the same run. When creating a card, if an item must reach a specific result, list `GATE BUILD=PASS` or `GATE EXIT=0` separately in the QA checklist. Even if checked off, it cannot pass when the actual result does not match.
 
-#### 为什么把到期、唤醒和通知分开保存
+#### Why due times, wake-ups, and notifications are stored separately
 
-Anthropic 将一次运行描述为接收事件、载入记忆、在权限范围内工作、保存结果的循环。文渊阁沿用项目账本与成员队列，把接力点放在可重放的状态变化上。[Building always-on agents](https://claude.com/resources/articles/building-always-on-agents)
+Anthropic describes a run as a loop of receiving events, loading memory, working within permissions, and saving results. Wenyuan Pavilion keeps the project ledger and member queue and places handoff points on replayable state changes. [Building always-on agents](https://claude.com/resources/articles/building-always-on-agents)
 
-1. **到期时保存两件事。** 同一条账本记录写入本次跟进的标识和下次到期时间。即使进程在排入成员队列前退出，重启也能找到同一项待投递工作。已取消的跟进在投递前再次检查。
-2. **区分宿主接收与成员完成。** 每个到期标识对应一条唤醒回执。宿主已接收而插件还未写回执时崩溃，恢复后可能再次唤醒。成员拿到同一标识，可以先查已有结果再继续。
-3. **控制上下文和权限。** 用户最多保存 8 条常驻指令，每条 500 字。资料、工作进展按需读取；成员可以更新自己写的进展，用户负责修改常驻指令。跟进复用当前项目和成员的权限。
-4. **让发件箱回执和消息同时生效。** 带通知标识的主对话事件同时生成消息和送达回执。写入失败就保留待发项，重放该事件只呈现一次。成员可用 `recall` 查询已告知事项；没有新结果时无需发通知。
+1. **Save two things when a follow-up is due.** The same ledger record writes the identifier for this follow-up and the next due time. Even if the process exits before queuing the member, a restart finds the same pending item. A canceled follow-up is checked again before delivery.
+2. **Distinguish host receipt from member completion.** Each due identifier corresponds to one wake-up receipt. If the host has received it but the plugin crashes before writing the receipt, recovery may wake the member again. Given the same identifier, the member can check for an existing result before continuing.
+3. **Control context and permissions.** Users can store up to 8 always-on instructions, each 500 characters. Profiles and work progress are read on demand; members can update the progress they wrote, and users edit always-on instructions. Follow-ups reuse the permissions of the current project and member.
+4. **Make outbox receipts and messages effective together.** A main-conversation event with a notification identifier generates both the message and the delivery receipt. If writing fails, the pending item is kept, and replaying the event presents it only once. Members can use `recall` to query what has been announced; when there is no new result, no notification is needed.
 
-### API 速览
+### API overview
 
 ```text
 GET  /ai-team/api/health
@@ -161,145 +161,145 @@ GET  /ai-team/api/projects/<id>/events      # SSE
 POST /ai-team/api/projects/<id>/commands
 ```
 
-命令覆盖 `task.create/claim/submit/accept/request_changes/cancel/reopen/delete/reassign`、`member.add/activate/config.update/profile.update/message/leave/rejoin/takeover`、`project.create/activate`、`inbox.ack` 等。
+Commands cover `task.create/claim/submit/accept/request_changes/cancel/reopen/delete/reassign`, `member.add/activate/config.update/profile.update/message/leave/rejoin/takeover`, `project.create/activate`, `inbox.ack`, and others.
 
-## 工作台数据与钻取清单
+## Workbench data and drill-down checklist
 
-工作台围绕当前项目展开。按 **G** 再按 **F** 打开快速查找，输入项目名、成员名、任务标题或卡号即可跳转。查找本身不会发送消息。跨项目处理消息或管理成员后，点左上角的项目名回到原视图。
+The workbench centers on the current project. Press **G** then **F** to open quick find, and type a project name, member name, task title, or card number to jump there. Search itself does not send messages. After handling messages across projects or managing members, click the project name at the top left to return to the original view.
 
-打开或离开文渊阁时，DSH 侧栏保持原来的状态。想给看板多留些空间，点 DSH 的侧栏按钮收起，想切回原会话时再展开。小窗口下，DSH 仍按自身规则显示导航抽屉。
+Opening or leaving Wenyuan Pavilion keeps the DSH sidebar in its original state. To give the board more room, click DSH's sidebar button to collapse it, and expand it again when you want to return to the original session. In a small window, DSH still shows the navigation drawer according to its own rules.
 
-在 macOS 上手动收起侧栏后，文渊阁的标题和菜单会避开左上角的侧栏开关和新建会话按钮。切到全屏也能分别操作，重新展开侧栏后，工作区回到顶部。
+On macOS, after collapsing the sidebar manually, the Wenyuan Pavilion title and menu avoid the sidebar toggle and new-session button in the top-left corner. They can also be operated separately in full screen; after expanding the sidebar again, the workspace returns to the top.
 
-从一次交办查到交付结果，可以按下图操作。点任务编号打开同一张卡，沿关联返回时保留来源页的检索条件。
+To trace from one dispatch to the delivery result, follow the diagram below. Click a task number to open the same card; when navigating back along links, the search conditions of the source page are kept.
 
 ```mermaid
 flowchart LR
-  A[＋ 派任务] --> B[交办回执]
-  B --> C[主对话原文和附件]
-  B --> D[关联任务卡]
-  E[看板与总览指标] --> F[筛选后的任务清单]
-  G[人员与团队] --> F
+  A[+ Assign task] --> B[Dispatch receipt]
+  B --> C[Original message and attachments]
+  B --> D[Linked task card]
+  E[Board and overview metrics] --> F[Filtered task list]
+  G[Members and teams] --> F
   F --> D
-  D --> H[来源与讨论]
-  D --> I[前置与后续]
+  D --> H[Source and discussion]
+  D --> I[Prerequisites and dependents]
   I --> D
-  D --> J[提交与证据]
-  D --> K[审查和复验]
+  D --> J[Submissions and evidence]
+  D --> K[Review and re-review]
   K --> J
-  D --> L[执行会话]
-  M[交付质量与用量] --> L
+  D --> L[Execution session]
+  M[Delivery quality and usage] --> L
   M --> F
 ```
 
-### 从交办到任务
+### From dispatch to task
 
-| 界面 | 可查看的数据 | 操作与联动 |
+| Interface | Data you can view | Actions and links |
 | --- | --- | --- |
-| 新建项目 | 目标、工作目录、项目名称和团队 | 确认目录后用「创建并交办」发送第一条要求。仅创建项目不会派发。若创建成功而刷新失败，只需重新读取 |
-| 项目标题区 | 当前项目、工作目录、运行状态、草稿标记 | 主对话、看板、任务中心、总览共用「＋ 派任务」。暂停、缺目录或成员不可用时按提示处理 |
-| 并发 | 当前占用、生效上限、可用名额、排队成员、验收分配 | 点排队成员或卡号看详情。跟随宿主或给所有项目设上限。成员等运行名额和任务等验收人分别统计 |
-| 派任务 | 目标、验收要求、附件名称、大小、上传进度和失败状态 | 粘贴、拖入或选文件。每次最多 10 个，每个最多 50 MB。失败项需移除后重选。Ctrl / ⌘ + Enter 发送，同一份交办原样重试复用回执。草稿在当前工作台内按项目隔离 |
-| 清单执行中 | 当前任务和新交办草稿 | 点「任务详情」跟进现有清单。新交办可先保留在当前工作台，清单结束后再发送。需要立即追加独立任务时，可用不带附件的文本草稿转入「手动建卡」，填写验收标准。主对话已有草稿时会优先保留它 |
-| 交办回执 | 消息、投递情况、关联卡号、标题、任务状态 | 点原消息查正文和附件。收到建卡来源或回复中明确列出的任务后，点卡号看详情。已发送仅代表交办已记录 |
-| 主对话 | 发言人、时间、投递、附件、引用、任务卡、未读与活动成员 | 从成员进入资料或会话，从卡片打开任务和关注状态，未读提示跳到最新。需要填写结果定义和验收清单时可手动建卡 |
-| 目标清单与流程 | 目标完成数、当前任务、并行成员的任务、阻塞原因、交付标准、流程顺序 | 点步骤查卡片。手工编排预览可合并独立步骤或拆开重排。面板按实际进行中的任务显示同时推进数 |
-| 项目操作及试跑 | 目录、PMO、精简交接、常驻任务、运行开关、交接文档、归档、试跑材料与阶段 | 从「项目操作」查看说明和更改设置。宽屏直接显示 PMO 和运行开关。试跑沿原有阶段查任务和决策，归档保留只读记录 |
+| New project | Goal, working directory, project name, and team | After confirming the directory, use "Create and assign" to send the first request. Only creating the project does not dispatch. If creation succeeds but refresh fails, just read again. |
+| Project title area | Current project, working directory, run status, draft marker | The main conversation, board, task center, and overview share "+ Assign task". When paused, missing a directory, or members are unavailable, follow the prompts. |
+| Concurrency and queue | Current usage, effective limit, available slots, queued members, acceptance assignments | Click a queued member or card number to see details. Follow the host or set a limit for all projects. Members waiting for run slots and tasks waiting for reviewers are counted separately. |
+| Assign task | Goal, acceptance requirements, attachment names, sizes, upload progress, and failure status | Paste, drag in, or select files. Up to 10 per dispatch, each up to 50 MB. Failed items must be removed and reselected. Ctrl / ⌘ + Enter sends; retrying the same dispatch verbatim reuses the receipt. Drafts are isolated by project within the current workbench. |
+| While a list is running | Current tasks and drafts of new dispatches | Click "Task details" to follow the existing list. A new dispatch can be kept in the current workbench and sent after the list finishes. To append independent tasks immediately, convert a text-only draft without attachments to "Create manually" and fill in acceptance criteria. If the main conversation already has a draft, that draft is kept first. |
+| Dispatch receipt | Message, delivery status, linked card number, title, task status | Click the original message to see the body and attachments. After receiving a task from card creation or explicitly listed in a reply, click the card number for details. "Sent" only means the dispatch has been recorded. |
+| Main conversation | Speaker, time, delivery, attachments, quotes, task cards, unread and active members | Enter a profile or conversation from a member; open a task and follow state from a card; unread hints jump to the latest. When the definition of done and QA checklist need to be filled in, you can create a card manually. |
+| Goals and Workflow | Completed goals, current tasks, tasks of parallel members, blocking reasons, delivery criteria, flow order | Click a step to open its card. Manual orchestration preview can merge independent steps or split and reorder them. The panel shows the **Running in parallel** count based on tasks actually in progress. |
+| Project actions and trial | Workspace, PMO auto, Compact handoff, Background work, Project run, Generate handoff doc, Archive project, trial materials and stages | See notes and change settings from **Project actions**. On wide screens, PMO auto and Project run are shown directly. A trial follows the original stages to find tasks and decisions; an archive keeps a read-only record. |
 
-### 按窗口宽度阅读主对话
+### Reading the main conversation at different window widths
 
-主对话的消息区和输入框跟随当前工作区宽度。顶部空间紧张时，项目名优先显示，工作目录先收缩，操作按钮按需换行。完整目录仍可在 **项目操作** 中查看。新项目的开工步骤在宽窗口横向排列，在窄窗口逐项显示。
+The main conversation's message area and composer follow the current workspace width. When top space is tight, the project name is shown first, the working directory shrinks first, and action buttons wrap as needed. The full directory can still be viewed in **Project actions**. The kickoff steps of a new project are arranged horizontally in a wide window and shown one by one in a narrow window.
 
-消息正文按 Markdown 显示。升级后重新打开主对话、成员会话或任务讨论，即可按原有格式阅读历史消息。任务事件历史、协作回放和任务中心的最新回复也会显示粗体、列表、表格与代码块。
+Message bodies display as Markdown. After upgrading, reopen the main conversation, member conversations, or task discussions to read historical messages in their original formatting. Task event history, **Replay**, and the latest replies in the task center also show bold text, lists, tables, and code blocks.
 
-需要查使用手册或更新记录时，在文渊阁左侧点 **官网与手册**。窄窗先点 **目录**。官网在浏览器中打开。
+When you need the guide or changelog, click **Website & guide** on the left side of Wenyuan Pavilion. In a narrow window, click **Menu** first. The website opens in the browser.
 
-### 与成员直接对话
+### Talk directly with members
 
-在左侧 **当前协作** 或 **团队管理** 中点成员的头像或名字，工作区就会显示这位成员的对话。可以问「上次验收还有哪一项没通过？」或「把上次的结论写成可复验的样例」。按 **Enter** 发送，**Shift + Enter** 换行，无需 @。首次打开不会创建会话或调用模型。
+In **Working now** or **Team management** on the left, click a member's avatar or name, and the workspace shows that member's conversation. You can ask "Which item failed the last acceptance?" or "Turn the last conclusion into a reproducible sample". Press **Enter** to send, **Shift + Enter** for a new line, no @ needed. The first open does not create a session or call a model.
 
-点 **成员任务** 查分工和验收记录，点 **对话** 继续写。草稿按项目和成员分开，留在当前工作台内。按 **Esc** 逐层返回。想让对话区更宽，可以手动收起 DSH 侧栏，成员对话会留在原处。
+Click **Their tasks** to check assignments and acceptance records, and **Chat** to continue writing. Drafts are separated by project and member and stay within the current workbench. Press **Esc** to go back one level at a time. To widen the conversation area, you can collapse the DSH sidebar manually; the member conversation stays where it was.
 
-点成员旁的铅笔或对话顶部的 **成员资料**，可以改名字、职责和工作方式，添加备忘，或切换到 **模型** 和 **技能**。只想追问时，点资料页上的 **直接对话**。复制成员、重置会话和离开团队等操作收在 **协作与管理** 里。
+Click the pencil next to a member or **Member profile** at the top of the conversation to change the name, responsibilities, and working style, add notes, or switch to **Model** and **Skills**. To just ask a follow-up, click **Direct chat** on the profile page. Operations such as copying a member, resetting a session, and leaving the team are under **Manage**.
 
-项目暂停时，主动发送仍可唤醒这位成员，项目保持暂停。**已送达** 表示宿主已接收消息。成员回复后会自动更新，投递失败可检查成员状态和模型配置。这里只显示当前绑定会话的用户消息和成员公开答复，工具执行过程可通过 **在 DSH 打开** 查看。
+When the project is paused, sending proactively can still wake the member, and the project stays paused. **Delivered** means the host has accepted the message. The conversation updates automatically after the member replies; if delivery fails, check the member status and model configuration. Only user messages and public member replies from the currently bound session are shown here; use **Open in DSH** to view tool execution.
 
-向前翻页时，早期消息也按 Markdown 显示。新回复会沿用同样的排版。
+When paging backward, earlier messages also display as Markdown. New replies use the same formatting.
 
-更换模型后，如果提示会话仍使用旧配置，可先点 **在 DSH 打开** 查看旧记录。确认可以结束旧会话后，再到 **成员资料 → 协作与管理 → 重置会话**。还没建立会话的成员会在首次发送时使用新配置。
+After changing the model, if a prompt says the session still uses the old configuration, first click **Open in DSH** to view the old records. After confirming the old session can end, go to **Member profile → Manage → Reset session**. Members without a session yet use the new configuration on their first send.
 
-### 验收怎么分工
+### How review is divided
 
-普通任务交单后优先找默认的独立验收人。对方忙时优先分给其他 QA 或评审，也可由空闲同事复核。主理人、执行者、曾认领过这张卡的人都不会接这份验收。蓝图首发试跑沿用其专门的复核规则。升级前已交单的旧卡保留原有分配规则。
+After an ordinary task is submitted, it goes to the default independent reviewer first. When that reviewer is busy, it goes to other QAs or reviewers first, and idle colleagues can also review. The lead, the executor, and anyone who has claimed the card will not take this review. Blueprint first-sample trials follow their special review rules. Old cards submitted before the upgrade keep the original assignment rules.
 
-**等待验收人** 表示尚未分配，插件会在交单、成员腾出时间或增员时按交单顺序补位。**排队成员** 已经有工作，正在等待启动、投递或可用并发名额。点「并发」里的数字可以回查对应任务。增加运行上限无法解决缺少合格 QA 的问题。
+**Waiting for a reviewer** means no one is assigned yet; the plugin fills the position in submission order when a card is submitted, a member frees up, or a member is added. **Members queued** already have work and are waiting to start, be delivered to, or get an available concurrency slot. Click the numbers in **Running** to look back at the matching tasks. Raising the run limit cannot solve a shortage of eligible QAs.
 
-强制 QA 的任务仍须独立 QA 按原清单核验。有 QA 忙碌且有卡等候时，点「增加一名 QA」可把新的独立验收人正式加入当前项目。新成员使用默认模型，工作时占一个并发名额，产生的模型调用按实际用量计费。没有合格的独立 QA 时保留人工验收入口。人工验收也要逐项核对清单。
+Tasks with a required QA still need independent QA to verify against the original checklist. When a QA is busy and cards are waiting, click "Add one QA reviewer" to formally add a new independent reviewer to the current project. The new member uses the default model, occupies a concurrency slot while working, and model calls are billed by actual usage. When there is no eligible independent QA, the manual acceptance entry is kept. Manual acceptance also checks the checklist item by item.
 
-普通任务缺少合格验收人时会进入「待你处理」。标为不可逆的任务必须由你亲自核对并确认，不占用 QA 的验收队列。退回重交后，请按新一版的证据重新核对清单，前一版的勾选和确认不会带过来。
+Ordinary tasks without an eligible reviewer go to "Needs your attention". Tasks marked irreversible must be checked and confirmed by you personally and do not occupy the QA acceptance queue. After a return and resubmission, re-check the checklist against the new version's evidence; checks and confirmations from the previous version do not carry over.
 
-### 从任务查明细
+### Task details
 
-| 界面 | 可查看的数据 | 操作与联动 |
+| Interface | Data you can view | Actions and links |
 | --- | --- | --- |
-| 看板 | 各列数量、任务、受阻、关注、负责人和执行人、提交证据 | 点列计数按当前看板范围查看任务。点成员查分工，点证据查提交 |
-| 任务中心 | 关键字、来源范围、全部、待处理、进行中、待验收、已完成、已取消、受阻 | 范围、搜索、状态取交集，受阻是附加条件。旧任务有新讨论也会前移。结果变空不扩大范围，清除筛选可恢复 |
-| 任务行 | 编号、标题、来源、讨论、前置、后续、更新时间、执行者、进度、审查、证据 | 标题打开详情，时间打开时间线，进度打开协作回放。讨论、来源、审查、证据直达相应记录。只有一张关联卡时可直接跳转，多张可从关联清单选择 |
-| 依赖图、任务对照 | 层级、执行人、等待关系、异常引用、选中任务及对照项 | 在同一张画布拖动、滚轮缩放或双指捏合，点「适应画布」看全局，点「定位当前任务」回到工作位置。选两张卡对照，点前后卡号查原卡 |
-| 任务详情与讨论 | 负责人、执行者、验收人、结果定义、逐项检查、状态、讨论、引用 | 从团队成员查相关工作。按记录回复保留引用。新变更更新记录，过期草稿提示冲突。提交、退回、验收仍校验权限与版本 |
-| 事件历史与回放 | 来源、讨论、提交、验收或退回、证据、关联任务、会话、命令与时间 | 回放仅浏览。点原始记录回到对应事件。可打开来源附件、交付文件、网页或执行会话。散列可展开核对。无法定位的本地路径仅展示原文 |
-| 产物与审查 | 最近一次提交的证据数、历次提交、验收依据和复验结果 | 清单统计最近提交的证据条数，历史页签统计包含证据的事件数，包含来源附件。验收可追到对应提交，缺少明确引用的旧记录标为推断 |
+| Board | Column counts, tasks, blocked, followed, owner and executor, submission evidence | Click a column count to view tasks in the current board scope. Click a member to see assignments; click evidence to see submissions. |
+| Task center | Keywords, source scope, All, To do, In progress, To accept, Done, Cancelled, Blocked | Scope, search, and status intersect; blocked is an additional condition. Old tasks with new discussion move forward too. An empty result does not widen the scope; clear filters to restore. |
+| Task row | Number, title, source, discussion, prerequisites, dependents, updated time, executor, progress, review, evidence | The title opens details, the time opens the timeline, and progress opens **Replay**. **Discuss**, **Source instruction**, **Review**, and **Evidence** go straight to the corresponding records. When there is only one linked card, you can jump directly; with several, choose from the linked list. |
+| Dependencies, task comparison | Levels, executors, waiting relationships, invalid references, selected task and comparison item | Drag, scroll to zoom, or pinch on the same canvas; click **Fit view** for the whole view, or **Locate current task** to return to the working position. Select two cards to compare, and click the previous/next card number to open the original card. |
+| Task details and discussion | Owner, executor, reviewer, definition of done, item-by-item checks, status, discussion, quotes | Look up related work from team members. Reply to a record keeps the quote. New changes update records; stale drafts report a conflict. Submission, return, and acceptance still check permissions and versions. |
+| Event history and replay | Source, discussion, submission, acceptance or return, evidence, linked tasks, sessions, commands, and time | Replay is view-only. Click an original record to return to the corresponding event. You can open source attachments, delivered files, web pages, or execution sessions. Hashes can be expanded for checking. Local paths that cannot be located show only the original text. |
+| Artifacts and review | Evidence count of the latest submission, past submissions, acceptance basis, and re-review results | The checklist counts evidence items in the latest submission; the history tab counts events containing evidence, including source attachments. Acceptance can be traced to the corresponding submission; old records without an explicit reference are marked as inferred. |
 
-### 从汇总查来源
+### Tracing summaries to their sources
 
-| 界面 | 可查看的数据 | 操作与联动 |
+| Interface | Data you can view | Actions and links |
 | --- | --- | --- |
-| 总览 | 近七天交付、首轮通过率、周期中位数、需关注、各状态数量、最近证据 | 点指标看实际样本卡。首轮通过率看有评审轮次的样本，周期看有有效认领和验收时间的样本 |
-| 四象限 | 分类、总数、预览、待决事项 | 列表使用宿主分类的完整任务与收件箱引用。任务和决策分别打开，不能用预览数量代替全量 |
-| 成员协作 | 在手、交付、验收、每日交付 | 按成员和日期进入任务清单。在手和交付按执行人，验收按验收人。图中无交付的日期不设空链接 |
-| 团队管理 | 项目成员、团队预设、跨项目人员 | 头像打开工作区内的对话，点在手任务数查卡，铅笔进入资料。按当前项目的成员标识关联，避免同名误跳 |
-| 收件箱 | 未读、待验收、项目风险、历史 | 从通知回到对应项目的问题或任务，处理后回读状态。没有关联记录的通知保留正文 |
-| 交付质量 | 本期、上期、全周期，单卡输入和输出、首次等待、返工、样本覆盖率、派发通知 | 指标打开相应样本卡。通知可查原焦点、目标和解除阻塞的任务。历史统计按进入或手动刷新时的快照取数 |
-| 项目用量 | 项目、未归属及原因、验收后用量、跨卡共享、步数、输入、输出、缓存与总量 | 展开有来源的行按会话看明细，点会话回查，点共享卡查参与任务。共享步只计一次，不拆摊。子项可能重叠，不与总量相加 |
-| 插件直接调用 | 近七天各来源、最近 100 条的阶段、模型、用量、缓存、耗时与状态 | 选来源过滤最近记录，点时间开关联会话，当前项目确有此卡时可查卡。普通会话可能不属于任何项目。缺回执显示「—」 |
-| 人才、技能、提示词和模型 | 人才详情、团队预设、头像、职责、技能列表、模型与推理强度、提示词 | 从对应目录或资料页查看并编辑。设置和未应用的预设没有项目任务归属 |
-| DSH 会话输入区 | 草稿、候选建议、理由、阶段复盘、团队看板入口 | Tab 或图标填入草稿，手输和队列优先。普通会话按实际工具、目录和读写约束形成建议，默认本地模式不自动调用建议模型 |
+| Overview | Delivery over the last seven days, first-round pass rate, median cycle time, items needing attention, counts by status, recent evidence | Click a metric to see the actual sample cards. The first-round pass rate uses samples with review rounds; cycle time uses samples with valid claim and acceptance times. |
+| Four quadrants | Categories, totals, previews, pending items | The list uses the host's full task and inbox references by category. Tasks and decisions open separately; preview counts cannot replace the full set. |
+| Member collaboration | In hand, delivered, accepted, daily deliveries | Enter the task list by member and date. In hand and delivered go by executor; acceptance goes by reviewer. Dates with no deliveries in the chart have no empty links. |
+| Team management | Project members, team presets, cross-project people | The avatar opens a conversation in the workspace, clicking the active task count opens cards, and the pencil opens the profile. Link by the current project's member ID to avoid jumping to the wrong person with the same name. |
+| Inbox | Unread, Reviews, Project risks, History | Return from a notification to the corresponding project's question or task, and read the status after handling. Notifications with no linked record keep their body text. |
+| Delivery quality | Last 7 days, Previous 7 days, All time, per-card input and output, First review wait, Rework rate, sample coverage, dispatch notifications | Metrics open the corresponding sample cards. Notifications let you check the original focus, goal, and tasks that were unblocked. Historical statistics use the snapshot when entering or manually refreshing. |
+| Project usage this period | Project, unattributed and reason, usage after acceptance, cross-card sharing, steps, input, output, cache, and total | Expand rows with a source to see per-session details, click a session to look back, and click a shared card to see participating tasks. Shared steps are counted once, not split. Subitems may overlap and are not added to the total. |
+| Additional model usage | Sources over the last seven days, stages, models, usage, cache, duration, and status of the latest 100 records | Select a source to filter recent records, click the time to open the linked session, and view the card when the current project actually has it. Ordinary sessions may not belong to any project. A missing receipt shows "—". |
+| Talents, skills, prompts, and models | Talent details, team presets, avatars, responsibilities, skill lists, models and reasoning effort, prompts | View and edit from the corresponding catalog or profile page. Settings and unapplied presets have no project task attribution. |
+| DSH session composer | Drafts, candidate suggestions, reasons, Session review, team board entry | Tab or the icon fills in the draft; manual input and the queue take priority. Ordinary sessions form suggestions based on actual tools, directories, and read/write constraints; the default local mode does not automatically call the suggestion model. |
 
-### 关联依据和边界
+### Linking rules and boundaries
 
-- 项目与任务使用稳定标识。交办取 `originRefs` 或显式回复中的 `parentEventId` 和 `taskIds`。同名、相似标题和接近的时间都不能替代引用。
-- 清单按任务创建、变更和最后讨论三者中最晚的时间倒序，再按创建时间和编号打破平局。讨论不会改写验收时间。任务活动刷新后，动态筛选会重新计算。
-- 负责人在一次计划内用 `after` 声明前置，编号跨目标从 1 开始。`[]` 表示可独立开始，`[1,2]` 等两项都通过。省略时等待前面所有分支汇合，兼容旧串行计划。同一执行人、已声明写入范围相交的步骤会补充先后关系。未声明的写入无法靠调度推断，工作目录仍共享。
-- 已删除、无来源或无有效样本的数据保留可用文字或空状态。工作台不会为查看历史重跑任务或创建新会话。向尚无会话的成员发送首条消息时才启动会话。
+- Projects and tasks use stable identifiers. Dispatch uses `originRefs` or `parentEventId` and `taskIds` in an explicit reply. Matching names, similar titles, and close times cannot replace references.
+- The list is ordered by the latest of task creation, change, and last discussion, with ties broken by creation time and number. Discussion does not rewrite acceptance time. After task activity refreshes, dynamic filtering is recalculated.
+- Within a plan, the lead declares prerequisites with `after`; numbers start from 1 across goals. `[]` means it can start independently; `[1,2]` means both items must pass. When omitted, it waits for all previous branches to converge, compatible with old serial plans. Steps assigned to the same executor or with intersecting declared write scopes get an added ordering relationship. Undeclared writes cannot be inferred by scheduling, and the working directory is still shared.
+- Data that was deleted, has no source, or has no valid sample keeps usable text or an empty state. The workbench does not re-run tasks or create new sessions to view history. A session starts only when the first message is sent to a member who does not have one yet.
 
-核对实现可查 [界面](./client.js)、[任务与总览投影](./lib/host/views.js)、[任务历史](./lib/host/task-history.js)、[交付统计](./lib/host/delivery-quality.js)、[直接调用记录](./lib/host/model-usage.js)和[派发](./lib/host/waker.js)。
+To check the implementation, see [the interface](./client.js), [task and overview projections](./lib/host/views.js), [task history](./lib/host/task-history.js), [delivery statistics](./lib/host/delivery-quality.js), [direct call records](./lib/host/model-usage.js), and [dispatch](./lib/host/waker.js).
 
-## 技能与 SkillOpt
+## Skills and SkillOpt
 
-一个智能体 = 岗位 + 职责 + 性格 + 装上的若干技能（`skills` 数组）。内置人才里每个干活角色（执行 / 验收）都带一份看家技能；负责人只靠岗位规程 + 性格。
+An agent = role + responsibilities + personality + several installed skills (the `skills` array). Each working role (execution / review) in the built-in talents carries a signature skill; the lead relies only on role rules + personality.
 
-- 成员资料可追加 notes / skills，activation / wake prompt 会注入有界技能目录；
-- 完整技能正文由成员自己的 `skill` 工具加载；
-- **技能从四个根按优先级读，低序号覆盖高序号**，所以"安装一份技能"= 把 `SKILL.md` 落到可写根，再在成员 `skills` 里写上它的名字：
-  - `<cwd>/.dsh/skills`（项目，100，最高）
-  - `<cwd>/.agents/skills`（项目，200）
-  - `<DSH_HOME>/skills`（用户，400）
-  - 插件内置（600，**只读**）
-- **自定义智能体**：在 `~/.dsh/ai-team/catalog/user/talents/<人才>/` 写一份 `talent.yml`（职责 + 性格 + `skills: [...]`），技能来源可以是自己写的、从别处装的、或从现成人才拆出来的；同名覆盖内置，即可加进团队。
-- **自我进化两条链**：性格靠成员 `evolve` / `distill` 自长自压（写账本，开箱即用）；技能靠内置 SkillOpt 过门禁优化 `SKILL.md`。注意内置技能在包内**只读**，要就地进化需先把它复制（fork）到可写根再改。
-- **Microsoft SkillOpt 已内置**：7 个 `skillopt_*` 工具、Python engine bootstrap、`skillopt-sleep` 技能随插件分发，不需要单独安装 `dsh-skillopt`。
+- Member profiles can add notes / skills; activation / wake prompts inject a bounded skill catalog;
+- The full skill text is loaded by the member's own `skill` tool;
+- **Skills are read from four roots in priority order, with lower numbers overriding higher ones**, so "installing a skill" = putting `SKILL.md` in a writable root and adding its name to the member's `skills`:
+  - `<cwd>/.dsh/skills` (project, 100, highest)
+  - `<cwd>/.agents/skills` (project, 200)
+  - `<DSH_HOME>/skills` (user, 400)
+  - Built into the plugin (600, **read-only**)
+- **Custom agents**: write a `talent.yml` (responsibilities + personality + `skills: [...]`) under `~/.dsh/ai-team/catalog/user/talents/<talent>/`. Skill sources can be ones you wrote, installed from elsewhere, or extracted from an existing talent; a same-name talent overrides the built-in one and can then be added to the team.
+- **Two self-evolution chains**: personality grows and consolidates through members' `evolve` / `distill` (writes to the ledger, works out of the box); skills are optimized through the built-in SkillOpt with gated changes to `SKILL.md`. Note that built-in skills are **read-only** inside the package; to evolve one in place, first copy (fork) it to a writable root and then edit it.
+- **Microsoft SkillOpt is built in**: 7 `skillopt_*` tools, the Python engine bootstrap, and the `skillopt-sleep` skill ship with the plugin; no separate `dsh-skillopt` installation is needed.
 
-### 共创约定
+### Contribution guidelines
 
-提议可以从你在哪一步卡住、希望得到什么结果开始。已有版本、复现步骤、脱敏日志或样本，也欢迎一起附上。维护者会在原 Issue 给出归类、依据、下一步和进入实现的验收条件。任何人都可以补充证据或提出不同判断。
+A proposal can start with where you got stuck and what result you want. Existing versions, reproduction steps, redacted logs, or samples are also welcome. Maintainers give the classification, rationale, next step, and acceptance criteria for implementation in the original Issue. Anyone can add evidence or propose a different judgment.
 
-证据和验收条件齐备、可以采纳的议题，维护者可以直接开工，并在原 Issue 链接实现与验证。社区贡献者随时可以加入实现或复测。
+Issues with complete evidence and acceptance criteria that can be adopted can be started directly by maintainers, with links to the implementation and verification in the original Issue. Community contributors can join the implementation or retest at any time.
 
-| 议题类型 | 下一步 |
+| Issue type | Next step |
 |---|---|
-| 缺陷 | 核对复现和预期行为。修复时用回归测试覆盖原场景。 |
-| 改进 | 说明现有流程的卡点和希望改善的结果，用真实用例验收。 |
-| 方向提案 | 在社区讨论收益和代价，约定一轮最小试跑。涉及授权或任务状态变化时，一并说明谁授权、如何停用、未完成任务如何交接。 |
-| 使用或环境问题 | 给出可执行的排查步骤，依据结果更新归类。 |
+| Defect | Check the reproduction and expected behavior. Cover the original scenario with a regression test when fixing. |
+| Improvement | Explain the blocker in the current flow and the result you hope to improve, and validate with a real use case. |
+| Direction proposal | Discuss benefits and costs in the community and agree on one minimal trial round. When authorization or task state changes are involved, also explain who authorizes, how to disable it, and how unfinished tasks are handed over. |
+| Usage or environment issue | Provide actionable troubleshooting steps and update the classification based on the results. |
 
-一条反馈可以拆成多个可验证的议题并互相链接。需要跨版本推进的能力，在[公开路线图](https://github.com/suifei/dsh-ai-team/issues/118)记录期望结果、阶段、验收证据和关联 Issue。暂缓时写清原因与重新讨论的条件。
+A piece of feedback can be split into multiple verifiable issues and linked to each other. For capabilities that need cross-version work, record expected results, stages, acceptance evidence, and linked Issues in the [public roadmap](https://github.com/suifei/dsh-ai-team/issues/118). When pausing it, write down the reason and the conditions for discussing it again.

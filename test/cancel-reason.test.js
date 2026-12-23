@@ -1,9 +1,9 @@
 /**
- * 取消/重开理由「可留空」链路测试（用户实证的取消失败）：
- * - UI：WorkbenchDialog 的 optional 语义（空理由 canSubmit=true）由渲染 E2E
- *   覆盖组件树；此处验证 domain/host 链路空理由全通。
- * - domain：cancelTask/reopenTask 空/缺省 reason 不再拒绝，事件 reason 统一 ''。
- * - host：dispatch('task.cancel') 空 reason 成功且账本留痕。
+ * Tests for the "optional cancellation/reopen reason" flow (a user-confirmed cancellation failure):
+ * - UI: WorkbenchDialog's optional semantics (empty reason -> canSubmit=true) are covered by the render E2E
+ *   component tree; here we verify that empty reasons flow through domain/host.
+ * - domain: cancelTask/reopenTask no longer reject an empty/missing reason; the event reason is normalized to ''.
+ * - host: dispatch('task.cancel') succeeds with an empty reason and leaves a ledger trail.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,13 +17,13 @@ const human = { kind: 'human', memberId: 'h1' };
 const agent = { kind: 'agent', memberId: 'a1' };
 
 function makeTask() {
-	return createTask({ number: 1, title: '演示任务', resultDefinition: '完成即验收', ownerId: 'h1' }).task;
+	return createTask({ number: 1, title: 'Demo task', resultDefinition: 'Accept when complete', ownerId: 'h1' }).task;
 }
 
 function makeSubmitted() {
 	const task = makeTask();
 	const claimed = claimTask(task, agent, {}, { at: BASE_AT });
-	return submitTask(claimed.task, agent, { summary: '完成', evidence: [{ kind: 'text', value: '证据' }] }, { at: BASE_AT + 1 });
+	return submitTask(claimed.task, agent, { summary: 'Done', evidence: [{ kind: 'text', value: 'Evidence' }] }, { at: BASE_AT + 1 });
 }
 
 test('domain: cancel/reopen accept empty or missing reason (reason recorded as empty string)', () => {
@@ -32,14 +32,14 @@ test('domain: cancel/reopen accept empty or missing reason (reason recorded as e
 	assert.equal(cancelled.task.status, 'cancelled');
 	assert.equal(cancelled.event.payload.reason, '');
 
-	// cancelled 不可 reopen（既有域规则）；reopen 的空理由从 pending_acceptance 验证。
+	// cancelled cannot be reopened (existing domain rule); test the empty reopen reason from pending_acceptance.
 	const submitted = makeSubmitted();
 	assert.equal(submitted.task.status, 'pending_acceptance');
 	const reopened = reopenTask(submitted.task, human, { at: BASE_AT + 2 });
 	assert.equal(reopened.task.status, 'in_progress', 'valid assignee returns to in_progress');
 	assert.equal(reopened.event.payload.reason, '');
 
-	// 超长仍被拒（边界保留）。
+	// Overlong values are still rejected (boundary preserved).
 	assert.throws(() => cancelTask(task, human, { reason: 'x'.repeat(2001) }), /too long/);
 });
 
@@ -53,7 +53,7 @@ test('host: task.cancel with an empty reason succeeds and leaves a ledger trail'
 	const service = new TeamService({ ledger, now: () => BASE_AT });
 	await service.dispatch({ type: 'project.create', actor: human, payload: { workspacePath: process.cwd(), id: PROJECT_ID, name: 'P', goal: 'g', ownerId: 'h1' } });
 	await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'h1', name: 'Human', kind: 'human' } });
-	const created = await service.dispatch({ type: 'task.create', actor: human, projectId: PROJECT_ID, payload: { title: '待取消', resultDefinition: 'x' } });
+	const created = await service.dispatch({ type: 'task.create', actor: human, projectId: PROJECT_ID, payload: { title: 'To be cancelled', resultDefinition: 'x' } });
 
 	const result = await service.dispatch({
 		type: 'task.cancel',

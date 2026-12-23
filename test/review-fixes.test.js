@@ -105,7 +105,7 @@ async function makeService(t, diag = null) {
 	const ledger = openLedger({ dir: join(root, 'ledger'), projectId: 'prj_fix', fsync: false });
 	const service = new TeamService({ ledger, diag });
 	await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'h1', name: 'Human', kind: 'human' } });
-	await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: '执行', kind: 'agent' } });
+	await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a1', name: 'Executor', kind: 'agent' } });
 	await service.dispatch({ type: 'member.bind', actor: human, payload: { memberId: 'a1', sessionId: 's1' } });
 	await service.dispatch({ type: 'project.create', actor: human, payload: { workspacePath: process.cwd(), name: 'Fix', ownerId: 'a1' } });
 	return { root, ledger, service };
@@ -113,7 +113,7 @@ async function makeService(t, diag = null) {
 
 test('retired members cannot be resurrected via member.bind or member.retry', async (t) => {
 	const { ledger, service } = await makeService(t);
-	await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a9', name: '退役', kind: 'agent' } });
+	await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a9', name: 'Retired', kind: 'agent' } });
 	await service.dispatch({ type: 'member.retire', actor: human, payload: { memberId: 'a9' } });
 	await assert.rejects(
 		() => service.dispatch({ type: 'member.bind', actor: human, payload: { memberId: 'a9', sessionId: 's9' } }),
@@ -125,7 +125,7 @@ test('retired members cannot be resurrected via member.bind or member.retry', as
 	);
 	const state = service.state;
 	assert.equal(state.members.a9.status, 'retired', 'fold still reports retired');
-	// 投影防御：绕过 service 的事件也无法复活 retired 成员。
+	// Projection guard: events that bypass service cannot revive a retired member either.
 	await ledger.append({
 		type: 'member/session-bound',
 		payload: { memberId: 'a9', sessionId: 's9' },
@@ -145,7 +145,7 @@ test('retired members cannot be resurrected via member.bind or member.retry', as
 
 test('member/recovered does not resurrect a retired member with an old failing session', async (t) => {
 	const { ledger, service } = await makeService(t);
-	await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a8', name: '老会话', kind: 'agent' } });
+	await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a8', name: 'Old Session', kind: 'agent' } });
 	await service.dispatch({ type: 'member.bind', actor: human, payload: { memberId: 'a8', sessionId: 's8' } });
 	await service.dispatch({ type: 'member.retire', actor: human, payload: { memberId: 'a8' } });
 	await ledger.append({
@@ -160,11 +160,11 @@ test('member/recovered does not resurrect a retired member with an old failing s
 
 test('review eligibility is unified: failed members are out everywhere', async (t) => {
 	const { ledger, service } = await makeService(t);
-	await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a2', name: '备用', kind: 'agent' } });
+	await service.dispatch({ type: 'member.add', actor: human, payload: { id: 'a2', name: 'Spare', kind: 'agent' } });
 	await service.dispatch({ type: 'member.fail', actor: human, payload: { memberId: 'a2', reason: 'LLM down' } });
 	const first = await service.dispatch({
 		type: 'task.create', actor: human, projectId: 'prj_fix',
-		payload: { title: '评审资格', resultDefinition: 'done', ownerId: 'a1', assigneeId: 'a1' },
+		payload: { title: 'Review eligibility', resultDefinition: 'done', ownerId: 'a1', assigneeId: 'a1' },
 	});
 	const claimed = await service.dispatch({
 		type: 'task.claim', actor: { kind: 'agent', memberId: 'a1' }, projectId: 'prj_fix',
@@ -185,7 +185,7 @@ test('dispatch rejects forged agent actors and the QA gate fails closed', async 
 	const { ledger, service } = await makeService(t);
 	await service.dispatch({
 		type: 'task.create', actor: human, projectId: 'prj_fix',
-		payload: { title: 'QA 门', resultDefinition: 'done', ownerId: 'a1', qaRequired: true, qaChecklist: ['复跑'] },
+		payload: { title: 'QA gate', resultDefinition: 'done', ownerId: 'a1', qaRequired: true, qaChecklist: ['re-run'] },
 	});
 	await assert.rejects(
 		() => service.dispatch({ type: 'stream.post', actor: { kind: 'agent', memberId: 'ghost' }, projectId: 'prj_fix', payload: { body: 'x' } }),

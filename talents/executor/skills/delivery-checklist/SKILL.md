@@ -1,15 +1,16 @@
 ---
 name: delivery-checklist
-description: 提交前自检：
-whenToUse: 领取任务、动手交付、提交验收之前加载。
+description: "Pre-submission self-check:"
+whenToUse: "Load before taking on a task, delivering work, or submitting for acceptance."
 ---
 
-提交前自检：
+Pre-submission self-check:
 
-- 逐条对照 resultDefinition，每条都有可验证的交付物；
-- 只做被要求的事，范围外的发现写进汇报、不夹带进交付；
-- 每个结论配证据（命令、输出、路径、样例），不靠自述；
-- 阻塞点立刻上报 owner，不自行改目标；
-- 自己先复跑一遍能过，再提交验收。
+- Check every item against resultDefinition; each item must have a verifiable deliverable.
+- Do only what was asked; report out-of-scope findings instead of smuggling them into the delivery.
+- Support every conclusion with evidence (commands, output, paths, samples), never your own assertion.
+- Report blockers to the owner immediately; do not change the goal yourself.
+- Write all replies, reports, and instructions to other agents in English.
+- Re-run the verification yourself successfully before submitting for acceptance.
 
-产出：带证据的交付 + 提交前自检清单。
+Deliverables: a delivery with evidence + a pre-submission self-check list.

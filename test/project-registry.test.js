@@ -15,7 +15,7 @@ test('ProjectRegistry persists projects and the active project atomically', (t) 
 	registry.setActive('prj_ui');
 	const reopened = ProjectRegistry.load(root);
 	assert.equal(reopened.activeProjectId, 'prj_ui');
-	assert.deepEqual(reopened.list().map((project) => project.name), ['我的项目', 'UI']);
+	assert.deepEqual(reopened.list().map((project) => project.name), ['My Project', 'UI']);
 	const onDisk = JSON.parse(readFileSync(join(root, 'projects.json'), 'utf8'));
 	assert.equal(onDisk.activeProjectId, 'prj_ui');
 	assert.throws(() => registry.setActive('missing'), /unknown project/);
@@ -28,20 +28,20 @@ test('setWorkspace updates the index once and is idempotent', (t) => {
 	assert.equal(registry.list()[0].workspacePath ?? '', '');
 	assert.equal(registry.setWorkspace('prj_main', root), true);
 	assert.equal(registry.list()[0].workspacePath, root);
-	// 同值不重复写盘
+	// The same value is not rewritten to disk
 	assert.equal(registry.setWorkspace('prj_main', root), false);
-	// 未知 id 不抛
+	// Unknown ids do not throw
 	assert.equal(registry.setWorkspace('nope', root), false);
 });
 
 test('a deleted default project stays deleted as long as other projects exist', (t) => {
-	// 实机事故：用户删掉 prj_main 后它被静默复活（load 只要发现缺少默认项目就 unshift）。
-	// 默认项目只应在「一个项目都没有」时播种。
+	// Real incident: after the user deleted prj_main it silently came back (load unshifted a default project whenever one was missing).
+	// The default project should be seeded only when there are no projects at all.
 	const root = mkdtempSync(join(tmpdir(), 'aiteam-reg-remove-'));
 	t.after(() => rmSync(root, { recursive: true, force: true }));
 	const file = join(root, 'projects.json');
 	writeFileSync(file, JSON.stringify({
-		projects: [{ id: 'prj_keep', name: '保留项目' }],
+		projects: [{ id: 'prj_keep', name: 'Kept Project' }],
 		activeProjectId: 'prj_keep',
 	}), 'utf8');
 
@@ -49,7 +49,7 @@ test('a deleted default project stays deleted as long as other projects exist', 
 	assert.deepEqual(loaded.list().map((project) => project.id), ['prj_keep']);
 	assert.equal(loaded.activeProjectId, 'prj_keep');
 
-	// 一个项目都没有时才补默认项目（初装入口），并把它设为 active。
+	// Only when there are no projects is the default project added (the first-run entry), and it becomes active.
 	writeFileSync(file, JSON.stringify({ projects: [], activeProjectId: null }), 'utf8');
 	const empty = ProjectRegistry.load(root);
 	assert.deepEqual(empty.list().map((project) => project.id), ['prj_main']);

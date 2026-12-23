@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * 账本工具 CLI（R-15）：独立进程、只读、不依赖宿主。
- *   node bin/ledger-tools.mjs audit  <ledgerDir>   校验 hash 链（exit 0/1）
- *   node bin/ledger-tools.mjs stats  <ledgerDir>   段/事件/字节统计
- *   node bin/ledger-tools.mjs export <ledgerDir> <outDir>  自包含导出包
+ * Ledger tools CLI (R-15): standalone process, read-only, no host dependency.
+ *   node bin/ledger-tools.mjs audit  <ledgerDir>   verify the hash chain (exit 0/1)
+ *   node bin/ledger-tools.mjs stats  <ledgerDir>   segment/event/byte statistics
+ *   node bin/ledger-tools.mjs export <ledgerDir> <outDir>  self-contained export package
  */
 import { auditLedger, statsLedger, exportLedger } from '../lib/ledger/tools.js';
 

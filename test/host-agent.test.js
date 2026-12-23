@@ -5,7 +5,7 @@ import { ensureHostAgent, HostAgentError } from '../lib/runtime/host-agent.js';
 test('never borrows the Human\'s live root session: each project owns its PMO session', async () => {
 	// Core model: members are children of their project's PMO session in the project
 	// workspace. Borrowing the Human's open chat parented them under that chat (any
-	// workspace, results delivered into it) and left the team "未分组" in the sidebar.
+	// workspace, results delivered into it) and left the team "Ungrouped" in the sidebar.
 	const humanRoot = { id: 'session-human', session: { header: { cwd: 'E:/elsewhere' } } };
 	const created = [];
 	const result = await ensureHostAgent({
@@ -69,8 +69,8 @@ test('creates a Team Host Agent and never archives it', async () => {
 	assert.equal(result.agent.id, 'session-team-host-1');
 	// Regression: archiving the host gates every member turn (blocked, no request).
 	assert.deepEqual(archived, []);
-	// 新建后主动「解除归档」：unarchiveSession 对未归档 id 是 no-op，因此无需先读
-	// archivedSessionIds（那是未文档化 API，之前正是它让修复静默跳过）。
+	// After creation, proactively "unarchive": unarchiveSession is a no-op for unarchived ids, so there is no need to read first
+	// archivedSessionIds (an undocumented API; it was what previously made the fix silently skip).
 	assert.deepEqual(unarchived, ['session-team-host-1']);
 	await result.dispose();
 	assert.deepEqual(disposed, ['session-team-host-1']);
@@ -117,9 +117,9 @@ test('resumes the persisted Team Host instead of creating a new parent', async (
 });
 
 test('a persisted Host whose cwd is the plugin data dir is replaced, not reused', async () => {
-	// 实机事故：2026-11-09 创建的 host 会话记着 `…/.dsh/ai-team/default`，成员子会话
-	// 继承它，于是 30 个会话都在插件数据目录里干活、attachSession 每天被拒上百次。
-	// 复用时必须核对 cwd：不一致就释放旧 host 并新建一条，让子会话拿到正确目录。
+	// Real incident: a host session created on 2026-11-09 recorded `.../.dsh/ai-team/default`; member sub-sessions
+	// inherited it, so 30 sessions were working in the plugin data directory and attachSession was rejected hundreds of times a day.
+	// When reusing, verify cwd: on mismatch, release the old host and create a new one so sub-sessions get the right directory.
 	const disposed = [];
 	let created = 0;
 	const result = await ensureHostAgent({

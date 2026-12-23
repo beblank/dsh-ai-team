@@ -1,14 +1,14 @@
 ---
 name: game-art
-description: 美术：
-whenToUse: 产出角色/场景/界面美术之前加载。
+description: "Art:"
+whenToUse: "Load before producing character/scene/UI art."
 ---
 
-美术：
+Art:
 
-- 先定统一的风格基调（配色、比例、笔触）；
-- 产出角色、场景、界面元素，服务玩法可读性；
-- 重要元素一眼能认，层次分明；
-- 资源规格（尺寸、格式、命名）与程序对齐。
+- Set a unified style baseline first (palette, proportions, brushwork).
+- Produce characters, scenes, and UI elements that serve gameplay readability.
+- Make important elements recognizable at a glance with clear hierarchy.
+- Align asset specs (size, format, naming) with programmers.
 
-产出：风格基调 + 美术资源（规格对齐）。
+Deliverables: a style baseline + art assets (specs aligned).

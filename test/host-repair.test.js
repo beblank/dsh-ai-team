@@ -24,7 +24,7 @@ test('unarchives the host that a member lineage hangs from', async () => {
 		workspaceRegistry: { unarchiveSession: async (id) => { unarchived.push(id); } },
 		diag: { append: (row) => diag.push(row) },
 	});
-	// 成员会话本身也在 victims 里：它可能被单独归档。
+	// Member sessions are themselves in victims: they may have been archived separately.
 	assert.deepEqual(repaired, ['m1', 'host-1']);
 	assert.deepEqual(unarchived, ['m1', 'host-1']);
 });
@@ -36,15 +36,15 @@ test('asks for the persisted host too and never touches unrelated sessions', asy
 		sessions: { get: () => ({ header: { parentSession: 'host-5' } }) },
 		workspaceRegistry: { unarchiveSession: async (id) => { unarchived.push(id); } },
 	});
-	// 只对「本插件知道是父会话」的 id 动手；unarchiveSession 对未归档 id 是 no-op，
-	// 因此不需要先读 archivedSessionIds（那属于未文档化 API）。
+	// Only touch ids the plugin knows are parent sessions; unarchiveSession is a no-op for unarchived ids,
+	// so there is no need to read archivedSessionIds first (an undocumented API).
 	assert.deepEqual(repaired.sort(), ['host-2']);
 	assert.deepEqual(unarchived, ['host-2']);
 });
 
 test('defers instead of giving up when the registry is not active yet', async () => {
-	// workspaceRegistry 要等 sessionPersistence 与历史 bootstrap 才 active；
-	// 返回 null 让调用方保持「未修复」并在下一个 tick 重试。
+	// workspaceRegistry becomes active only after sessionPersistence and history bootstrap;
+	// returning null leaves the caller "not repaired" and retries on the next tick.
 	assert.equal(await repairArchivedHosts({
 		runtimes: [runtimeWith('host-3', [])],
 		workspaceRegistry: {},
@@ -66,8 +66,8 @@ test('a failing unarchive is reported and the sweep keeps going', async () => {
 });
 
 test('the success row survives the shipped errors level', async () => {
-	// 发布默认 level=errors 只保留白名单事件。若 `host.repair.ok` 不在白名单，
-	// 「归档修复到底跑没跑」永远无法从日志判定（实机只有 boot 那一行 deferred.fail）。
+	// The shipped default level=errors keeps only allowlisted events. If `host.repair.ok` is not allowlisted,
+	// whether archiving repair ran can never be determined from logs (the real run had only the boot line deferred.fail).
 	const { isErrorEvent } = await import('../lib/diaglog.js');
 	assert.equal(isErrorEvent('host.repair.ok'), true);
 	assert.equal(isErrorEvent('host.unarchive.fail'), true);
@@ -81,10 +81,10 @@ test('concurrent repair calls share one run; a run that did not finish the repai
 	const gate = repairOnce(async () => { runs += 1; await new Promise((resolve) => { release = resolve; }); }, () => done);
 	const calls = [gate(), gate(), gate()];
 	await new Promise((resolve) => setImmediate(resolve));
-	assert.equal(runs, 1, '并发三路只跑一次');
+	assert.equal(runs, 1, 'three concurrent paths run only once');
 	release();
 	await Promise.all(calls);
-	// 第一次没修成（registry 未就绪，done 仍为 false）：下一次调用重跑。
+	// First attempt did not repair (registry not ready, done still false): the next call retries.
 	const retry = gate();
 	await new Promise((resolve) => setImmediate(resolve));
 	assert.equal(runs, 2);
@@ -92,7 +92,7 @@ test('concurrent repair calls share one run; a run that did not finish the repai
 	release();
 	await retry;
 	await gate();
-	assert.equal(runs, 2, '修好后不再跑');
+	assert.equal(runs, 2, 'does not run again once repaired');
 });
 
 test('index.js routes every repair call through repairOnce', () => {

@@ -7,7 +7,7 @@ import { HOST_SUBAGENT_LIMIT, STAFFING_ADVICE_COOLDOWN, STAFFING_ADVICE_WAIT, pl
 import { capacityLimit, observeTreeCapacity } from '../lib/runtime/wake-failure.js';
 import { ProjectRuntime } from '../lib/host/project-runtime.js';
 
-// 用户 2026-11-20：推进过慢就建议加人（开发或验收），由 Human 决定；超过宿主并发上限的人排队。
+// User, 2026-11-20: when progress is slow, suggest adding people (developers or QA) for the Human to decide; members beyond the host concurrency limit queue.
 const MIN = 60_000;
 const NOW = 1000 * MIN;
 const agent = (id, role, createdAt, extra = {}) => ({ id, name: id, kind: 'agent', status: 'running', role, createdAt, ...extra });
@@ -15,33 +15,33 @@ const card = (id, status, updatedAt, extra = {}) => ({ id, number: Number(id.sli
 function team(members, tasks, inbox = {}) {
 	return {
 		projects: { p1: { id: 'p1', ownerMemberId: 'lead' } },
-		members: Object.fromEntries([{ id: 'human', kind: 'human' }, agent('lead', '主理人', '0', { duty: 'lead' }), ...members].map((m) => [m.id, m])),
+		members: Object.fromEntries([{ id: 'human', kind: 'human' }, agent('lead', 'PMO Lead', '0', { duty: 'lead' }), ...members].map((m) => [m.id, m])),
 		tasks: Object.fromEntries(tasks.map((t) => [t.id, t])),
 		inbox,
 	};
 }
 const advise = (state, extra = {}) => planStaffingAdvice(state, { now: NOW, inTurn: () => false, humanId: 'human', ...extra });
-const devs = [agent('dev1', '编程', '1'), agent('dev2', '编程', '2')];
+const devs = [agent('dev1', 'Engineer', '1'), agent('dev2', 'Engineer', '2')];
 const busy = [card('t1', 'in_progress', NOW, { assigneeId: 'dev1' }), card('t2', 'in_progress', NOW, { assigneeId: 'dev2' })];
 
 test('ready work waiting 30+ minutes with every developer busy → suggest that many developers (max 3)', () => {
 	const waiting = [card('t3', 'pending', NOW - 40 * MIN), card('t4', 'pending', NOW - 31 * MIN), card('t5', 'pending', NOW - 5 * MIN)];
-	const [advice, ...rest] = advise(team([...devs, agent('qa1', '验收', '3')], [...busy, ...waiting]));
+	const [advice, ...rest] = advise(team([...devs, agent('qa1', 'QA Acceptor', '3')], [...busy, ...waiting]));
 	assert.equal(rest.length, 0);
 	assert.equal(advice.role, 'developer');
-	assert.equal(advice.count, 2, '只算等够 30 分钟的');
+	assert.equal(advice.count, 2, 'only count those that waited 30 minutes');
 	assert.deepEqual(advice.taskIds, ['t3', 't4']);
-	assert.match(advice.title, /^建议加 2 名开发：2 张待办已等 40 分钟，开发都在忙$/);
+	assert.match(advice.title, /^Suggest adding 2 developer: 2 pending tasks waited 40 minutes, and all developers are busy$/);
 	assert.equal(STAFFING_ADVICE_WAIT, 30 * MIN);
-	assert.equal(advise(team([...devs, agent('qa1', '验收', '3')], [...busy, ...waiting]), { wait: 3 * MIN })[0].count, 3, '配置更短的门槛：三张都算');
+	assert.equal(advise(team([...devs, agent('qa1', 'QA Acceptor', '3')], [...busy, ...waiting]), { wait: 3 * MIN })[0].count, 3, 'a shorter configured threshold: all three count');
 });
 
 test('no developer advice when someone is idle (staffing hands them the card), the wait is short, or the card is blocked', () => {
 	const old = NOW - 60 * MIN;
-	assert.deepEqual(advise(team([...devs, agent('dev3', '编程', '3', { status: 'idle' })], [...busy, card('t3', 'pending', old)])), [], 'dev3 空闲');
+	assert.deepEqual(advise(team([...devs, agent('dev3', 'Engineer', '3', { status: 'idle' })], [...busy, card('t3', 'pending', old)])), [], 'dev3 is idle');
 	assert.deepEqual(advise(team(devs, [...busy, card('t3', 'pending', NOW - 10 * MIN)])), []);
-	assert.deepEqual(advise(team(devs, [...busy, card('t3', 'pending', old, { blockedBy: ['t1'] })])), [], '依赖没完成，加人也做不了');
-	assert.deepEqual(advise(team(devs, [card('t1', 'in_progress', NOW, { assigneeId: 'dev1', writeScopes: ['src/'] }), card('t2', 'in_progress', NOW, { assigneeId: 'dev2' }), card('t3', 'pending', old, { writeScopes: ['src/a.js'] })])), [], '写入范围冲突，加人也得等');
+	assert.deepEqual(advise(team(devs, [...busy, card('t3', 'pending', old, { blockedBy: ['t1'] })])), [], 'the dependency is unfinished, adding people cannot help');
+	assert.deepEqual(advise(team(devs, [card('t1', 'in_progress', NOW, { assigneeId: 'dev1', writeScopes: ['src/'] }), card('t2', 'in_progress', NOW, { assigneeId: 'dev2' }), card('t3', 'pending', old, { writeScopes: ['src/a.js'] })])), [], 'write scope conflict, adding people still has to wait');
 });
 
 test('acceptance queue: suggest one QA when there is none, or each QA has 2+ cards waiting 30+ minutes', () => {
@@ -49,22 +49,22 @@ test('acceptance queue: suggest one QA when there is none, or each QA has 2+ car
 	const twoWaiting = [card('t1', 'pending_acceptance', old, { assigneeId: 'dev1' }), card('t2', 'pending_acceptance', old, { assigneeId: 'dev2' })];
 	const none = advise(team(devs, [twoWaiting[0]]));
 	assert.deepEqual(none.map((a) => [a.role, a.count]), [['qa', 1]]);
-	assert.match(none[0].title, /团队没有验收人/);
-	const one = advise(team([...devs, agent('qa1', '验收', '3')], twoWaiting));
-	assert.match(one[0].title, /^建议加 1 名验收：2 张卡待验收已等 45 分钟，1 位验收人每人摊到 2 张$/);
-	assert.deepEqual(advise(team([...devs, agent('qa1', '验收', '3'), agent('qa2', '验收', '4')], twoWaiting)), [], '两位验收人各一张：不算慢');
+	assert.match(none[0].title, /team has no QA member/);
+	const one = advise(team([...devs, agent('qa1', 'QA Acceptor', '3')], twoWaiting));
+	assert.match(one[0].title, /^Suggest adding 1 QA: 2 cards awaiting acceptance waited 45 minutes, 1 QA members each have 2 cards$/);
+	assert.deepEqual(advise(team([...devs, agent('qa1', 'QA Acceptor', '3'), agent('qa2', 'QA Acceptor', '4')], twoWaiting)), [], 'two QAs with one card each: not slow');
 });
 
 test('a long-waiting card without an eligible QA is surfaced even with a staffed review role (#116)', () => {
 	const pending = card('t1', 'pending_acceptance', NOW - 45 * MIN, {
 		assigneeId: 'dev1', qaRequired: true, claimHistory: ['qa1'],
 	});
-	const qa = agent('qa1', '验收', '3', { sessionId: 'review-session' });
+	const qa = agent('qa1', 'QA Acceptor', '3', { sessionId: 'review-session' });
 	const state = team([...devs, qa], [pending]);
 	const [advice] = advise(state);
 	assert.equal(advice?.action, 'add');
 	assert.deepEqual(advice.taskIds, ['t1']);
-	assert.match(advice.title, /没有符合任务规则的验收人/);
+	assert.match(advice.title, /no reviewer satisfies the task rules/);
 	const report = staffingReview(state, [], {
 		now: NOW, intervalMs: 180 * MIN, capacity: 8, capacitySource: 'default',
 		inTurn: (sessionId) => sessionId === 'review-session',
@@ -75,7 +75,7 @@ test('a long-waiting card without an eligible QA is surfaced even with a staffed
 	assert.equal(report.capacityScope, 'agent-tree');
 	assert.equal(report.occupiedSlots, null);
 	assert.equal(report.remainingSlots, null);
-	const spare = agent('qa2', '验收', '4', { status: 'failed' });
+	const spare = agent('qa2', 'QA Acceptor', '4', { status: 'failed' });
 	const withSpare = team([...devs, qa, spare], [pending]);
 	assert.deepEqual(advise(withSpare)[0]?.memberIds, ['qa2']);
 	const assignedBefore = { ...pending, claimHistory: ['qa1', 'qa2'] };
@@ -83,36 +83,36 @@ test('a long-waiting card without an eligible QA is surfaced even with a staffed
 	assert.deepEqual(advise(team([...devs, qa, { ...spare, status: 'idle' }], [pending])), []);
 });
 
-// 实机 il2c 2026-11-20：验收人白砚 06:53 模型报错停摆（member/llm-failed），两张卡待验收 555 分钟，
-// 旧版把停摆的人当成不存在，提示「团队没有验收人，建议加 1 名」——人还在，恢复即可。
+// Real il2c run, 2026-11-20: QA member Baiyan stalled at 06:53 with a model error (member/llm-failed), two cards awaited acceptance for 555 minutes,
+// and the old version treated the stalled person as nonexistent and said "the team has no QA, suggest adding 1" — the person is still there; recovery is enough.
 test('a stalled QA or developer is recovered, not replaced: the advice names them and skips the queue note', () => {
 	const old = NOW - 555 * MIN;
 	const waiting = [card('t1', 'pending_acceptance', old, { assigneeId: 'dev1' }), card('t2', 'pending_acceptance', old, { assigneeId: 'dev2' })];
-	const many = Array.from({ length: 7 }, (_, i) => agent(`d${i}`, '编程', String(i)));
-	const [qa] = advise(team([...many, agent('qa1', '验收', '9', { name: '白砚', status: 'failed' })], waiting));
+	const many = Array.from({ length: 7 }, (_, i) => agent(`d${i}`, 'Engineer', String(i)));
+	const [qa] = advise(team([...many, agent('qa1', 'QA Acceptor', '9', { name: 'Baiyan', status: 'failed' })], waiting));
 	assert.equal(qa.role, 'qa');
 	assert.equal(qa.action, 'recover');
 	assert.deepEqual(qa.memberIds, ['qa1']);
-	assert.equal(qa.title, '建议恢复停摆的验收：2 张卡待验收已等 555 分钟，而验收人 白砚 停摆了（收件箱里有失败提醒）：恢复后即可接手，不必加人');
-	assert.doesNotMatch(qa.title, /没有验收人|排队/);
-	assert.equal(advise(team([...devs, agent('qa1', '验收', '3', { status: 'retired' })], waiting))[0].action, 'add', '退役是有意离队：照常建议加人');
+	assert.equal(qa.title, 'Suggest recovering the stalled QA: 2 cards awaiting acceptance waited 555 minutes, but QA Baiyan stalled (failure notice in the inbox): they can take over once recovered, with no need to add people');
+	assert.doesNotMatch(qa.title, /no QA member|queue/);
+	assert.equal(advise(team([...devs, agent('qa1', 'QA Acceptor', '3', { status: 'retired' })], waiting))[0].action, 'add', 'retirement is an intentional departure: suggest adding people as usual');
 
-	const [dev] = advise(team([...devs, agent('dev3', '编程', '3', { name: '青岚', status: 'unavailable' }), agent('qa1', '验收', '4')], [...busy, card('t3', 'pending', NOW - 40 * MIN)]));
+	const [dev] = advise(team([...devs, agent('dev3', 'Engineer', '3', { name: 'Qinglan', status: 'unavailable' }), agent('qa1', 'QA Acceptor', '4')], [...busy, card('t3', 'pending', NOW - 40 * MIN)]));
 	assert.equal(dev.action, 'recover');
-	assert.match(dev.title, /^建议恢复停摆的开发：1 张待办已等 40 分钟，开发都在忙，而开发 青岚 停摆了/);
+	assert.match(dev.title, /^Suggest recovering the stalled developer: 1 pending task waited 40 minutes, and all developers are busy, but developer Qinglan stalled/);
 });
 
 test('over the host limit the advice says the extra members queue; one per kind per 4 hours, none while the last is unread', () => {
-	const many = Array.from({ length: 7 }, (_, i) => agent(`d${i}`, '编程', String(i)));
+	const many = Array.from({ length: 7 }, (_, i) => agent(`d${i}`, 'Engineer', String(i)));
 	const tasks = [...many.map((m, i) => card(`t${i}`, 'in_progress', NOW, { assigneeId: m.id })), card('t9', 'pending', NOW - 50 * MIN)];
 	const [advice] = advise(team(many, tasks));
-	assert.match(advice.title, /团队现有 8 名 AI 成员，按这棵代理树的 8 个并发位估算，同时跑满时会排队/);
-	assert.doesNotMatch(advise(team(many, tasks), { capacity: 12 })[0].title, /排队/);
-	assert.match(advise(team(many, tasks), { capacity: 12, remainingSlots: 0 })[0].title, /采样时这棵代理树剩余 0 个并发位/);
+	assert.match(advice.title, /The team has 8 AI members; with this agent tree's 8 concurrency slots, running them all at once will queue/);
+	assert.doesNotMatch(advise(team(many, tasks), { capacity: 12 })[0].title, /queue/);
+	assert.match(advise(team(many, tasks), { capacity: 12, remainingSlots: 0 })[0].title, /At sampling time this agent tree had 0 free concurrency slots/);
 	assert.equal(HOST_SUBAGENT_LIMIT, 8);
 	const item = (state, createdAt) => ({ i1: { id: 'i1', memberId: 'human', type: 'decision_required', state, createdAt, ref: { kind: 'staffing_advice', role: 'developer' } } });
-	assert.deepEqual(advise(team(many, tasks, item('unread', NOW - 10 * 60 * MIN))), [], '上一条还没处理');
-	assert.deepEqual(advise(team(many, tasks, item('read', NOW - 60 * MIN))), [], '冷却中');
+	assert.deepEqual(advise(team(many, tasks, item('unread', NOW - 10 * 60 * MIN))), [], 'the previous advice is still unread');
+	assert.deepEqual(advise(team(many, tasks, item('read', NOW - 60 * MIN))), [], 'cooling down');
 	assert.equal(advise(team(many, tasks, item('read', NOW - STAFFING_ADVICE_COOLDOWN))).length, 1);
 	const suppressed = [];
 	const onSuppressed = (entry) => suppressed.push(entry);
@@ -122,7 +122,7 @@ test('over the host limit the advice says the extra members queue; one per kind 
 });
 
 test('read-only staffing review keeps named roles and pairs returns with submissions in the observation window (#116)', () => {
-	const members = [agent('biz', '业务', 1), agent('ux', 'UX', 2), agent('left', '验收', 3, { status: 'retired' })];
+	const members = [agent('biz', 'Business', 1), agent('ux', 'UX', 2), agent('left', 'QA Acceptor', 3, { status: 'retired' })];
 	const state = team(members, [
 		card('t1', 'pending', NOW - 40 * MIN, { assigneeId: 'biz' }),
 		card('t2', 'pending', NOW - 20 * MIN, { assigneeId: 'biz' }),
@@ -157,13 +157,13 @@ test('read-only staffing review keeps named roles and pairs returns with submiss
 	assert.deepEqual(report.claimable, { count: 1, oldestMinutes: 10, meanMinutes: 10 });
 	assert.deepEqual(report.pendingAcceptance, { count: 1, oldestMinutes: 15, meanMinutes: 15 });
 	assert.deepEqual(report.acceptanceActivity, { submitted: 5, accepted: 3, returned: 2, humanSelfAccepted: 1 });
-	const business = report.roles.find(({ role }) => role === '业务');
+	const business = report.roles.find(({ role }) => role === 'Business');
 	assert.deepEqual(business.assignedQueue, { count: 2, oldestMinutes: 40, meanMinutes: 30 });
-	assert.deepEqual(business.members[0], { id: 'biz', role: '业务', status: 'running', submitted: 3, returned: 1, accepted: 1, returnRate: 1 / 3 });
+	assert.deepEqual(business.members[0], { id: 'biz', role: 'Business', status: 'running', submitted: 3, returned: 1, accepted: 1, returnRate: 1 / 3 });
 	const design = report.roles.find(({ role }) => role === 'UX');
 	assert.equal(design.inProgress, 1);
 	assert.equal(design.members[0].returnRate, null);
-	assert.equal(report.roles.some(({ role }) => role === '验收'), false);
+	assert.equal(report.roles.some(({ role }) => role === 'QA Acceptor'), false);
 	assert.deepEqual(report.advice, advice);
 });
 
@@ -326,7 +326,7 @@ test('live occupied and available slots follow the exact tree and fall back when
 	assert.deepEqual(failures.map(({ ev, rootId, code }) => [ev, rootId, code]), [
 		['pmo.staffing.capacity.fail', 'root-a', 'UNAUTHORIZED'], ['pmo.staffing.capacity.fail', 'root-a', null],
 	]);
-	const review = staffingReview(team([agent('dev', '开发', '1', { sessionId: 'dev-session' })], []), [], {
+	const review = staffingReview(team([agent('dev', 'Engineer', '1', { sessionId: 'dev-session' })], []), [], {
 		now: NOW, intervalMs: 180 * MIN, ...observations.read(rootA, host), inTurn: (id) => id === 'dev-session',
 	});
 	assert.deepEqual([review.occupiedSlots, review.remainingSlots, review.activeMemberTurns, review.capacitySource], [2, 0, 1, 'host-live']);
@@ -337,20 +337,20 @@ test('the advice lands in the Human inbox without questions, so it is never auto
 	try {
 		const runtime = await ProjectRuntime.open({ rootDir: root });
 		const service = runtime.service;
-		const item = await service.recordStaffingAdvice(runtime.id, { role: 'developer', count: 2, title: '建议加 2 名开发：x', reasons: ['x'], taskIds: ['t3'] });
+		const item = await service.recordStaffingAdvice(runtime.id, { role: 'developer', count: 2, title: 'Suggest adding 2 developer: x', reasons: ['x'], taskIds: ['t3'] });
 		const stored = service.state.inbox[item.id];
 		assert.equal(stored.memberId, service.humanId());
 		assert.equal(stored.ref.kind, 'staffing_advice');
-		assert.equal(stored.ref.title, '建议加 2 名开发：x');
+		assert.equal(stored.ref.title, 'Suggest adding 2 developer: x');
 		assert.equal(stored.ref.questions, undefined);
 		assert.equal(stored.ref.action, 'add');
-		assert.deepEqual(stored.ref.taskNumbers, {}, '卡不在看板上时不写卡号，界面按序号显示');
+		assert.deepEqual(stored.ref.taskNumbers, {}, 'when the card is not on the board, do not write card numbers; the UI shows the sequence');
 		assert.deepEqual(await service.autoAnswerDecisions(runtime.id), []);
 		assert.equal(service.state.inbox[item.id].state, 'unread');
-		assert.equal(planStaffingAdvice({ ...service.state, tasks: { t3: card('t3', 'pending', 0) } }, { now: Date.now(), inTurn: () => false, humanId: service.humanId() }).some((a) => a.role === 'developer'), false, '账本里的未读建议挡住重复');
+		assert.equal(planStaffingAdvice({ ...service.state, tasks: { t3: card('t3', 'pending', 0) } }, { now: Date.now(), inTurn: () => false, humanId: service.humanId() }).some((a) => a.role === 'developer'), false, 'an unread advice in the ledger blocks duplicates');
 		const turningOff = service.dispatch({ type: 'project.pmo.update', projectId: runtime.id,
 			actor: { kind: 'human', memberId: service.humanId() }, payload: { pmoAuto: false } });
-		const queued = service.recordStaffingAdvice(runtime.id, { role: 'qa', count: 1, title: '建议补一名验收', reasons: ['测试'], taskIds: [] });
+		const queued = service.recordStaffingAdvice(runtime.id, { role: 'qa', count: 1, title: 'Suggest adding one QA', reasons: ['test'], taskIds: [] });
 		await turningOff;
 		assert.equal(await queued, null);
 		assert.deepEqual(Object.keys(service.state.inbox), [item.id]);
@@ -366,6 +366,6 @@ test('index.js records advice each PMO tick and learns the host limit from capac
 	assert.match(index, /staffingAdviceMinutes: z\.number\(\)\.step\(1\)\.min\(1\)\.max\(1440\)\.default\(30\)/);
 	assert.match(index, /staffingReviewMinutes: z\.number\(\)\.step\(1\)\.min\(0\)\.max\(1440\)\.default\(0\)/);
 	assert.match(index, /await projectRuntime\.service\.recordStaffingAdvice\(projectRuntime\.id, advice\)/);
-	assert.equal((index.match(/treeCapacity\.record\([\w.]+, error\);/g) ?? []).length, 2, '激活与投递两处');
+	assert.equal((index.match(/treeCapacity\.record\([\w.]+, error\);/g) ?? []).length, 2, 'two sites: activation and delivery');
 	assert.match(index, /treeCapacity\.read\(hosts\.get\(projectRuntime\.id\)\?\.agent, serviceOf\(ctx, 'subagents'\)\)/);
 });

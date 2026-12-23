@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-// #33：打开主对话总停在最早的消息，要手动拖到底。client.js 是浏览器单文件，
-// 这里按 <stream-follow> 标记取出跟随算法单测（与界面用的是同一份源码）。
+// #33: opening the main conversation always stayed at the oldest message, requiring a manual scroll to the bottom. client.js is a single browser file,
+// so the follow algorithm is unit-tested by extracting it via the <stream-follow> marker (the same source the UI uses).
 const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
 const block = source.slice(source.indexOf('// <stream-follow>'), source.indexOf('// </stream-follow>'));
 const inVm = vm.runInNewContext(`${block}\ncreateStreamFollower`);
-// vm 里造的对象原型属于另一个 realm，deepEqual 前转成本域对象。
+// Objects created in the vm have a prototype from another realm; convert to local-realm objects before deepEqual.
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const createStreamFollower = (...args) => {
 	const follower = inVm(...args);
@@ -28,10 +28,10 @@ test('opening the main stream lands on the latest message, also when content arr
 	const follow = createStreamFollower();
 	const el = box(400);
 	assert.deepEqual(follow.onContent(el, 0), { scrollTo: 0, unseen: 0 });
-	el.scrollHeight = 5000; // bootstrap 返回后整段历史一次渲染
+	el.scrollHeight = 5000; // the whole history renders at once after bootstrap returns
 	assert.deepEqual(follow.onContent(el, 40), { scrollTo: 4600, unseen: 0 });
 	el.scrollTop = 4600;
-	el.scrollHeight = 5300; // 卡片/字体晚到导致变高
+	el.scrollHeight = 5300; // cards/fonts arrive late and increase the height
 	assert.equal(follow.onResize(el), 4900);
 });
 
@@ -39,12 +39,12 @@ test('a reader at the bottom follows new messages; one who scrolled up keeps the
 	const follow = createStreamFollower();
 	const el = box(5000);
 	follow.onContent(el, 40);
-	el.scrollTop = 4570; // 距底 30px：仍算跟随
+	el.scrollTop = 4570; // 30px from the bottom: still counts as following
 	assert.equal(follow.onScroll(el), 0);
 	el.scrollHeight = 5200;
 	assert.equal(follow.onContent(el, 41).scrollTo, 4800);
 
-	el.scrollTop = 1200; // 上翻读历史
+	el.scrollTop = 1200; // scrolled up to read history
 	follow.onScroll(el);
 	assert.equal(follow.pinned, false);
 	el.scrollHeight = 5500;
@@ -78,11 +78,11 @@ test('the main stream panel is wired to the follower and the jump button stays o
 	assert.match(source, /className: 'at-stream', role: 'tabpanel', id: 'at-panel-main'[^)]*ref: streamRef, onScroll: onStreamScroll/);
 	assert.match(source, /\.at-streamjumpanchor \{ position: relative; height: 0; \}/);
 	assert.match(source, /\.at-streamjump \{ position: absolute;/);
-	assert.match(source, /streamUnseen: '\{count\} 条新消息'/);
+	assert.match(source, /streamUnseen: '\{count\} new messages'/);
 });
 
 test('#33 the task thread panel follows the latest entry through the same hook as the main stream', () => {
-	// 实机：主对话已贴底，任务记录（右侧 Thread 面板）打开仍停在顶部的完成信息。
+	// Real run: the main conversation was pinned to the bottom, but opening the task record (right Thread panel) still showed the top completion info.
 	assert.match(source, /className: 'at-rbody', ref: threadFollow\.ref, onScroll: threadFollow\.onScroll/);
 	assert.match(source, /const threadFollow = useFollowLatest\(\{\s*key: task\.id,/);
 	assert.match(source, /const mainFollow = useFollowLatest\(\{/);

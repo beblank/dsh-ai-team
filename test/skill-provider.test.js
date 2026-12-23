@@ -95,8 +95,8 @@ test('file skill provider parses CRLF frontmatter (description on the last line)
 	const home = join(root, 'home');
 	const cwd = join(root, 'project');
 	mkdirSync(join(home, 'skills', 'crlf-skill'), { recursive: true });
-	// Windows 编辑器默认 CRLF：`\r` 是 JS 行终止符，`^...$` 无法越过它，
-	// 于是末尾那一行（常见是 description）整行失配、技能被当成「缺少描述」丢弃。
+	// Windows editors default to CRLF: `\r` is a JS line terminator, so `^...$` cannot cross it,
+	// and the last line (often description) fails to match entirely, causing the skill to be dropped as "missing description".
 	const crlf = ['---', 'name: crlf-skill', 'description: CRLF skill description.', '---', '# body', ''].join('\r\n');
 	writeFileSync(join(home, 'skills', 'crlf-skill', 'SKILL.md'), crlf, 'utf8');
 	const provider = createFileSkillProvider({ dshHome: home, projectCwd: cwd });
@@ -106,42 +106,42 @@ test('file skill provider parses CRLF frontmatter (description on the last line)
 });
 
 test('the skill tool path renders {{GOAL}} too, resolving the project from cwd', async (t) => {
-	// list() 知道自己属于哪个 cwd，get() 只知道候选——cwd 随候选带下去，再反查项目目标，
-	// 这样成员主动用 skill 工具加载时也不会看到字面量占位符。
+	// list() knows its cwd, while get() only knows the candidate — carry cwd with the candidate, then look up the project goal,
+	// so a member loading through the skill tool never sees the literal placeholder.
 	const dir = mkdtempSync(join(tmpdir(), 'aiteam-skill-provider-'));
 	t.after(() => rmSync(dir, { recursive: true, force: true }));
 	const bundle = join(dir, 'skills', 'demo');
 	mkdirSync(bundle, { recursive: true });
-	writeFileSync(join(bundle, 'SKILL.md'), '---\nname: demo\ndescription: d\n---\n锚点：{{GOAL}}\n', 'utf8');
+	writeFileSync(join(bundle, 'SKILL.md'), '---\nname: demo\ndescription: d\n---\nAnchor: {{GOAL}}\n', 'utf8');
 
 	const provider = createFileSkillProvider({
 		bundledDir: dir,
-		resolveVars: ({ cwd }) => ({ GOAL: cwd === 'E:/works/local' ? '把邻里小活做成 4 周实验' : '（未关联）' }),
+		resolveVars: ({ cwd }) => ({ GOAL: cwd === 'E:/works/local' ? 'Turn neighborhood errands into a 4-week experiment' : '(unlinked)' }),
 	});
 	const candidates = await provider.list({ cwd: 'E:/works/local' });
 	const demo = candidates.find((entry) => entry.name === 'demo');
-	assert.ok(demo, 'bundled skill 应被发现');
+	assert.ok(demo, 'the bundled skill should be discovered');
 	const loaded = await provider.get(demo);
-	assert.match(loaded.content, /把邻里小活做成 4 周实验/);
+	assert.match(loaded.content, /Turn neighborhood errands into a 4-week experiment/);
 	assert.doesNotMatch(loaded.content, /\{\{GOAL\}\}/);
 
-	// 没有 cwd 时回落到 projectCwd；两者都没有就交给 resolveVars 自己判断。
+	// With no cwd, fall back to projectCwd; if neither exists, let resolveVars decide.
 	const plain = createFileSkillProvider({ bundledDir: dir });
 	const plainCandidates = await plain.list();
 	const plainDemo = plainCandidates.find((entry) => entry.name === 'demo');
-	assert.match((await plain.get(plainDemo)).content, /\{\{GOAL\}\}/, '没有变量时保留占位符');
+	assert.match((await plain.get(plainDemo)).content, /\{\{GOAL\}\}/, 'keep the placeholder when no variables exist');
 });
 
 test('cwd resolves to the owning project, preferring the longest prefix', () => {
 	const projects = [
-		{ id: 'p1', name: '一', goal: '目标一', workspacePath: 'E:/works/app' },
-		{ id: 'p2', name: '二', goal: '目标二', workspacePath: 'E:/works/app/inner' },
+		{ id: 'p1', name: 'One', goal: 'Goal one', workspacePath: 'E:/works/app' },
+		{ id: 'p2', name: 'Two', goal: 'Goal two', workspacePath: 'E:/works/app/inner' },
 	];
-	assert.equal(pickProjectForCwd(projects, 'E:\\works\\app').goal, '目标一');
-	assert.equal(pickProjectForCwd(projects, 'E:/works/app/inner/src').goal, '目标二', '子目录命中更具体的项目');
-	// 大小写与分隔符差异不算不同路径
+	assert.equal(pickProjectForCwd(projects, 'E:\\works\\app').goal, 'Goal one');
+	assert.equal(pickProjectForCwd(projects, 'E:/works/app/inner/src').goal, 'Goal two', 'a subdirectory matches a more specific project');
+	// Case and separator differences do not make different paths
 	assert.equal(pickProjectForCwd(projects, 'e:/WORKS/APP').id, 'p1');
-	// 只有一个项目时，即便 cwd 对不上也用它（单项目部署最常见）
+	// With only one project, use it even if cwd does not match (the most common single-project deployment)
 	assert.equal(pickProjectForCwd([projects[0]], 'D:/elsewhere').id, 'p1');
 	assert.equal(pickProjectForCwd([], 'E:/works/app'), undefined);
 	assert.equal(pickProjectForCwd(projects, 'D:/elsewhere'), undefined);

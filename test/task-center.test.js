@@ -29,10 +29,10 @@ test('source, batch-created task, immutable submissions, their reviewers and sha
 	await assert.rejects(captureArtifacts(['../missing-file'],dir,store));
 	const state = {tasks:{a:{originRefs:['source']},b:{originRefs:['source']}},members:{}};
 	const events = [
-		{type:'stream/posted',id:'source',payload:{kind:'human_message',body:'请出报告'}},
-		{type:'project/tasks-confirmed',id:'batch',actor:{kind:'human'},payload:{changes:[{type:'task/created',payload:{taskId:'a',title:'报告'}}]}},
+		{type:'stream/posted',id:'source',payload:{kind:'human_message',body:'Please produce the report'}},
+		{type:'project/tasks-confirmed',id:'batch',actor:{kind:'human'},payload:{changes:[{type:'task/created',payload:{taskId:'a',title:'Report'}}]}},
 		{type:'task/submitted',id:'v1',payload:{taskId:'a',evidence:first}},
-		{type:'task/changes-requested',payload:{taskId:'a',submissionId:'v1',note:'请修订'}},
+		{type:'task/changes-requested',payload:{taskId:'a',submissionId:'v1',note:'Please revise'}},
 		{type:'task/submitted',id:'v2',payload:{taskId:'a',evidence:second}},
 		{type:'task/submitted',id:'shared',payload:{taskId:'b',evidence:first}},
 	].map((event,i)=>({...event,seq:i+1,projectId:'p'}));
@@ -96,22 +96,22 @@ test('prediction uses project guidance, a completed agent response and prior use
 	const dir=await mkdtemp(join(tmpdir(),'ai-team-predict-'));
 	t.after(()=>rm(dir,{recursive:true,force:true}));
 	await mkdir(join(dir,'.github/workflows'),{recursive:true});
-	await writeFile(join(dir,'AGENTS.md'),'交付前必须核对两轮结果。');
+	await writeFile(join(dir,'AGENTS.md'),'Verify two rounds of results before delivery.');
 	await writeFile(join(dir,'.github/workflows/test.yml'),'run: npm test');
-	assert.ok((await projectRules(dir,'验收')).some(r=>r.source==='.github/workflows/test.yml:1'));
-	const anchor={id:'answer',authorId:'a',kind:'milestone',body:'两轮结果存在差异',taskIds:[]};
-	const state={projects:{p:{goal:'核对报告',workspacePath:dir}},tasks:{},members:{a:{kind:'agent'}},stream:[anchor]};
+	assert.ok((await projectRules(dir,'acceptance')).some(r=>r.source==='.github/workflows/test.yml:1'));
+	const anchor={id:'answer',authorId:'a',kind:'milestone',body:'The two rounds of results differ',taskIds:[]};
+	const state={projects:{p:{goal:'Verify the report',workspacePath:dir}},tasks:{},members:{a:{kind:'agent'}},stream:[anchor]};
 	assert.equal(predictionAnchor(state),anchor);
 	assert.equal(predictionAnchor({...state,stream:[{...anchor,kind:'human_message'}]}),null);
-	let output='请核对两轮结果。';
+	let output='Please verify the two rounds of results.';
 	const llm={async *stream(request){
 		assert.equal(request.tools,undefined);
 		assert.match(request.messages[1].content[0].text,/AGENTS.md:1/);
-		assert.match(request.messages[1].content[0].text,/以后用中文/);
-		const report={state:output?'verification':'complete',done:'两轮已完成',gap:'需核对差异',evidence:anchor.body,planningOnly:false};
+		assert.match(request.messages[1].content[0].text,/From now on, answer in English/);
+		const report={state:output?'verification':'complete',done:'Both rounds are complete',gap:'Differences need checking',evidence:anchor.body,planningOnly:false};
 		yield {type:'text-delta',text:request.messages[0].content[0].text.startsWith('Assess')?JSON.stringify(report):output};yield {type:'finish',reason:{kind:'stop'}};
 	}};
-	const options={runtime:{id:'p',service:{state},ledger:{events:[{id:'feedback',type:'stream/posted',payload:{kind:'human_message',body:'以后用中文'}}]}},llm,anchor,selection:{provider:'test',model:'fixture'}};
+	const options={runtime:{id:'p',service:{state},ledger:{events:[{id:'feedback',type:'stream/posted',payload:{kind:'human_message',body:'From now on, answer in English'}}]}},llm,anchor,selection:{provider:'test',model:'fixture'}};
 	assert.equal(await predictInput(options),output);
 	output=null;
 	assert.equal(await predictInput(options),null);
@@ -144,10 +144,10 @@ test('task history follows cited messages in both directions without attaching u
 
 test('a scoped follow-up wakes the owner on the existing task and carries its original ledger ID',()=>{
 	const state={projects:{p:{id:'p',ownerMemberId:'m'}},members:{m:{id:'m',kind:'agent',status:'idle'}},tasks:{t:{id:'t',status:'pending_acceptance'}}};
-	const event={id:'event1',seq:8,type:'stream/posted',projectId:'p',payload:{kind:'human_message',body:'为什么退回？',taskIds:['t']}};
+	const event={id:'event1',seq:8,type:'stream/posted',projectId:'p',payload:{kind:'human_message',body:'Why was it returned?',taskIds:['t']}};
 	const [wake]=planWakes(state,{event},{},{projectId:'p'});
 	assert.equal(wake.taskId,'t');
-	assert.match(wake.prompt,/沿用原卡/);
+	assert.match(wake.prompt,/on the original card/);
 	assert.match(wake.prompt,/event1/);
 });
 
@@ -159,7 +159,7 @@ test('retrieves nested project rules and older relevant human corrections with t
 	const anchor={kind:'milestone',body:'Which mosaic check applies to pkg/demo.py?',taskIds:['t']};
 	const state={projects:{p:{workspacePath:dir}},tasks:{t:{title:'mosaic'}},stream:[anchor]};
 	const events=Array.from({length:14},(_,i)=>({id:'event'+i,type:'stream/posted',payload:{
-		kind:'human_message',body:i?'以后使用第'+i+'份清单':'Always run mosaic offline.'}}));
+		kind:'human_message',body:i?'Use checklist '+i+' from now on':'Always run mosaic offline.'}}));
 	const llm={async *stream({messages}){
 		const data=JSON.parse(messages[1].content[0].text);
 		assert.ok(data.rules.some(rule=>rule.source==='pkg/AGENTS.md:1' && rule.value.includes('cedar')));

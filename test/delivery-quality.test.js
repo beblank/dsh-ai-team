@@ -87,7 +87,7 @@ test('shared steps count once, post-acceptance windows stop at reopen, cached to
 
 test('usage excludes inherited work, display replacements and unfinished turns; overlapping task references stay unassigned', () => {
 	const reader = sessionUsageReader();
-	const boundary = log('user/message', 31, { content: [{ text: '【Task 边界】\nTask id: tsk_b' }] });
+	const boundary = log('user/message', 31, { content: [{ text: '[Task boundary]\nTask id: tsk_b' }] });
 	for (const record of [...complete, log('session/end-seed', 29, { inherited: true }),
 		start, boundary, input('m1', cost), input('m1', cost), { ...input('edited', cost), surfaceOp: { op: 'replace' } },
 		select('tsk_a'), finish, start, boundary, input('m2', {inputTokens: 0, outputTokens: 0}), input('m3'), finish,

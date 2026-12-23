@@ -1,14 +1,14 @@
 ---
 name: game-design
-description: 玩法设计：
-whenToUse: 设计核心玩法、关卡、数值之前加载。
+description: "Gameplay design:"
+whenToUse: "Load before designing core gameplay, levels, or numbers."
 ---
 
-玩法设计：
+Gameplay design:
 
-- 从核心循环出发：玩家做什么→得到什么反馈→为什么想继续；
-- 每个机制想清动机与正反馈；
-- 数值先给可调初值，据试玩迭代；
-- 写成程序能照做的规格。
+- Start from the core loop: what the player does -> what feedback they get -> why they want to continue.
+- Make motivation and positive feedback clear for every mechanic.
+- Start numbers with tunable initial values and iterate from playtests.
+- Write specs programmers can follow.
 
-产出：玩法规格（核心循环、机制、关卡、数值初值）。
+Deliverables: a gameplay spec (core loop, mechanics, levels, initial numbers).

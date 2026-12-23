@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-// #65：输入框只显示一两行、拉不大；想要两个「玄策」只能手工重填。client.js 是浏览器单文件，
-// 按 <textarea-fit> / <member-copy> 标记取出算法单测（与界面用的是同一份源码）。
+// #65: the input only showed a line or two and would not grow; to get two 'Xuance' members you had to retype everything. client.js is a single browser file,
+// so the algorithms are unit-tested by extracting them via the <textarea-fit> / <member-copy> markers (the same source the UI uses).
 const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
 const between = (tag) => source.slice(source.indexOf(`// <${tag}>`), source.indexOf(`// </${tag}>`));
 const fit = vm.runInNewContext(`${between('textarea-fit')}\n({ fitTextarea, rememberTextareaDrag })`);
@@ -13,17 +13,17 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 
 test('the discussion composer sends on Enter without interrupting multiline input, IME or mentions (#145)', () => {
 	const composerSource = source.slice(source.indexOf('function Composer('), source.indexOf('function QuadrantCard('));
-	const agent = { id: 'a1', name: '青岚' };
+	const agent = { id: 'a1', name: 'Qinglan' };
 	const writes = [];
 	let sends = 0;
-	function render(mode, mention, draft = '第一句话') {
+	function render(mode, mention, draft = 'first sentence') {
 		const states = [mention, false];
 		const Composer = vm.runInNewContext(`${between('form-controls')}\n${between('composer-rich')}\n${composerSource}\nComposer`, {
 			h: (type, props, ...children) => ({ type, props, children }), cx: () => 'at-box', Ico: () => null,
 			useFitTextarea() {}, React: { useRef: (current) => ({ current }), useState: () => [states.shift(), () => {}] },
 		});
 		const tree = Composer({
-			t: (key) => key, mode, draft, definition: '验收文本', agents: [agent],
+			t: (key) => key, mode, draft, definition: 'acceptance text', agents: [agent],
 			onSend: () => { sends++; }, onMode() {}, onDraft: (text) => writes.push(text),
 		});
 		const box = tree.children[0].children[0];
@@ -46,11 +46,11 @@ test('the discussion composer sends on Enter without interrupting multiline inpu
 	assert.equal(chat({ ctrlKey: true }), true);
 	assert.equal(chat({ metaKey: true }), true);
 	assert.equal(sends, 3);
-	const mentioning = render('discuss', { start: 0, caret: 2, query: '青', index: 0 }, '@青');
+	const mentioning = render('discuss', { start: 0, caret: 2, query: 'Q', index: 0 }, '@Q');
 	assert.equal(mentioning({ shiftKey: true }), false);
 	assert.equal(mentioning({ nativeEvent: { isComposing: true } }), false);
 	assert.equal(mentioning(), true);
-	assert.deepEqual(writes, ['@青岚 ']);
+	assert.deepEqual(writes, ['@Qinglan ']);
 	assert.equal(sends, 3);
 	assert.equal(render('discuss', null, '  ')(), true);
 	assert.equal(sends, 3);
@@ -60,7 +60,7 @@ test('the discussion composer sends on Enter without interrupting multiline inpu
 	assert.equal(sends, 4);
 });
 
-/** 模拟 textarea：height=auto 时 offsetHeight 回到内容高度。 */
+/** Simulate a textarea: with height=auto, offsetHeight returns to the content height. */
 const area = (contentHeight) => ({ style: {}, dataset: {}, scrollHeight: contentHeight, offsetHeight: contentHeight });
 
 test('changing the split pane refits long drafts and leaves room for controls', () => {
@@ -96,7 +96,7 @@ test('the composer grows with what is typed and scrolls only past the cap (#65)'
 	const el = area(38);
 	assert.equal(fit.fitTextarea(el, 400), 38);
 	assert.deepEqual([el.style.height, el.style.overflowY], ['38px', 'hidden']);
-	el.scrollHeight = 210; // 粘进十来行
+	el.scrollHeight = 210; // pasted about a dozen lines
 	assert.equal(fit.fitTextarea(el, 400), 210);
 	assert.equal(el.style.height, '210px');
 	el.scrollHeight = 900;
@@ -108,11 +108,11 @@ test('the composer grows with what is typed and scrolls only past the cap (#65)'
 test('a height the user drags out stays as the floor, also after the draft is sent and cleared (#65)', () => {
 	const el = area(38);
 	fit.fitTextarea(el, 400);
-	el.offsetHeight = 39; // 普通点击：与自适应结果差 ≤2px，不算拖动
+	el.offsetHeight = 39; // ordinary click: within 2px of the auto-fit result, not a drag
 	assert.equal(fit.rememberTextareaDrag(el), null);
-	el.offsetHeight = 260; // 拖动右下角
+	el.offsetHeight = 260; // dragged the bottom-right corner
 	assert.equal(fit.rememberTextareaDrag(el), 260);
-	el.scrollHeight = 38; // 发送后清空
+	el.scrollHeight = 38; // cleared after sending
 	assert.equal(fit.fitTextarea(el, 400), 260);
 	el.scrollHeight = 320;
 	assert.equal(fit.fitTextarea(el, 400), 320);
@@ -120,19 +120,19 @@ test('a height the user drags out stays as the floor, also after the draft is se
 
 test('duplicating a member keeps role, personality, recipe, model, limit and skills under the next free name (#65)', () => {
 	const xuance = {
-		name: '玄策', role: '执行·编码', personality: '先读后改，小步提交', skills: ['csharp-emit', ' ', 'linq'],
-		notes: ['昨晚踩过 gc'], sessionId: 'sess-x',
+		name: 'Xuance', role: 'Execution · Coding', personality: 'Read before editing; commit in small steps', skills: ['csharp-emit', ' ', 'linq'],
+		notes: ['Hit a gc issue last night'], sessionId: 'sess-x',
 		config: { provider: 'qwen', model: 'Q-1M', reasoningEffort: 'high', preset: 'ptc', maxTokens: 32000 },
 	};
-	assert.deepEqual(plain(copyMemberDraft(xuance, ['玄策', '青岚'])), {
-		name: '玄策2', role: '执行·编码', personality: '先读后改，小步提交', preset: 'ptc',
+	assert.deepEqual(plain(copyMemberDraft(xuance, ['Xuance', 'Qinglan'])), {
+		name: 'Xuance2', role: 'Execution · Coding', personality: 'Read before editing; commit in small steps', preset: 'ptc',
 		provider: 'qwen', model: 'Q-1M', reasoningEffort: 'high', maxTokens: 32000,
-		skills: ['csharp-emit', 'linq'], sourceName: '玄策', avatar: null,
+		skills: ['csharp-emit', 'linq'], sourceName: 'Xuance', avatar: null,
 	});
-	assert.equal(copyMemberDraft(xuance, ['玄策', '玄策2']).name, '玄策3');
-	assert.equal(copyMemberDraft({ ...xuance, name: '玄策2' }, ['玄策', '玄策2']).name, '玄策3');
-	const bare = plain(copyMemberDraft({ name: '白砚' }, []));
-	assert.deepEqual([bare.name, bare.preset, bare.maxTokens, bare.skills, bare.provider], ['白砚2', 'standard', null, [], '']);
+	assert.equal(copyMemberDraft(xuance, ['Xuance', 'Xuance2']).name, 'Xuance3');
+	assert.equal(copyMemberDraft({ ...xuance, name: 'Xuance2' }, ['Xuance', 'Xuance2']).name, 'Xuance3');
+	const bare = plain(copyMemberDraft({ name: 'Baiyan' }, []));
+	assert.deepEqual([bare.name, bare.preset, bare.maxTokens, bare.skills, bare.provider], ['Baiyan2', 'standard', null, [], '']);
 });
 
 test('client wiring: both reply boxes auto-fit, the profile dialog offers duplicate, and creation writes personality, config and skills', () => {

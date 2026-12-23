@@ -7,13 +7,13 @@ import { createTeamTool } from '../lib/host/member-tools.js';
 const state = {
 	members: {
 		h1: { id: 'h1', name: 'Human', kind: 'human', status: 'idle' },
-		a1: { id: 'a1', name: '沈舟', kind: 'agent', status: 'running', sessionId: 's1' },
-		a2: { id: 'a2', name: '林岚', kind: 'agent', status: 'idle', sessionId: 's2' },
-		a3: { id: 'a3', name: '旧成员', kind: 'agent', status: 'retired', sessionId: 's3' },
+		a1: { id: 'a1', name: 'Shenzhou', kind: 'agent', status: 'running', sessionId: 's1' },
+		a2: { id: 'a2', name: 'Linlan', kind: 'agent', status: 'idle', sessionId: 's2' },
+		a3: { id: 'a3', name: 'Former member', kind: 'agent', status: 'retired', sessionId: 's3' },
 	},
 	tasks: {
-		t1: { id: 't1', number: 1, title: '修回归', status: 'pending', ownerId: 'a1', assigneeId: null },
-		t2: { id: 't2', number: 2, title: '验收', status: 'pending_acceptance', ownerId: 'a1', assigneeId: 'a2' },
+		t1: { id: 't1', number: 1, title: 'Fix the regression', status: 'pending', ownerId: 'a1', assigneeId: null },
+		t2: { id: 't2', number: 2, title: 'Acceptance review', status: 'pending_acceptance', ownerId: 'a1', assigneeId: 'a2' },
 	},
 	inbox: {},
 	projects: { p1: { id: 'p1', ownerMemberId: 'a1' } },
@@ -34,16 +34,16 @@ test('assignment and submission wake the responsible Agent', () => {
 	const assigned = planWakes(assignedState, { event: { type: 'task/assigned', seq: 4, payload: { taskId: 't1', assigneeId: 'a2' } } }, {});
 	assert.deepEqual(assigned.map((item) => [item.memberId, item.reason]), [['a2', 'task_assigned']]);
 	const submitted = planWakes(state, { event: { type: 'task/submitted', seq: 5, payload: { taskId: 't2' } } }, {});
-	// a1 是主理人：只调度、不看产出，提交后不叫它验收；队里没有别的合格验收人就留给 Human。
+	// a1 is the lead: it only schedules and does not read deliverables, so submission does not ask it to review; with no other eligible reviewer, leave it to the Human.
 	assert.deepEqual(submitted.map((item) => [item.memberId, item.reason]), []);
-	const event = { type: 'task/changes-requested', seq: 6, at: 500, payload: { taskId: 't2', note: '还缺复跑结果' } };
+	const event = { type: 'task/changes-requested', seq: 6, at: 500, payload: { taskId: 't2', note: 'Re-run results are still missing' } };
 	const returned = applyEvent(state, event);
 	const changes = planWakes(returned, { event }, {});
 	assert.deepEqual(changes.map((item) => [item.memberId, item.reason]), [['a2', 'changes_requested']]);
 });
 
 test('a queued rework handoff uses the current verdict, assignee and review round', async () => {
-	const note = '复跑后附失败用例。'.repeat(90);
+	const note = 'Attach failing test cases after re-running.'.repeat(90);
 	const event = { type: 'review/changes-requested', at: 7, seq: 7, payload: { taskId: 't2', round: 2, note } };
 	const pending = { ...state, tasks: { t2: { ...state.tasks.t2, blockedBy: [] } } };
 	const returned = applyEvent(pending, event);
@@ -63,10 +63,10 @@ test('a queued rework handoff uses the current verdict, assignee and review roun
 	assert.ok(list.tasks.every(card => !Object.hasOwn(card, 'lastReview')));
 	const changed = fields => ({ ...returned, tasks: { t2: { ...returned.tasks.t2, ...fields } } });
 	const code=changed({codeDelivery:true,revision:4});
-	assert.match(describeWake(plan,code),/expectedRevision=4.*无讨论记录/);
+	assert.match(describeWake(plan,code),/expectedRevision=4.*No discussion record/);
 	assert.ok(describeWake(plan,code).includes(note.slice(0,800)));
-	assert.match(describeWake(plan,code),/完整意见见单卡/);
-	assert.doesNotMatch(describeWake(plan,{...code,threads:{t2:{entries:[{body:'新约束'}]}}}),/无讨论记录/);
+	assert.match(describeWake(plan,code),/See the full note in the single card/);
+	assert.doesNotMatch(describeWake(plan,{...code,threads:{t2:{entries:[{body:'New constraint'}]}}}),/No discussion record/);
 	assert.equal(canDeliverWake(changed({ status: 'pending_acceptance' }), plan), false);
 	assert.equal(canDeliverWake(changed({ assigneeId: 'a1' }), plan), false);
 	assert.equal(canDeliverWake(changed({ lastReview: { round: 3, verdict: 'changes_requested', note: 'new' } }), plan), false);
@@ -75,7 +75,7 @@ test('a queued rework handoff uses the current verdict, assignee and review roun
 test('a confirmed task batch folds every card and plans the usual assignment wake once per card', () => {
 	const initial = { ...state, tasks: {}, lastSeq: 1 };
 	const changes = ['new-1', 'new-2'].map((taskId, index) => ({
-		type: 'task/created', payload: { taskId, number: index + 1, title: '整理文档', ownerId: 'h1', assigneeId: 'a2' },
+		type: 'task/created', payload: { taskId, number: index + 1, title: 'Organize documentation', ownerId: 'h1', assigneeId: 'a2' },
 	}));
 	const event = { type: TASK_BATCH_EVENT, seq: 2, at: 1, actor: { kind: 'human' }, payload: { changes } };
 	const next = applyEvent(initial, event);
@@ -94,10 +94,10 @@ test('a confirmed task batch folds every card and plans the usual assignment wak
 
 test('a Human DM wakes exactly the target member', () => {
 	const plans = planWakes(state, {
-		event: { type: 'member/message', seq: 11, payload: { memberId: 'a2', authorId: 'h1', body: '看一下 #2' } },
+		event: { type: 'member/message', seq: 11, payload: { memberId: 'a2', authorId: 'h1', body: 'Look at #2' } },
 	}, {});
 	assert.deepEqual(plans.map((item) => [item.memberId, item.reason]), [['a2', 'member_message']]);
-	assert.match(plans[0].prompt, /看一下 #2/);
+	assert.match(plans[0].prompt, /Look at #2/);
 	assert.equal(plans[0].key, 'member_message:11:a2:');
 });
 
@@ -109,7 +109,7 @@ test('restart resumes unfinished Tasks once without timers', () => {
 		['a1', 't1', 'startup_resume'],
 		['a2', 't2', 'startup_resume'],
 	]);
-	assert.match(plans[0].prompt, /DSH 已重启/);
+	assert.match(plans[0].prompt, /DSH restarted/);
 	assert.ok(plans.every((item) => item.key.startsWith('startup:')));
 	assert.equal(new Set(plans.map((item) => item.key)).size, plans.length, 'each recipient gets its own dedupe key');
 	assert.deepEqual(planWakes(state, { event: { type: 'team/startup' } }).map(item => item.taskId), ['t1'],
@@ -124,7 +124,7 @@ test('startup restores every outstanding review to the same QA with PMO off, onc
 		projects: { p1: { ...state.projects.p1, pmoAuto: false } },
 		members: { ...state.members, qa },
 		tasks: {
-			t1: { ...submitted, id: 't1', number: 1, goalPath: { title: '并行' } },
+			t1: { ...submitted, id: 't1', number: 1, goalPath: { title: 'Parallel' } },
 			t2: { ...submitted, codeDelivery: true },
 			t3: { ...submitted, id: 't3', number: 3 },
 			done: { ...submitted, id: 'done', status: 'done' },
@@ -156,7 +156,7 @@ test('startup restores every outstanding review to the same QA with PMO off, onc
 test('PMO review nudge wakes every QA member for a pending Task', () => {
 	const reviewState = {
 		...state,
-		members: { ...state.members, a4: { id: 'a4', name: '白砚', kind: 'agent', status: 'idle', role: '验收' } },
+		members: { ...state.members, a4: { id: 'a4', name: 'Baiyan', kind: 'agent', status: 'idle', role: 'QA Acceptor' } },
 	};
 	const plans = planWakes(reviewState, { event: { type: 'pmo/review', payload: { taskId: 't2', bucket: 42 } } }, {});
 	assert.deepEqual(plans.map((item) => [item.memberId, item.reason]), [['a4', 'pmo_review']]);
@@ -167,14 +167,14 @@ test('PMO escalates a Task that stays in progress for 60 minutes to its owner', 
 	const result = { event: { type: 'pmo/escalate', payload: { taskId: 't2', bucket: 42 } } };
 	const plans = planWakes(working, result, {});
 	assert.deepEqual(plans.map((item) => [item.memberId, item.reason]), [['a1', 'pmo_escalate']]);
-	assert.match(plans[0].prompt, /拆分 Task/);
+	assert.match(plans[0].prompt, /split the Task/);
 	assert.deepEqual(planWakes(state, result), [], 'an old submission needing Human review is not a stalled worker');
 });
 
 test('escalation also convenes the Project owner when the handoff sits elsewhere', () => {
 	const handoff = {
 		...state,
-		members: { ...state.members, a9: { id: 'a9', name: '墨渊', kind: 'agent', status: 'idle', role: '主理人' } },
+		members: { ...state.members, a9: { id: 'a9', name: 'Moyuan', kind: 'agent', status: 'idle', role: 'PMO Lead' } },
 		projects: { p1: { id: 'p1', ownerMemberId: 'a9' } },
 	};
 	const plans = planWakes(handoff, { event: { type: 'pmo/escalate', payload: { taskId: 't2', bucket: 42 } } }, {});
@@ -188,11 +188,11 @@ test('PMO heartbeat wakes the assignee to post visible progress', () => {
 	const working = { ...state, tasks: { t2: { ...state.tasks.t2, status: 'in_progress' } } };
 	const plans = planWakes(working, { event: { type: 'pmo/heartbeat', payload: { taskId: 't2', memberId: 'a2', bucket: 42 } } }, {});
 	assert.deepEqual(plans.map((item) => [item.memberId, item.reason]), [['a2', 'pmo_heartbeat']]);
-	assert.match(plans[0].prompt, /简短进度/);
-	assert.equal(canDeliverWake(state, plans[0]), false, '已交验，不再催执行人');
+	assert.match(plans[0].prompt, /short progress note/);
+	assert.equal(canDeliverWake(state, plans[0]), false, 'already submitted for acceptance: no longer nudge the executor');
 });
 
-test('排队期间收尾、停用 PMO 或只剩验收时，旧派活与进度提醒失效（#165）', () => {
+test('while queued, ending work, disabling PMO or leaving only acceptance makes old dispatch and progress reminders invalid (#165)', () => {
 	const staffing = { memberId: 'a1', reason: 'pmo_staffing' };
 	const heartbeat = { memberId: 'a1', taskId: 't1', reason: 'pmo_heartbeat' };
 	const resume = { ...heartbeat, reason: 'startup_resume' };
@@ -209,15 +209,15 @@ test('排队期间收尾、停用 PMO 或只剩验收时，旧派活与进度提
 test('PMO stall detection wakes the task owner and assignee', () => {
 	const plans = planWakes(state, { event: { type: 'pmo/stall', payload: { taskId: 't2', bucket: 42 } } }, {});
 	assert.deepEqual(plans.map((item) => [item.memberId, item.reason]), [['a1', 'pmo_stall'], ['a2', 'pmo_stall']]);
-	assert.match(plans[0].prompt, /长时间没有新进展/);
+	assert.match(plans[0].prompt, /no progress for a long time/);
 });
 
-test('空看板只为尚未处理的新进展唤醒主理人，迟到的会议和重复投递失效', () => {
+test('an empty board wakes the lead only for unhandled new progress; late meetings and duplicate deliveries become invalid', () => {
 	const idle = { ...state, tasks: {}, pmoNews: true };
 	const result = { event: { type: 'pmo/continue', payload: { bucket: 42 } } };
 	const plans = planWakes(idle, result);
 	assert.deepEqual(plans.map(item => [item.memberId, item.reason]), [['a1', 'pmo_continue']]);
-	assert.match(plans[0].prompt, /下一批 Task/);
+	assert.match(plans[0].prompt, /next batch of Tasks/);
 	assert.equal(canDeliverWake(idle, { ...plans[0], memberId:'a2', reason:'pmo_meeting' }), false);
 	for (const updated of [state, { ...idle, pmoNews:false }, { ...idle, goalPlanLocked:true },
 		{ ...idle, projects:{ p1:{ ...idle.projects.p1, pmoAuto:false } } }]) {
@@ -242,7 +242,7 @@ test('a QA member is preferred as the submitted reviewer', () => {
 		...state,
 		members: {
 			...state.members,
-			a4: { id: 'a4', name: '关关', role: 'QA 质量', kind: 'agent', status: 'idle', sessionId: 's4' },
+			a4: { id: 'a4', name: 'Guanguan', role: 'QA Quality', kind: 'agent', status: 'idle', sessionId: 's4' },
 		},
 		tasks: {
 			...state.tasks,
@@ -267,15 +267,15 @@ test('thread reply wakes owner/assignee except the author', () => {
 
 test('a Human Main-stream message wakes the Agent Project owner', () => {
 	const plans = planWakes(state, {
-		event: { type: 'stream/posted', seq: 9, payload: { kind: 'human_message', authorId: 'h1', body: '把回归清干净' } },
+		event: { type: 'stream/posted', seq: 9, payload: { kind: 'human_message', authorId: 'h1', body: 'Clean up the regressions' } },
 	}, {});
 	assert.equal(plans.length, 1);
 	assert.equal(plans[0].memberId, 'a1');
 	assert.equal(plans[0].reason, 'human_message');
 	assert.equal(plans[0].streamSeq, 9);
-	assert.match(plans[0].prompt, /把回归清干净/);
-	assert.match(plans[0].prompt, /action=plan.*goals.*steps.*验收后才解锁/);
-	assert.match(plans[0].prompt, /after.*\[\]、\[\]、\[1,2\]/);
+	assert.match(plans[0].prompt, /Clean up the regressions/);
+	assert.match(plans[0].prompt, /submit goals in one action=plan call.*steps.*unlocks only after all prerequisites pass acceptance/);
+	assert.match(plans[0].prompt, /after.*\[\], \[\], \[1,2\]/);
 	const schema=createTeamTool({getState:()=>state}).parameters.properties.goals.items.properties.steps.items;
 	assert.equal(schema.properties.after.items.minimum,1);
 });
@@ -342,7 +342,7 @@ test('startup and PMO dispatch reach all ready assignees after blocked cards, ex
 	for(let i=0;i<12;i++){
 		const id='m'+i;
 		team.members[id]={id,kind:'agent',status:'idle'};
-		team.tasks[id]={...state.tasks.t1,id,assigneeId:id,goalPath:{title:'并行'},blockedBy:i<5?['m5','m6']:[]};
+		team.tasks[id]={...state.tasks.t1,id,assigneeId:id,goalPath:{title:'Parallel'},blockedBy:i<5?['m5','m6']:[]};
 	}
 	for(const event of [{type:'team/startup'},{type:'pmo/dispatch',payload:{taskIds:Object.keys(team.tasks)}}]){
 		assert.deepEqual(planWakes(team,{event}).map(wake=>wake.taskId),['m5','m6','m7','m8','m9','m10','m11']);
@@ -354,20 +354,20 @@ test('wake prompt is a Task delta, not a repeated identity block', () => {
 		...state,
 		members: {
 			...state.members,
-			a1: { ...state.members.a1, name: '沈舟·二', role: 'Lead + QA', personality: '先复跑，再下结论。' },
+			a1: { ...state.members.a1, name: 'Shenzhou II', role: 'Lead + QA', personality: 'Re-run first, then conclude.' },
 		},
 	};
 	const prompt = describeWake({ memberId: 'a1', taskId: 't1', prompt: 'Team event.' }, customized);
-	assert.match(prompt, /\[沈舟·二\]/);
-	assert.match(prompt, /Task 边界/);
-	assert.doesNotMatch(prompt, /先复跑/);
-	assert.doesNotMatch(prompt, /你是/);
+	assert.match(prompt, /\[Shenzhou II\]/);
+	assert.match(prompt, /Task boundary/);
+	assert.doesNotMatch(prompt, /Re-run first/);
+	assert.doesNotMatch(prompt, /You are/);
 });
 
 test('the current Task line is always attached, the thread tail only on cold paths', () => {
-	// 实机背景：成员会话每次重建都会丢对话上下文，唤醒提示词里只有一句指令，
-	// 成员只能自己去 team 里翻。冷路径（重建/无会话）必须把 Task 与最近对话递到手上；
-	// 热路径上下文已在会话里，附上去只是白烧 token。
+	// Real background: rebuilding a member session loses the conversation context, and the wake prompt has only one instruction,
+	// so the member has to dig through team itself. The cold path (rebuild/no session) must hand over the Task and recent conversation;
+	// on the hot path context is already in the session, so attaching it only burns tokens.
 	const withThread = {
 		...state,
 		threads: {
@@ -375,29 +375,29 @@ test('the current Task line is always attached, the thread tail only on cold pat
 				taskId: 't1',
 				headSeq: 2,
 				entries: [
-					{ seq: 1, authorId: 'a1', body: '先把回归跑一遍' },
-					{ seq: 2, authorId: 'a2', body: '已复现：CLI 参数被二次解析' },
+					{ seq: 1, authorId: 'a1', body: 'Run the regression suite first' },
+					{ seq: 2, authorId: 'a2', body: 'Reproduced: CLI arguments are parsed twice' },
 				],
 			},
 		},
 	};
-	const hot = describeWake({ memberId: 'a1', taskId: 't1', prompt: '继续。' }, withThread);
-	assert.match(hot, /【当前 Task】#1 修回归 \[pending\]/);
-	assert.doesNotMatch(hot, /【最近对话】/, 'a live session already holds the conversation');
+	const hot = describeWake({ memberId: 'a1', taskId: 't1', prompt: 'Continue.' }, withThread);
+	assert.match(hot, /\[Current Task\] #1 Fix the regression \[pending\]/);
+	assert.doesNotMatch(hot, /\[Recent conversation\]/, 'a live session already holds the conversation');
 
-	const cold = describeWake({ memberId: 'a1', taskId: 't1', prompt: '继续。' }, withThread, { includeThread: true });
-	assert.match(cold, /【最近对话】/);
-	assert.match(cold, /沈舟：先把回归跑一遍/);
-	assert.match(cold, /林岚：已复现/);
+	const cold = describeWake({ memberId: 'a1', taskId: 't1', prompt: 'Continue.' }, withThread, { includeThread: true });
+	assert.match(cold, /\[Recent conversation\]/);
+	assert.match(cold, /Shenzhou: Run the regression suite first/);
+	assert.match(cold, /Linlan: Reproduced/);
 
-	// 没有 taskId 时不加任何上下文（纯成员级唤醒）。
-	const memberOnly = describeWake({ memberId: 'a1', prompt: '看一下收件箱。' }, withThread, { includeThread: true });
-	assert.equal(memberOnly.endsWith('看一下收件箱。'), true);
-	assert.doesNotMatch(memberOnly, /【当前 Task】/);
+	// With no taskId, add no context at all (a member-only wake).
+	const memberOnly = describeWake({ memberId: 'a1', prompt: 'Check the inbox.' }, withThread, { includeThread: true });
+	assert.equal(memberOnly.endsWith('Check the inbox.'), true);
+	assert.doesNotMatch(memberOnly, /\[Current Task\]/);
 });
 
 test('the thread tail is bounded so a long conversation cannot flood the prompt', () => {
-	const long = '词'.repeat(400);
+	const long = 'word'.repeat(400);
 	const flooded = {
 		...state,
 		threads: {
@@ -408,13 +408,13 @@ test('the thread tail is bounded so a long conversation cannot flood the prompt'
 			},
 		},
 	};
-	const prompt = describeWake({ memberId: 'a1', taskId: 't1', prompt: '继续。' }, flooded, { includeThread: true });
+	const prompt = describeWake({ memberId: 'a1', taskId: 't1', prompt: 'Continue.' }, flooded, { includeThread: true });
 	assert.equal(prompt.includes('1:'), false, 'only the last entries survive');
 	assert.equal(prompt.includes('4:'), true);
-	// 正文截断到 120 字（含省略号）
+	// Body truncates to 120 characters (including the ellipsis)
 	const lines = prompt.split('\n').filter((line) => line.startsWith('- '));
 	assert.equal(lines.length, 3);
-	assert.ok(lines.every((line) => line.length <= 130), `line too long: ${lines[0].length}`);
+	assert.ok(lines.every((line) => line.length <= 140), `line too long: ${lines[0].length}`);
 });
 
 test('no wake is planned for a member who authored a thread reply', () => {	const plans = planWakes(state, {
@@ -428,8 +428,8 @@ test('PMO review never wakes the assignee or someone who already claimed the Tas
 		...state,
 		members: {
 			...state.members,
-			a4: { id: 'a4', name: '白砚', kind: 'agent', status: 'idle', role: '验收' },
-			a5: { id: 'a5', name: '旧验收', kind: 'agent', status: 'idle', role: '验收' },
+			a4: { id: 'a4', name: 'Baiyan', kind: 'agent', status: 'idle', role: 'QA Acceptor' },
+			a5: { id: 'a5', name: 'Former QA', kind: 'agent', status: 'idle', role: 'QA Acceptor' },
 		},
 		tasks: {
 			...state.tasks,
@@ -437,7 +437,7 @@ test('PMO review never wakes the assignee or someone who already claimed the Tas
 		},
 	};
 	const plans = planWakes(reviewState, { event: { type: 'pmo/review', payload: { taskId: 't2', bucket: 42 } } }, {});
-	// #18：qaRequired=false 的待验收卡也要催——叫排名第一的合格验收人（与提交时 review_requested 同口径）。
+	// #18: a pending-acceptance card with qaRequired=false must still be nudged — call the first eligible reviewer (same rule as review_requested on submit).
 	assert.deepEqual(plans.map((item) => item.memberId), ['a2'], 'the first eligible reviewer, never the assignee, a past claimer or the lead (a1)');
 	const qa = { ...reviewState, tasks: { ...reviewState.tasks, t2: { ...reviewState.tasks.t2, qaRequired: true } } };
 	const qaPlans = planWakes(qa, { event: { type: 'pmo/review', payload: { taskId: 't2', bucket: 42 } } }, {});
@@ -449,13 +449,13 @@ test('#18 thread replies on a closed card wake nobody; the flat ledger author is
 	assert.deepEqual(planWakes(closed, { event: { type: 'thread/posted', seq: 30, payload: { taskId: 't2', seq: 9, authorId: 'h1' } } }, {}), []);
 	const cancelled = { ...state, tasks: { ...state.tasks, t2: { ...state.tasks.t2, status: 'cancelled' } } };
 	assert.deepEqual(planWakes(cancelled, { event: { type: 'thread/posted', seq: 31, payload: { taskId: 't2', seq: 9, authorId: 'h1' } } }, {}), []);
-	// 账本形状：扁平 authorId，且没有 actor（例如由 ledger 事件路径回放）。
+	// Ledger shape: flat authorId, with no actor (for example, replayed via the ledger event path).
 	const open = planWakes(state, { event: { type: 'thread/posted', seq: 32, payload: { taskId: 't2', seq: 9, authorId: 'a2' } } }, {});
 	assert.deepEqual(open.map((item) => [item.memberId, item.reason]), [['a1', 'thread_reply']]);
 });
 
 test('an inbox item wakes its member using the flat ledger payload', () => {
-	// 账本实际写的是扁平载荷（itemId/memberId/ref），不是嵌套的 payload.item。
+	// The ledger actually writes a flat payload (itemId/memberId/ref), not a nested payload.item.
 	const plans = planWakes(state, {
 		event: { type: 'inbox/item-created', seq: 31, payload: { itemId: 'inb_1', memberId: 'a2', kind: 'decision', ref: { taskId: 't1' } } },
 	}, {});
@@ -464,8 +464,8 @@ test('an inbox item wakes its member using the flat ledger payload', () => {
 });
 
 test('a route change wakes the member and rebuilds the session, even when it failed', () => {
-	// 实机事故：成员 provider/model 改到 qwen 后仍在用 deepseek-official（缺 key），
-	// 而且失败成员不会被自动唤醒，于是「改完模型」永远不生效。
+	// Real incident: after switching a member's provider/model to qwen it still used deepseek-official (missing key),
+	// and failed members were not woken automatically, so "change the model" never took effect.
 	const failed = {
 		...state,
 		members: { ...state.members, a1: { ...state.members.a1, status: 'failed' } },
@@ -476,15 +476,15 @@ test('a route change wakes the member and rebuilds the session, even when it fai
 	assert.equal(plans.length, 1);
 	assert.equal(plans[0].memberId, 'a1');
 	assert.equal(plans[0].reason, 'route_changed');
-	assert.match(plans[0].prompt, /模型\/提供方已切换/);
+	assert.match(plans[0].prompt, /Model\/provider switched/);
 
-	// 非路由变更（例如只改编排预算）不唤醒：避免每次改配置都重建会话。
+	// Non-route changes (e.g. only changing the orchestration budget) do not wake: avoid rebuilding the session on every config change.
 	const quiet = planWakes(failed, {
 		event: { type: 'member/config-updated', seq: 31, payload: { memberId: 'a1', routeChanged: false } },
 	}, {});
 	assert.equal(quiet.length, 0);
 
-	// 退役成员不因配置变更被复活。
+	// Retired members are not revived by a config change.
 	const retired = { ...state, members: { ...state.members, a1: { ...state.members.a1, status: 'retired' } } };
 	assert.equal(planWakes(retired, {
 		event: { type: 'member/config-updated', seq: 32, payload: { memberId: 'a1', routeChanged: true } },
@@ -492,7 +492,7 @@ test('a route change wakes the member and rebuilds the session, even when it fai
 });
 
 test('a route change on an idle member only marks it stale: no wake without unfinished work', () => {
-	// r08：初装后统一改模型，6 个空闲成员各被 route_changed 激活一次，空转烧会话。
+	// r08: after a fresh install, changing the model uniformly activated 6 idle members once each for route_changed, burning sessions doing nothing.
 	const idle = { ...state, tasks: {} };
 	const plans = planWakes(idle, {
 		event: { type: 'member/config-updated', seq: 40, payload: { memberId: 'a1', routeChanged: true } },
@@ -501,7 +501,7 @@ test('a route change on an idle member only marks it stale: no wake without unfi
 });
 
 test('no PMO meeting without a wakeable owner', () => {
-	// r13：PMO（owner）AUTH 失败后，定时推进仍把其余成员拉进会议——没人主持、没人收口。
+	// r13: after the PMO (owner) failed AUTH, timed advancement still pulled the remaining members into a meeting — nobody to lead it and nobody to close it out.
 	const ownerFailed = {
 		...state,
 		tasks: {},

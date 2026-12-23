@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// 打包官方在线人才库 @suifei/dsh-ai-team-catalog：从仓库的 talents/ + teams/ 生成一个可直接 `npm publish` 的目录。
-//   node bin/build-catalog.mjs <输出目录> --version 1.0.0
-// 只拷白名单内的文件（lib/domain/catalog-sync.js 的 isCatalogPath），并写 index.json（路径 / 字节数 / sha256）。
-// 打包前按插件的解析器把每个人才与团队读一遍：写坏的条目直接报错，不发出去。
+// Build the official online talent catalog @suifei/dsh-ai-team-catalog: generate a directory publishable with `npm publish` from the repo's talents/ + teams/.
+//   node bin/build-catalog.mjs <outputDir> --version 1.0.0
+// Copy only allowlisted files (isCatalogPath in lib/domain/catalog-sync.js) and write index.json (path / byte size / sha256).
+// Before packaging, read every talent and team with the plugin's parser: a malformed entry fails the build instead of shipping.
 import { mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ const out = args.find((a) => !a.startsWith('--'));
 const vi = args.indexOf('--version');
 const version = vi >= 0 ? args[vi + 1] : undefined;
 if (!out || !version) {
-	console.error('用法：node bin/build-catalog.mjs <输出目录> --version x.y.z');
+	console.error('Usage: node bin/build-catalog.mjs <outputDir> --version x.y.z');
 	process.exit(2);
 }
 
@@ -23,7 +23,7 @@ const diag = [];
 const catalog = loadCatalog({ roots: [{ source: 'bundled', dir: repo }], diag: { append: (row) => diag.push(row) } });
 for (const id of catalog.teams.keys()) resolveTeam(catalog, id, { diag: { append: (row) => diag.push(row) } });
 if (diag.length > 0) {
-	console.error('目录里有写坏的条目，不打包：\n' + diag.map((row) => JSON.stringify(row)).join('\n'));
+	console.error('The catalog contains malformed entries; not packaging:\n' + diag.map((row) => JSON.stringify(row)).join('\n'));
 	process.exit(1);
 }
 
@@ -40,7 +40,7 @@ const plugin = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'));
 writeFileSync(join(dir, 'package.json'), JSON.stringify({
 	name: CATALOG_PACKAGE,
 	version,
-	description: '文渊阁（@suifei/dsh-ai-team）官方在线人才库：人才 talents/ 与团队 teams/，插件按 index.json 逐文件校验同步',
+	description: 'Wenyuan Pavilion (@suifei/dsh-ai-team) official online talent catalog: talents/ and teams/; the plugin syncs and verifies each file via index.json',
 	license: plugin.license,
 	author: plugin.author,
 	homepage: plugin.homepage,
@@ -49,6 +49,6 @@ writeFileSync(join(dir, 'package.json'), JSON.stringify({
 	files: ['index.json', 'talents/**/*', 'teams/**/*', 'README.md', 'LICENSE'],
 	publishConfig: { access: 'public' },
 }, null, 2) + '\n');
-writeFileSync(join(dir, 'README.md'), `# ${CATALOG_PACKAGE}\n\n文渊阁（[@suifei/dsh-ai-team](https://www.npmjs.com/package/@suifei/dsh-ai-team)）官方在线人才库：${catalog.talents.size} 位人才、${catalog.teams.size} 个团队。\n\n不需要手动安装：在文渊阁「添加成员 → 人才市场」点「同步在线库」，插件按 \`index.json\` 逐文件下载、核对 sha256，落到 \`~/.dsh/ai-team/catalog/official/<版本>/\`。\n`);
+writeFileSync(join(dir, 'README.md'), `# ${CATALOG_PACKAGE}\n\nWenyuan Pavilion ([@suifei/dsh-ai-team](https://www.npmjs.com/package/@suifei/dsh-ai-team)) official online talent catalog: ${catalog.talents.size} talents and ${catalog.teams.size} teams.\n\nNo manual installation: in Wenyuan Pavilion's "Add Member → Talent Market", click "Sync Online Catalog"; the plugin downloads each file per \`index.json\`, verifies sha256, and stores it under \`~/.dsh/ai-team/catalog/official/<version>/\`.\n`);
 copyFileSync(join(repo, 'LICENSE'), join(dir, 'LICENSE'));
 console.log(JSON.stringify({ out: dir, version, files: index.files.length, talents: catalog.talents.size, teams: catalog.teams.size, skipped }, null, 2));

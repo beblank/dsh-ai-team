@@ -1,14 +1,14 @@
 ---
 name: source-research
-description: 资料搜集：
-whenToUse: 围绕一个问题做多源检索、建带出处的资料清单之前加载。
+description: "Source gathering:"
+whenToUse: "Load before multi-source searching around a question or building a sourced source list."
 ---
 
-资料搜集：
+Source gathering:
 
-- 把问题拆成子问题，围绕每个做多源检索（官方文档、论文、一手数据、权威媒体）；
-- 逐条记录出处与日期；一手优先，交叉验证互相印证；
-- 区分事实、观点与推测；留存可回溯的引用；
-- 标出证据薄弱或互相矛盾处。
+- Split the question into sub-questions and search multiple sources for each (official docs, papers, primary data, authoritative media).
+- Record source and date for every item; prefer primary sources and cross-check them.
+- Distinguish fact, opinion, and speculation; keep traceable citations.
+- Flag weak or contradictory evidence.
 
-产出：带出处的资料清单、关键发现、仍存疑的问题。
+Deliverables: a sourced source list, key findings, and open questions.

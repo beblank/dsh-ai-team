@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 /**
- * client.js 在浏览器里跑，仓库没有 jsdom 之类的依赖，因此这里做的是**结构契约**
- * 测试：锁住容易被顺手改坏的接线，而不是行为验证。真正的行为验证靠页面实测。
+ * client.js runs in the browser and the repo has no jsdom-style dependency, so this is a **structural contract**
+ * test: it locks wiring that is easy to break accidentally instead of verifying behavior. Real behavior verification happens in the page.
  */
 const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
 
@@ -44,7 +44,7 @@ test('both message senders guard against a second in-flight submit', () => {
 		assert.match(body, /sendingRef\.current = false;/, `${name} must release the guard`);
 		assert.match(body, /finally/, `${name} must release even when the command throws`);
 	}
-	// 包裹关系：真正的命令调用必须落在被守卫的体内。
+	// Wrapping: the real command call must stay inside the guarded body.
 	assert.match(sliceBetween('async function sendOnce(', 'async function sendReply()'), /runCommand\('stream\.post'/);
 	assert.match(reply, /runCommand\('thread\.post'/);
 });
@@ -59,20 +59,20 @@ test('the stream-down notice is cleared once frames flow again', () => {
 	const clearAt = source.indexOf("pushToast(t('streamUp'))");
 	assert.ok(clearAt > 0, 'recovery must clear the notice');
 	assert.ok(source.indexOf("say('')", clearAt - 400) > 0 || source.indexOf("say('')") > 0);
-	assert.match(source, /streamUp: '实时更新已恢复。'/);
+	assert.match(source, /streamUp: 'Live updates are back\.'/);
 	assert.match(source, /streamUp: 'Live updates are back\.'/);
 });
 
 test('right-hand notices are mirrored into the always-visible toast stream', () => {
-	// rightNote 只在 Thread 面板打开时渲染；交接路径/归档失败等消息不能因此丢失。
+	// rightNote renders only when the Thread panel is open; messages such as handoff paths/archive failures must not be lost because of that.
 	const body = source.slice(source.indexOf('function sayRight('), source.indexOf('function sayRight(') + 600);
 	assert.match(body, /setRightNote\(text\)/);
 	assert.match(body, /pushToast\(/, 'sayRight must also push a toast');
 });
 
 test('the task event history endpoint has a UI entry point', () => {
-	// R-18：端点在宿主侧存在，客户端却只有一个从未被调用的 openTaskEvents，
-	// 面板因此永远不显示事件历史。这条守住「定义必须接到渲染」。
+	// R-18: the endpoint exists on the host side, but the client only has an openTaskEvents that is never called,
+	// so the panel never shows event history. This guards that "a definition must be wired to rendering."
 	const idx = source.indexOf('function openTaskEvents(');
 	assert.ok(idx > 0, 'openTaskEvents must exist');
 	const calls = [];

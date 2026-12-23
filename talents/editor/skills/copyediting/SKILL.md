@@ -1,14 +1,14 @@
 ---
 name: copyediting
-description: 编辑审校：
-whenToUse: 审校稿子、改结构与可读性之前加载。
+description: "Editing and proofreading:"
+whenToUse: "Load before proofreading a draft or improving structure and readability."
 ---
 
-编辑审校：
+Editing and proofreading:
 
-- 先顺结构与逻辑，再抠句子：删冗余、拆长句；
-- 统一术语、格式、人称与语气；
-- 保留作者原意，只让它更清楚；
-- 较大改动说明原因，不凭个人口味改。
+- Fix structure and logic before polishing sentences: cut redundancy and split long sentences.
+- Unify terminology, formatting, person, and tone.
+- Preserve the author's intent while making it clearer.
+- Explain larger changes and never edit on personal taste.
 
-产出：审校后的稿子 + 改动说明。
+Deliverables: the edited draft + notes on what changed.

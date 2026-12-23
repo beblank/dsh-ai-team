@@ -1,9 +1,9 @@
 /**
- * Darwin 对齐测试：9 维 rubric（triage）+ paired 独立 judge 协议 + adopt 门。
+ * Darwin alignment test: 9-dimension rubric (triage) + paired independent judge protocol + adopt gate.
  *
- * 对照 alchaincyf/darwin-skill v2.1：
- * - 绝对分只做 triage，keep/revert 由 paired 同-judge 多数决决定；
- * - 无有效投票 / 无法验证 → 拒绝 adopt（unverified adopt is refused）。
+ * Compared with alchaincyf/darwin-skill v2.1:
+ * - absolute scores are only for triage; keep/revert is decided by paired same-judge majority;
+ * - no valid votes / cannot verify -> refuse adopt (unverified adopt is refused).
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,37 +20,37 @@ import { awaitActivationText, extractAssistantText } from '../lib/skillopt/subag
 const GOOD_SKILL = [
 	'---',
 	'name: good-skill',
-	'description: 生成发布说明。触发词：发版说明、release notes。适用场景：版本发布前。',
+	'description: Generate release notes. Triggers: release notes, changelog summary. Use case: before a version release.',
 	'---',
 	'# Good Skill',
 	'',
-	'## 步骤',
-	'1. 读取变更日志，输出 `CHANGELOG.md` 片段（--conventional 模式）。',
-	'2. 校验版本号与 tag 一致，否则报错。',
-	'3. 生成 `docs/release.md`，10s 内完成。',
+	'## Steps',
+	'1. Read the changelog and output a `CHANGELOG.md` excerpt (--conventional mode).',
+	'2. Verify the version matches the tag; otherwise report an error.',
+	'3. Generate `docs/release.md` within 10s.',
 	'',
-	'## 失败处理',
-	'如果 git tag 缺失 → 提示创建 tag 并中止。',
-	'如果 CHANGELOG 为空 → fallback 到 git log 摘要。',
-	'异常处理：网络失败重试 2 次。',
+	'## Failure handling',
+	'If the git tag is missing -> prompt to create the tag and abort.',
+	'If CHANGELOG is empty -> fallback to a git log summary.',
+	'Error handling: retry network failures 2 times.',
 	'',
-	'🔴 CHECKPOINT：发布前必须人工确认。',
-	'🛑 STOP：版本号不一致时停止。',
+	'🔴 CHECKPOINT: human confirmation is required before release.',
+	'🛑 STOP: stop when the version numbers do not match.',
 	'',
-	'## 反例（不要做）',
-	'- 不要直接改 main 分支。',
-	'- 禁止跳过 tag 校验。',
+	'## Counterexamples (do not do)',
+	'- Do not modify the main branch directly.',
+	'- Forbid skipping tag verification.',
 	'',
-	'## 结构',
-	'### 输入',
-	'### 输出',
-	'### 限制',
+	'## Structure',
+	'### Input',
+	'### Output',
+	'### Limits',
 ].join('\n');
 
 const WEAK_SKILL = [
 	'# weak',
-	'可以试试看，建议根据情况灵活把握，视情况而定，酌情处理。',
-	'说白了就是随便写写，换句话说差不多就行。',
+	'try to give it a go, suggest handling it flexibly as appropriate, depending on the situation, and exercise flexibility as the situation dictates.',
+	'needless to say, just write something, in other words, roughly is fine.',
 ].join('\n');
 
 test('rubric: strong skill scores high on structure dims; absolute total is triage-only', () => {
@@ -88,10 +88,10 @@ test('rubric: dimensions carry the darwin weights (100 total)', () => {
 test('judge: prompts hide which version is newer (A/B randomized) and parsing is tolerant', () => {
 	const ab = buildPairPrompt({ before: 'OLD', after: 'NEW', order: 'ab' });
 	assert.equal(ab.mapping.aIsAfter, false);
-	assert.match(ab.prompt, /版本 A[\s\S]*OLD[\s\S]*版本 B[\s\S]*NEW/);
+	assert.match(ab.prompt, /Version A[\s\S]*OLD[\s\S]*Version B[\s\S]*NEW/);
 	const ba = buildPairPrompt({ before: 'OLD', after: 'NEW', order: 'ba' });
 	assert.equal(ba.mapping.aIsAfter, true);
-	assert.match(ba.prompt, /版本 A[\s\S]*NEW[\s\S]*版本 B[\s\S]*OLD/);
+	assert.match(ba.prompt, /Version A[\s\S]*NEW[\s\S]*Version B[\s\S]*OLD/);
 
 	const parsed = parseJudgeOutput('```json\n{"better":"A","margin":"clear","reason":"more specific"}\n```');
 	assert.deepEqual(parsed, { better: 'A', margin: 'clear', reason: 'more specific' });
@@ -119,8 +119,8 @@ test('judge-runner: spawns N independent subagents and aggregates majority', asy
 	const subagents = {
 		startActivation: async (spec) => {
 			activations.push(spec);
-			// 真实路径：输出来自 handle.agent.session.snapshotEvents 的最后一个
-			// 非空 assistant/message（不是 activation.result）。
+			// Real path: output comes from the last non-empty assistant/message in
+			// handle.agent.session.snapshotEvents (not activation.result).
 			return {
 				childId: 'judge-' + activations.length,
 				handle: {
@@ -142,7 +142,7 @@ test('judge-runner: spawns N independent subagents and aggregates majority', asy
 	const result = await judgePair({ before: 'OLD', after: 'NEW', subagents, parent: { id: 'p' }, provider: 'local', cwd: 'E:/works/probe', votes: 3, random });
 	assert.equal(activations.length, 3, 'three independent judge activations');
 	assert.equal(activations[0].label, 'skillopt-judge-1');
-	// 判官结果只交回调用方：parent 投递会给 PMO 发「子智能体已完成」并唤醒它（il2c 11-16：16:30 起 104 条通知、51 个 PMO 回合）。
+	// Judge results return only to the caller: parent delivery would send 'subagent finished' to the PMO and wake it (real il2c 11-16: 104 notifications and 51 PMO turns from 16:30).
 	assert.equal(activations[0].delivery, 'caller');
 	assert.equal(result.verdict, 'keep');
 	assert.equal(result.better, 2);

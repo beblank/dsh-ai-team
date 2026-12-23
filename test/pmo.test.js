@@ -12,11 +12,11 @@ const agent = { kind: 'agent', memberId: 'a1' };
 
 test('PMO picks the recommendation and avoids the minimum-effort option', () => {
 	const answers = chooseDecisionAnswers([
-		{ id: 'q1', options: ['A 最小', 'B 核心（推荐）', 'C 完整'], recommendation: '建议 B' },
-		{ id: 'q2', options: ['暂缓', '全量交付'] },
+		{ id: 'q1', options: ['A minimal', 'B core (recommended)', 'C complete'], recommendation: 'recommend B' },
+		{ id: 'q2', options: ['defer', 'complete delivery'] },
 	]);
-	assert.equal(answers[0].value, 'B 核心（推荐）');
-	assert.equal(answers[1].value, '全量交付');
+	assert.equal(answers[0].value, 'B core (recommended)');
+	assert.equal(answers[1].value, 'complete delivery');
 });
 
 test('PMO auto-answers a structured decision and records mem_pmo in the Thread', async () => {
@@ -36,10 +36,10 @@ test('PMO auto-answers a structured decision and records mem_pmo in the Thread',
 		const request = await service.dispatch({
 			type: 'decision.request', actor: agent, projectId: 'prj_pmo',
 			payload: {
-				title: '需要拍板', taskId: created.task.id,
+				title: 'Needs a decision', taskId: created.task.id,
 				questions: [
-					{ id: 'q1', text: '范围？', options: ['A（推荐）：先试跑', 'B：完整交付', 'C：继续等待，不推荐'] },
-					{ id: 'q2', text: '第二步？', options: ['A（先试跑）：仅做最小骨架', 'B：完整交付'], recommendation: '建议 A' },
+					{ id: 'q1', text: 'Scope?', options: ['A (recommended): trial run first', 'B: complete delivery', 'C: keep waiting, not recommended'] },
+					{ id: 'q2', text: 'Step two?', options: ['A (trial run first): minimal skeleton only', 'B: complete delivery'], recommendation: 'suggest A' },
 				],
 			},
 		});
@@ -47,12 +47,12 @@ test('PMO auto-answers a structured decision and records mem_pmo in the Thread',
 		assert.equal(results.length, 1);
 		assert.equal(results[0].entry.authorId, 'mem_pmo');
 		assert.equal(service.state.inbox[request.item.id].state, 'resolved');
-		assert.match(results[0].entry.body, /PMO 自动决策/);
-		assert.match(results[0].entry.body, /范围？: A（推荐）：先试跑/);
-		assert.match(results[0].entry.body, /第二步？: A（先试跑）：仅做最小骨架/);
+		assert.match(results[0].entry.body, /PMO auto-decision/);
+		assert.match(results[0].entry.body, /Scope\?: A \(recommended\): trial run first/);
+		assert.match(results[0].entry.body, /Step two\?: A \(trial run first\): minimal skeleton only/);
 		assert.deepEqual(service.state.inbox[request.item.id].decision.answers, [
-			{ id: 'q1', value: 'A（推荐）：先试跑' },
-			{ id: 'q2', value: 'A（先试跑）：仅做最小骨架' },
+			{ id: 'q1', value: 'A (recommended): trial run first' },
+			{ id: 'q2', value: 'A (trial run first): minimal skeleton only' },
 		]);
 		const off = await service.dispatch({ type: 'project.pmo.update', actor: human, projectId: 'prj_pmo', payload: { pmoAuto: false } });
 		assert.equal(off.project.pmoAuto, false);

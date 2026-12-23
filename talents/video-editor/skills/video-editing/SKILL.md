@@ -1,14 +1,14 @@
 ---
 name: video-editing
-description: 剪辑：
-whenToUse: 剪辑拼接、调节奏、加字幕之前加载。
+description: "Editing:"
+whenToUse: "Load before editing, assembling, tuning pacing, or adding subtitles."
 ---
 
-剪辑：
+Editing:
 
-- 按分镜拼接并打磨节奏：删废帧、对齐卡点；
-- 字幕准确同步，转场克制；
-- 声画同步，音量统一；
-- 每版标清改了什么，便于回看。
+- Assemble according to the storyboard and polish pacing: cut dead frames and align on beats.
+- Keep subtitles accurate and synchronized, and transitions restrained.
+- Keep sound and picture in sync and loudness consistent.
+- Note what changed in each version for review.
 
-产出：成片 + 版本改动记录。
+Deliverables: the final cut + a version change log.

@@ -1,9 +1,9 @@
 /**
- * Pending 快速补派（R-14）测试：
- * - pmo/dispatch 事件只对仍处 pending 的任务产生唤醒（in_progress/done 不补）
- * - 责任位 = assignee 优先、owner 兜底；retired/failed 成员不唤醒
- * - prompt 携带补派语义（认领推进，不静默等待）
- * - bucket 参与 key：同一分钟去重，跨分钟可重复补派
+ * Pending quick re-dispatch (R-14) tests:
+ * - a pmo/dispatch event only wakes tasks still in pending (in_progress/done are not re-dispatched)
+ * - responsible party = assignee first, owner fallback; retired/failed members are not woken
+ * - the prompt carries re-dispatch semantics (claim and advance, do not silently wait)
+ * - bucket participates in the key: dedupe within the same minute, re-dispatch allowed across minutes
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,19 +16,19 @@ function stateWith({ taskStatus = 'pending', assigneeId = null, ownerStatus = un
 	return {
 		lastSeq: 10,
 		members: {
-			h1: { id: 'h1', name: '你', kind: 'human' },
-			a1: { id: 'a1', name: '青岚', kind: 'agent', status: ownerStatus },
-			a2: { id: 'a2', name: '玄策', kind: 'agent', status: assigneeStatus },
+			h1: { id: 'h1', name: 'You', kind: 'human' },
+			a1: { id: 'a1', name: 'Qinglan', kind: 'agent', status: ownerStatus },
+			a2: { id: 'a2', name: 'Xuance', kind: 'agent', status: assigneeStatus },
 		},
 		tasks: {
-			t1: { id: 't1', number: 1, title: '补派对象', status: taskStatus, ownerId: 'a1', assigneeId, tombstone: false },
+			t1: { id: 't1', number: 1, title: 'Re-dispatch target', status: taskStatus, ownerId: 'a1', assigneeId, tombstone: false },
 		},
 	};
 }
 
 const dispatchEvent = (bucket = 7) => ({ type: 'pmo/dispatch', payload: { taskId: 't1', bucket } });
 
-test('PMO 补派只避让本批已预留的写范围，不阻塞独立任务', () => {
+test('PMO re-dispatch avoids only write scopes reserved by this batch and does not block independent tasks', () => {
 	const state = stateWith({assigneeId:'a2'});
 	const task = state.tasks.t1;
 	task.writeScopes = ['src/api/schema.js'];
@@ -45,8 +45,8 @@ test('pmo/dispatch wakes the assignee (fallback owner) for a pending task', () =
 	assert.equal(wakes[0].memberId, 'a2', 'assignee has priority over owner');
 	assert.equal(wakes[0].reason, 'pmo_dispatch');
 	assert.match(wakes[0].key, /^pmo_dispatch:t1:7:[^:]+:$/);
-	assert.match(wakes[0].prompt, /仍处于待处理/);
-	assert.match(wakes[0].prompt, /认领/);
+	assert.match(wakes[0].prompt, /is still pending/);
+	assert.match(wakes[0].prompt, /claim/);
 });
 
 test('pmo/dispatch is a no-op for non-pending tasks and for retired/failed members', () => {

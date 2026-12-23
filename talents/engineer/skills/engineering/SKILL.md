@@ -1,15 +1,15 @@
 ---
 name: engineering
-description: 工程落地：
-whenToUse: 实现功能、改代码、做工程化落地之前加载。
+description: "Engineering delivery:"
+whenToUse: "Load before implementing features, changing code, or landing engineering work."
 ---
 
-工程落地：
+Engineering delivery:
 
-- 先读核心纪律与现有结构，能复用就不重造；
-- 拆成可验证的小步，每步有测试或实测证据；
-- 改动可回滚，不碰无关文件；
-- 边界、错误路径、并发先想清楚；
-- 性能看实测，不靠猜。
+- Read the core rules and existing structure first; reuse rather than rebuild.
+- Split work into verifiable small steps, each with tests or measured evidence.
+- Keep changes revertible and do not touch unrelated files.
+- Think through boundaries, error paths, and concurrency first.
+- Judge performance by measurement, not guesswork.
 
-产出：可运行的实现 + 测试/实测证据 + 变更说明。
+Deliverables: a runnable implementation + test/measured evidence + change notes.

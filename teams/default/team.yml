@@ -1,26 +1,26 @@
-# 文渊阁默认团队：从人才市场（talents/）挑出 6 位。
+# Wenyuan Pavilion default team: 6 people picked from the talent market (talents/).
 #
-# 一个团队 = 一个文件夹：
-#   team.yml                     从人才里挑人组队（本文件，只引用人才）
-#   skills/<规程>/SKILL.md       团队的工作方式：主理人 / 验收 / 执行三份岗位规程
+# A team = one folder:
+#   team.yml                     pick people from talents to form a team (this file only references talents)
+#   skills/<procedure>/SKILL.md  how the team works: lead / QA / executor procedure files
 #
-# 自定义：把整个文件夹复制到 ~/.dsh/ai-team/catalog/user/teams/<团队>/ 修改，
-# 再在插件设置里把「teamPreset」设成 <团队>；同名文件夹整份替换内置团队。
-# 自建人才放 ~/.dsh/ai-team/catalog/user/talents/<人才>/talent.yml（格式见 talents/ 下任一位）。
-# 只影响之后新建的项目；已有项目的成员以账本为准。
+# To customize: copy the whole folder to ~/.dsh/ai-team/catalog/user/teams/<team>/ and edit it,
+# then set "teamPreset" to <team> in the plugin settings; a folder with the same name replaces the built-in team entirely.
+# Put custom talents in ~/.dsh/ai-team/catalog/user/talents/<talent>/talent.yml (see any talent under talents/ for the format).
+# Only affects projects created afterwards; existing projects take their members from the ledger.
 #
-# 字段：
-#   name / description  团队名与说明
-#   lead                项目负责人（PMO）的成员 id，缺省取第一位
-#   procedures          三种职责各用哪份岗位规程（本团队 skills/ 下的名字），可省略；没带的退回内置
-#   members             成员列表，每位：
-#     talent       引用的人才 id（talents/<人才>/）
-#     id           本项目里的成员 id，mem_ 开头；缺省 mem_<人才 id>；同一人才招两位时必须写
-#     name / role / duty / personality   可选，覆盖人才的设定
-#     skills       可选，在人才自带技能之外追加
+# Fields:
+#   name / description  team name and description
+#   lead                member id of the project lead (PMO); defaults to the first member
+#   procedures          which procedure file each of the three duties uses (names under this team's skills/); optional; missing ones fall back to the built-in defaults
+#   members             member list, each:
+#     talent       referenced talent id (talents/<talent>/)
+#     id           member id in this project, starts with mem_; defaults to mem_<talent id>; required when hiring the same talent twice
+#     name / role / duty / personality   optional, override the talent's settings
+#     skills       optional, add to the talent's built-in skills
 
-name: 默认团队
-description: 主理人统筹，执行、验收、编程、UX、业务各一位。
+name: "Default Team"
+description: "A PMO lead plus one each of executor, QA, engineer, UX, and business analyst."
 lead: mem_lead
 procedures:
   lead: ai-team-core

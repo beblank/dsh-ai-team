@@ -9,7 +9,7 @@ import { planIdleStaffing } from '../lib/host/pmo.js';
 import { createTeamTool } from '../lib/host/member-tools.js';
 import { ProjectRuntime } from '../lib/host/project-runtime.js';
 
-// 用户 2026-11-20：多人并行写代码要防互相覆盖——卡声明写入范围，认领时与在做的卡重叠就拒绝。
+// User, 2026-11-20: parallel writers must not overwrite each other — a card declares write scopes, and claiming is rejected when it overlaps an in-progress card.
 test('scopes overlap when one is the other or below it; separators, trailing globs and case do not matter', () => {
 	assert.equal(normalizeScope(String.raw`SRC\auth\**`), 'src/auth');
 	assert.equal(normalizeScope('./lib/'), 'lib');
@@ -35,8 +35,8 @@ test('idle staffing skips cards whose scope clashes with work in progress', () =
 		projects: { p1: { id: 'p1', ownerMemberId: 'lead' } },
 		members: Object.fromEntries([
 			{ id: 'lead', kind: 'agent', status: 'idle', duty: 'lead', createdAt: '0' },
-			{ id: 'dev1', kind: 'agent', status: 'running', role: '编程', createdAt: '1' },
-			{ id: 'dev2', kind: 'agent', status: 'idle', role: '编程', createdAt: '2' },
+			{ id: 'dev1', kind: 'agent', status: 'running', role: 'Engineer', createdAt: '1' },
+			{ id: 'dev2', kind: 'agent', status: 'idle', role: 'Engineer', createdAt: '2' },
 		].map((m) => [m.id, m])),
 		tasks: { t1: card('t1', 'in_progress', ['src/'], { assigneeId: 'dev1' }), t2: card('t2', 'pending', ['src/x.js']), t3: card('t3', 'pending', ['docs/']) },
 	};
@@ -52,14 +52,14 @@ test('team create passes writeScopes and blockedBy through; cards show them; the
 		await service.dispatch({ type: 'member.bind', payload: { memberId: lead.id, sessionId: 's-lead' }, actor: { kind: 'human', memberId: service.humanId() }, projectId: runtime.id });
 		const tool = createTeamTool({ getState: () => service.state, dispatch: (command) => service.dispatch(command) });
 		const exec = { agent: { id: 's-lead' } };
-		const first = await tool.execute({ action: 'create', title: '登录接口', resultDefinition: '接口可用', writeScopes: ['src/auth/', ' '] }, exec);
+		const first = await tool.execute({ action: 'create', title: 'Login API', resultDefinition: 'API is usable', writeScopes: ['src/auth/', ' '] }, exec);
 		assert.equal(first.ok, true, JSON.stringify(first));
 		assert.deepEqual(first.task.writeScopes, ['src/auth/']);
-		const second = await tool.execute({ action: 'create', title: '登录页', resultDefinition: '页面可用', writeScopes: ['web/login/'], blockedBy: [first.task.id] }, exec);
+		const second = await tool.execute({ action: 'create', title: 'Login page', resultDefinition: 'Page is usable', writeScopes: ['web/login/'], blockedBy: [first.task.id] }, exec);
 		assert.equal(second.ok, true, JSON.stringify(second));
 		assert.deepEqual(second.task.blockedBy, [first.task.id]);
 		assert.equal(second.task.blocked, true);
-		const bad = await tool.execute({ action: 'create', title: '坏依赖', resultDefinition: 'x', blockedBy: ['tsk_nope'] }, exec);
+		const bad = await tool.execute({ action: 'create', title: 'Bad dependency', resultDefinition: 'x', blockedBy: ['tsk_nope'] }, exec);
 		assert.equal(bad.ok, false);
 		assert.match(tool.description, /writeScopes that do not overlap/);
 		assert.match(tool.description, /do not git commit\/push/);

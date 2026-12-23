@@ -1,8 +1,8 @@
 /**
- * 两阶段异步优化 job 测试：
- * - 状态机：generating → judging → done；空候选/超时 → failed
- * - 观测：subagent/end 事件、idle、冷会话都算结束
- * - adopt 门的同步判据：results.tsv 最后一条 paired keep
+ * Two-phase async optimization job tests:
+ * - State machine: generating -> judging -> done; empty candidates / timeout -> failed
+ * - Observation: subagent/end events, idle, and cold sessions all count as finished
+ * - Synchronous criterion for the adopt gate: the last paired keep in results.tsv
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

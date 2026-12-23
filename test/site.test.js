@@ -6,7 +6,7 @@ const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root));
 const shots = JSON.parse(read('site/screens.json'));
 
-test('截图索引保留原有分享编号，图片目录仅收录审核过的 PNG', () => {
+test('the screenshot index keeps the original share numbers, and the image folder contains only reviewed PNGs', () => {
 	const keys = shots.map(row => row[2]);
 	assert.deepEqual(keys.slice(0, 24), [
 		'single-qa', 'add-qa', 'dual-qa', 'parallel-review', 'conversation', 'new-project',
@@ -21,7 +21,7 @@ test('截图索引保留原有分享编号，图片目录仅收录审核过的 P
 		let start = 8, chunk;
 		while (start < image.length) {
 			chunk = image.toString('ascii', start + 4, start + 8);
-			assert.ok(['IHDR','IDAT','IEND','sRGB','pHYs'].includes(chunk), key + ' 图片含额外数据 ' + chunk);
+			assert.ok(['IHDR','IDAT','IEND','sRGB','pHYs'].includes(chunk), key + ' image contains extra data ' + chunk);
 			start += image.readUInt32BE(start) + 12;
 		}
 		assert.equal(start, image.length);
@@ -29,7 +29,7 @@ test('截图索引保留原有分享编号，图片目录仅收录审核过的 P
 	}
 });
 
-test('README 的文渊阁截图都能直接定位到对应场景', () => {
+test('every Wenyuan Pavilion screenshot in README resolves to its scenario', () => {
 	const home = JSON.parse(read('package.json')).homepage;
 	assert.equal(home, 'https://suifei.github.io/dsh-ai-team/');
 	const lines = read('README.md').toString('utf8').split('\n').filter(line => line.includes('/site/screens/'));

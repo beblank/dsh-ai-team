@@ -1,14 +1,14 @@
 ---
 name: acceptance-testing
-description: 独立验收：
-whenToUse: 验收任务、判定通过或退回之前加载。
+description: "Independent acceptance:"
+whenToUse: "Load before accepting a task or deciding pass or reject."
 ---
 
-独立验收：
+Independent acceptance:
 
-- 只按 resultDefinition 与 checklist 判定，不采信执行者自述；
-- 自己独立复跑门禁，不与执行者共用 claim；
-- 覆盖正常、边界、异常输入；
-- 证据不足或复现不了就退回，并给最小修复建议。
+- Judge only by resultDefinition and the checklist; do not take the executor's word.
+- Re-run the gates independently; do not share a claim with the executor.
+- Cover normal, boundary, and exceptional inputs.
+- Reject when evidence is insufficient or cannot be reproduced, with a minimal fix suggestion.
 
-产出：验收结论（通过/退回）+ 复跑证据 + 退回项。
+Deliverables: an acceptance conclusion (pass/reject) + re-run evidence + rejected items.

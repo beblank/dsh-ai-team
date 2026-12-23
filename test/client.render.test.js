@@ -18,46 +18,46 @@ const now = Date.now();
 const BOOTSTRAP = {
 	ok: true,
 	revision: 42,
-	projects: [{ id: 'prj_t', name: '测试项目', workspacePath: 'E:/works/demo' }, { id: 'prj_other', name: '另一个项目', workspacePath: 'E:/works/other' }, { id: 'archived', name: '归档项目', archived: true }],
-	project: { id: 'prj_t', name: '测试项目', workspacePath: 'E:/works/demo' },
+	projects: [{ id: 'prj_t', name: 'Test Project', workspacePath: 'E:/works/demo' }, { id: 'prj_other', name: 'Another Project', workspacePath: 'E:/works/other' }, { id: 'archived', name: 'Archived Project', archived: true }],
+	project: { id: 'prj_t', name: 'Test Project', workspacePath: 'E:/works/demo' },
 	agents: [
-		{ id: 'a1', name: '青岚', role: '执行', status: 'running', config: { model: 'glm-x', contextWindow: 128000 }, configVersion: 3 },
-		{ id: 'a2', name: '墨渊', role: '复核', status: 'failed', lastFailure: { category: 'billing', message: '余额不足' } },
+		{ id: 'a1', name: 'Qinglan', role: 'Executor', status: 'running', config: { model: 'glm-x', contextWindow: 128000 }, configVersion: 3 },
+		{ id: 'a2', name: 'Moyuan', role: 'Reviewer', status: 'failed', lastFailure: { category: 'billing', message: 'Insufficient balance' } },
 	],
 	humanMemberId: 'h1',
 	stream: [
-		{ id: 's1', type: 'agent_message', at: now - 60000, author: { name: '青岚', kind: 'agent' }, body: '已认领任务并开始执行。', taskIds: ['t1', 't3', 't4', 't5'] },
-		{ id: 's2', type: 'human_message', at: now - 30000, author: { name: '你', kind: 'human' }, body: '请优先处理高风险项。' },
-		// #65：带图片与文件的 Human 消息（渲染 MessageAttachments）。
-		{ id: 's3', seq: 3, projectId: 'prj_t', type: 'human_message', at: now - 20000, author: { name: '你', kind: 'human' }, body: '@青岚 看下这张图', mentions: ['a1'], attachments: [
-			{ type: 'image', attachment: { attachmentId: 'img-1', mediaType: 'image/png', bytes: 10, width: 4, height: 3, name: '报错.png' } },
+		{ id: 's1', type: 'agent_message', at: now - 60000, author: { name: 'Qinglan', kind: 'agent' }, body: 'Claimed the task and started executing.', taskIds: ['t1', 't3', 't4', 't5'] },
+		{ id: 's2', type: 'human_message', at: now - 30000, author: { name: 'You', kind: 'human' }, body: 'Please prioritize high-risk items.' },
+		// #65: Human messages with images and files (renders MessageAttachments).
+		{ id: 's3', seq: 3, projectId: 'prj_t', type: 'human_message', at: now - 20000, author: { name: 'You', kind: 'human' }, body: '@Qinglan take a look at this image', mentions: ['a1'], attachments: [
+			{ type: 'image', attachment: { attachmentId: 'img-1', mediaType: 'image/png', bytes: 10, width: 4, height: 3, name: 'error.png' } },
 			{ type: 'file', attachment: { attachmentId: 'f-1', bytes: 2048, name: 'spec.pdf' } },
 		] },
 	],
 	tasks: [
-		{ id: 't1', number: 1, title: '实现登录页', status: 'in_progress', ownerId: 'a1', assigneeId: 'a1', assignee: '青岚', revision: 3, blockedBy: [], irreversible: false, createdAt: now - 3600000, updatedAt: now - 60000, replies: 2, summary: '登录页初稿' },
-		{ id: 't2', number: 2, title: '数据迁移脚本', status: 'pending_acceptance', ownerId: 'h1', assigneeId: 'a2', revision: 5, blockedBy: [], qaRequired: true, needsHumanQa: true, irreversible: true, createdAt: now - 7200000, updatedAt: now - 120000, replies: 4, summary: '迁移脚本待验收' },
-		{ id: 't3', number: 3, title: '评审文档', status: 'done', ownerId: 'a2', assigneeId: 'a2', revision: 8, blockedBy: ['t1'], blocked: false, irreversible: false, createdAt: now - 86400000, updatedAt: now - 3600000, replies: 1 },
-		{ id: 't4', number: 4, title: '等待迁移验收', status: 'pending', blockedBy: ['t2'], blocked: true },
-		{ id: 't5', number: 5, title: '根据评审交付', status: 'pending', blockedBy: ['t3'], blocked: false },
+		{ id: 't1', number: 1, title: 'Implement the login page', status: 'in_progress', ownerId: 'a1', assigneeId: 'a1', assignee: 'Qinglan', revision: 3, blockedBy: [], irreversible: false, createdAt: now - 3600000, updatedAt: now - 60000, replies: 2, summary: 'Login page first draft' },
+		{ id: 't2', number: 2, title: 'Data migration script', status: 'pending_acceptance', ownerId: 'h1', assigneeId: 'a2', revision: 5, blockedBy: [], qaRequired: true, needsHumanQa: true, irreversible: true, createdAt: now - 7200000, updatedAt: now - 120000, replies: 4, summary: 'Migration script awaiting acceptance' },
+		{ id: 't3', number: 3, title: 'Review the documentation', status: 'done', ownerId: 'a2', assigneeId: 'a2', revision: 8, blockedBy: ['t1'], blocked: false, irreversible: false, createdAt: now - 86400000, updatedAt: now - 3600000, replies: 1 },
+		{ id: 't4', number: 4, title: 'Awaiting migration acceptance', status: 'pending', blockedBy: ['t2'], blocked: true },
+		{ id: 't5', number: 5, title: 'Deliver based on review', status: 'pending', blockedBy: ['t3'], blocked: false },
 	],
 	inbox: [
-		{ id: 'i1', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'unread', createdAt: now - 25 * 3600000, ackedAt: null, projectName: '测试项目', ref: { title: '迁移脚本验收', taskId: 't2', category: 'billing', memberName: '墨渊', questions: [{ id: 'q1', text: '是否通过验收？', options: ['通过', '打回'], recommendation: '通过' }] } },
-		{ id: 'i2', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'done', createdAt: now - 96 * 3600000, ackedAt: now - 90 * 3600000, projectName: '测试项目', ref: { title: '历史决策', taskId: 't3', questions: [] } },
-		// 加人建议（il2c 2026-11-20）：停摆的验收人给「查看」，每张卡一个按钮；旧条目没有卡号时按序号写。
-		{ id: 'i3', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'read', createdAt: now - 3600000, ackedAt: now - 1800000, projectName: '测试项目', ref: { kind: 'staffing_advice', action: 'recover', memberIds: ['a2'], taskIds: ['t2', 't9'], taskNumbers: { t2: 2 }, taskId: 't2', title: '建议恢复停摆的验收：2 张卡待验收已等 555 分钟', memberName: 'PMO' } },
+		{ id: 'i1', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'unread', createdAt: now - 25 * 3600000, ackedAt: null, projectName: 'Test Project', ref: { title: 'Migration script acceptance', taskId: 't2', category: 'billing', memberName: 'Moyuan', questions: [{ id: 'q1', text: 'Pass acceptance?', options: ['Approve', 'Reject'], recommendation: 'Approve' }] } },
+		{ id: 'i2', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'done', createdAt: now - 96 * 3600000, ackedAt: now - 90 * 3600000, projectName: 'Test Project', ref: { title: 'Historical decision', taskId: 't3', questions: [] } },
+		// Staffing advice (il2c 2026-11-20): a stalled reviewer gets "View", one button per card; old entries without a card number use the sequence number.
+		{ id: 'i3', memberId: 'h1', type: 'decision_required', requiresDecision: true, state: 'read', createdAt: now - 3600000, ackedAt: now - 1800000, projectName: 'Test Project', ref: { kind: 'staffing_advice', action: 'recover', memberIds: ['a2'], taskIds: ['t2', 't9'], taskNumbers: { t2: 2 }, taskId: 't2', title: 'Suggest recovering the stalled QA: 2 cards awaiting acceptance waited 555 minutes', memberName: 'PMO' } },
 	],
 	quadrants: {
 		rev: 42, generatedAt: now,
-		q1: { count: 1, items: [{ kind: 'task', category: 'review', taskId: 't2', taskNumber: 2, title: '数据迁移脚本' }] },
-		q2: { count: 1, items: [{ kind: 'task', category: 'work', taskId: 't1', taskNumber: 1, title: '实现登录页' }] },
+		q1: { count: 1, items: [{ kind: 'task', category: 'review', taskId: 't2', taskNumber: 2, title: 'Data migration script' }] },
+		q2: { count: 1, items: [{ kind: 'task', category: 'work', taskId: 't1', taskNumber: 1, title: 'Implement the login page' }] },
 		q3: { count: 0, items: [] },
-		q4: { count: 1, items: [{ kind: 'task', category: 'done', taskId: 't3', taskNumber: 3, title: '评审文档' }] },
+		q4: { count: 1, items: [{ kind: 'task', category: 'done', taskId: 't3', taskNumber: 3, title: 'Review the documentation' }] },
 	},
 	threads: {
 		t1: { taskId: 't1', headSeq: 2, entries: [
-			{ seq: 1, author: '青岚', authorId: 'a1', body: '认领了', at: now - 60000 },
-			{ seq: 2, author: '你', authorId: 'h1', body: '加油', at: now - 30000 },
+			{ seq: 1, author: 'Qinglan', authorId: 'a1', body: 'Claimed', at: now - 60000 },
+			{ seq: 2, author: 'You', authorId: 'h1', body: 'Keep it up', at: now - 30000 },
 		] },
 	},
 	follows: {},
@@ -66,11 +66,11 @@ const BOOTSTRAP = {
 };
 const MODELS = { ok: true, providers: BOOTSTRAP.modelCatalog.providers };
 const PENDING = { ok: true, rows: [
-	{ taskId: 't2', taskNumber: 2, title: '数据迁移脚本', category: 'irreversible', projectId: 'prj_t', projectName: '测试项目' },
+	{ taskId: 't2', taskNumber: 2, title: 'Data migration script', category: 'irreversible', projectId: 'prj_t', projectName: 'Test Project' },
 ]};
-const RISKS = { ok: true, risks: { rev: 42, generatedAt: now, blocked: [], failures: [], staleDecisions: [{ itemId: 'i1', title: '迁移脚本验收', taskId: 't2', waitingHours: 25 }], counts: { blocked: 0, failures: 0, staleDecisions: 1 } } };
+const RISKS = { ok: true, risks: { rev: 42, generatedAt: now, blocked: [], failures: [], staleDecisions: [{ itemId: 'i1', title: 'Migration script acceptance', taskId: 't2', waitingHours: 25 }], counts: { blocked: 0, failures: 0, staleDecisions: 1 } } };
 const PEOPLE = { ok: true, people: [
-	{ name: '青岚', role: '执行', projects: [{ projectId: 'prj_t', projectName: '测试项目', status: 'running', memberIds: ['a1'], activeTaskIds: ['t1'], sessionId: 'x', talentPool: false, attempts: 0, lastFailure: null, activeTasks: 2, inProgress: 2, pendingAcceptance: 0, pending: 0, blocked: 0 }], failures: 0, activeTasks: 2 },
+	{ name: 'Qinglan', role: 'Executor', projects: [{ projectId: 'prj_t', projectName: 'Test Project', status: 'running', memberIds: ['a1'], activeTaskIds: ['t1'], sessionId: 'x', talentPool: false, attempts: 0, lastFailure: null, activeTasks: 2, inProgress: 2, pendingAcceptance: 0, pending: 0, blocked: 0 }], failures: 0, activeTasks: 2 },
 ]};
 
 function makeReact() {
@@ -83,11 +83,11 @@ function makeReact() {
 	let currentSlots = null;
 	let currentComponentType = null;
 	const createElement = (type, props = null, ...children) => {
-		// 所有工作台界面都共享控件外观，保留原生元素供浏览器和宿主操作。
+		// All workbench surfaces share the control appearance; keep native elements for browser and host interactions.
 		if (type === 'input' || type === 'textarea' || type === 'select') {
 			if (props?.type === 'file') assert.equal(props.hidden, true);
 			else assert.equal(props?.['data-at-control'], ['checkbox','radio'].includes(props?.type) ? 'toggle' : type,
-				'未接入统一控件 ' + (props?.id ?? props?.className ?? props?.['aria-label'] ?? type));
+				'control not using the shared control ' + (props?.id ?? props?.className ?? props?.['aria-label'] ?? type));
 		}
 		// HTML forbids nested <button>; a misplaced closer silently reparents
 		// sibling buttons as children (user-visible as one giant button box).
@@ -153,7 +153,7 @@ function makeReact() {
 		Component: class Component { constructor(props) { if (props) this.props = props; } },
 		useState(initial) {
 			const slot = currentSlots.cursor++;
-			// 与 React 一致：函数形式的初值（惰性初始化）只在首次调用并取其返回值。
+			// Match React: a function initial value (lazy initialization) is called only once and its return value is used.
 			if (slot >= currentSlots.items.length) currentSlots.items.push({ value: typeof initial === 'function' ? initial() : initial });
 			const entry = currentSlots.items[slot];
 			const set = (next) => {
@@ -186,7 +186,7 @@ function makeReact() {
 
 test('opening an active session offers an editable first suggestion and protects the draft from late refinement',async()=>{
 	const source=await readFile(new URL('../client.js',import.meta.url),'utf8');
-	for (const draft of ['', '已有草稿']) {
+	for (const draft of ['', 'Existing draft']) {
 		const React=makeReact(), requests=[], inserts=[];
 		React.useCallback=fn=>fn;
 		let definition,overlay,css,revision=1;
@@ -205,7 +205,7 @@ test('opening an active session offers an editable first suggestion and protects
 			insertText:(value,span)=>{inserts.push({value,start:span.start,end:span.end});return true;}};
 		const render=()=>overlay({sessionId:'s',inputActions,
 			useSession:s=>s({openState:'open',blank:false,running:true,pendingSubmissions:[]}),
-			useInput:s=>s({draft:revision===1?draft:'正在打字',draftRev:revision,phase:'plain',attachmentIds:[],occurrences:[]})}).children[0];
+			useInput:s=>s({draft:revision===1?draft:'Typing',draftRev:revision,phase:'plain',attachmentIds:[],occurrences:[]})}).children[0];
 		const initial=render();
 		if(draft)assert.equal(initial,null);
 		else {
@@ -217,24 +217,24 @@ test('opening an active session offers an editable first suggestion and protects
 		}
 		assert.match(requests[0].url,/trigger=open&phase=first$/);
 		if (!draft) assert.equal(render()?.props.role,'status');
-		requests[0].reply({seq:3,text:'核对表头',refining:true});
+		requests[0].reply({seq:3,text:'Check the header',refining:true});
 		await new Promise(resolve=>setImmediate(resolve));
 		const ghost=render();
-		assert.equal(ghost.children[0]?.children[0]??null,draft?null:'核对表头');
-		assert.match(ghost.children[1].children[0].props.title,/核对表头/);
+		assert.equal(ghost.children[0]?.children[0]??null,draft?null:'Check the header');
+		assert.match(ghost.children[1].children[0].props.title,/Check the header/);
 		assert.equal(ghost.children[1].children[0].props.className,'at-session-accept');
 		assert.equal(ghost.children[1].children[1].props.title,'engineeringPending');
 		assert.equal(ghost.children[1].children[1].props['aria-busy'],true);
 		if(draft) {
 			ghost.children[1].children[0].props.onClick();
-			assert.deepEqual(inserts,[{value:'核对表头',start:draft.length,end:draft.length}]);
+			assert.deepEqual(inserts,[{value:'Check the header',start:draft.length,end:draft.length}]);
 		}
 		revision++;
 		assert.equal(render(),null);
 		assert.equal(requests.length,2);
 		assert.match(requests[1].url,/trigger=open$/);
 		assert.equal(requests[0].signal.aborted,true);
-		requests[1].reply({seq:3,text:'细化后的提议'});
+		requests[1].reply({seq:3,text:'Refined suggestion'});
 		await new Promise(resolve=>setImmediate(resolve));
 		assert.equal(render(),null);
 	}
@@ -252,7 +252,7 @@ test('native suggestions follow the host placeholder election, including queue s
 		document:{hidden:false,createElement:()=>({dataset:{}}),head:{append(){}}},AbortController,clearTimeout,
 		fetch:async url=>{
 			requests.push(url);
-			return {ok:true,json:async()=>({seq:7,text:'核对表头',followups:['抽查三行']})};
+			return {ok:true,json:async()=>({seq:7,text:'Check the header',followups:['Sample three rows']})};
 		},
 	});
 	definition.factory(()=>React).apply({
@@ -281,7 +281,7 @@ test('native suggestions follow the host placeholder election, including queue s
 		const matched=entry.select({sessionId:'s'});
 		const span=entry.fn({matched});
 		assert.equal(span.type,'span');
-		assert.deepEqual(span.children,['核对表头']);
+		assert.deepEqual(span.children,['Check the header']);
 		const node={textContent:matched,isConnected:true,closest:q=>q==='[data-composer-card]'?card:null};
 		span.props.ref(node);
 		return ()=>{node.isConnected=false;span.props.ref(null);};
@@ -317,7 +317,7 @@ test('native suggestions follow the host placeholder election, including queue s
 	mount();
 	render();
 	assert.equal(tab(),true);
-	assert.deepEqual(inserts,[['核对表头',3]]);
+	assert.deepEqual(inserts,[['Check the header',3]]);
 	render();
 	assert.equal(entry,undefined);
 	assert.equal(listeners.size,0);
@@ -356,11 +356,11 @@ test('a mounted composer reads the flushed turn, including a late report, and le
 	assert.match(requests[1].url,/trigger=open&phase=first&sync=1$/);
 	stream.onmessage({data:'7'});render();
 	assert.ok(requests[1].signal.aborted);
-	requests[1].reply({seq:3,text:'旧汇报'});
-	requests[2].reply({seq:6,text:'给我两行开馆时间。'});
+	requests[1].reply({seq:3,text:'Old report'});
+	requests[2].reply({seq:6,text:'Give me two lines of library hours.'});
 	await new Promise(resolve=>setImmediate(resolve));
-	assert.equal(render().children[0].children[0],'给我两行开馆时间。');
-	draft='我正在写';revision++;render();stream.onmessage({data:'9'});render();
+	assert.equal(render().children[0].children[0],'Give me two lines of library hours.');
+	draft='I am typing';revision++;render();stream.onmessage({data:'9'});render();
 	assert.equal(requests.length,3);
 	draft='';revision++;render();
 	requests[3].reply({text:null});
@@ -373,10 +373,10 @@ test('a mounted composer reads the flushed turn, including a late report, and le
 	assert.equal(pending.props['aria-busy'],true);
 	pending.props.onClick();render();
 	assert.ok(requests[4].signal.aborted);
-	requests[5].reply({seq:11,text:'刷新后的建议',followups:['对比两列','核对原始记录'],reasons:['确认差异','排除录入错误'],review:{phases:[{start:1,end:2,goal:'核对'}]}});
-	requests[4].reply({seq:10,text:'过期结果'});
+	requests[5].reply({seq:11,text:'Refreshed suggestion',followups:['Compare two columns','Check the original record'],reasons:['Confirm the difference','Rule out entry error'],review:{phases:[{start:1,end:2,goal:'Check'}]}});
+	requests[4].reply({seq:10,text:'Stale result'});
 	await new Promise(resolve=>setImmediate(resolve));
-	assert.equal(render().children[0].children[0],'刷新后的建议');
+	assert.equal(render().children[0].children[0],'Refreshed suggestion');
 	const tools=render().children[1].children;
 	assert.equal(tools[1].props['aria-label'],'followupAction · 2');
 	assert.equal(tools[2].props['aria-label'],'humanIntentReview');
@@ -385,10 +385,10 @@ test('a mounted composer reads the flushed turn, including a late report, and le
 	const panel=render().children.find(c=>c?.props?.role==='dialog');
 	assert.equal(panel.props.popover,'auto');
 	assert.equal(panel.children[2].children[0].children[0],'preferredAction');
-	assert.equal(panel.children[3].children[2].children[0],'排除录入错误');
+	assert.equal(panel.children[3].children[2].children[0],'Rule out entry error');
 	assert.deepEqual(inserted,[]);
 	panel.children[3].props.onClick();
-	assert.deepEqual(inserted,['核对原始记录']);
+	assert.deepEqual(inserted,['Check the original record']);
 });
 
 test('session header keeps the board shortcut scoped to the current session', async () => {
@@ -425,7 +425,7 @@ test('session header keeps the board shortcut scoped to the current session', as
 	assert.equal(render('old-session'), null);
 	assert.equal(render('ordinary-session'), null);
 	assert.equal(lookups[0].signal.aborted, true);
-	lookups[0].resolve({ projectId: 'prj_old', projectName: '旧项目' });
+	lookups[0].resolve({ projectId: 'prj_old', projectName: 'Old Project' });
 	lookups[1].resolve({ projectId: null });
 	await flush();
 	assert.equal(render('ordinary-session'), null);
@@ -433,7 +433,7 @@ test('session header keeps the board shortcut scoped to the current session', as
 
 	assert.equal(render('member/session', true), null);
 	assert.equal(lookups.at(-1).sessionId, 'member/session');
-	lookups.at(-1).resolve({ projectId: 'prj_other', projectName: '另一个项目' });
+	lookups.at(-1).resolve({ projectId: 'prj_other', projectName: 'Another Project' });
 	await flush();
 	const button = render('member/session', true);
 	assert.equal(button.type, 'button');
@@ -492,9 +492,9 @@ async function dispatchHarness({upload,post,setup,browser,onFrame,get,bootstrap,
 				}
 				commands.push({url,...command});
 				if (post) return post(command);
-				if (commands.length===1) return {ok:false,json:async()=>({error:{message:'请稍后重试'}})};
+				if (commands.length===1) return {ok:false,json:async()=>({error:{message:'Please try again later'}})};
 				data.stream.push({id:'request',kind:'human_message',seq:101,body:command.payload.body,author:{kind:'human'}});
-				data.tasks.push({id:'card',number:9,title:'比较报表',status:'pending',originRefs:['request']});
+				data.tasks.push({id:'card',number:9,title:'Compare reports',status:'pending',originRefs:['request']});
 				return ok({event:{id:'request',seq:101}});
 			}
 			return {ok:false,status:404,json:async()=>({})};
@@ -526,7 +526,7 @@ async function dispatchHarness({upload,post,setup,browser,onFrame,get,bootstrap,
 	return {data,commands,uploads,render,find,panel,editor,update,send,open,select,tick,idle,MAX_ATTACHMENTS,MAX_FILE_BYTES};
 }
 
-test('主对话和任务讨论把现有消息正文交给同一个宿主 Markdown 组件', async () => {
+test('the main conversation and task discussion pass existing message bodies to the same host Markdown component', async () => {
 	const frames = {};
 	let reads = 0;
 	const {data,render,find,tick} = await dispatchHarness({
@@ -543,8 +543,8 @@ test('主对话和任务讨论把现有消息正文交给同一个宿主 Markdow
 		assert.equal(find(row,'at-message-body-plain'),undefined);
 		const message = find(row,'dsh-markdown');
 		assert.equal(message?.props.variant,'compact');
-		assert.equal(message?.props.labels.code.copyLabel,'复制');
-		assert.equal(message?.props.labels.footnotes,'脚注');
+		assert.equal(message?.props.labels.code.copyLabel,'Copy');
+		assert.equal(message?.props.labels.footnotes,'Footnotes');
 		return message.props.text;
 	});
 	const oldStream = data.stream.map(entry=>entry.body);
@@ -553,7 +553,7 @@ test('主对话和任务讨论把现有消息正文交给同一个宿主 Markdow
 	find(main(),'at-card').props.onClick({});
 	assert.deepEqual(bodies(thread(),'at-tmt'),oldThread);
 
-	const update = '**验收通过**\n\n- 复核 `recognizeStream`';
+	const update = '**Acceptance passed**\n\n- Recheck `recognizeStream`';
 	data.stream.push({...data.stream[0],id:'s4',seq:4,body:update,taskIds:[]});
 	data.threads.t1.entries.push({...data.threads.t1.entries[0],seq:3,body:update});
 	data.threads.t1.headSeq = 3;
@@ -566,7 +566,7 @@ test('主对话和任务讨论把现有消息正文交给同一个宿主 Markdow
 	assert.deepEqual(bodies(thread(),'at-tmt'),[...oldThread,update]);
 });
 
-test('宿主没有 Markdown 组件时仍可读取已有正文', async () => {
+test('existing bodies remain readable when the host has no Markdown component', async () => {
 	const {data,render,find} = await dispatchHarness({markdown:false});
 	const panel = find(render(),'at-panel-main');
 	const body = find(panel,'at-message-body-plain');
@@ -574,9 +574,9 @@ test('宿主没有 Markdown 组件时仍可读取已有正文', async () => {
 	assert.equal(find(panel,'dsh-markdown'),undefined);
 });
 
-test('成员对话只读打开、向前翻页，按当前成员的回合事件刷新并保留早期记录',async()=>{
+test('member chat opens read-only, pages backwards, refreshes on the current member turn events, and keeps earlier records',async()=>{
 	const frames={},reads=[];
-	let latest=[{seq:48,role:'user',text:'我提交的原文'},{seq:50,role:'assistant',text:'**当前答复**'}];
+	let latest=[{seq:48,role:'user',text:'Original text I submitted'},{seq:50,role:'assistant',text:'**Current reply**'}];
 	const {render,find,commands,tick}=await dispatchHarness({
 		browser:{EventSource:class {addEventListener(key,fn){frames[key]=fn;} close(){}}},
 		setup(data){data.agents[0].sessionId='session-a1';},
@@ -584,7 +584,7 @@ test('成员对话只读打开、向前翻页，按当前成员的回合事件�
 			reads.push(url);
 			const older=url.includes('?before=');
 			return {ok:true,json:async()=>({projectId:'prj_t',memberId:'a1',sessionId:'session-a1',
-				messages:older?[{seq:8,role:'assistant',text:'上一次的交付'}]:latest,nextBefore:older?null:'session-a1:46'})};
+				messages:older?[{seq:8,role:'assistant',text:'Previous delivery'}]:latest,nextBefore:older?null:'session-a1:46'})};
 		},
 	});
 	const chat=()=>find(render(),'at-memberchat');
@@ -592,30 +592,30 @@ test('成员对话只读打开、向前翻页，按当前成员的回合事件�
 	find(render(),'at-agentmain').props.onClick({});
 	chat();await tick();
 	assert.deepEqual(reads,['/ai-team/api/projects/prj_t/members/a1/history']);
-	assert.deepEqual(messages(),['我提交的原文','**当前答复**']);
+	assert.deepEqual(messages(),['Original text I submitted','**Current reply**']);
 	assert.equal(find(chat(),'at-attachbtn'),undefined);
 	find(chat(),'at-chatolder').props.onClick();await tick();
 	assert.ok(reads[1].endsWith('?before=session-a1%3A46'));
-	assert.deepEqual(messages(),['上一次的交付','我提交的原文','**当前答复**']);
+	assert.deepEqual(messages(),['Previous delivery','Original text I submitted','**Current reply**']);
 	frames['member-history']({data:JSON.stringify({memberId:'a2'})});await tick();
 	assert.equal(reads.length,2);
-	latest=[...latest,{seq:53,role:'assistant',text:'下一条答复'}];
+	latest=[...latest,{seq:53,role:'assistant',text:'Next reply'}];
 	frames['member-history']({data:JSON.stringify({memberId:'a1'})});await tick();
-	assert.deepEqual(messages(),['上一次的交付','我提交的原文','**当前答复**','下一条答复']);
+	assert.deepEqual(messages(),['Previous delivery','Original text I submitted','**Current reply**','Next reply']);
 	assert.deepEqual(commands,[]);
 });
 
-test('新成员对话只发给所选成员，失败保留正文，同一条重试复用标识，双击只投一次',async()=>{
+test('new member chat is sent only to the selected member, a failure keeps the body, retries of the same message reuse the id, and a double click sends once',async()=>{
 	let accepted=false;
 	const {render,find,commands,tick,update}=await dispatchHarness({
 		history:()=>({ok:true,json:async()=>({projectId:'prj_t',memberId:'a1',sessionId:null,messages:[]})}),
-		post:async()=>accepted ? {ok:true,json:async()=>({event:{seq:3}})} : {ok:false,json:async()=>({error:{message:'离线'}})},
+		post:async()=>accepted ? {ok:true,json:async()=>({event:{seq:3}})} : {ok:false,json:async()=>({error:{message:'Offline'}})},
 	});
 	find(render(),'at-agentmain').props.onClick({});
 	const control=k=>find(find(render(),'at-memberchat'),k).props;
-	const body='请先回答我。'+'细节'.repeat(900);
+	const body='Please answer me first.'+'details'.repeat(900);
 	control('textarea');await tick();
-	update(control('textarea'),'长'.repeat(16001));
+	update(control('textarea'),'x'.repeat(16001));
 	assert.equal(control('at-send').disabled,true);
 	update(control('textarea'),body);
 	const send=control('at-send').onClick;
@@ -634,31 +634,31 @@ test('新成员对话只发给所选成员，失败保留正文，同一条重�
 	assert.notEqual(commands[2].correlationId,commands[1].correlationId);
 });
 
-test('项目切换时同编号成员不能打开旧资料或对话，旧回调和迟到的备忘不能影响新成员',async()=>{
+test('a member with the same number cannot open stale data or chat after a project switch, and old callbacks or late notes cannot affect the new member',async()=>{
 	let resume, finishNote;
 	const {render,find,commands,tick,update,data}=await dispatchHarness({
 		bootstrap(url,state) {
 			const next=structuredClone(state);
 			const switching=next.project.id==='prj_other';
-			if(switching)next.agents[0].name='云帆';
+			if(switching)next.agents[0].name='Yunfan';
 			const response={ok:true,json:async()=>next};
 			if(switching && !resume)return new Promise(resolve=>{resume=()=>resolve(response);});
 			return response;
 		},
 		post:cmd=>cmd.type==='member.note' ? new Promise(resolve=>{
-			finishNote=()=>resolve({ok:true,json:async()=>({member:{id:'a1',name:'青岚',notes:['旧项目备忘']}})});
+			finishNote=()=>resolve({ok:true,json:async()=>({member:{id:'a1',name:'Qinglan',notes:['Old project note']}})});
 		}) : {ok:true,json:async()=>({})},
 	});
 	const current=key=>find(render(),key);
 	const profile=()=>current('at-profile-editor');
 	const click=key=>current(key).props.onClick({});
 	click('at-agentmain');
-	update(find(current('at-memberchat'),'textarea').props,'旧项目草稿');
+	update(find(current('at-memberchat'),'textarea').props,'Old project draft');
 	const send=find(current('at-memberchat'),'at-send').props.onClick;
 	click('at-memberback');
 	click('at-agentmore');
 	const save=profile().props.onSubmit;
-	update(find(find(profile(),'at-inlineadd'),'input').props,'旧项目备忘');
+	update(find(find(profile(),'at-inlineadd'),'input').props,'Old project note');
 	find(find(profile(),'at-inlineadd'),'button').props.onClick();
 	find(find(profile(),'at-modalactions'),'button').props.onClick();
 	const switching=current('ProjectRow').props.onSelect(data.projects[1]);
@@ -674,10 +674,10 @@ test('项目切换时同编号成员不能打开旧资料或对话，旧回调�
 	await switching;
 	await tick();
 	click('at-agentmore');
-	assert.equal(find(profile(),'input').props.value,'云帆');
+	assert.equal(find(profile(),'input').props.value,'Yunfan');
 	finishNote();
 	await tick();
-	assert.match(find(profile(),'at-modaltitle').children.flat().join(''),/云帆/);
+	assert.match(find(profile(),'at-modaltitle').children.flat().join(''),/Yunfan/);
 	assert.equal(find(profile(),'at-notesbox'),undefined);
 	send();
 	save({preventDefault(){}});
@@ -686,16 +686,16 @@ test('项目切换时同编号成员不能打开旧资料或对话，旧回调�
 	profile().props.onSubmit({preventDefault(){}});
 	await tick();
 	assert.equal(commands[1].url,'/ai-team/api/projects/prj_other/commands');
-	assert.equal(commands[1].payload.name,'云帆');
+	assert.equal(commands[1].payload.name,'Yunfan');
 });
 
-test('新建项目选团队后仍能直接交办，重试分别复用创建和交办凭据，刷新失败只重新读取',async()=>{
-	const next={id:'prj_next',name:'登录验收',workspacePath:'E:/demo'},events=[];
+test('after choosing a team for a new project it can still be assigned directly, retries reuse the create and assign credentials, and a refresh failure only rereads',async()=>{
+	const next={id:'prj_next',name:'Login acceptance',workspacePath:'E:/demo'},events=[];
 	const ok=body=>({ok:true,json:async()=>body});
 	let created=0,posted=0,reads=0,staleReads=0;
 	const {render,find,commands,update,tick,idle,open,editor,send,panel}=await dispatchHarness({
 		setup(data){data.defaultWorkspace=next.workspacePath;},
-		teams:[{id:'default',name:'默认团队',members:[]},{id:'test',name:'验收团队',members:[]}],
+		teams:[{id:'default',name:'Default Team',members:[]},{id:'test',name:'Acceptance Team',members:[]}],
 		browser:{EventSource:class {
 			constructor(){events.push(this);}
 			addEventListener(type,fn){this[type]=fn;}
@@ -721,21 +721,21 @@ test('新建项目选团队后仍能直接交办，重试分别复用创建和�
 	const submit=()=>form().props.onSubmit({preventDefault:idle});
 	find(render(),'ProjectList').props.onNewProject();
 	await tick();
-	update(find(form(),'textarea').props,'登录验收。覆盖历史账号。');
+	update(find(form(),'textarea').props,'Login acceptance! Cover legacy accounts.');
 	find(form(),'at-project-summary').children[1].props.onClick();
 	update(find(form(),'select').props,'test');
-	assert.match(JSON.stringify(form()),/返回交办/);
-	assert.match(JSON.stringify(form()),/创建并交办/);
+	assert.match(JSON.stringify(form()),/Back to assignment/);
+	assert.match(JSON.stringify(form()),/Create and assign/);
 	await Promise.all([submit(),submit()]);
 	assert.equal(commands.length,1);
-	assert.match(JSON.stringify(form()),/未能确认项目是否已创建/);
+	assert.match(JSON.stringify(form()),/Project creation could not be confirmed/);
 	await submit();
 	assert.equal(commands.length,3);
 	assert.ok(commands[0].correlationId);
 	assert.equal(commands[0].correlationId,commands[1].correlationId);
-	assert.deepEqual(commands[0].payload,{name:next.name,goal:'登录验收。覆盖历史账号。',workspacePath:next.workspacePath,team:'test'});
+	assert.deepEqual(commands[0].payload,{name:next.name,goal:'Login acceptance! Cover legacy accounts.',workspacePath:next.workspacePath,team:'test'});
 	assert.match(commands[2].url,/prj_next\/commands$/);
-	assert.match(JSON.stringify(form()),/重新读取项目/);
+	assert.match(JSON.stringify(form()),/Reload project/);
 	assert.equal(find(form(),'textarea'),undefined);
 	await submit();
 	assert.equal(form(),undefined);
@@ -743,17 +743,17 @@ test('新建项目选团队后仍能直接交办，重试分别复用创建和�
 	assert.equal(staleReads,0,'previous project SSE must not take over the new load');
 	assert.equal(find(render(),'ProjectHeader').props.project.id,next.id);
 	open();
-	assert.equal(editor().value,'登录验收。覆盖历史账号。');
+	assert.equal(editor().value,'Login acceptance! Cover legacy accounts.');
 	send().onClick();await tick();
 	assert.equal(commands[3].correlationId,commands[2].correlationId);
 	assert.deepEqual(commands[3].payload,commands[2].payload);
 	assert.ok(find(panel(),'at-quick-receipt'));
 });
 
-test('默认团队迟到时仍以原请求补取创建回执，成功交办的来源可从派任务查看',async()=>{
+test('a late default team still refetches the creation receipt for the original request, and a successful assignment source is visible from Assign task',async()=>{
 	let resolveTeams,attempt=0;
 	const teams=new Promise(resolve=>{resolveTeams=resolve;});
-	const next={id:'prj_a',name:'整理材料',workspacePath:'E:/demo'};
+	const next={id:'prj_a',name:'Organize materials',workspacePath:'E:/demo'};
 	const {render,find,commands,update,tick,idle,open,panel}=await dispatchHarness({
 		teams,
 		setup(data){data.defaultWorkspace=next.workspacePath;},
@@ -770,22 +770,22 @@ test('默认团队迟到时仍以原请求补取创建回执，成功交办的�
 	const form=()=>find(render(),'at-new-project');
 	update(find(form(),'textarea').props,next.name);
 	await form().props.onSubmit({preventDefault:idle});
-	resolveTeams([{id:'default',name:'默认团队',members:[]}]);await tick();
+	resolveTeams([{id:'default',name:'Default Team',members:[]}]);await tick();
 	await form().props.onSubmit({preventDefault:idle});
 	assert.equal(commands[0].correlationId,commands[1].correlationId);
 	assert.equal(commands[2].type,'stream.post');
 	open();
-	assert.match(JSON.stringify(find(panel(),'at-quick-receipt')),/整理材料/);
+	assert.match(JSON.stringify(find(panel(),'at-quick-receipt')),/Organize materials/);
 });
 
-test('仅创建项目不发送任务，切换后跨项目历史只高亮目标项目的反馈',async()=>{
-	const next={id:'prj_only',name:'单独建项',workspacePath:'E:/demo'};
+test('creating only a project sends no task, and after switching, cross-project history highlights only feedback from the target project',async()=>{
+	const next={id:'prj_only',name:'Create project only',workspacePath:'E:/demo'};
 	const {render,find,commands,update,tick}=await dispatchHarness({
 		setup(data){data.defaultWorkspace=next.workspacePath;data.inbox=[{...data.inbox[1],projectId:'prj_other'}];},
 		post:()=>({ok:true,json:async()=>({project:next})}),
 		bootstrap(url,data){
 			const project=url.endsWith('project=prj_only') ? next : data.project;
-			const stream=[{...data.stream[0],id:'reply-'+project.id,body:'反馈来自 '+project.id}];
+			const stream=[{...data.stream[0],id:'reply-'+project.id,body:'Feedback from '+project.id}];
 			return {ok:true,json:async()=>({...data,project,stream,projects:[...data.projects,next]})};
 		}
 	});
@@ -798,13 +798,13 @@ test('仅创建项目不发送任务，切换后跨项目历史只高亮目标�
 	assert.equal(find(render(),'ProjectHeader').props.project.id,next.id);
 	byClass(render(),'at-navrow').find(node=>node.props['data-nav']==='inbox').props.onClick();
 	find(find(render(),'at-inboxnav'),'at-slices').children.flat().find(node=>node.props['data-inbox']==='history').props.onClick();
-	byClass(render(),'at-btn').find(node=>node.children.includes('看项目进展')).props.onClick();
+	byClass(render(),'at-btn').find(node=>node.children.includes('See project progress')).props.onClick();
 	await tick();
 	assert.equal(find(render(),'ProjectHeader').props.project.id,'prj_other');
-	assert.match(JSON.stringify(find(render(),'at-msg-highlight')),/反馈来自 prj_other/);
+	assert.match(JSON.stringify(find(render(),'at-msg-highlight')),/Feedback from prj_other/);
 });
 
-test('切换项目后 G I 快捷键从当前项目读取收件箱风险',async()=>{
+test('after switching projects, the G I shortcut reads inbox risks from the current project',async()=>{
 	const requests=[];
 	let keydown;
 	const {select, data, render, idle} = await dispatchHarness({
@@ -816,13 +816,13 @@ test('切换项目后 G I 快捷键从当前项目读取收件箱风险',async()
 	assert.equal(requests.at(-1),'/ai-team/api/risks?project=prj_other');
 });
 
-test('快速查找只读已加载内容，筛选项目、键盘导航、输入法和回车均不误发任务',async()=>{
+test('quick find reads only loaded content, filters projects, and handles keyboard navigation, IME input and Enter without sending tasks',async()=>{
 	const {data,render,find,commands,update,tick,idle,panel,editor}=await dispatchHarness({
 		setup(data){
 			data.quadrants.q3.count=2;
-			data.tasks.unshift({...data.tasks[0],id:'t20',number:20,title:'登录验证码'});
+			data.tasks.unshift({...data.tasks[0],id:'t20',number:20,title:'Login verification code'});
 			data.tasks.push({...data.tasks[0],id:'hidden',number:99,tombstone:true});
-			data.agents.push({id:'old',name:'离任人员',status:'retired'});
+			data.agents.push({id:'old',name:'Departed member',status:'retired'});
 		},
 	});
 	const dialog=()=>find(render(),'at-find-dialog');
@@ -834,7 +834,7 @@ test('快速查找只读已加载内容，筛选项目、键盘导航、输入�
 	const key=(key,options={})=>input().onKeyDown({key,preventDefault:idle,stopPropagation:idle,...options});
 	const open=()=>{
 		find(render(),'at-find-open').props.onClick();
-		// 测试模拟器按函数保留所有 hook，显式恢复真实面板每次挂载的默认查询。
+		// The test simulator keeps all hooks per function; explicitly restore the default query of the real panel on each mount.
 		scope('all');
 		type('');
 	};
@@ -843,16 +843,16 @@ test('快速查找只读已加载内容，筛选项目、键盘导航、输入�
 		'project:prj_t','member:a1','task:t2'].every(id=>ids().includes(id)));
 	assert.equal(ids().some(id=>['member:old','task:hidden','project:archived'].includes(id)),false);
 	scope('project');
-	type('  另一个 ');
+	type('  Another ');
 	assert.deepEqual(ids(),['project:prj_other']);
 	key('Escape');
 	assert.equal(dialog(),undefined);
 	assert.equal(data.project.id,'prj_t');
 	open();
-	type('不存在的关键词');
+	type('nonexistent keyword');
 	key('Enter');
 	assert.ok(dialog());
-	type('登录');
+	type('Login');
 	assert.equal(rows().length,2);
 	key('ArrowDown');
 	assert.equal(input()['aria-activedescendant'],rows()[1].props.id);
@@ -868,23 +868,23 @@ test('快速查找只读已加载内容，筛选项目、键盘导航、输入�
 	assert.equal(find(render(),'TaskDetail').props.task.id,'t2');
 	await tick();
 	open();
-	type('青岚');
+	type('Qinglan');
 	key('Enter');
 	assert.equal(find(render(),'MemberView').props.agent.id,'a1');
 	open();
-	type('总览');
+	type('Overview');
 	key('Enter');
 	assert.ok(find(render(),'Situation'));
-	assert.equal(find(render(),'at-qmeta').children[0].children[0],'待你处理 1 件 · 2 项等待前置任务');
+	assert.equal(find(render(),'at-qmeta').children[0].children[0],'Needs you · 1 · Waiting on dependencies · 2');
 	open();
-	type('派任务');
+	type('Assign task');
 	key('Enter');
 	assert.ok(panel());
 	assert.equal(editor().value,'');
 	assert.equal(commands.length,0);
 });
 
-test('快速查找沿用团队、收件箱与项目导航，切换项目时隔离尚未更新的任务和成员',async()=>{
+test('quick find reuses team, inbox and project navigation, and isolates stale tasks and members when switching projects',async()=>{
 	const {data,render,find,commands,tick}=await dispatchHarness();
 	const trigger=()=>find(render(),'at-find-open').props.onClick();
 	const rows=()=>find(render(),'at-find-results').children.flat();
@@ -964,13 +964,13 @@ test('concurrency writes a validated value back through DSH with the revision fr
 	revision++;
 	await submit();
 	assert.deepEqual(writes,[['maxConcurrentAgents',4,13]]);
-	assert.match(JSON.stringify(form().children),/未保存/);
+	assert.match(JSON.stringify(form().children),/Could not save/);
 });
 
-test('同卡返工重提立即失效旧版验收勾选，同版推送保留确认与回复草稿',async()=>{
+test('a rework resubmission on the same card immediately invalidates old acceptance checks; a same-revision push keeps confirmations and reply drafts',async()=>{
 	let refresh;
 	const {data,render,find,commands,tick}=await dispatchHarness({
-		setup:data=>Object.assign(data.tasks[1],{qaChecklist:['核对行数'],submission:{summary:'初版'}}),
+		setup:data=>Object.assign(data.tasks[1],{qaChecklist:['Check row count'],submission:{summary:'First version'}}),
 		bootstrap:(url,data)=>({ok:true,json:async()=>structuredClone(data)}),
 		browser:{EventSource:class {
 			addEventListener(type,fn){ if(type==='change') refresh=()=>fn({data:'{}'}); }
@@ -992,79 +992,79 @@ test('同卡返工重提立即失效旧版验收勾选，同版推送保留确�
 		assert.equal(review.props.checked,marked);
 		assert.equal(review.props.checks[0].passed,marked);
 		assert.equal(find(review,'at-btn-primary').props.disabled,!marked);
-		assert.equal(find(tree,'ThreadPanel').props.reply,'保留我的备注');
+		assert.equal(find(tree,'ThreadPanel').props.reply,'Keep my note');
 	};
-	thread().onReplyChange('保留我的备注');
+	thread().onReplyChange('Keep my note');
 	mark();
 	verify(await push({replies:5}),true);
 	assert.equal(find(await push({revision:6,status:'in_progress',submission:null}),'AcceptancePanel'),undefined);
-	verify(await push({revision:7,status:'pending_acceptance',submission:{summary:'修订版'}}),false);
+	verify(await push({revision:7,status:'pending_acceptance',submission:{summary:'Revised version'}}),false);
 	mark();
-	// 多次更新可能被合为一帧，工作台看不到中间的返工状态。
-	verify(await push({revision:9,submission:{summary:'再次修订'}}),false);
+	// Multiple updates may be merged into one frame, so the workbench cannot see the intermediate rework state.
+	verify(await push({revision:9,submission:{summary:'Revised again'}}),false);
 	mark();
 	await thread().onAccept();
 	assert.deepEqual(commands.map(c=>[c.type,c.payload.expectedRevision,c.payload.confirmed,c.payload.checks]),
-		[['task.accept',9,true,[{item:'核对行数',passed:true}]]]);
+		[['task.accept',9,true,[{item:'Check row count',passed:true}]]]);
 });
 
-test('当前验收人、排队和复验历史各自钻取，验收人进入项目参与者和在手统计',async()=>{
+test('the current reviewer, the queue and re-review history each drill down, and the reviewer enters project participants and in-hand counts',async()=>{
 	const {render,find,data}=await dispatchHarness({setup(data){
 		data.concurrency={running:2,limit:2,available:0,queue:[]};
-		data.agents.push({id:'qa',name:'初雪',status:'idle',qa:true,avatar:{gender:'female'}});
-		Object.assign(data.tasks[1],{needsHumanQa:false,reviewTargetId:'qa',reviewTargetName:'初雪',reviewRound:1,reviewerId:'a1'});
-		data.tasks.push({id:'t6',number:6,status:'pending_acceptance',title:'导出',reviewQueued:true,qaRequired:true,reviewerId:'a1'});
+		data.agents.push({id:'qa',name:'Chuxue',status:'idle',qa:true,avatar:{gender:'female'}});
+		Object.assign(data.tasks[1],{needsHumanQa:false,reviewTargetId:'qa',reviewTargetName:'Chuxue',reviewRound:1,reviewerId:'a1'});
+		data.tasks.push({id:'t6',number:6,status:'pending_acceptance',title:'Export',reviewQueued:true,qaRequired:true,reviewerId:'a1'});
 	}});
 	const current=key=>find(render(),key);
-	assert.match(JSON.stringify(current('at-member-shortcuts')),/初雪/);
+	assert.match(JSON.stringify(current('at-member-shortcuts')),/Chuxue/);
 	current('at-tab-center').props.onClick();
 	const reviewer=current('at-review-member');
 	assert.equal(find(reviewer,'Avatar').props.avatar.gender,'female');
-	assert.equal(current('at-review-wait').children[0],'等待验收人');
-	assert.equal(current('at-concurrency-wait').children[0],'等待验收人 1');
-	assert.equal(current('at-concurrency-queue').children[0],'排队 0');
+	assert.equal(current('at-review-wait').children[0],'Waiting for a reviewer');
+	assert.equal(current('at-concurrency-wait').children[0],'Waiting for a reviewer 1');
+	assert.equal(current('at-concurrency-queue').children[0],'Queued 0');
 	reviewer.props.onClick({});
 	assert.equal(current('MemberView').props.agent.id,'qa');
-	assert.equal(current('at-membertaskmeta').children[0],'验收人');
+	assert.equal(current('at-membertaskmeta').children[0],'Reviewer');
 	current('at-memberviewhead').children[0].props.onClick();
 	current('at-members-all').props.onClick();
-	const qa=byClass(current('at-roster'),'at-agent').find(row=>find(row,'at-agentname').children[0]==='初雪');
-	assert.match(JSON.stringify(find(qa,'at-agent-work')),/在手 1 项/);
+	const qa=byClass(current('at-roster'),'at-agent').find(row=>find(row,'at-agentname').children[0]==='Chuxue');
+	assert.match(JSON.stringify(find(qa,'at-agent-work')),/1 open/);
 	current('at-workspace-back').props.onClick();
 	current('at-concurrency').props.onClick();
 	const summary=current('at-review-load').props;
 	assert.deepEqual([summary['data-reviewers'],summary['data-assigned'],summary['data-waiting']],[1,1,1]);
 	byClass(current('at-review-load'),'at-tasklink').find(n=>n.props['data-review']==='reviewAssigned').props.onClick();
 	assert.equal(current('at-concurrency-dialog'),undefined);
-	assert.equal(current('at-rowtitle').children[0],'#2 数据迁移脚本');
-	assert.equal(current('at-review-history').children[0],'返工后待复验');
+	assert.equal(current('at-rowtitle').children[0],'#2 Data migration script');
+	assert.equal(current('at-review-history').children[0],'Awaiting re-review');
 	assert.equal(current('at-review-wait'),undefined);
-	Object.assign(data.tasks.at(-1),{reviewQueued:false,reviewTargetId:'qa',reviewTargetName:'初雪'});
-	assert.equal(byClass(render(),'at-review-member').filter(node=>node.type==='button').length,2,'排队的卡分配后自动进入当前筛选');
+	Object.assign(data.tasks.at(-1),{reviewQueued:false,reviewTargetId:'qa',reviewTargetName:'Chuxue'});
+	assert.equal(byClass(render(),'at-review-member').filter(node=>node.type==='button').length,2,'a queued card enters the current filter automatically once assigned');
 	current('at-review-history').props.onClick({});
 	assert.ok(current('TaskDetail'));
 });
 
-test('蓝图按当前分流展示验收人，排队时不会指向第一位 QA',async()=>{
+test('the blueprint shows the reviewer for the current bucket and does not point to the first QA while queued',async()=>{
 	const {render,find,data}=await dispatchHarness({setup(data){
 		data.blueprint={stage:'working',taskId:'t2',manualMinutes:null};
 		data.agents[1].qa=true;
-		data.agents.push({id:'qa',name:'初雪',status:'idle',qa:true});
-		Object.assign(data.tasks[1],{needsHumanQa:false,blueprintRun:true,reviewTargetId:'qa',reviewTargetName:'初雪'});
+		data.agents.push({id:'qa',name:'Chuxue',status:'idle',qa:true});
+		Object.assign(data.tasks[1],{needsHumanQa:false,blueprintRun:true,reviewTargetId:'qa',reviewTargetName:'Chuxue'});
 	}});
 	const next=()=>find(render(),'at-blueprint-process-next').children[0];
-	assert.match(next(),/初雪/);
+	assert.match(next(),/Chuxue/);
 	Object.assign(data.tasks[1],{reviewTargetId:null,reviewQueued:true});
-	assert.equal(next(),'等待验收人');
+	assert.equal(next(),'Waiting for a reviewer');
 });
 
-test('仅手动为排队的强制 QA 增员，重复点击、回执丢失与切换项目都不会多建或串单',async()=>{
+test('staffing is added manually only for a queued mandatory QA; repeated clicks, a lost receipt and a project switch never add extra members or cross-project cards',async()=>{
 	let complete;
 	const {render,find,data,commands,select}=await dispatchHarness({
 		setup(data){
 			data.concurrency={running:1,limit:1,available:0,queue:[]};
-			data.agents.push({id:'mem_extra_qa_1',name:'曾用名',status:'retired'},
-				{id:'qa',name:'qa-2',status:'running',qa:true,config:{secret:'不能复制'},sessionId:'other'});
+			data.agents.push({id:'mem_extra_qa_1',name:'Former name',status:'retired'},
+				{id:'qa',name:'qa-2',status:'running',qa:true,config:{secret:'Must not be copied'},sessionId:'other'});
 			data.tasks[1].reviewQueued=true;
 		},
 		post:()=>new Promise(resolve=>{complete=resolve;}),
@@ -1072,38 +1072,38 @@ test('仅手动为排队的强制 QA 增员，重复点击、回执丢失与切�
 	const current=key=>find(render(),key);
 	const task=data.tasks[1];
 	current('at-concurrency').props.onClick();
-	assert.equal(current('at-add-qa'),undefined,'人工验收不扩编');
+	assert.equal(current('at-add-qa'),undefined,'manual acceptance does not add staff');
 	Object.assign(task,{needsHumanQa:false,blueprintRun:true});
-	assert.equal(current('at-add-qa'),undefined,'试点卡不扩编');
+	assert.equal(current('at-add-qa'),undefined,'pilot cards do not add staff');
 	Object.assign(task,{blueprintRun:false,qaRequired:false});
-	assert.equal(current('at-add-qa'),undefined,'普通验收不扩编');
+	assert.equal(current('at-add-qa'),undefined,'ordinary acceptance does not add staff');
 	task.qaRequired=true;
 	const hint=current('at-review-hint').children[0];
-	assert.match(hint,/QA-3.*永久.*默认模型.*独立会话.*并发上限/);
+	assert.match(hint,/QA-3.*permanently.*default model.*separate session.*same concurrency limit/);
 	assert.equal(commands.length,0);
 	const click=current('at-add-qa').props.onClick;
 	const pending=click();
 	await click();
 	assert.equal(current('at-add-qa').props.disabled,true);
 	assert.equal(commands.length,1);
-	assert.deepEqual(commands[0].payload,{id:'mem_extra_qa_3',name:'QA-3',kind:'agent',role:'独立验收',duty:'qa'});
+	assert.deepEqual(commands[0].payload,{id:'mem_extra_qa_3',name:'QA-3',kind:'agent',role:'Independent review',duty:'qa'});
 	assert.equal(commands[0].type,'member.add');
 	complete({ok:true,json:async()=>null});
 	await pending;
-	assert.match(JSON.stringify(current('at-review-load')),/请核对后重试/);
+	assert.match(JSON.stringify(current('at-review-load')),/Check the latest status before retrying/);
 	const retry=current('at-add-qa').props.onClick;
 	const result=retry();
 	assert.deepEqual(commands[1],commands[0]);
 	complete({ok:true,json:async()=>({member:commands[1].payload})});
 	await result;
 	assert.equal(current('at-add-qa'),undefined);
-	assert.match(JSON.stringify(current('at-review-load')),/QA-3 已加入/);
+	assert.match(JSON.stringify(current('at-review-load')),/QA-3 joined the project/);
 	await select(data.projects[1]);
 	await retry();
-	assert.equal(commands.length,2,'切项目后不得继续操作旧项目');
+	assert.equal(commands.length,2,'no actions on the old project after switching');
 });
 
-test('补 QA 回执丢失但最新名册已包含目标成员时，不在同一次操作里追加第二名',async()=>{
+test('when a QA top-up receipt is lost but the latest roster already has the target member, a second member is not added in the same operation',async()=>{
 	const {render,find,data,commands}=await dispatchHarness({
 		setup(data){
 			data.concurrency={running:1,limit:1,available:0,queue:[]};
@@ -1118,7 +1118,7 @@ test('补 QA 回执丢失但最新名册已包含目标成员时，不在同一�
 	current('at-concurrency').props.onClick();
 	await current('at-add-qa').props.onClick();
 	assert.equal(current('at-add-qa'),undefined);
-	assert.match(JSON.stringify(current('at-review-load')),/QA-1 已加入/);
+	assert.match(JSON.stringify(current('at-review-load')),/QA-1 joined the project/);
 	assert.equal(commands.length,1);
 });
 
@@ -1134,10 +1134,10 @@ test('concurrency preserves zero, distinguishes unknown host limits and ignores 
 		}},
 	});
 	const button=()=>find(render(),'at-concurrency')?.props;
-	assert.match(button().title,/并发 0\/0 · 可用 0 · 排队 0 · 宿主上限 0 · 插件设置 跟随宿主 · 生效上限 0 · 按当前项目的子智能体统计，包含主理人和验收人 · 已暂停/);
+	assert.match(button().title,/Concurrency and queue · Running 0\/0 · Free 0 · Queued 0 · Host limit 0 · Plugin setting Follow host · Effective limit 0 · Includes all active child agents in this project, including leads and reviewers · Paused/);
 	button().onClick();
 	const dialog=()=>find(render(),'at-concurrency-dialog');
-	assert.match(JSON.stringify(dialog().children),/暂无排队成员/);
+	assert.match(JSON.stringify(dialog().children),/No members queued/);
 	const first=streams.at(-1);
 	first.change({});
 	first.concurrency({...initial,limit:3,running:3,configuredLimit:3,hostLimit:7,paused:false,queue:[
@@ -1147,13 +1147,13 @@ test('concurrency preserves zero, distinguishes unknown host limits and ignores 
 	await tick();
 	assert.deepEqual(['running','limit','available','queued'].map(key=>button()['data-'+key]),[3,3,0,2],
 		'an earlier bootstrap response cannot undo a newer live frame');
-	assert.match(button().title,/宿主上限 7 · 插件设置 3 · 生效上限 3/);
+	assert.match(button().title,/Host limit 7 · Plugin setting 3 · Effective limit 3/);
 	const rows=byClass(dialog(),'at-concurrency-row');
 	assert.deepEqual(rows.map(row=>row.props['data-member']),['a1','a2']);
 	assert.equal(byClass(rows,'at-avatar').length,2);
 	assert.equal(byClass(rows,'at-concurrency-task').length,2);
-	assert.match(JSON.stringify(rows[1]),/等待旧会话释放 · 等待投递/);
-	assert.match(JSON.stringify(rows[1]),/墨渊/);
+	assert.match(JSON.stringify(rows[1]),/Waiting for the previous session to end · Waiting for delivery/);
+	assert.match(JSON.stringify(rows[1]),/Moyuan/);
 	find(rows[1],'at-concurrency-member').props.onClick();
 	assert.ok(find(render(),'at-memberview'));
 	assert.equal(dialog(),undefined);
@@ -1167,7 +1167,7 @@ test('concurrency preserves zero, distinguishes unknown host limits and ignores 
 	await select(data.projects[1]);
 	first.concurrency(initial);
 	assert.equal(dialog(),undefined);
-	assert.match(button().title,/并发 0\/未知 · 可用 未知 · 排队 0 · 宿主上限 未知/);
+	assert.match(button().title,/Concurrency and queue · Running 0\/Unknown · Free Unknown · Queued 0 · Host limit Unknown/);
 	assert.equal(button()['data-available'],'unknown');
 	assert.equal(button()['data-limit'],'unknown');
 	streams.at(-1).concurrency({running:0});
@@ -1179,7 +1179,7 @@ test('concurrency preserves zero, distinguishes unknown host limits and ignores 
 
 test('live activity stays visible above backlogs and counts only unfinished member work',async()=>{
 	const {render,find}=await dispatchHarness({setup(data){
-		for (let n=6;n<=12;n++) data.tasks.push({id:'t'+n,number:n,title:'排队'+n,status:'pending',blockedBy:[],updatedAt:n});
+		for (let n=6;n<=12;n++) data.tasks.push({id:'t'+n,number:n,title:'Queued '+n,status:'pending',blockedBy:[],updatedAt:n});
 		data.tasks.push({...data.tasks[2],id:'other',status:'cancelled'});
 	}});
 	const rows=byClass(render(),'at-teampulseno').map(no=>no.children[0]);
@@ -1187,7 +1187,7 @@ test('live activity stays visible above backlogs and counts only unfinished memb
 	find(render(),'at-members-all').props.onClick();
 	const jobs=byClass(render(),'at-agent-work');
 	assert.equal(jobs.length,2);
-	for(const job of jobs) assert.match(job.props['aria-label'],/在手 1 项/);
+	for(const job of jobs) assert.match(job.props['aria-label'],/1 open/);
 	const history=await dispatchHarness({setup(data){
 		data.agents[0].status='running';
 		data.tasks=data.tasks.filter(task=>task.status==='done');
@@ -1197,7 +1197,7 @@ test('live activity stays visible above backlogs and counts only unfinished memb
 
 test('workspace keeps one full member roster, team tabs and a project return path',async()=>{
 	const {render,find,tick,update}=await dispatchHarness({setup(data){
-		for (let n=3;n<=8;n++) data.agents.push({id:'a'+n,name:'协作者'+n,role:'设计',status:n===8?'retired':'running'});
+		for (let n=3;n<=8;n++) data.agents.push({id:'a'+n,name:'Collaborator '+n,role:'Designer',status:n===8?'retired':'running'});
 	}});
 	const current=cls=>find(render(),cls);
 	const navRows = byClass(render(),'at-navrow');
@@ -1207,7 +1207,7 @@ test('workspace keeps one full member roster, team tabs and a project return pat
 	assert.equal(website.props.href,'https://suifei.github.io/dsh-ai-team/index.html');
 	assert.equal(website.props.target,'_blank');
 	assert.equal(website.props.rel,'noopener noreferrer');
-	assert.equal(current('at-pending').children[0],'未读 · 1');
+	assert.equal(current('at-pending').children[0],'Unread · 1');
 	assert.equal(byClass(current('at-member-shortcuts'),'at-agent').length,3);
 	assert.equal(current('at-roster'),undefined);
 	assert.equal(current('at-talented'),undefined);
@@ -1229,15 +1229,15 @@ test('workspace keeps one full member roster, team tabs and a project return pat
 	assert.equal(byClass(render(),'at-roster').length,1);
 	assert.equal(byClass(current('at-roster'),'at-agent').length,7);
 	assert.deepEqual(byClass(render(),'at-tab').map(node=>node.props['data-section']),['members','presets','people']);
-	update(current('at-roster-search').props,'协作者6');
+	update(current('at-roster-search').props,'Collaborator 6');
 	assert.equal(byClass(current('at-roster'),'at-agent').length,1);
-	assert.equal(find(current('at-roster'),'at-agentname').children[0],'协作者6');
+	assert.equal(find(current('at-roster'),'at-agentname').children[0],'Collaborator 6');
 	current('at-team-tabs').props.onKeyDown({key:'ArrowRight',preventDefault(){},currentTarget:{querySelectorAll:()=>[]}});
 	await tick();
 	assert.ok(current('at-panel-presets'));
 	assert.equal(current('at-roster'),undefined);
 	current('at-tab-members').props.onClick();
-	assert.equal(current('at-roster-search').props.value,'协作者6');
+	assert.equal(current('at-roster-search').props.value,'Collaborator 6');
 	current('at-workspace-back').props.onClick();
 	assert.equal(current('at-tab-board').props['aria-selected'],true);
 	assert.ok(current('at-member-shortcuts'));
@@ -1277,7 +1277,7 @@ test('the workflow preview assigns independent steps, clears stale links and rej
 			data.planOptions={limits:{title:200,steps:16,result:200,bytes:4096},assignees:['a1','a2','a3']};
 			data.agents[1].status='idle';
 			data.agents[1].duty='qa';
-			data.agents.push({id:'a3',name:'玄策',duty:'executor',status:'idle'});
+			data.agents.push({id:'a3',name:'Xuance',duty:'executor',status:'idle'});
 		},
 		post:()=>({ok:true,json:async()=>({ok:true})}),
 	});
@@ -1287,7 +1287,7 @@ test('the workflow preview assigns independent steps, clears stale links and rej
 	const tools=i=>byClass(flow(),'at-flow-tools')[i].children;
 	const join=i=>byClass(flow(),'at-flow-toggle')[i].props;
 	const split=()=>find(flow(),'at-flow-split').props;
-	const text='交付周报\n整理地区数据\n收集用户反馈\n汇总周报\n复验周报';
+	const text='Deliver weekly report\nOrganize regional data\nCollect user feedback\nSummarize weekly report\nRecheck weekly report';
 	update(find(flow(),'textarea').props,text);
 	next().onClick();
 	assert.equal(byClass(flow(),'at-flow-stage').length,4);
@@ -1295,7 +1295,7 @@ test('the workflow preview assigns independent steps, clears stale links and rej
 	assert.equal(byClass(flow(),'at-flow-stage').length,3);
 	assert.equal(tools(0)[1].props.value,'a1');
 	assert.equal(tools(1)[1].props.value,'a3','a free executor takes priority over QA');
-	assert.match(JSON.stringify(flow()),/汇合 · 等第 1–2 步全部验收/);
+	assert.match(JSON.stringify(flow()),/Join after steps 1–2 pass/);
 	data.planOptions.assignees=['a1','a3'];
 	assert.equal(join(0).disabled,true,'two members cannot run three concurrent tasks');
 	split().onClick();
@@ -1319,7 +1319,7 @@ test('the workflow preview assigns independent steps, clears stale links and rej
 
 test('the goal list surfaces concurrent tasks and opens the selected branch',async()=>{
 	const {render,find,data}=await dispatchHarness({setup(data){
-		data.goalProgress={focus:'t1',completed:0,updatedAt:now,goals:[{title:'周报',taskIds:['t1','t2','t4'],currentId:'t1',done:0}]};
+		data.goalProgress={focus:'t1',completed:0,updatedAt:now,goals:[{title:'Weekly report',taskIds:['t1','t2','t4'],currentId:'t1',done:0}]};
 		data.tasks[1].status='in_progress';
 		data.tasks[3].blockedBy=['t1','t2'];
 	}});
@@ -1341,18 +1341,18 @@ test('manual handoff, QA fields and asynchronous attachment uploads only affect 
 	});
 	const main=()=>find(render(),'Composer').props;
 	open();
-	update(editor(),'A 的交办');
+	update(editor(),'A assignment');
 	find(panel(),'at-quick-more').children[0].props.onClick();
-	main().onDefinition('A 的验收标准');
+	main().onDefinition('A acceptance criteria');
 	main().onQaRequired(true);
-	main().onQaChecklist('A 的 QA 清单');
+	main().onQaChecklist('A QA checklist');
 	await select(data.projects[1]);
 	assert.equal(main().mode,'discuss');
 	assert.equal(main().draft,'');
 	assert.equal(main().definition,'');
 	assert.equal(main().qaRequired,false);
 	assert.equal(main().qaChecklist,'');
-	main().onDraft('B 的主对话');
+	main().onDraft('B main conversation');
 	main().onAttach([{name:'B.txt',size:100,type:'text/plain'}]);
 	assert.equal(main().attachments[0].status,'uploading');
 	await select(data.projects[0]);
@@ -1360,16 +1360,16 @@ test('manual handoff, QA fields and asynchronous attachment uploads only affect 
 	await tick();
 	assert.equal(main().attachments.length,0);
 	assert.equal(main().mode,'task');
-	assert.equal(main().draft,'A 的交办');
-	assert.equal(main().definition,'A 的验收标准');
+	assert.equal(main().draft,'A assignment');
+	assert.equal(main().definition,'A acceptance criteria');
 	assert.equal(main().qaRequired,true);
-	assert.equal(main().qaChecklist,'A 的 QA 清单');
+	assert.equal(main().qaChecklist,'A QA checklist');
 	await select(data.projects[1]);
-	assert.equal(main().draft,'B 的主对话');
+	assert.equal(main().draft,'B main conversation');
 	assert.equal(main().attachments[0].block.attachment.attachmentId,'B');
 });
 
-test('主对话迟到的回执只清理本次文字与附件，失败可重试，提交后刷新失败不提示重发',async()=>{
+test('a late main-conversation receipt clears only its own text and attachments, failures can be retried, and a post-submit refresh failure does not prompt a resend',async()=>{
 	let finish, unavailable=false;
 	const {render,find,commands,tick}=await dispatchHarness({
 		post:()=>new Promise(resolve=>{finish=resolve;}),
@@ -1377,24 +1377,24 @@ test('主对话迟到的回执只清理本次文字与附件，失败可重试�
 	});
 	const main=()=>find(render(),'Composer').props;
 	const attach=async name=>{main().onAttach([{name,size:100,type:'text/plain'}]);await tick();};
-	main().onDraft('第一条');
+	main().onDraft('First');
 	await attach('first.txt');
 	const sent=main().onSend();
-	main().onDraft('第二条');
+	main().onDraft('Second');
 	await attach('second.txt');
 	await main().onSend();
 	assert.equal(commands.length,1);
-	assert.equal(commands[0].payload.body,'第一条');
+	assert.equal(commands[0].payload.body,'First');
 	assert.equal(commands[0].payload.attachments[0].attachment.attachmentId,'first.txt');
 	finish({ok:true,json:async()=>({})});
 	await sent;
-	assert.equal(main().draft,'第二条');
+	assert.equal(main().draft,'Second');
 	assert.equal(main().attachments.length,1);
 	assert.equal(main().attachments[0].name,'second.txt');
 	const failed=main().onSend();
-	finish({ok:false,json:async()=>({error:{message:'暂不可用'}})});
+	finish({ok:false,json:async()=>({error:{message:'Temporarily unavailable'}})});
 	await failed;
-	assert.equal(main().draft,'第二条');
+	assert.equal(main().draft,'Second');
 	assert.equal(main().attachments[0].name,'second.txt');
 	unavailable=true;
 	const retry=main().onSend();
@@ -1403,62 +1403,62 @@ test('主对话迟到的回执只清理本次文字与附件，失败可重试�
 	assert.deepEqual(commands[1].payload,commands[2].payload);
 	assert.equal(main().draft,'');
 	assert.equal(main().attachments.length,0);
-	assert.match(JSON.stringify(find(render(),'at-notetext')),/消息已保存/);
-	assert.match(JSON.stringify(find(render(),'ToastStack')),/无需重复发送/);
+	assert.match(JSON.stringify(find(render(),'at-notetext')),/Message saved/);
+	assert.match(JSON.stringify(find(render(),'ToastStack')),/without resending/);
 });
 
-test('手填任务只清理已提交的字段，重输同名标题和跨项目的后续输入都保留',async()=>{
+test('a manually entered task clears only submitted fields; re-entering the same title and cross-project follow-up input are preserved',async()=>{
 	let finish;
 	const {render,find,select,data,commands}=await dispatchHarness({post:()=>new Promise(resolve=>{finish=resolve;})});
 	const main=()=>find(render(),'Composer').props;
 	main().onMode('task');
-	main().onDraft('检查报表');
-	main().onDefinition('首份报告');
+	main().onDraft('Check reports');
+	main().onDefinition('First report');
 	main().onQaRequired(true);
-	main().onQaChecklist('核对列数');
+	main().onQaChecklist('Check column count');
 	const sent=main().onSend();
 	assert.equal(commands[0].type,'task.create');
 	main().onDraft('');
-	main().onDraft('检查报表');
-	main().onQaChecklist('核对汇总');
+	main().onDraft('Check reports');
+	main().onQaChecklist('Check totals');
 	await select(data.projects[1]);
-	main().onDraft('另一项目内容');
+	main().onDraft('Another project content');
 	finish({ok:true,json:async()=>({})});
 	await sent;
-	assert.equal(main().draft,'另一项目内容');
+	assert.equal(main().draft,'Another project content');
 	await select(data.projects[0]);
-	assert.equal(main().draft,'检查报表');
+	assert.equal(main().draft,'Check reports');
 	assert.equal(main().definition,'');
-	assert.equal(main().qaChecklist,'核对汇总');
+	assert.equal(main().qaChecklist,'Check totals');
 });
 
-test('回复和返工回执按项目与任务隔离，只推进原卡的草稿基线，失败可重试',async()=>{
+test('reply and rework receipts are isolated by project and task, advance only the original card draft baseline, and failures can be retried',async()=>{
 	let finish;
 	const {render,find,data,select,commands}=await dispatchHarness({post:()=>new Promise(resolve=>{finish=resolve;})});
 	const open=index=>{find(render(),'TeamPulse').props.onOpen(data.tasks[index]);render();};
 	const thread=()=>find(render(),'ThreadPanel').props;
 	open(0);
-	thread().onReplyChange('首条回复');
+	thread().onReplyChange('First reply');
 	const sent=thread().onReplySend();
 	assert.equal(commands[0].payload.baseSeq,2);
-	thread().onReplyChange('同卡下一条');
+	thread().onReplyChange('Next on the same card');
 	await select(data.projects[1]);
 	open(0);
 	assert.equal(thread().reply,'');
-	thread().onReplyChange('另一项目同编号');
+	thread().onReplyChange('Same number in another project');
 	finish({ok:true,json:async()=>({entry:{seq:3}})});
 	await sent;
-	assert.equal(thread().reply,'另一项目同编号');
+	assert.equal(thread().reply,'Same number in another project');
 	assert.equal(thread().replyBase,2);
 	assert.equal(thread().note,'');
 	await select(data.projects[0]);
 	open(0);
-	assert.equal(thread().reply,'同卡下一条');
+	assert.equal(thread().reply,'Next on the same card');
 	assert.equal(thread().replyBase,3);
 	const failed=thread().onReplySend();
-	finish({ok:false,json:async()=>({error:{message:'请重试'}})});
+	finish({ok:false,json:async()=>({error:{message:'Please retry'}})});
 	await failed;
-	assert.equal(thread().reply,'同卡下一条');
+	assert.equal(thread().reply,'Next on the same card');
 	const retry=thread().onReplySend();
 	thread().onClose();
 	assert.equal(find(render(),'ThreadPanel'),undefined);
@@ -1468,15 +1468,15 @@ test('回复和返工回执按项目与任务隔离，只推进原卡的草稿�
 	assert.equal(thread().reply,'');
 	assert.equal(thread().replyBase,4);
 	open(1);
-	thread().onReplyChange('退回理由');
+	thread().onReplyChange('Return reason');
 	const changes=thread().onChanges();
-	thread().onReplyChange('还未发出的说明');
+	thread().onReplyChange('Explanation not sent yet');
 	await thread().onChanges();
 	assert.equal(commands.length,4);
-	assert.equal(commands[3].payload.note,'退回理由');
+	assert.equal(commands[3].payload.note,'Return reason');
 	finish({ok:true,json:async()=>({})});
 	await changes;
-	assert.equal(thread().reply,'还未发出的说明');
+	assert.equal(thread().reply,'Explanation not sent yet');
 });
 
 test('a running goal plan keeps new dispatches in drafts, with a manual handoff and no false receipt',async()=>{
@@ -1484,19 +1484,19 @@ test('a running goal plan keeps new dispatches in drafts, with a manual handoff 
 		setup(data){ data.planOptions={active:true}; },
 	});
 	open();
-	update(editor(),'核验订单');
+	update(editor(),'Verify orders');
 	assert.equal(send().disabled,true);
-	assert.match(JSON.stringify(panel()),/目标清单执行中/);
-	assert.match(JSON.stringify(panel()),/手动建卡/);
+	assert.match(JSON.stringify(panel()),/A plan is in progress/);
+	assert.match(JSON.stringify(panel()),/Create manually/);
 	panel().props.onClose();
 	open();
-	assert.equal(editor().value,'核验订单');
+	assert.equal(editor().value,'Verify orders');
 	assert.equal(commands.length,0);
 	assert.equal(find(panel(),'at-quick-receipt'),undefined);
 	data.planOptions.active=false;
 	send().onClick();
 	await tick();
-	assert.equal(commands[0].payload.body,'新任务：核验订单');
+	assert.equal(commands[0].payload.body,'New task: Verify orders');
 });
 
 test('a lost quick receipt retains the retry key until the draft or attachment changes',async()=>{
@@ -1505,10 +1505,10 @@ test('a lost quick receipt retains the retry key until the draft or attachment c
 		post:()=>({ok:true,json:async()=>null}),
 	});
 	open();
-	update(editor(),'比较两组数据');
+	update(editor(),'Compare two data sets');
 	const submit=async()=>{send().onClick();await tick();};
 	await submit();
-	assert.match(JSON.stringify(panel()),/未收到交办回执/);
+	assert.match(JSON.stringify(panel()),/No receipt received/);
 	data.planOptions.active=true;
 	panel().props.onClose();
 	open();
@@ -1516,12 +1516,12 @@ test('a lost quick receipt retains the retry key until the draft or attachment c
 	await submit();
 	assert.match(commands[0].correlationId,/^quick-.+/);
 	assert.deepEqual(commands[0],commands[1]);
-	update(editor(),'比较三组数据');
+	update(editor(),'Compare three data sets');
 	assert.equal(send().disabled,true);
 	data.planOptions.active=false;
 	await submit();
 	assert.notEqual(commands[1].correlationId,commands[2].correlationId);
-	editor().onPaste({clipboardData:{files:[{name:'数据.txt',size:10,type:'text/plain'}]},preventDefault:idle});
+	editor().onPaste({clipboardData:{files:[{name:'data.txt',size:10,type:'text/plain'}]},preventDefault:idle});
 	await tick();
 	await submit();
 	assert.notEqual(commands[2].correlationId,commands[3].correlationId);
@@ -1532,25 +1532,25 @@ test('a lost quick receipt retains the retry key until the draft or attachment c
 
 test('a failed upload cannot be silently dropped, and the receipt follows exact reply links',async()=>{
 	const {data,open,update,editor,send,panel,find,commands,tick,idle}=await dispatchHarness({
-		upload:()=>({ok:false,status:500,json:async()=>({error:{message:'存储失败'}})}),
+		upload:()=>({ok:false,status:500,json:async()=>({error:{message:'Storage failed'}})}),
 		post:()=>({ok:true,json:async()=>({event:{id:'request',seq:101}})}),
 	});
 	open();
-	update(editor(),'比较数据');
-	editor().onPaste({clipboardData:{files:[{name:'数据.txt',size:10,type:'text/plain'}]},preventDefault:idle});
+	update(editor(),'Compare data');
+	editor().onPaste({clipboardData:{files:[{name:'data.txt',size:10,type:'text/plain'}]},preventDefault:idle});
 	await tick();
-	assert.equal(find(panel(),'at-attach-error').props.title,'存储失败');
+	assert.equal(find(panel(),'at-attach-error').props.title,'Storage failed');
 	assert.equal(send().disabled,true);
 	find(panel(),'at-attachx').props.onClick();
 	send().onClick();
 	await tick();
 	assert.equal(commands.length,1);
-	data.tasks.push({id:'explicit',number:10,title:'比对数据',status:'pending'},{id:'other',number:11,title:'其他任务',status:'pending'});
+	data.tasks.push({id:'explicit',number:10,title:'Compare data',status:'pending'},{id:'other',number:11,title:'Other task',status:'pending'});
 	data.stream.push({id:'reply',parentEventId:'request',taskIds:['explicit'],kind:'milestone',seq:102},
 		{id:'later',parentEventId:'other-request',taskIds:['other'],kind:'milestone',seq:103});
 	const receipt=find(panel(),'at-quick-receipt');
-	assert.match(JSON.stringify(receipt),/#10 比对数据/);
-	assert.doesNotMatch(JSON.stringify(receipt),/#11 其他任务/);
+	assert.match(JSON.stringify(receipt),/#10 Compare data/);
+	assert.doesNotMatch(JSON.stringify(receipt),/#11 Other task/);
 });
 
 test('quick dispatch hands the lead one request with attachments, isolates drafts and follows the receipt',async()=>{
@@ -1559,18 +1559,18 @@ test('quick dispatch hands the lead one request with attachments, isolates draft
 		find(render(),'at-tab-'+tab).props.onClick();
 		assert.equal(find(render(),'at-quick-trigger').props['aria-haspopup'],'dialog');
 	}
-	update(find(render(),'textarea').props,'主对话草稿');
+	update(find(render(),'textarea').props,'Main conversation draft');
 	open();
 	assert.equal(editor().value,'');
 	assert.equal(editor()['data-modal-autofocus'],true);
-	assert.match(JSON.stringify(find(panel(),'at-quick-owner')),/青岚/);
-	update(editor(),'比较报表，验收时附上差异清单');
+	assert.match(JSON.stringify(find(panel(),'at-quick-owner')),/Qinglan/);
+	update(editor(),'Compare reports, attach a difference list on acceptance');
 	assert.ok(editor().ref && 'current' in editor().ref);
 	assert.ok(find(panel(),editor()['aria-describedby']));
 	for (const composition of [{nativeEvent:{isComposing:true}},{keyCode:229}]) {
-		editor().onKeyDown({key:'Enter',ctrlKey:true,...composition,preventDefault:()=>assert.fail('输入法应保留确认键')});
+		editor().onKeyDown({key:'Enter',ctrlKey:true,...composition,preventDefault:()=>assert.fail('IME should keep the confirm key')});
 	}
-	assert.equal(commands.length,0,'输入法确认文字不能派单');
+	assert.equal(commands.length,0,'IME confirmation text must not dispatch');
 	data.projects[0].runState='stopped';
 	assert.equal(send().disabled,true,'a paused project preserves the draft but cannot dispatch');
 	data.projects[0].runState='running';
@@ -1578,7 +1578,7 @@ test('quick dispatch hands the lead one request with attachments, isolates draft
 	assert.equal(send().disabled,true,'a failed lead needs explicit recovery');
 	data.agents[0].status='idle';
 	panel().props.onClose();
-	assert.equal(find(render(),'textarea').props.value,'主对话草稿');
+	assert.equal(find(render(),'textarea').props.value,'Main conversation draft');
 	assert.equal(find(render(),'at-quick-trigger').props['data-draft'],true);
 	const switchTo=async project=>{
 		await select(project);
@@ -1588,14 +1588,14 @@ test('quick dispatch hands the lead one request with attachments, isolates draft
 	assert.equal(editor().value,'','a separate project never inherits the pending request');
 	panel().props.onClose();
 	await switchTo(data.projects[0]);
-	assert.match(editor().value,/差异清单/);
+	assert.match(editor().value,/difference list/);
 	const file=name=>({name,size:100,type:'text/plain'});
 	const paste=files=>editor().onPaste({clipboardData:{files},preventDefault:idle});
 	paste(Array(MAX_ATTACHMENTS+1).fill(file('too many')));
 	paste([{...file('too big'),size:MAX_FILE_BYTES+1}]);
 	assert.equal(uploads.length,0);
-	assert.match(find(panel(),'at-quick-content').children.find(n=>n?.props?.role==='alert').children[0],new RegExp('最多 '+MAX_ATTACHMENTS+' 个附件'));
-	update(editor(),'比较报表，验收时附上差异清单');
+	assert.match(find(panel(),'at-quick-content').children.find(n=>n?.props?.role==='alert').children[0],new RegExp('Up to '+MAX_ATTACHMENTS+' files'));
+	update(editor(),'Compare reports, attach a difference list on acceptance');
 	panel().props.onClose();
 	open();
 	assert.equal(send().disabled,true);
@@ -1613,8 +1613,8 @@ test('quick dispatch hands the lead one request with attachments, isolates draft
 	assert.equal(commands.length,0,'plain Enter makes a new line');
 	editor().onKeyDown({key:'Enter',ctrlKey:true,preventDefault:idle});
 	await tick();
-	assert.match(editor().value,/差异清单/);
-	assert.match(JSON.stringify(panel()),/请稍后重试/);
+	assert.match(editor().value,/difference list/);
+	assert.match(JSON.stringify(panel()),/Please try again later/);
 	const submit=send().onClick;
 	submit();submit();
 	await tick();
@@ -1622,11 +1622,11 @@ test('quick dispatch hands the lead one request with attachments, isolates draft
 	assert.deepEqual(commands[0],commands[1]);
 	assert.equal(commands[1].url,'/ai-team/api/projects/prj_t/commands');
 	assert.equal(commands[1].type,'stream.post');
-	assert.equal(commands[1].payload.body,'新任务：比较报表，验收时附上差异清单');
+	assert.equal(commands[1].payload.body,'New task: Compare reports, attach a difference list on acceptance');
 	assert.deepEqual(commands[1].payload.attachments.map(item=>item.attachment.attachmentId),uploads);
 	assert.equal(editor().value,'');
 	const receipt=find(panel(),'at-quick-receipt');
-	assert.match(JSON.stringify(receipt),/#9 比较报表/);
+	assert.match(JSON.stringify(receipt),/#9 Compare reports/);
 	find(receipt,'at-tasklink').props.onClick();
 	assert.equal(panel(),undefined);
 	assert.equal(find(render(),'ThreadPanel').props.task.id,'card');
@@ -1645,14 +1645,14 @@ test('headless render: workbench main path evaluates every component without ref
 	};
 	bootstrap.quadrants.q1.inboxIds = ['i1'];
 	bootstrap.quadrants.q1.count++;
-	bootstrap.quadrants.q1.items.push({ kind: 'inbox', id: 'i1', taskId: 't2', category: 'decision', title: '迁移脚本验收' });
+	bootstrap.quadrants.q1.items.push({ kind: 'inbox', id: 'i1', taskId: 't2', category: 'decision', title: 'Migration script acceptance' });
 	bootstrap.planOptions = {limits:{title:200, steps:3, result:20, bytes:4096},assignees:['a1','a2']};
 	bootstrap.stream.find(entry => entry.id === 's2').delivery = 'workspace';
 	bootstrap.stream.find(entry => entry.id === 's3').delivery = 'delivered';
 	bootstrap.agents[0].sessionId = 'session-a1';
 	bootstrap.goalProgress = { focus: 't1', updatedAt: now, completed: 0, goals: [
-		{ title: '核验登录', taskIds: ['t1'], currentId: 't1', done: 0, advice: { text: '核对请求', why: '确认来源' } },
-		{ title: '迁移验收', taskIds: ['t4'], currentId: 't4', done: 0, blocker: { kind: 'dependency', detail: 2 } },
+		{ title: 'Verify login', taskIds: ['t1'], currentId: 't1', done: 0, advice: { text: 'Verify the request', why: 'Confirm the source' } },
+		{ title: 'Migration acceptance', taskIds: ['t4'], currentId: 't4', done: 0, blocker: { kind: 'dependency', detail: 2 } },
 	] };
 	const promptWrites = [];
 	const plans = [];
@@ -1683,20 +1683,20 @@ test('headless render: workbench main path evaluates every component without ref
 			const path = String(url).split('?')[0];
 			const ok = (body) => ({ ok: true, status: 200, json: async () => body });
 			if (path === '/ai-team/api/bootstrap') {
-				if (String(url).endsWith('prj_other')) return ok({ ...BOOTSTRAP, project: BOOTSTRAP.projects[1], agents: [{ id: 'a3', name: '新成员', status: 'idle' }] });
+				if (String(url).endsWith('prj_other')) return ok({ ...BOOTSTRAP, project: BOOTSTRAP.projects[1], agents: [{ id: 'a3', name: 'New member', status: 'idle' }] });
 				return ok(bootstrap);
 			}
 			if (path === '/ai-team/api/projects/prj_t/tasks/t1/events') return ok({events:[
-				{id:'batch',seq:1,type:'task/created',taskId:'t3',text:'另一张卡'},
-				{id:'batch',seq:1,type:'task/created',taskId:'t1',text:'原始需求'},
-				{id:'post',seq:2,type:'thread/posted',taskId:'t1',text:'讨论'},
-				{id:'sub',seq:3,type:'task/submitted',activity:'submitted',taskId:'t1',text:'首次提交'},
-				{id:'qa',seq:4,type:'review/changes-requested',activity:'returned',taskId:'t1',text:'补充证据'},
-				{id:'other',seq:5,type:'task/accepted',activity:'accepted',taskId:'t3',text:'验收的是另一张卡'},
+				{id:'batch',seq:1,type:'task/created',taskId:'t3',text:'Another card'},
+				{id:'batch',seq:1,type:'task/created',taskId:'t1',text:'Original request'},
+				{id:'post',seq:2,type:'thread/posted',taskId:'t1',text:'Discussion'},
+				{id:'sub',seq:3,type:'task/submitted',activity:'submitted',taskId:'t1',text:'First submission'},
+				{id:'qa',seq:4,type:'review/changes-requested',activity:'returned',taskId:'t1',text:'Add evidence'},
+				{id:'other',seq:5,type:'task/accepted',activity:'accepted',taskId:'t3',text:'Accepted a different card'},
 			]});
 			if (path === '/ai-team/api/prompts') {
 				if (options?.body) promptWrites.push(JSON.parse(options.body));
-				return ok({revision:'r1',maxLength:4000,defaults:{report:'报告',lead:'主理人',advice:'核查依据'},values:{report:'现有报告',lead:'主理人',advice:'核查依据'}});
+				return ok({revision:'r1',maxLength:4000,defaults:{report:'Report',lead:'PMO Lead',advice:'Verification basis'},values:{report:'Existing report',lead:'PMO Lead',advice:'Verification basis'}});
 			}
 			if (path === '/ai-team/api/projects/prj_t/commands') {
 				const command = JSON.parse(options.body);
@@ -1731,13 +1731,13 @@ test('headless render: workbench main path evaluates every component without ref
 				week: {
 					usage:{project:{steps:1,input:9,output:3,total:12},unassigned:{steps:0,output:0,total:0},reasons:{},bySession:{project:[{sessionId:'delivered',steps:1,total:12}]}},
 					end: now, accepted: 1, covered: 1, metricTasks: { usage: ['t3'], wait: ['removed'] },
-					rows: [{ id: 't3', number: 3, title: '评审文档' }],
+					rows: [{ id: 't3', number: 3, title: 'Review the documentation' }],
 					notices: { total: 1, recent: [{ seq: 5, lastTaskId: 'removed', taskId: 't2', unblockedBy: 't3', unblockedNumber: 3 }] },
 				},
 			});
 			if (path === '/ai-team/api/teams') return ok({ defaultTeam: 'default', teams: [
-				{ id: 'default', name: '内置预设', source: 'builtin', members: [] },
-				{ id: 'custom', name: '自建预设', source: 'user', members: [] },
+				{ id: 'default', name: 'Built-in preset', source: 'builtin', members: [] },
+				{ id: 'custom', name: 'Custom preset', source: 'user', members: [] },
 			] });
 			return { ok: false, status: 404, json: async () => ({ error: { code: 'NOT_FOUND', message: path } }) };
 		},
@@ -1846,13 +1846,13 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.equal(byClass(goals, 'at-goalstep')[0].props['aria-current'], 'step');
 	assert.equal(byClass(goals, 'at-goalstep')[0].children[0].type, 'dsh-state-dot');
 	assert.equal(byClass(goals, 'at-goalstep')[0].children.at(-1).type, 'dsh-tag');
-	assert.equal(byClass(goals, 'at-goaladvice')[0].children[2].children[0], '确认来源');
+	assert.equal(byClass(goals, 'at-goaladvice')[0].children[2].children[0], 'Confirm the source');
 	assert.match(byClass(goals, 'at-goalblock')[0].children.join(''), /goal_dependency.*2/);
 	const originalGroups = bootstrap.goalProgress.goals;
 	const originalCount = bootstrap.tasks.length;
-	const earlier = Array.from({length:534}, (_,i)=>({id:'older-'+i,number:i+10,title:'历史任务',status:'done'}));
+	const earlier = Array.from({length:534}, (_,i)=>({id:'older-'+i,number:i+10,title:'Historical task',status:'done'}));
 	bootstrap.tasks.push(...earlier);
-	bootstrap.goalProgress.goals = [{title:'历史',taskIds:earlier.map(t=>t.id),done:earlier.length}, ...originalGroups];
+	bootstrap.goalProgress.goals = [{title:'History',taskIds:earlier.map(t=>t.id),done:earlier.length}, ...originalGroups];
 	const pageOfGoals = () => byClass(mainRender(), 'at-goal-dialog')[0];
 	const goalPageControls = () => byClass(pageOfGoals(), 'at-goal-pages')[0].children;
 	assert.equal(byClass(pageOfGoals(), 'at-goalstep').length,3);
@@ -1868,13 +1868,13 @@ test('headless render: workbench main path evaluates every component without ref
 	const flow = () => byClass(mainRender(), 'at-flow-editor')[0];
 	const next = () => byClass(flow(), 'at-flow-footer')[0].children.at(-1);
 	const tools = i => byClass(flow(), 'at-flow-tools')[i].children;
-	for (const [value, hint] of [['仅有标题','flowCheck'],['目标\n重复\n重复','flowDuplicate'],['目标\n1\n2\n3\n4','flowLimit']]) {
+	for (const [value, hint] of [['Title only','flowCheck'],['Goal\nDuplicate\nDuplicate','flowDuplicate'],['Goal\n1\n2\n3\n4','flowLimit']]) {
 		flow().children[1].props.onChange({target:{value}});
 		next().props.onClick();
 		assert.equal(flow().children.find(node=>node?.props?.role==='alert').children[0], 'agentTeam.'+hint);
 		assert.equal(byClass(flow(), 'at-flow-node').length, 0);
 	}
-	flow().children[1].props.onChange({target:{value:'注册\n定位原因\n验证注册\n修复问题'}});
+	flow().children[1].props.onChange({target:{value:'Registration\nLocate the cause\nVerify registration\nFix the issue'}});
 	next().props.onClick();
 	for (const [i,id] of ['a1','a2','a1'].entries()) tools(i)[1].props.onChange({target:{value:id}});
 	tools(2)[2].props.onClick();
@@ -1889,10 +1889,10 @@ test('headless render: workbench main path evaluates every component without ref
 	const start = next().props.onClick;
 	await Promise.all([start(), start()]);
 	assert.equal(plans.length, 1, 'double click creates one atomic plan');
-	assert.deepEqual(plans[0], [{title:'注册',steps:[
-		{title:'定位原因',resultDefinition:'定位原因',assigneeId:'a1'},
-		{title:'修复问题',resultDefinition:'修复问题',assigneeId:'a1'},
-		{title:'验证注册',resultDefinition:'验证注册',assigneeId:'a2'},
+	assert.deepEqual(plans[0], [{title:'Registration',steps:[
+		{title:'Locate the cause',resultDefinition:'Locate the cause',assigneeId:'a1'},
+		{title:'Fix the issue',resultDefinition:'Fix the issue',assigneeId:'a1'},
+		{title:'Verify registration',resultDefinition:'Verify registration',assigneeId:'a2'},
 	]}]);
 	bootstrap.goalProgress.focus = 't1';
 	const memberRow = byClass(tree3, 'at-agent')[0];
@@ -1900,7 +1900,7 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.equal(byClass(memberRow, 'at-agentchat').length, 0, 'the member row has no separate chat icon');
 	const [sessionButton, moreButton] = memberRow.children.filter((node) => node.type === 'button');
 	assert.equal(sessionButton.props.type, 'button');
-	assert.equal(byClass(sessionButton, 'at-agentname')[0].children[0], '青岚');
+	assert.equal(byClass(sessionButton, 'at-agentname')[0].children[0], 'Qinglan');
 	assert.equal(byClass(sessionButton, 'at-agentconfig').length, 1);
 	assert.equal(byClass(sessionButton, 'at-avatar').length, 1);
 	sessionButton.props.onClick();
@@ -1928,7 +1928,7 @@ test('headless render: workbench main path evaluates every component without ref
 	const group = byClass(mainRender(), 'at-group')[0];
 	const groupCards = byClass(group, 'at-card');
 	for (const [number, blocked, dependency] of [[3, false, 1], [4, true, 2], [5, false, 3]]) {
-		const entry = groupCards.find((card) => card.props['aria-label'].startsWith(`Task #${number}，`));
+		const entry = groupCards.find((card) => card.props['aria-label'].startsWith(`Task #${number}, `));
 		assert.ok(entry);
 		assert.equal(/\.blocked\b/.test(entry.props['aria-label']), blocked);
 		assert.equal(byClass(entry, 'at-blocked').length, blocked ? 1 : 0);
@@ -1943,14 +1943,14 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.equal(byClass(releasedGroup, 'at-dep').length, 3);
 	waiting.blocked = true;
 
-	// 来源页保持挂载，返回后继续之前的搜索，键盘换页与点击使用同一条路径。
+	// The source page stays mounted, the previous search continues after returning, and keyboard paging and clicks use the same path.
 	const tabButton = key => byClass(mainRender(),'at-tab').find(node=>node.props['data-tab']===key);
 	tabButton('center').props.onClick();
 	const search = () => byClass(mainRender(),'at-centerinput')[0].children[0];
 	const sliceButton = key => byClass(mainRender(),'at-slices')[0].children.flat().find(n=>n.props['data-slice']===key);
 	sliceButton('blocked').props.onClick();
 	const taskTitles=()=>byClass(byClass(mainRender(),'at-centertable')[0],'at-rowtitle').map(n=>n.children[0]);
-	assert.deepEqual(taskTitles(),['#4 等待迁移验收']);
+	assert.deepEqual(taskTitles(),['#4 Awaiting migration acceptance']);
 	waiting.blocked=false;
 	assert.deepEqual(taskTitles(),[],'an empty drill result never silently expands to all tasks');
 	waiting.blocked=true;
@@ -1958,7 +1958,7 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.equal(taskTitles().length,5);
 	const picker=()=>byClass(mainRender(),'at-slicepicker')[0];
 	picker().props.onChange({target:{value:'blocked'}});
-	assert.deepEqual(taskTitles(),['#4 等待迁移验收']);
+	assert.deepEqual(taskTitles(),['#4 Awaiting migration acceptance']);
 	assert.equal(sliceButton('blocked').props['aria-pressed'],true);
 	sliceButton('all').props.onClick();
 	assert.equal(picker().props.value,'all');
@@ -1966,27 +1966,27 @@ test('headless render: workbench main path evaluates every component without ref
 	const [four,five]=['t4','t5'].map(id=>bootstrap.tasks.find(row=>row.id===id));
 	four.createdAt=now-500;
 	five.createdAt=now-200;
-	assert.deepEqual(taskTitles().slice(0,2),['#5 根据评审交付','#4 等待迁移验收']);
+	assert.deepEqual(taskTitles().slice(0,2),['#5 Deliver based on review','#4 Awaiting migration acceptance']);
 	four.lastReplyAt=now;
-	assert.deepEqual(taskTitles().slice(0,2),['#4 等待迁移验收','#5 根据评审交付']);
+	assert.deepEqual(taskTitles().slice(0,2),['#4 Awaiting migration acceptance','#5 Deliver based on review']);
 	sliceButton('pending').props.onClick();
 	search().props.onChange({target:{value:'#'}});
-	assert.deepEqual(taskTitles(),['#4 等待迁移验收','#5 根据评审交付']);
+	assert.deepEqual(taskTitles(),['#4 Awaiting migration acceptance','#5 Deliver based on review']);
 	five.updatedAt=now+1;
-	assert.deepEqual(taskTitles(),['#5 根据评审交付','#4 等待迁移验收']);
+	assert.deepEqual(taskTitles(),['#5 Deliver based on review','#4 Awaiting migration acceptance']);
 	assert.deepEqual(bootstrap.tasks.map(row=>row.id),initialOrder);
 	delete four.createdAt;delete four.lastReplyAt;delete five.createdAt;delete five.updatedAt;
 	sliceButton('all').props.onClick();
-	search().props.onChange({target:{value:'登录'}});
+	search().props.onChange({target:{value:'Login'}});
 	const taskTable = byClass(mainRender(),'at-centertable')[0];
 	const assignee = byClass(taskTable,'at-tasklink').find(link=>byClass(link,'at-avatar').length);
 	let restored = 0;
 	assignee.props.onClick({currentTarget:{isConnected:true,focus(){restored++;}}});
 	assert.equal(byClass(mainRender(),'at-memberview').length,1);
-	assert.equal(search().props.value,'登录');
+	assert.equal(search().props.value,'Login');
 	byClass(mainRender(),'at-memberviewhead')[0].children[0].props.onClick();
 	assert.equal(byClass(mainRender(),'at-memberview').length,0);
-	assert.equal(search().props.value,'登录');
+	assert.equal(search().props.value,'Login');
 	await new Promise(resolve => setTimeout(resolve, 0));
 	assert.equal(restored,1);
 	assert.equal(tabButton('center').props['aria-selected'],true);
@@ -2002,7 +2002,7 @@ test('headless render: workbench main path evaluates every component without ref
 	search().props.onChange({target:{value:''}});
 	assert.deepEqual(lanes().map(l=>byClass(l,'at-num').map(n=>n.children[0])),[['#1','#2'],['#3','#4'],['#5']]);
 	assert.deepEqual(nodes().map(n=>n.props['data-wait']),[false,false,false,true,false]);
-	// 坐标来自完整图，缩放/拖动不必量 DOM，也不会切断分支或跨层汇合。
+	// Coordinates come from the full graph; zoom/drag need no DOM measurement and never cut branches or cross-layer joins.
 	const lastCard=bootstrap.tasks.find(row=>row.id==='t5');
 	lastCard.blockedBy.push('t1','t4');
 	lastCard.blocked=true;
@@ -2058,20 +2058,20 @@ test('headless render: workbench main path evaluates every component without ref
 	mainRender();
 	await new Promise(resolve=>setTimeout(resolve,0));
 	const replay = ()=>byClass(mainRender(),'at-replay')[0];
-	assert.match(JSON.stringify(replay()),/补充证据/);
+	assert.match(JSON.stringify(replay()),/Add evidence/);
 	const renderedBody = tree => byClass(tree,'at-message-body').find(row=>row.type==='div')?.children[0];
 	assert.equal(renderedBody(replay())?.type,'dsh-markdown');
-	assert.equal(renderedBody(replay())?.props.text,'补充证据');
-	assert.doesNotMatch(JSON.stringify(replay()),/另一张卡|讨论/);
+	assert.equal(renderedBody(replay())?.props.text,'Add evidence');
+	assert.doesNotMatch(JSON.stringify(replay()),/Another card|Discussion/);
 	assert.equal(byClass(replay(),'at-replaysteps')[0].children.flat().length,3);
 	byClass(replay(),'at-btn')[0].props.onClick();
-	assert.match(JSON.stringify(replay()),/首次提交/);
+	assert.match(JSON.stringify(replay()),/First submission/);
 	const recordTab=key=>byClass(mainRender(),'at-recordnav')[0].children.flat().find(n=>n.props['data-records']===key);
 	recordTab('discussions').props.onClick();
 	const discussions = byClass(mainRender(),'at-historyitem');
 	assert.deepEqual(discussions.map(n=>n.props['data-event-id']),['post']);
 	assert.equal(renderedBody(discussions[0])?.type,'dsh-markdown');
-	assert.equal(renderedBody(discussions[0])?.props.text,'讨论');
+	assert.equal(renderedBody(discussions[0])?.props.text,'Discussion');
 	recordTab('reviews').props.onClick();
 	assert.deepEqual(byClass(mainRender(),'at-historyitem').map(n=>n.props['data-event-id']),['sub','qa']);
 	recordTab('replay').props.onClick();
@@ -2080,8 +2080,8 @@ test('headless render: workbench main path evaluates every component without ref
 	const beforeReview=[original.status,related.status];
 	original.status=related.status='pending_acceptance';
 	const sendCenter=()=>byClass(mainRender(),'at-centerinput')[0].props.onSubmit({preventDefault(){}});
-	search().props.onChange({target:{value:'退回修改，补测空输入'}});
-	replyBox().props.onChange({target:{value:'登录草稿'}});
+	search().props.onChange({target:{value:'request changes: add tests for empty input'}});
+	replyBox().props.onChange({target:{value:'Login draft'}});
 	byClass(mainRender(),'at-relations')[0].children[1].children[0].children.flat().at(-1).props.onClick({});
 	mainRender();
 	assert.equal(replyBox().props.value,'');
@@ -2090,10 +2090,10 @@ test('headless render: workbench main path evaluates every component without ref
 	await sendCenter();
 	assert.deepEqual(verdicts,[],'a context switch cannot redirect a review, even on repeated Enter');
 	assert.match(JSON.stringify(byClass(mainRender(),'at-taskcenter')[0]),/centerDraftMoved/);
-	assert.equal(search().props.value,'退回修改，补测空输入');
+	assert.equal(search().props.value,'request changes: add tests for empty input');
 	byClass(mainRender(),'at-relations')[0].children[0].children[0].children.flat().at(-1).props.onClick({});
 	mainRender();
-	assert.equal(replyBox().props.value,'登录草稿');
+	assert.equal(replyBox().props.value,'Login draft');
 	await sendCenter();
 	assert.deepEqual(verdicts,[['task.request_changes','t1']],'the original task can still receive its draft');
 	[original.status,related.status]=beforeReview;
@@ -2102,8 +2102,8 @@ test('headless render: workbench main path evaluates every component without ref
 	byClass(mainRender(),'at-tabs')[0].props.onKeyDown({key:'Home',preventDefault(){},currentTarget:{querySelectorAll:()=>[]}});
 	assert.equal(tabButton('main').props['aria-selected'],true);
 
-	// R-04 防刷屏回归：管理视图的 UI children 不得携带超长技术原文
-	// （失败 message 等调试串只允许出现在 hover title 属性里）。
+	// R-04 spam guard regression: management view UI children must not carry very long technical text
+	// (debug strings such as failure messages may appear only in hover title attributes).
 	const oversize = [];
 	const stringified = [];
 	const walkStrings = (node) => {
@@ -2121,7 +2121,7 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.deepEqual(oversize, [], 'no UI string may exceed 200 chars — long diagnostics belong in title attributes');
 	assert.deepEqual(stringified, [], 'no object may be stringified into UI text ([object Object]) — read .id/.name from catalog rows');
 
-	// #33 打开一条任务：Thread 面板（含 useFollowLatest）必须能渲染，滚动容器带上跟随接线。
+	// #33 opening a task: the Thread panel (with useFollowLatest) must render, and the scroll container carries the follow wiring.
 	let onOpen = null;
 	const findOpen = (node) => {
 		if (onOpen !== null || node === null || typeof node !== 'object') return;
@@ -2154,7 +2154,7 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.equal(typeof rbody.props.onScroll, 'function', 'the thread body tracks the reader position');
 	assert.ok(rbody.props.ref && 'current' in rbody.props.ref, 'the thread body is measured through the follow hook');
 
-	// 收件箱：状态写中文（不是 read / done 原文）；加人建议给每张卡和停摆成员各一个按钮，不是一个笼统的「打开 Task」。
+	// Inbox: states are shown as labels (not raw read / done); staffing advice gives one button per card and per stalled member, not a generic "Open task".
 	let inboxNav = null;
 	const findNav = (node) => {
 		if (inboxNav !== null || node === null || typeof node !== 'object') return;
@@ -2187,17 +2187,17 @@ test('headless render: workbench main path evaluates every component without ref
 		}
 	};
 	gather(mainRender());
-	// 本测试的 t() 返回键名：i2（done）、i3（read）显示状态文案；i3 有「恢复 成员」、有卡号的卡和按序号的卡各一个按钮。
+	// This test's t() returns key names: i2 (done) and i3 (read) show state labels; i3 has "Recover member" and one button for the numbered card and one for the numbered fallback.
 	for (const key of ['inboxStateResolved', 'inboxStateRead', 'inboxRecoverMember', 'inboxOpenCard', 'inboxOpenCardN']) {
 		assert.ok(inboxStrings.includes(`agentTeam.${key}`), `inbox shows ${key}`);
 	}
 	assert.ok(!inboxStrings.includes('read') && !inboxStrings.includes('done'), 'raw inbox states are not shown');
-	assert.equal(inboxStrings.filter((text) => text === 'agentTeam.inboxOpenTask').length, 2, '只有 i1、i2 用「打开 Task」，加人建议不用');
-	for (const [key, zh] of [['inboxStateRead', '已读'], ['inboxStateResolved', '已处理'], ['inboxOpenCard', '打开 #{number}'], ['inboxRecoverMember', '恢复 {name}']]) {
-		assert.ok(source.includes(`${key}: '${zh}'`), `${key} 中文为「${zh}」`);
+	assert.equal(inboxStrings.filter((text) => text === 'agentTeam.inboxOpenTask').length, 2, 'only i1 and i2 use "Open task"; staffing advice does not');
+	for (const [key, label] of [['inboxStateRead', 'Read'], ['inboxStateResolved', 'Handled'], ['inboxOpenCard', 'Open #{number}'], ['inboxRecoverMember', 'Recover {name}']]) {
+		assert.ok(source.includes(`${key}: '${label}'`), `${key} label is "${label}"`);
 	}
 
-	// 「恢复 墨渊」直接打开成员资料窗，「重试」就在窗里（用户 2026-11-20：恢复白砚要先找到资料窗才看得到「重试」）。
+	// "Recover Moyuan" opens the member profile directly, where "Retry" lives (user 2026-11-20: recovering Baiyan required finding the profile window first to see Retry).
 	let recover = null;
 	const findRecover = (node) => {
 		if (recover !== null || node === null || typeof node !== 'object') return;
@@ -2222,7 +2222,7 @@ test('headless render: workbench main path evaluates every component without ref
 	};
 	gatherProfile(mainRender());
 	assert.ok(profileStrings.includes('agentTeam.memberProfileTitleName'), 'the member profile dialog opens');
-	assert.ok(profileStrings.includes('agentTeam.retry'), 'the failed member profile shows 重试');
+	assert.ok(profileStrings.includes('agentTeam.retry'), 'the failed member profile shows Retry');
 
 	// #103: actually enter the dedicated page, rather than checking only source strings.
 	const find = (node, pred) => {
@@ -2261,7 +2261,7 @@ test('headless render: workbench main path evaluates every component without ref
 		assert.deepEqual(Array.from(stats, node => node.type), ['button', 'button', 'span']);
 		stats[0].props.onClick();
 		assert.deepEqual(Array.from(center().initialIds), ['t2']);
-		assert.match(center().initialLabel, /墨渊/);
+		assert.match(center().initialLabel, /Moyuan/);
 		bootstrap.overview.memberTasks.a2.active = [];
 		assert.deepEqual(Array.from(center().initialIds), [], 'an empty live slice does not broaden to all tasks');
 		bootstrap.overview.memberTasks.a2.active = ['t2'];
@@ -2297,9 +2297,9 @@ test('headless render: workbench main path evaluates every component without ref
 		columns[2].props.onClick();
 		assert.deepEqual(Array.from(center().initialIds), ['t2'], 'board counts preserve the quadrant filter');
 		overview();
-		bootstrap.inbox.push({ ...bootstrap.inbox[0], projectId: 'prj_other', ref: { title: '同编号的另一项目决策' } });
+		bootstrap.inbox.push({ ...bootstrap.inbox[0], projectId: 'prj_other', ref: { title: 'Decision from another project with the same number' } });
 		byClass(mainRender(), 'at-quad-q1').flatMap(q => byClass(q, 'at-qitem'))[1].props.onClick({});
-		assert.deepEqual(byClass(mainRender(), 'at-inboxtitle').map(item => item.children[0]), ['迁移脚本验收']);
+		assert.deepEqual(byClass(mainRender(), 'at-inboxtitle').map(item => item.children[0]), ['Migration script acceptance']);
 		byClass(mainRender(), 'at-boardbar')[0].children[1].props.onClick();
 		assert.equal(byClass(mainRender(), 'at-inboxtitle').length, 2,'clearing the decision scope shows all unread items, including other projects');
 		bootstrap.inbox.pop();
@@ -2324,20 +2324,20 @@ test('headless render: workbench main path evaluates every component without ref
 	assert.ok(editor());
 	await new Promise(resolve=>setTimeout(resolve,10));
 	const promptText=()=>find(editor(),node=>node.type==='textarea').props;
-	assert.equal(promptText().value,'现有报告');
+	assert.equal(promptText().value,'Existing report');
 	promptButton(editor(),'promptReset').props.onClick();
-	assert.equal(promptText().value,'报告');
+	assert.equal(promptText().value,'Report');
 	find(editor(),node=>node.type==='select').props.onChange({target:{value:'advice'}});
-	assert.equal(promptText().value,'核查依据');
-	promptText().onChange({target:{value:'核查凭证。'}});
+	assert.equal(promptText().value,'Verification basis');
+	promptText().onChange({target:{value:'Verification evidence.'}});
 	promptButton(editor(),'prompt_lead').props.onClick();
 	promptText().onChange({target:{value:' '}});
 	assert.equal(promptButton(editor().props.footer,'save').props.disabled,true);
-	promptText().onChange({target:{value:'先核对证据。'}});
+	promptText().onChange({target:{value:'Verify the evidence first.'}});
 	promptButton(editor(),'prompt_report').props.onClick();
-	assert.equal(promptText().value,'报告');
+	assert.equal(promptText().value,'Report');
 	await promptButton(editor().props.footer,'save').props.onClick();
-	assert.deepEqual(promptWrites,[{revision:'r1',changes:{report:null,lead:'先核对证据。',advice:'核查凭证。'}}]);
+	assert.deepEqual(promptWrites,[{revision:'r1',changes:{report:null,lead:'Verify the evidence first.',advice:'Verification evidence.'}}]);
 	assert.equal(editor(),null);
 	assert.equal(teamPage.props.project.id, 'prj_t');
 	assert.equal(find(teamPage,node=>node.type==='select'),null,'project switching uses the shared sidebar or mobile menu');

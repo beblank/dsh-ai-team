@@ -25,7 +25,7 @@ test('connection errors point both locales to the built-in desktop and web profi
 	for (const locale of locales) {
 		const result = await describe({ status: 503, json: async () => ({ error: { code: 'E_TRUST_FENCE_UNAVAILABLE' } }) }, (key) => locale[key]);
 		assert.match(result.message, /desktop\b.*\bweb\b/);
-		assert.doesNotMatch(result.message, /独立|dedicated|ai-team profile/);
+		assert.doesNotMatch(result.message, /dedicated|ai-team profile/);
 	}
 });
 

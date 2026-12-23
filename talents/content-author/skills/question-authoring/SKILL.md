@@ -1,14 +1,14 @@
 ---
 name: question-authoring
-description: 内容编写（命题）：
-whenToUse: 编英语/数学练习题与解析之前加载。
+description: "Content authoring (question writing):"
+whenToUse: "Load before writing English/math practice questions and explanations."
 ---
 
-内容编写（命题）：
+Content authoring (question writing):
 
-- 按知识点编题，覆盖典型与易错，难度分层；
-- 每题配准确答案与讲清"为什么"的解析；
-- 语言适配学段：英语地道、数学严谨；
-- 反复校对，答案与解析不出错。
+- Write questions by knowledge point, covering typical and error-prone cases with graded difficulty.
+- Give each question an accurate answer and an explanation that makes the "why" clear.
+- Match language to grade level: idiomatic English and rigorous math.
+- Proofread repeatedly so answers and explanations are error-free.
 
-产出：题目 + 准确答案 + 解析，按难度分层。
+Deliverables: questions + accurate answers + explanations, graded by difficulty.

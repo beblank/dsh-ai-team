@@ -1,14 +1,14 @@
 ---
 name: statistics
-description: 数据分析与统计：
-whenToUse: 做数据分析、统计推断、画图表之前加载。
+description: "Data analysis and statistics:"
+whenToUse: "Load before doing data analysis, statistical inference, or drawing charts."
 ---
 
-数据分析与统计：
+Data analysis and statistics:
 
-- 先看分布、缺失与异常值，再选方法；描述统计与可视化先行；
-- 做推断时写清假设、样本量与显著性，别把相关当因果；
-- 报告效应量与置信区间，不只报 p 值；多重比较要校正；
-- 分析可复现（脚本 + 随机种子 + 数据版本）。
+- Inspect distributions, missing values, and outliers before choosing a method; start with descriptive statistics and visualization.
+- For inference, state assumptions, sample size, and significance; do not mistake correlation for causation.
+- Report effect sizes and confidence intervals, not just p-values; correct for multiple comparisons.
+- Keep analysis reproducible (scripts + random seeds + data versions).
 
-产出：清洗后的数据、分析脚本、图表与可复核的结论。
+Deliverables: cleaned data, analysis scripts, charts, and reviewable conclusions.

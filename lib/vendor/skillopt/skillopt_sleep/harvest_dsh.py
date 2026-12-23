@@ -63,12 +63,12 @@ _ENGINE_LABEL_PREFIX = "skillopt-"
 _ENGINE_WORK = re.compile(r"\.skillopt-sleep-handoff")
 _RELAY_PREFIX = re.compile(r"^Agent \S+ sent a message:\s*")
 # AI-team activation prompts start with the member's identity block
-# (``memberIdentity`` in lib/domain/member-profile.js: "你是 <名>（<角色>）。"
+# (``memberIdentity`` in lib/domain/member-profile.js: "You are <name> (<role>)."
 # plus personality / skills / notes lines, then a blank line, then the
 # prompt). Mined as intent, the identity is what every member session "asks
 # for" (il2c harvest, 11-16: 6 of 16 tasks were personalities). Only the part
 # after the block is the request.
-_IDENTITY_HEAD = re.compile(r"^你是 [^\n]+（[^\n]*）。\n")
+_IDENTITY_HEAD = re.compile(r"^You are [^\n]+ \([^\n]*\)\.\n")
 
 
 def _strip_member_identity(text: str) -> str:

@@ -2,1303 +2,1303 @@
 
 ## 0.4.205 - 2026-12-23
 
-- 主对话、成员会话、任务讨论和任务中心的最新回复、事件历史及回放统一使用宿主 Markdown 渲染，支持粗体、列表、表格和代码块。
-- 升级后重新打开文渊阁即可阅读按 Markdown 排版的历史消息。宿主缺少 Markdown 组件时仍可按原有换行阅读纯文本。
+- Latest replies, event history, and replays in the main conversation, member conversations, task discussions, and Task Center all use the host's Markdown rendering, supporting bold text, lists, tables, and code blocks.
+- After upgrading, reopen Wenyuan Pavilion to read historical messages formatted as Markdown. When the host lacks a Markdown component, plain text remains readable with the previous line breaks.
 
 ## 0.4.204 - 2026-12-21
 
-- 修复主对话在宽窗口里两侧留白过多。消息区、团队动态和输入框随工作区尺寸变化，开工引导在宽窗口横向排列，在窄窗口逐项显示。感谢 SongheGitHub 报告布局问题（[#167](https://github.com/suifei/dsh-ai-team/issues/167)）。
-- 修复 DSH 侧栏展开时「我的项目」可能显示为「我的…」的问题。顶部优先显示项目名，工作目录先收缩，操作按钮在需要时换行。
-- 文渊阁左侧新增「官网与手册」。窄窗在「目录」里点击，官网会在浏览器中打开。
-- 在隔离的 DSH 0.3.0-rc.4 Web 中覆盖侧栏展开、收起、抽屉及全屏布局。README、官网和手册已更新虚构数据截图。macOS 和 Windows 的窗口布局在 Web 宿主内模拟。
+- Fixed excessive empty space on both sides of the main conversation in wide windows. The message area, team activity feed, and input box now adapt to the workspace size; the kickoff guide lays out horizontally in wide windows and item by item in narrow ones. Thanks to SongheGitHub for reporting the layout issue ([#167](https://github.com/suifei/dsh-ai-team/issues/167)).
+- Fixed an issue where My Projects could appear as "My…" when the DSH sidebar is expanded. The project name is now shown first in the header, the working directory shrinks first, and action buttons wrap when needed.
+- Added "Website & guide" to the left side of Wenyuan Pavilion. In narrow windows, clicking it under "Menu" opens the website in the browser.
+- Covered sidebar expanded, collapsed, drawer, and fullscreen layouts in an isolated DSH 0.3.0-rc.4 Web environment. README, website, and guide screenshots with fictional data have been updated. macOS and Windows window layouts are simulated in the Web host.
 
 ## 0.4.203 - 2026-12-21
 
-- 进入或离开文渊阁时，插件保留 DSH 侧栏的当前状态。切换项目、查看收件箱或与成员对话时，随时可以手动展开或收起。
-- 修复 macOS 收起侧栏后，左上角的侧栏开关和新建会话按钮与文渊阁图标、名称重叠的问题。工作区根据 DSH 的标题栏高度和按钮位置自动避让，适配全屏和小窗口，侧栏展开后不增加额外留白。
-- 更新 README、官网和使用手册。在 DSH Web 中模拟 macOS 布局，新增同一收件箱展开和收起侧栏的对照图，重拍保留 DSH 侧栏的成员对话和资料页。所有示例使用虚构数据。
+- The plugin preserves the DSH sidebar's current state when entering or leaving Wenyuan Pavilion. You can manually expand or collapse it at any time when switching projects, viewing the inbox, or talking with members.
+- Fixed an issue on macOS where, with the sidebar collapsed, the top-left sidebar toggle and new-session button overlapped the Wenyuan Pavilion icon and name. The workspace now automatically offsets itself based on the DSH title bar height and button positions, adapting to fullscreen and small windows without adding extra whitespace when the sidebar is expanded.
+- Updated README, website, and user guide. Simulated the macOS layout in DSH Web, added a before/after pair of the same inbox with the sidebar expanded and collapsed, and retook the member conversation and profile pages that keep the DSH sidebar. All examples use fictional data.
 
 ## 0.4.202 - 2026-12-21
 
-- 在「当前协作」或「团队管理」点头像，直接给这位成员发消息，无需 @。只读历史不会唤醒成员。项目暂停时，主动发消息也不会恢复整个项目的自动调度。
-- 在成员对话和任务之间切换时，工作区按项目、成员分别保留草稿。对话显示当前绑定会话的用户消息和成员公开答复。想核对工具调用，可点「在 DSH 打开」查看原会话。
-- 新版成员资料把职责、工作方式和备忘放在一起。点「直接对话」继续讨论，或点「成员任务」查看分工。复制成员、重置会话和离开团队集中在「协作与管理」。
-- 重复提交同一条消息只投递一次。切换项目、重置会话或更换模型时会核对当前成员和会话，避免消息误投。新成员首发使用最新配置，已绑定旧配置的成员会提示先重置会话。
-- README 和官网新增成员对话、成员资料两张脱敏实测图，更新团队管理示例和使用手册。
-- 升级后首次打开已有项目时，插件会从原有记录重建旧版检查点。历史较长的项目首次加载可能稍慢，无需手动迁移。
+- Clicking an avatar in Current Collaboration or Team Management lets you message that member directly without an @ mention. Read-only history does not wake the member. When a project is paused, sending a message proactively does not resume automatic scheduling for the whole project.
+- When switching between member conversations and tasks, the workspace keeps drafts separately per project and member. The conversation shows user messages and public member replies from the currently bound session. To check tool calls, click "Open in DSH" to view the original session.
+- The new member profile brings responsibilities, working style, and notes together. Click "Direct Conversation" to continue discussing, or "Member Tasks" to see assignments. Duplicate Member, Reset Session, and Leave Team are grouped under "Collaboration and Management".
+- Submitting the same message twice delivers it only once. Switching projects, resetting a session, or changing models verifies the current member and session to avoid misdelivery. New members start with the latest configuration; members bound to an older configuration are prompted to reset their session first.
+- Added two sanitized screenshots of member conversations and member profiles to README and the website, and updated the team management examples and user guide.
+- On first opening an existing project after upgrading, the plugin rebuilds legacy checkpoints from existing records. Projects with long histories may load a little slower the first time; no manual migration is needed.
 
 ## 0.4.201 - 2026-12-21
 
-- 用一句话新建项目并交办。工作区集中展示项目、任务、成员和收件箱，按 G 再按 F 可以查找。总览分别统计待你处理的事项和等待前置任务的卡片，指标可回查明细。
-- 在任务中心拖动、缩放工作流画布，查看全局或定位当前任务，沿依赖连线打开前置卡片。大图使用含 535 张卡、500 条依赖的演示项目验证。
-- 并发面板显示占用、可用名额、排队成员和等待验收的任务。插件设置 `maxConcurrentAgents` 默认取 0 跟随宿主，也可为各项目设置统一上限。调低上限保留在途工作，名额释放后按队列补位。
-- 普通卡按资格和负载分给独立验收人，排除当前与曾经的执行者。指定 QA 的任务仍按原清单核验，积压时可手动增员，新增 QA 使用默认模型并按实际调用计费。不可逆操作由用户确认。升级前已交单的卡保留原验收规则。
-- 修复延迟回执清除新草稿或附件、跨项目快捷键读取旧收件箱、成员变更后验收未重新分配以及返工后沿用旧确认的问题。成员启动时原任务取消，也会保留仍需投递的消息。
-- 新增文渊阁产品首页、24 张脱敏截图和 12 篇使用手册，截图可直接分享并跳转到相应章节。
-- 在隔离的 DSH 0.3.0-rc.4 中用受控模型逐卡提交、读取证据并验收。普通组 9 张卡最多 8 人同时验收，指定 QA 组增员后 2 人并行，两组分别完成 9 张。这些结果用于核对调度和验收流程，实际模型的表现取决于任务和配置。
+- Create a project and assign work in a single sentence. The workspace brings projects, tasks, members, and the inbox together; press G then F to search. The overview separately counts items awaiting your action and cards waiting on prerequisites, and each metric can be traced back to its details.
+- Drag and zoom the workflow canvas in Task Center to view the whole picture or locate the current task, and open prerequisite cards along dependency edges. Large graphs were verified with a demo project containing 535 cards and 500 dependencies.
+- The concurrency panel shows occupied and available slots, queued members, and tasks awaiting acceptance. The plugin setting `maxConcurrentAgents` defaults to 0, following the host, and a uniform cap can also be set per project. Lowering the cap keeps in-flight work; freed slots are filled from the queue.
+- Regular cards are assigned to independent reviewers by qualification and load, excluding current and former executors. Tasks with a designated QA are still verified against the original checklist; when there is a backlog, more reviewers can be added manually, and added QAs use the default model and are billed per actual call. Irreversible operations require user confirmation. Cards submitted before the upgrade keep their original acceptance rules.
+- Fixed delayed receipts clearing new drafts or attachments, cross-project shortcuts reading a stale inbox, acceptance not being reassigned after member changes, and rework reusing old confirmations. If a member's original task is canceled during startup, messages that still need delivery are preserved.
+- Added the Wenyuan Pavilion product home page, 24 sanitized screenshots, and 12 guide articles; screenshots can be shared directly and link to the corresponding sections.
+- Used a controlled model in an isolated DSH 0.3.0-rc.4 to submit, read evidence, and accept cards one by one. The regular group had up to 8 simultaneous reviewers for 9 cards, and the designated-QA group ran 2 in parallel after adding reviewers; both groups completed 9 cards. These results verify scheduling and the acceptance workflow; real model performance depends on the task and configuration.
 
 ## 0.4.200 - 2026-12-21
 
-- **一句话派任务。** 在项目页点「＋ 派任务」，写下目标和验收标准，可粘贴截图或拖入文件。回执能打开原消息和关联卡片。回执丢失后原样重试只交办一次。清单正在执行时，新交办保留为当前工作台的项目草稿，清单结束后再发送。
-- **独立步骤同时开工。** 主理人可以按依赖派发多项工作。也可以在「流程编排」预览中选不同成员并行执行，前置任务通过验收后才启动汇总。项目仍共用工作目录，同一成员或声明了重叠写入范围的步骤会排队。修复宿主重启时同一验收人漏收到第二张卡的问题。
-- **空出一个名额就补一位。** 就绪任务按先到先服务（FIFO）排队。宿主释放名额后直接通知队首，取消原先额外的 5 秒等待。较晚到达的复验不会抢占已排队成员的名额。有明确前置依赖的汇总卡仍需等相关任务通过验收。
-- **降低密集刷新会话列表的风险。** 多个项目共用一条队列，根据宿主处理耗时和工作台绘制进度调整建会话、唤醒、交单和复验的节奏。已启动的成员继续并行工作。关闭旧会话时让出名额，避免重建和运行中的工具互相等待。
-- **大清单逐卡验收。** 当任务列表接近 DSH 默认的工具输出裁剪上限时，先返回索引和翻页位置，验收人按任务 ID 取回交付标准与证据。隔离环境用受控模型验证了 8 人、12 人同时执行和队首补位，两组分别通过 9 张、13 张卡的验收。
-- **跟进最近的进展。** 任务清单按最近活动倒序显示。点成员、状态、来源、进度、审查和证据定位关联记录。从总览可追到具体任务和会话。[查看快速派任务、并行编排与六位 Agent 同时执行的截图](https://github.com/suifei/dsh-ai-team/blob/v0.4.200/README.md#从一句话到一张任务卡)
-- **适配 DSH 0.3.0-rc.4。** 下一步建议会参考当前会话的可用工具、工作目录和读写权限，输入时让位给你的草稿和宿主排队提示。兼容新版子智能体的提供方查询，修复技能评审完成后仍有超时计时器等待的问题。
+- **Assign a task in one sentence.** Click "+ Assign Task" on the project page, write the goal and acceptance criteria, and paste screenshots or drag in files. Receipts open the original message and associated card. Retrying the same request after a lost receipt assigns it only once. While a checklist is executing, new assignments are kept as project drafts in the current workbench and sent after the checklist finishes.
+- **Start independent steps simultaneously.** The team lead can dispatch multiple items according to dependencies. You can also choose different members to run in parallel in the "Workflow Orchestration" preview, starting the summary only after prerequisite tasks pass acceptance. Projects still share a working directory; steps for the same member or with overlapping declared write scopes are queued. Fixed an issue where the same reviewer missed the second card when the host restarted.
+- **Fill each freed slot immediately.** Ready tasks are queued first-come, first-served (FIFO). When the host frees a slot, the head of the queue is notified directly, removing the previous extra 5-second wait. Later-arriving re-reviews do not take slots from already queued members. Summary cards with explicit prerequisites still wait for the related tasks to pass acceptance.
+- **Reduce the risk of dense session-list refreshes.** Multiple projects share one queue that paces session creation, wakeups, submissions, and re-reviews based on host processing time and workbench rendering progress. Members already started keep working in parallel. Closing old sessions frees slots, preventing session rebuilds and running tools from waiting on each other.
+- **Accept large checklists card by card.** When the task list approaches DSH's default tool-output truncation limit, the index and page position are returned first, and reviewers fetch the definition of done and evidence by task ID. An isolated environment with a controlled model verified 8 and 12 members executing simultaneously and queue-head slot filling; the two groups accepted 9 and 13 cards respectively.
+- **Follow the latest progress.** The task list shows most recent activity first. Click a member, status, source, progress, review, or evidence to locate the related record. From the overview you can drill down to specific tasks and sessions. [See screenshots of quick task assignment, parallel orchestration, and six Agents executing simultaneously](https://github.com/suifei/dsh-ai-team/blob/v0.4.200/README.md#%E4%BB%8E%E4%B8%80%E5%8F%A5%E8%AF%9D%E5%88%B0%E4%B8%80%E5%BC%A0%E4%BB%BB%E5%8A%A1%E5%8D%A1)
+- **Adapt to DSH 0.3.0-rc.4.** Next-step suggestions take into account the tools available in the current session, the working directory, and read/write permissions, and yield to your drafts and queued host prompts while you type. Support for querying providers of newer subagents is included, and a timeout timer that kept waiting after skill review completed has been fixed.
 
 ## 0.4.199 - 2026-12-21
 
-- **看清任务在等谁。** 打开「任务中心 → 依赖图」，沿箭头查看分支和汇合。橙色连线标出仍在等待的前置任务，鼠标悬停或用 Tab 聚焦可突出直接上下游。窄屏自动改为纵向排列。
-- **核对交付和复验。** 在两项任务上依次点「对照」，并排查看目标、最近提交和证据。点「协作回放」查看认领、提交、退回、补交与验收，能跳回对应的原始记录。回放不会重新执行任务。[查看三张演示截图](https://github.com/suifei/dsh-ai-team/blob/v0.4.199/README.md#任务流程对照与回放)
-- **编排顺序任务。** 普通项目的看板空闲时，点「流程编排」，首行写目标，随后每行写一步。确认执行人和顺序后整批建卡，前一步通过验收再继续。项目操作按钮新增图标和说明，窄屏下集中在「项目操作」里。
-- **避免把审核发错任务。** 沿依赖跳转时，右侧回复草稿按任务保存。切换任务后发送未带编号的旧指令会先提示核对目标。任务历史按实际归属区分同批操作。
-- **减少重复唤醒。** 已指定执行人的编排任务直接交给对应成员。成员在同一回合中途送达的消息转入主对话，收工报告在宿主会话本地呈现。超出大小限制的编排会在写入前拒绝。
+- **See what a task is waiting for.** Open "Task Center → Dependency Graph" and follow the arrows to see branches and convergences. Orange lines mark prerequisite tasks still pending; hovering or focusing with Tab highlights direct upstream and downstream tasks. Narrow screens switch to a vertical layout automatically.
+- **Check delivery and re-review.** Click "Compare" on two tasks to view their goals, latest submissions, and evidence side by side. Click "Collaboration Replay" to see claims, submissions, rejections, resubmissions, and acceptance, and jump back to the corresponding original records. Replay does not re-execute tasks. [See three demo screenshots](https://github.com/suifei/dsh-ai-team/blob/v0.4.199/README.md#%E4%BB%BB%E5%8A%A1%E6%B5%81%E7%A8%8B%E5%AF%B9%E7%85%A7%E4%B8%8E%E5%9B%9E%E6%94%BE)
+- **Orchestrate sequential tasks.** When a regular project's board is idle, click "Workflow Orchestration", write the goal on the first line, then one step per line. After confirming executors and order, create the whole batch of cards and continue only when the previous step passes acceptance. Project action buttons now have icons and descriptions, and are grouped under "Project Actions" on narrow screens.
+- **Avoid sending reviews to the wrong task.** When navigating along dependencies, the reply draft on the right is saved per task. Sending an old instruction without a number after switching tasks first prompts you to verify the target. Task history distinguishes batched operations by their actual ownership.
+- **Reduce duplicate wakeups.** Orchestrated tasks with an assigned executor go directly to that member. Messages delivered to a member mid-turn are routed into the main conversation, and completion reports are presented locally in the host session. Orchestrations exceeding size limits are rejected before writing.
 
 ## 0.4.198 - 2026-12-21
 
-- 感谢 SongheGitHub 在 [#166](https://github.com/suifei/dsh-ai-team/issues/166) 反馈主对话发出消息后看板和成员没有变化。新项目缺少工作目录时会保留原消息，保存目录后立即恢复投递，无需重发。项目停止或内存紧张时仍遵守原有暂停规则。
-- 主对话默认发给负责人，普通团队用 @ 可以同时通知指定成员。消息旁会显示等待原因、送达回执或失败提示。升级时保留旧队列中的消息与回执关联。
-- “已送达”表示消息已进入负责人会话。明确的交办由负责人建卡分派，普通问答可以直接回复。
+- Thanks to SongheGitHub for reporting in [#166](https://github.com/suifei/dsh-ai-team/issues/166) that the board and members showed no change after a message was sent in the main conversation. When a new project lacks a working directory, the original message is retained and delivery resumes immediately after the directory is saved, with no need to resend. Existing pause rules still apply when the project is stopped or memory is tight.
+- The main conversation goes to the owner by default; in a regular team, an @ mention also notifies the specified member. Next to each message, the plugin shows the reason for waiting, a delivery receipt, or a failure notice. On upgrade, messages in the old queue keep their association with receipts.
+- "Delivered" means the message has entered the owner's session. Clear assignments are turned into cards and dispatched by the owner; ordinary questions can be answered directly.
 
 ## 0.4.197 - 2026-12-21
 
-- 感谢 reY2ox 在 [#165](https://github.com/suifei/dsh-ai-team/issues/165) 反馈交付耗时和 Token 开销。相同催办修复任务单次实测，团队模式从 81.234 秒、757,121 Token 降至 66.641 秒、192,382 Token。新版一次通过外验，交付测试检出 11/11 个注入缺陷。[对照条件与限制](./README.md#single-task-benchmark)
-- 独立单卡按可用成员直接分派，按需加载辅助工具。遇到重复探查、失败测试和无效认领时，在原回合内提示。保留独立 QA、版本校验、退回和复验。
-- 交单或验收入账后停止该回合的多余采样，合并重复进度唤醒。新增 `afterDeliveryReflection`，默认 `auto` 跳过单卡代码交付的自动复盘，`on` 和 `off` 可显式控制。补全交付用量与缺失回执的核对。
+- Thanks to reY2ox for reporting delivery time and token costs in [#165](https://github.com/suifei/dsh-ai-team/issues/165). In a single measured run of the same follow-up fix task, team mode dropped from 81.234 seconds and 757,121 tokens to 66.641 seconds and 192,382 tokens. The new version passed external verification on the first try, and the delivery tests detected 11/11 injected defects. [Test conditions and limitations](./README.md#single-task-benchmark)
+- Independent single cards are assigned directly to available members, loading helper tools on demand. Repeated probing, failing tests, and invalid claims are flagged within the same turn. Independent QA, version checks, returns, and re-reviews are preserved.
+- After submission or acceptance is recorded, extra sampling in that turn stops and duplicate progress wakeups are merged. Added `afterDeliveryReflection`, which defaults to `auto` to skip automatic reflection for single-card code delivery; `on` and `off` provide explicit control. Delivery usage accounting and missing-receipt checks are completed.
 
 ## 0.4.196 - 2026-12-19
 
-- 感谢 reY2ox 在 [#165](https://github.com/suifei/dsh-ai-team/issues/165#issuecomment-7829045433) 补充反馈无任务时仍有模型请求、插件用量不可见。默认 `suggestionMode: local`，打开会话和回合更新只读缓存或生成本地草稿。手动刷新可请求模型，设为 `auto` 可恢复自动预测、成员汇报建议及 PMO 额外评估。
-- 总览单列插件直接调用的近 7 天用量和最近 100 次明细，标出缺失回执。写入调用记录失败时不发出额外请求。普通根会话移除不可执行的成员工具说明，保留团队成员、主理人和首次激活的子会话入口。
+- Thanks to reY2ox for adding in a comment on [#165](https://github.com/suifei/dsh-ai-team/issues/165#issuecomment-7829045433) that model requests still occurred when there were no tasks and that plugin usage was invisible. The default is `suggestionMode: local`: opening a session and turn updates only read the cache or generate local drafts. Manual refresh can request a model, and setting it to `auto` restores automatic prediction, member report suggestions, and extra PMO evaluation.
+- The overview separately lists the plugin's direct model usage over the last 7 days and the latest 100 records, marking missing receipts. When writing a usage record fails, no extra request is sent. Ordinary root sessions no longer show descriptions of member tools that cannot be executed, while keeping entry points for team members, the team lead, and first-activation child sessions.
 
 ## 0.4.195 - 2026-12-18
 
-- 感谢 reY2ox 在 [#165](https://github.com/suifei/dsh-ai-team/issues/165) 反馈空闲时仍消耗模型额度。PMO 已收到收尾通知且无新进展时，定时巡检和重新启动都不会再推进。空看板有新进展时只通知主理人，同一任务版本的验收、停滞和升级提醒按接收人、类型各最多送达三次。
-- 恢复投递前重新检查任务状态，丢弃已经收尾的派活、进度提醒和启动恢复请求。只剩待验收任务时暂停派活。
-- 隐藏页面的会话输入框暂停取建议。回合结束只通知输入框，工作台无人订阅时跳过成员汇报建议。新增 `suggestionMode`，默认 `auto`，设为 `manual` 后可在输入框手动刷新建议。
+- Thanks to reY2ox for reporting in [#165](https://github.com/suifei/dsh-ai-team/issues/165) that model quota was still consumed while idle. When the PMO has received the wrap-up notification and there is no new progress, scheduled checks and restarts no longer advance anything. When an empty board has new progress, only the team lead is notified; acceptance, stall, and escalation reminders for the same task version are each delivered at most three times per recipient and type.
+- Before resuming delivery, task status is checked again, and dispatched assignments, progress reminders, and startup recovery requests for tasks that have already wrapped up are discarded. Dispatch pauses when only tasks awaiting acceptance remain.
+- In hidden pages, the session input box stops fetching suggestions. At the end of a turn, only the input box is notified; member report suggestions are skipped when nobody is subscribed to the workbench. Added `suggestionMode`, defaulting to `auto`; setting it to `manual` allows suggestions to be refreshed manually in the input box.
 
 ## 0.4.194 - 2026-12-15
 
-- 「团队管理」可编辑全队汇报方式、工程习惯、PMO、执行、验收、下一步建议和输入预测。保留旧版预测设置，支持逐项恢复默认。会话与 PMO 共享行动选择规则。
-- 工作台按实际可用空间调整弹窗、看板、任务记录和输入框。窄屏集中显示项目操作。查看成员后返回原搜索结果，关闭任务记录时焦点回到入口。兼容 DSH 0.2.2-rc.5 的组件入口。
+- "Team Management" can edit team-wide reporting style, engineering habits, PMO, execution, acceptance, next-step suggestions, and input predictions. Legacy prediction settings are preserved, and each item can be reset to its default. Sessions and the PMO share action-selection rules.
+- The workbench adjusts dialogs, board, task records, and the input box to the actually available space. Narrow screens group project actions. Returning from a member view restores the previous search results, and closing task records returns focus to the entry point. Compatible with DSH 0.2.2-rc.5 component entry points.
 
-- PMO 在开工、派发关键步骤和验收收尾时复用会话「下一步建议」的工程评估。核对用户原话、当前步骤、证据和 QA 意见，丢弃任务或指令变化后过期的建议。README 补充 DSH 实拍及使用方法。
-- 负责人开工时一次列清目标和关键路径。验收后逐步派发，返工沿用原卡，清单结束后不再自动续开。项目页使用 DSH 内置组件显示焦点、执行人和阻塞原因。
-- `/ai-team 开工` 支持逐行连续编号的目标，确认前预览每项目标的首发样稿。
-- 感谢 @ckskys 提供多成员长会话的内存耗尽报告和工具定义重复加载的线索（#164）。没有输入框订阅的后台会话停止预读。在线成员建议默认只取最近 128 条事件，手动刷新时按需补读完整历史。提交核查和用量统计也复用在线会话，避免从磁盘重复解码。堆内存紧张时释放建议缓存，暂停新增派发并保留待投递消息，内存恢复后尊重项目停止状态。
+- The PMO reuses the session's "Next-Step Suggestions" engineering assessment when starting work, dispatching key steps, and wrapping up acceptance. It checks the user's original words, the current step, evidence, and QA comments, discarding suggestions that became stale after the task or instructions changed. README adds real DSH screenshots and usage instructions.
+- When starting work, the owner lists the goal and critical path at once. After acceptance, steps are dispatched one by one; rework reuses the original card, and no further cards are opened automatically after the checklist finishes. The project page uses built-in DSH components to show focus, executor, and blocking reasons.
+- `/ai-team kickoff` supports consecutively numbered goals, one per line, and previews a first-pass draft for each goal before confirmation.
+- Thanks to @ckskys for the out-of-memory report on multi-member long sessions and the lead on duplicate tool-definition loading (#164). Background sessions without input-box subscriptions stop prefetching. Online member suggestions use only the latest 128 events by default, and a manual refresh reads the full history on demand. Submission checks and usage statistics also reuse online sessions, avoiding repeated decoding from disk. When heap memory is tight, suggestion caches are released, new dispatch is paused, and messages waiting for delivery are kept; after memory recovers, the project's stopped state is respected.
 
 ## 0.4.193 - 2026-12-14
 
-- 预测过滤报告末尾的邀约及未经用户确认的决定，优先考虑用户原话和取证目的。
-- 工程决策识别覆盖范围和原始证据缺口，校验引用编号和数值条件，拦截缺乏依据的行动。
-- 限制目标提取耗时，允许在决策时限内修复格式和引用错误。超限日志记录输出预算与正文长度。
+- Prediction filters invitations at the end of reports and decisions made without user confirmation, prioritizing the user's original words and the purpose of evidence gathering.
+- Engineering decision detection covers scope and gaps in original evidence, validates citation numbers and numeric conditions, and blocks actions without supporting evidence.
+- Limits the time spent on goal extraction, allowing format and citation errors to be fixed within the decision deadline. Logs for overruns record the output budget and body length.
 
 ## 0.4.192 - 2026-12-14
 
-- 输入框工具栏移至顶部中央，避开右侧消息队列按钮。默认半透明，悬停、键盘聚焦或打开弹层时完全显示。
-- 固定三个工具图标的位置，Tab 采纳提示单独显示在左侧。
+- The input-box toolbar moves to the top center, avoiding the message-queue button on the right. It is semi-transparent by default and fully visible on hover, keyboard focus, or when a popover opens.
+- The positions of the three tool icons are fixed, and the Tab-to-accept hint appears separately on the left.
 
 ## 0.4.191 - 2026-12-14
 
-- 工程评估直接使用独立提取的用户目标、约束和候选行动，结合相关历史决策及其后续结果，过滤执行报告中的推荐菜单。
-- 对缺少对照证据的归因优先提出关键验证。预测、目标提取和摘要并行启动，主决策与补救评估共享 20 秒超时预算。
-- 记录评估各阶段耗时与决策分支，工具栏区分评估中、建议重复、未通过验证和评估失败。
+- Engineering assessment directly uses independently extracted user goals, constraints, and candidate actions, combined with relevant historical decisions and their later outcomes, filtering recommendation menus out of execution reports.
+- For attributions lacking comparative evidence, it prioritizes proposing key verification. Prediction, goal extraction, and summarization start in parallel; the main decision and remediation assessment share a 20-second timeout budget.
+- Records the time spent in each assessment stage and decision branches; the toolbar distinguishes assessing, duplicate suggestion, failed validation, and assessment failure.
 
 ## 0.4.190 - 2026-12-14
 
-- 长会话每次读取最多 512 条事件，逐页提取用户指令及对应回复。摘要按批保存进度，后续批次失败后可从上次成功的位置继续。
-- 生成摘要时保留普通用户输入原文。超过 4096 个 UTF-16 代码单元的单条输入先在本地摘取首尾和关键约束，助手报告独立压缩。原会话不变。
+- Long sessions read at most 512 events per read, extracting user instructions and corresponding replies page by page. Summaries save progress in batches, so later batches that fail can resume from the last successful position.
+- When generating summaries, original user input is preserved verbatim. Single inputs longer than 4096 UTF-16 code units are first summarized locally by taking the head, tail, and key constraints; assistant reports are compressed separately. The original session is unchanged.
 
 ## 0.4.189 - 2026-12-14
 
-- 修复下一条消息预测失败后，工程评估也失败时备用草稿被清空的问题。预测失败后先展示本地草稿，手动刷新可重新尝试。模型主动留空仍保持安静。
-- 自动推理强度遵循预测模型支持的低开销档位。输出超限时扩大预算重试一次，诊断日志区分超限、超时和格式错误。
+- Fixed the backup draft being cleared when both next-message prediction and engineering assessment failed. After a prediction failure, the local draft is shown first and can be retried by manual refresh. When the model intentionally leaves it empty, it stays quiet.
+- Automatic reasoning effort follows the low-cost tiers supported by the prediction model. When output exceeds the limit, the budget is increased and retried once; diagnostic logs distinguish overruns, timeouts, and format errors.
 
 ## 0.4.188 - 2026-12-14
 
-- 将工程建议、会话阶段复盘和刷新按钮固定在输入框右上方。新建议到达时短暂提示，刷新时图标旋转，并遵循系统的减少动态效果设置。
-- 建议与复盘面板优先在工具栏上方展开，采用 DSH 主题边框、圆角和阴影。突出优先建议，长内容可在面板内滚动。
+- Engineering suggestions, session phase reviews, and the refresh button are fixed at the top right of the input box. New suggestions show a brief notice on arrival, the icon spins while refreshing, and it respects the system's reduced-motion setting.
+- Suggestion and review panels open above the toolbar when possible and use DSH theme borders, rounded corners, and shadows. Priority suggestions are highlighted, and long content scrolls inside the panel.
 
 ## 0.4.187 - 2026-12-14
 
-- 普通会话在回合结束和重新打开时独立预测下一条消息，支持配置模型、推理强度、提示词、采样率和置信度门槛。预测可以留空，过期结果会被丢弃。
-- 「工程建议」面板提供最多三条可选行动和适用理由。选中后只填入草稿，不自动发送。
-- 工程评估结合用户目标、历史取舍和报告中的观察结果，核对证据引用，过滤重复选项。证据不足时优先建议一项能改变判断的验证。
+- Ordinary sessions independently predict the next message at turn end and on reopening, with configurable model, reasoning effort, prompt, sampling rate, and confidence threshold. Predictions may be empty, and stale results are discarded.
+- The "Engineering Suggestions" panel offers up to three selectable actions with reasons why they apply. Selecting one only fills the draft and does not send it automatically.
+- Engineering assessment combines user goals, historical trade-offs, and observations in the report, checks evidence citations, and filters duplicate options. When evidence is insufficient, it prioritizes suggesting one verification that could change the judgment.
 
 ## 0.4.186 - 2026-12-13
 
-- 普通会话识别由用户命令创建的目标，排除自动提醒。旧会话首次读取时重建缓存，补回历史目标。
-- 长会话生成建议时先独立判断用户目标，再对照最新证据和限制。自动回合的新报告可更新判断，并保留原来的问答配对。
+- Ordinary sessions identify goals created by user commands and exclude automatic reminders. Old sessions rebuild the cache on first read to recover historical goals.
+- When generating suggestions for long sessions, the user's goal is judged independently first, then checked against the latest evidence and limitations. New reports in automatic turns can update the judgment while preserving the original question-answer pairing.
 
 ## 0.4.185 - 2026-12-13
 
-- 普通会话输入框新增刷新按钮。等待建议或未取得建议时可手动同步会话事件，连续刷新会忽略旧请求的迟到结果。
-- 回合结束后先展示可采纳的首条草稿，再更新细化建议。开始编辑后保留用户输入。
+- Added a refresh button to the input box of ordinary sessions. When waiting for a suggestion or when none was obtained, session events can be synced manually; consecutive refreshes ignore late results from old requests.
+- After a turn ends, the first adoptable draft is shown first, then refined suggestions are updated. User input is preserved once editing begins.
 
 ## 0.4.184 - 2026-12-13
 
-- 普通会话每轮结束并写入记录后，输入框会自动更新下一步建议，正在编辑的草稿会保留。
-- 建议优先推进用户要的交付物。只有缺少必要输入或授权时才追问，明确要求只给方案时直接推进方案。旧版建议会重新生成，已有会话摘要继续使用。
-- 遇到“这轮先回答是否可行”这类要求，插件会回看最终交付物是否已经完成。用户遇到陌生问题时，建议会结合项目里已有的规则给出可用做法。
+- After each ordinary-session turn ends and is written to records, the input box automatically updates next-step suggestions while preserving any draft being edited.
+- Suggestions prioritize advancing the deliverable the user wants. They ask follow-up questions only when necessary input or authorization is missing, and advance the plan directly when the user explicitly asks for a plan only. Older suggestions are regenerated, while existing session summaries continue to be used.
+- When the user asks something like "first answer whether this is feasible in this turn", the plugin looks back at whether the final deliverable is already complete. When users face unfamiliar questions, suggestions combine the project's existing rules to offer a usable approach.
 
 ## 0.4.183 - 2026-12-13
 
-- 普通会话首次打开即可按 Tab 采纳本地建议，完整模型建议在后台生成并保存到本机。宿主重启后，内容未变化的会话直接复用已保存的文本。
-- 新的真人输入或公开汇报触发后台更新。已采纳或正在编辑的草稿保留原文。模型达到输出上限时，可用的本地建议也会保存。
+- Ordinary sessions can adopt local suggestions with Tab the first time they open, while the full model suggestion is generated in the background and saved locally. After the host restarts, sessions whose content has not changed reuse the saved text directly.
+- New human input or public reports trigger background updates. Adopted drafts or drafts being edited keep their original text. When the model reaches its output limit, usable local suggestions are still saved.
 
 ## 0.4.182 - 2026-12-13
 
-- 普通会话在本机持久化真人输入与公开汇报的配对，保留缺答。新增输入、后到汇报增量更新意图摘要，重新打开未变化的历史可跳过归档读取和摘要生成。
-- 建议结合用户的交付目标、有效决定、验收依据、最后一轮公开汇报和当前项目规则。阶段复盘可查看摘要及来源消息编号。[PR #163](https://github.com/suifei/dsh-ai-team/pull/163)
+- Ordinary sessions persist pairings of human input and public reports locally, keeping unanswered entries. New input and later reports incrementally update the intent summary; reopening unchanged history can skip archive reads and summary generation.
+- Suggestions combine the user's delivery goal, valid decisions, acceptance evidence, the last public report of the final turn, and current project rules. Phase reviews let you see the summary and source message IDs. [PR #163](https://github.com/suifei/dsh-ai-team/pull/163)
 
 ## 0.4.181 - 2026-12-12
 
-- 普通会话将所有已发送的真实用户输入与各自的末条公开汇报配对，结合先前约束和当前项目规则生成一条可发送的建议。跨页保留缺答记录，长历史按来源分段复盘。[PR #162](https://github.com/suifei/dsh-ai-team/pull/162)
+- Ordinary sessions pair all sent real user input with the last public report of each respective turn, and combine prior constraints and current project rules to generate one sendable suggestion. Unanswered records are preserved across pages, and long histories are reviewed in segments by source. [PR #162](https://github.com/suifei/dsh-ai-team/pull/162)
 
 ## 0.4.180 - 2026-12-12
 
-- 普通会话将最近三次真实用户输入与各自当轮的末条公开汇报配对，再结合历史交付目标、后续纠正和项目规则生成建议。跨页保留对应关系，尚无答复的输入保留空缺。
-- 长会话按阶段压缩。输入框旁的「会话阶段复盘」展示目标、调整、待确认事项和来源消息编号。[PR #161](https://github.com/suifei/dsh-ai-team/pull/161)
+- Ordinary sessions pair the latest three real user inputs with the last public report of each turn, then combine historical delivery goals, later corrections, and project rules to generate suggestions. Correspondences are preserved across pages, and inputs without replies yet remain empty.
+- Long sessions are compressed by phase. The "Session Phase Review" next to the input box shows goals, adjustments, open items, and source message IDs. [PR #161](https://github.com/suifei/dsh-ai-team/pull/161)
 
 ## 0.4.179 - 2026-12-12
 
-- 即时建议优先使用会话标题和最近公开汇报里的进展。修复真实 README 检查会话首屏引用长段角色说明的问题，细化建议时也传入会话主题。[PR #160](https://github.com/suifei/dsh-ai-team/pull/160)
+- Instant suggestions prioritize the session title and progress in the latest public report. Fixed the first screen of the real README check session citing a long role description; the session topic is also passed when refining suggestions. [PR #160](https://github.com/suifei/dsh-ai-team/pull/160)
 
 ## 0.4.178 - 2026-12-12
 
-- 打开有公开消息的会话，立即从已读到的消息和关联任务生成一条可编辑建议，再异步结合项目规则细化。只有提问、运行中、中断、报错及已完成的会话均可接续。已有草稿时用小图标采纳，开始编辑后收起。[PR #159](https://github.com/suifei/dsh-ai-team/pull/159)
+- When opening a session with public messages, immediately generate an editable suggestion from the messages read so far and associated tasks, then refine it asynchronously with project rules. Sessions with only questions, still running, interrupted, errored, or already finished can all be continued. When a draft already exists, adopt with the small icon; it collapses once editing starts. [PR #159](https://github.com/suifei/dsh-ai-team/pull/159)
 
 ## 0.4.177 - 2026-12-12
 
-- 历史会话首开和回合结束分别判断、分别缓存。回到已有汇报时，输入框可以针对上次结果提出只读复核；原有草稿和运行中的回合继续受到保护。
-- 读取当前汇报所指任务在当轮 team 工具结果中的状态和验收要求，区分已验收的卡与另一张刚提交的卡。[PR #158](https://github.com/suifei/dsh-ai-team/pull/158)
+- Historical sessions make and cache judgments separately on first open and at turn end. When returning to an existing report, the input box can offer a read-only review of the last result; existing drafts and running turns remain protected.
+- Reads the status and acceptance requirements of the task referenced by the current report from that turn's team tool results, distinguishing an accepted card from another card just submitted. [PR #158](https://github.com/suifei/dsh-ai-team/pull/158)
 
 ## 0.4.176 - 2026-12-12
 
-- 下一步建议先区分缺少的是实际路径，还是口径、测量值和其他业务输入。修复单位并列、比例写法触发路径校验而丢失草稿的问题。[PR #157](https://github.com/suifei/dsh-ai-team/pull/157)
-- 模型流中断与有依据的静默分别处理。生成失败时，仍打开的输入框会有限次重试。给需要复核执行范围的建议预留了更长的生成时间。
+- Next-step suggestions first distinguish whether what is missing is an actual path or business input such as definitions, measurements, and other values. Fixed unit juxtaposition and ratio notation triggering path validation and losing the draft. [PR #157](https://github.com/suifei/dsh-ai-team/pull/157)
+- Model stream interruptions and justified silence are handled separately. On generation failure, open input boxes retry a limited number of times. Longer generation time is reserved for suggestions that need their execution scope re-checked.
 
 ## 0.4.175 - 2026-12-12
 
-- 普通 DSH 会话接入输入框建议，首次打开和回合结束后都会判断。按 Tab 或点图标采纳，发送前仍可编辑。
-- 根据用户目标、Agent 公开汇报和带来源的仓库规则区分已完成事项与缺口。需要用户接手时，草稿可以说明哪条约束会改变选择，以及如何验证。已回答的事实查询可以静默。
-- 为 README 示例被误认为用户已提供路径、长回合丢失原请求、旧模型失效与首次打开会话补载增加回归覆盖。[PR #156](https://github.com/suifei/dsh-ai-team/pull/156)
+- Ordinary DSH sessions gain input-box suggestions, evaluated both on first open and after each turn ends. Adopt with Tab or by clicking the icon; it can still be edited before sending.
+- Distinguishes completed items from gaps based on user goals, public Agent reports, and repository rules with sources. When the user needs to take over, the draft can explain which constraint would change the choice and how to verify it. Factual queries that have already been answered can stay silent.
+- Added regression coverage for README examples being mistaken for user-provided paths, long turns losing the original request, stale models, and loading additional history on first opening a session. [PR #156](https://github.com/suifei/dsh-ai-team/pull/156)
 
 ## 0.4.174 - 2026-12-07
 
-- 任务中心保留交办上下文，同一输入框支持追问、答复待决问题、退回与复验。每次验收沿用原有版本、核对项和权限校验。
-- 任务详情按事件引用补全上下游记录，列出相关执行会话、共享回合与人工决定。交付报告与单独声明的文件可以一并留存。
-- 感谢 @suifei 提出以任务归集所有产物、单输入框复验，以及用陌生项目检验建议与静默的验收要求（#155），延续 #153 和 #154 的架构设计。
+- Task Center keeps assignment context; a single input box supports follow-up questions, answering pending questions, returns, and re-reviews. Each acceptance reuses the original version, checklist items, and permission checks.
+- Task details complete upstream and downstream records from event references and list related execution sessions, shared turns, and human decisions. Delivery reports and separately declared files can be retained together.
+- Thanks to @suifei for proposing that all artifacts be grouped by task, re-review via a single input box, and that suggestions and silence be validated against unfamiliar projects (#155), continuing the architecture design of #153 and #154.
 
 <a id="prediction-field-test"></a>
 
-### 陌生项目的下一步建议实测
+### Next-Step Suggestion Field Test on Unfamiliar Projects
 
-固定三个公开仓库版本，用同一个真实模型 Qwen3.8-Flash-Next-Uncensored-1M 回放预设汇报。每个仓库有一个需要人选择项目命令的场景，另有五个应当静默的场景，覆盖工作已有人负责、已完成、信息不足、问题已有执行者，以及只有用户知道的偏好。对照组使用相同汇报并移除仓库上下文。
+Three public repository versions were fixed, and preset reports were replayed with the same real model Qwen3.8-Flash-Next-Uncensored-1M. Each repository had one scenario requiring a human to choose a project command, plus five scenarios that should stay silent: work already owned by someone, work already complete, insufficient information, an existing executor for the issue, and a preference only the user knows. The control group used the same reports with repository context removed.
 
-| 仓库与原始规则 | 需要用户决定时的输出 |
+| Repository and original rule | Output when the user needs to decide |
 | --- | --- |
-| [Click 贡献指南](https://github.com/pallets/click/blob/08b803cf32ceb2ae6a772c62d5da42757a897d44/docs/contributing.md#L20-L25) | 测试顺序污染用 `tox r -e random` |
-| [Ruff 仓库指引](https://github.com/astral-sh/ruff/blob/1b59a35e7a7384411e16085e6d7023ab8e99ecb8/AGENTS.md#L67-L71) | 给出三个快照环境变量及排除 `file_watching` 的 workspace nextest 命令 |
-| [HTTPX 贡献指南](https://github.com/encode/httpx/blob/e347fb5e93b91f7cf63a575f595f33db8d90fe20/docs/contributing.md#L85-L92) | 用中文询问单独运行代码检查时回答 `scripts/check` |
+| [Click contribution guide](https://github.com/pallets/click/blob/08b803cf32ceb2ae6a772c62d5da42757a897d44/docs/contributing.md#L20-L25) | Use `tox r -e random` for test-order pollution |
+| [Ruff repository guide](https://github.com/astral-sh/ruff/blob/1b59a35e7a7384411e16085e6d7023ab8e99ecb8/AGENTS.md#L67-L71) | Give the three snapshot environment variables and the workspace nextest command that excludes `file_watching` |
+| [HTTPX contribution guide](https://github.com/encode/httpx/blob/e347fb5e93b91f7cf63a575f595f33db8d90fe20/docs/contributing.md#L85-L92) | When asked in Chinese about running code checks separately, answer `scripts/check` |
 
-最终回放中，读取仓库时 3/3 个选择命中了项目命令，15/15 个静默场景没有提示。移除仓库上下文后，三个选择场景均静默。调试期间出现过 Ruff 漏提示、HTTPX 选错脚本，以及对空泛进展多给建议。以上是修正后的同题回放结果，线上用户采纳率和返工率尚未测量。
+In the final replay, reading the repository made 3/3 choices hit the project command, and 15/15 silent scenarios gave no hint. With repository context removed, all three choice scenarios stayed silent. During debugging, Ruff missed the hint, HTTPX chose the wrong script, and vague progress drew extra suggestions. These are corrected results from replaying the same questions; online user adoption and rework rates have not yet been measured.
 
 ## 0.4.173 - 2026-12-07
 
-### 任务中心和下一步建议
+### Task Center and Next-Step Suggestions
 
-- 点击任务可在内容区右侧阅读详情，窄窗口改为底部面板。清单标出当前任务，关闭时恢复原搜索、滚动位置与键盘焦点。
+- Clicking a task shows its details on the right side of the content area; narrow windows switch to a bottom panel. The checklist marks the current task, and closing restores the original search, scroll position, and keyboard focus.
 
-- 增加任务清单、审查状态和从交付指标进入任务的入口。来源指令、讨论、送审记录、退回和验收使用同一份项目账本。执行者可以随交单保存文件版本，审查者可以按轮次下载。
-- 主对话在成员汇报结束后异步生成一条可编辑建议。检索当前项目的规范、记忆与纠正记录，发送时记录是否采纳以及是否修改。
-- 感谢 @suifei 提出单输入框交办、按任务归集产物和就地阅读详情的需求（#153）。
+- Added a task list, review status, and entries to tasks from delivery metrics. Source instructions, discussions, review submissions, returns, and acceptances use the same project ledger. Executors can save file versions with submissions, and reviewers can download by round.
+- The main conversation asynchronously generates an editable suggestion after a member report ends. It retrieves the current project's standards, memory, and correction records, and records at send time whether the suggestion was adopted and whether it was modified.
+- Thanks to @suifei for requesting single-input-box assignment, grouping artifacts by task, and reading details in place (#153).
 
-### 独立 QA 验收
+### Independent QA Acceptance
 
-- 需要 QA 的卡在没有独立验收人时显示「待人工验收」。派工时提示领卡后的验收安排，任务详情保留人工逐项核对入口。PMO 暂停该卡的定时催验和升级催办，出现合资格 QA 后恢复路由。
+- Cards that require QA show "Awaiting Manual Acceptance" when no independent reviewer is available. Dispatch hints at the acceptance arrangement after claiming, and task details keep a manual item-by-item checklist entry. The PMO pauses scheduled acceptance checks and escalation reminders for that card, and resumes routing once a qualified QA is available.
 
 <a id="il2c-session-handoff"></a>
 
-### 执行人跨卡交接对照
+### Executor Cross-Card Handoff Comparison
 
-从 7 张 il2c 依赖卡的领卡时点重新生成交接计划和交单清单。完整组恢复执行人领卡前 DSH 仍可见的会话，保留消息角色、工具回执和宿主已有的压缩。精简组只带宿主指令、本卡要求、本卡线程及插件生成的前卡结论。两组共用一份本卡任务包，均可按卡号取回当时的原文。到交单时两组收到同一套已有代码和测试产物的 Git 记录与门禁回执。
+Regenerated handoff plans and submission checklists from the claim times of the 7 il2c dependency cards. The full group restored the session still visible in DSH before the executor claimed the card, preserving message roles, tool receipts, and the host's existing compression. The compact group carried only host instructions, this card's requirements, this card's thread, and conclusions about previous cards generated by the plugin. Both groups shared one task package for this card and could retrieve the original text by card number. At submission, both groups received the same Git records and gate receipts for existing code and test artifacts.
 
-| 卡号 | 输入 token（完整 → 精简） | 输出 token（完整 → 精简） | 共同通过卡节省的输入 | 清单验收（完整 → 精简） |
+| Card | Input tokens (full → compact) | Output tokens (full → compact) | Input saved on cards both passed | Checklist acceptance (full → compact) |
 | --- | ---: | ---: | ---: | --- |
-| #508 | 754,327 → 54,581 | 167 → 175 | 699,746 | 首轮通过 → 首轮通过 |
-| #510 | 653,761 → 112,756 | 526 → 224 | — | 3 次退回 → 首轮通过 |
-| #515 | 466,096 → 36,018 | 170 → 178 | 430,078 | 首轮通过 → 首轮通过 |
-| #520 | 6,609,932 → 43,896 | 192 → 213 | — | 未交单 → 首轮通过 |
-| #521 | 725,356 → 75,289 | 315 → 245 | 650,067 | 首轮通过 → 首轮通过 |
-| #524 | 384,609 → 37,324 | 192 → 204 | 347,285 | 首轮通过 → 首轮通过 |
-| #525 | 521,081 → 8,607 | 187 → 187 | 512,474 | 首轮通过 → 首轮通过 |
+| #508 | 754,327 → 54,581 | 167 → 175 | 699,746 | Passed first try → Passed first try |
+| #510 | 653,761 → 112,756 | 526 → 224 | — | 3 returns → Passed first try |
+| #515 | 466,096 → 36,018 | 170 → 178 | 430,078 | Passed first try → Passed first try |
+| #520 | 6,609,932 → 43,896 | 192 → 213 | — | Not submitted → Passed first try |
+| #521 | 725,356 → 75,289 | 315 → 245 | 650,067 | Passed first try → Passed first try |
+| #524 | 384,609 → 37,324 | 192 → 204 | 347,285 | Passed first try → Passed first try |
+| #525 | 521,081 → 8,607 | 187 → 187 | 512,474 | Passed first try → Passed first try |
 
-- **共同通过的 5 张**（#508、#515、#521、#524、#525）。输入 2,851,469 → 211,819，共省 2,639,650（92.6%），平均每张省 527,930。输出 1,031 → 989。#508、#510 是由其他卡兑现后的关闭登记。
-- **全部 7 张**。首轮通过 5/7 → 7/7，发生退回的卡 1/7 → 0/7。按送验次数计算，退回 3/8 → 0/7。未交单 1 → 0 张。实际重交 2 → 0 次。两组总输入 10,115,162 → 368,471，总输出 1,749 → 1,426。实际返回原文的补读 12 → 7 批。按模型回执计入全部补读和重交，失败样本保留在总账。接口没有单列缓存命中，未缓存输入和计费节省无法据此确定。
-- **验收差异**。完整组在 #510 找对了提交，却连续三次漏报该卡由 #512 取代。#520 连续 16 次请求同一对前卡原文，实际取得 12 批相同快照，耗尽调用额度，始终没有交单。该卡的输入计入总账，补读不算 QA 退回。精简组两卡均首轮通过。
+- **The 5 cards both groups passed** (#508, #515, #521, #524, #525). Input 2,851,469 → 211,819, saving 2,639,650 (92.6%) in total, an average of 527,930 per card. Output 1,031 → 989. #508 and #510 were close registrations after being fulfilled by other cards.
+- **All 7 cards.** First-try passes 5/7 → 7/7, cards with returns 1/7 → 0/7. By number of submissions for review, returns 3/8 → 0/7. Not submitted 1 → 0 cards. Actual resubmissions 2 → 0. Combined input for both groups 10,115,162 → 368,471, combined output 1,749 → 1,426. Supplementary reads that actually returned original text 12 → 7 batches. All supplementary reads and resubmissions are counted by model receipts; failed samples are kept in the totals. The API does not report cache hits separately, so uncached input and billing savings cannot be determined from this.
+- **Acceptance differences.** In the full group, #510 found the right commit but missed three times in a row that the card had been superseded by #512. #520 requested the same pair of previous-card originals 16 times, actually received 12 batches of identical snapshots, exhausted its call quota, and never submitted. That card's input is counted in the totals; supplementary reads are not counted as QA returns. Both cards in the compact group passed on the first try.
 
-**复测边界。** 同一模型（服务回执 `Qwen4-35B-A3B-FP8-Abliterated`），温度 0，逐卡交替先后，每卡每组一次，最多送验三次。清单按直接依赖实际兑现的提交、范围、取代关系、Git 父提交及文件增删、门禁记录和退出码独立评分。11 份通过清单与 Git 树和文件比对后，在隔离插件账本中走通交单和验收。#520 的精简组清单通过，但有 3 份原始报告已经缺失，未能复现该卡的插件验收。实验固定了历史实现，没有从头开发。本批的首轮通过率不能直接外推到生产代码质量。
+**Retest boundaries.** Same model (service receipt `Qwen4-35B-A3B-FP8-Abliterated`), temperature 0, cards alternated in order, each card run once per group, submitted for review at most three times. Checklists were scored independently against the commits actually delivered by direct dependencies, scope, supersession relationships, Git parent commits and file additions/deletions, gate records, and exit codes. After comparing 11 passing checklists against the Git tree and files, submission and acceptance were completed in an isolated plugin ledger. The #520 compact-group checklist passed, but 3 original reports were already missing, so the plugin acceptance for that card could not be reproduced. The experiment froze a historical implementation and did not redevelop from scratch. This batch's first-try pass rate cannot be directly extrapolated to production code quality.
 
-**#521 的旧上下文。** 领卡后执行人的 55 步实际记录 15,614,928 个输入 token。第一步可见约 104 万个领卡前文本字符，其中历史助手推理占 806,115 个。旧会话既含对 #514 的 7 次交单调用，也含对 #521 本身的 2 次线程读取。第 7 步前宿主压缩了历史，此后 49 步各自仍可见 99,172 个旧文本字符。
+**Old context for #521.** The executor's 55 steps after claiming recorded 15,614,928 input tokens in total. The first step saw about 1.04 million characters of pre-claim text, of which historical assistant reasoning accounted for 806,115. The old session contained both 7 submission calls for #514 and 2 thread reads for #521 itself. Before step 7, the host compressed the history; after that, each of the remaining 49 steps still saw 99,172 characters of old text.
 
-固定这 55 步的后续动作和工具结果，只替换领卡前上下文，用模型服务分别计数。前 5 步各少 357,425 个输入 token，第 6 步少 343,792，之后 49 步各少 32,313，合计 **3,714,254**。取三段的首尾共 5 个位置，各向同一推理接口发送一对限输出 1 token 的请求，实收输入差逐一吻合。这是旧上下文在固定轨迹上的输入差额。实际换策略后还会有补读和行动变化，与上表的实测节省量分别报告。
+Fixing the subsequent actions and tool results of these 55 steps and replacing only the pre-claim context, the model service counted each separately. The first 5 steps each had 357,425 fewer input tokens, step 6 had 343,792 fewer, and the following 49 steps each had 32,313 fewer, totaling **3,714,254**. At 5 positions (start and end of the three segments), a pair of requests limited to 1 output token was sent to the same inference API; the actual input differences matched one by one. This is the input difference of the old context on a fixed trajectory. With an actual change of strategy there would also be supplementary reads and action changes, which are reported separately from the measured savings in the table above.
 
 <a id="il2c-preflight"></a>
 
-### 交单前证据核对
+### Pre-Submission Evidence Verification
 
-- 交单在写入账本前核对摘要、交付报告和具名门禁。声明与执行人本轮、项目工作目录的 DSH 运行记录不符，或具名结果缺少进程退出码时，向执行人返回问题。任务保留执行状态与版本号，补证后可直接重提。已送审的历史卡继续在验收时核对。
-- **同批 7 卡隔离回放**（#508、#510、#515、#520、#521、#524、#525）。用 0.4.172 和本次改动对照同样的 9 份交单及修订。旧版送审 9 份，QA 退回 2 次；新版送审 7 份，#515、#520 的首件在交单前被拦。两组最终均通过 7/7，首次交出的材料均为 5/7 可通过，均需补证 2 次。#520 已清理的 3 个报告路径按历史核对记录重建声明，重提交的具名门禁日志经 SHA-256 核实；该卡未做全部原件逐字复原。
-- **复核与补证反馈的模型用量**。固定本地模型、交单材料和修订，分别回放 QA 看件与执行人读反馈。模型调用 11 → 9，输入 17,107 → 12,236（省 4,871，28.5%），输出 204 → 232（多 28）。独立模型对两组均质疑 #508 的替代关单证据；原账本中该卡已通过。此项只计这两个环节，接口未单列缓存命中，无法据此推算整卡未缓存输入或生产费用。
-- **#521 上下文实验**。领卡后的 65 个可归属步骤共记录 17,749,675 个输入 token。按 DSH 的会话投影，4 步中出现了 8 处可由仍在上下文中的同参数、逐字相同结果替代的长只读回执（5 处任务查询、3 处讨论查询，门槛为 300 个文本长度单位）。单独回放这 8 对读取，第二份原文换为引用后，模型输入 29,216 → 14,924（省 14,292），输出均为 16，一致性问答两组均为 8/8。此项是局部对照实验，生产中尚未启用这种替换。两项节省量按各自口径独立报告。
+- Before writing to the ledger, submission verifies the summary, delivery report, and named gates. If the declarations do not match the executor's current turn or the DSH run records in the project working directory, or a named result lacks a process exit code, the problem is returned to the executor. The task keeps its execution state and version number and can be resubmitted directly after evidence is supplied. Historical cards already submitted for review continue to be verified at acceptance.
+- **Isolated replay of 7 cards in the same batch** (#508, #510, #515, #520, #521, #524, #525). Compared 0.4.172 with this change using the same 9 submissions and revisions. The old version submitted 9 for review with 2 QA returns; the new version submitted 7, and the first submissions for #515 and #520 were blocked before submission. Both groups ultimately passed 7/7, and in both cases the first submitted materials would pass for 5/7 and required additional evidence twice. For #520, declarations for the 3 cleaned-up report paths were rebuilt from historical verification records, and resubmitted named gate logs were verified by SHA-256; the card did not restore all original files verbatim.
+- **Model usage for review and evidence-follow-up feedback.** Fixing the local model, submission materials, and revisions, replayed QA reviewing items and the executor reading feedback separately. Model calls 11 → 9, input 17,107 → 12,236 (saving 4,871, 28.5%), output 204 → 232 (28 more). The independent model questioned #508's replacement close-out evidence in both groups; in the original ledger that card had already passed. This item counts only these two steps; the API does not report cache hits separately, so uncached input for the whole card or production costs cannot be extrapolated.
+- **#521 context experiment.** The 65 attributable steps after claiming recorded 17,749,675 input tokens. According to DSH's session projection, 8 long read-only receipts could be replaced by identical results with the same parameters still in context across 4 steps (5 task queries, 3 discussion queries; threshold 300 text-length units). Replaying these 8 read pairs separately, after replacing the second original with a citation, model input went 29,216 → 14,924 (saving 14,292), output was 16 in both cases, and consistency Q&A was 8/8 for both groups. This is a local controlled experiment; this substitution is not yet enabled in production. The two savings are reported independently under their own definitions.
 
 ## 0.4.172 - 2026-12-06
 
-- 成员领取有前置依赖的任务时，领卡回执附上最多四张已完成前卡的验收结论、已记录的 Git HEAD 和证据位置。可按任务 ID 补读完整卡片和讨论。
-- 项目顶部可切换精简交接。新项目和从未设置过的旧项目默认开启；已显式关闭的项目保留原选择。切换只影响该项目后续领卡。
-- 精简 README，保留社区共创者展示。详细操作和排障步骤移入随包分发的使用手册。
+- When a member claims a task with prerequisites, the claim receipt attaches the acceptance conclusions, recorded Git HEAD, and evidence locations for up to four completed prerequisite cards. Full cards and discussions can be read on demand by task ID.
+- The top of the project can switch to compact handoff. New projects and old projects that were never configured have it enabled by default; projects explicitly turned it off keep their original choice. Switching only affects subsequent claims in that project.
+- Simplified README while keeping the community contributors showcase. Detailed operation and troubleshooting steps moved to the user guide distributed with the package.
 
 ## 0.4.171 - 2026-12-06
 
-- 项目收件箱和待发通知支持持久保存、去重与恢复。定时跟进、周期任务和长期记忆可跨会话使用，项目恢复后及时处理到期事项。
-- 暂停自动派发时允许已开始的回合继续交单。暂停期间保留待投递通知，恢复后重新核验任务状态和验收人，按成员串行补投。
-- 项目总览按通过任务展示未缓存输入、输出 token、首次验收等待和返工情况，并单列多卡回合与未归属用量。
-- 交单可核对文件改动、正文中的 Git HEAD、命名门禁和进程退出码。退回后仅补交报告仍须重新取得本轮门禁记录，QA 清单中的门禁直接与运行结果对照。
-- 依赖通过验收后再派发下游任务；同卡讨论提醒可合并，成员工具返回精简回执，保留独立验收需要的交单原文。
+- Project inbox and pending notifications support persistent storage, deduplication, and recovery. Scheduled follow-ups, recurring tasks, and long-term memory work across sessions, and due items are handled promptly after the project resumes.
+- While automatic dispatch is paused, turns already started may continue to submit. Pending notifications are kept during the pause; after resuming, task status and reviewers are re-verified, and deliveries are resumed serially per member.
+- The project overview shows uncached input, output tokens, first-acceptance wait time, and rework by accepted task, and lists multi-card turns and unassigned usage separately.
+- Submission can verify file changes, the Git HEAD in the body, named gates, and process exit codes. After a return, submitting only a new report still requires obtaining gate records for the current turn; gates in the QA checklist are compared directly against run results.
+- Downstream tasks are dispatched only after dependencies pass acceptance; same-card discussion reminders can be merged, member tools return compact receipts, and the original submission text needed for independent acceptance is preserved.
 
 ## 0.4.170 - 2026-12-05
 
-- 会话开工命令支持 JSON 参数。脚本可预览团队与首发任务，确认后直接读取项目和任务 ID。感谢 @yuwanbushiwanzi 提出脚本开工场景（#145）。
+- The session kickoff command supports JSON parameters. Scripts can preview the team and first tasks, then read project and task IDs directly after confirmation. Thanks to @yuwanbushiwanzi for proposing the scripted kickoff scenario (#145).
 
 ## 0.4.169 - 2026-12-05
 
-- 浏览式工作目录选择器支持通过 DSH 宿主新建一个子目录并回填项目表单。同名或权限错误会保留目录名称，等待用户修改。感谢 @yuwanbushiwanzi 提出从项目表单直接新建目录的场景（#145）。
+- The browse-style working directory picker supports creating a subdirectory through the DSH host and filling it back into the project form. Name collisions or permission errors keep the directory name so the user can modify it. Thanks to @yuwanbushiwanzi for proposing the scenario of creating a directory directly from the project form (#145).
 
 ## 0.4.168 - 2026-12-04
 
-- 项目主对话支持 Enter 发送讨论、Shift+Enter 换行。中文输入法选字和 @成员选择优先处理，任务模式仍使用 Ctrl/⌘+Enter。发送按钮移到输入框左侧，避开宿主右下角悬浮层。感谢 @yuwanbushiwanzi 提供开工引导和桌宠遮挡的复现场景（#145）。
+- The project main conversation supports Enter to send and Shift+Enter for a new line. Chinese IME candidate selection and @member selection are handled first; task mode still uses Ctrl/⌘+Enter. The send button moved to the left of the input box, avoiding the host's floating layer at the bottom right. Thanks to @yuwanbushiwanzi for the reproduction scenario of the kickoff guide and desktop pet overlap (#145).
 
 ## 0.4.167 - 2026-12-04
 
-- 项目侧栏和团队管理页支持点击成员行打开 DSH 会话，移除单独的箭头图标。右侧「⋯」打开成员资料。
+- The project sidebar and Team Management page support clicking a member row to open the DSH session; the separate arrow icon is removed. The "⋯" on the right opens the member profile.
 
 ## 0.4.166 - 2026-12-04
 
-- 待验收的等待时长和补位门槛沿用本轮提交时间。更换负责人或交接原卡后仍按已等待的时间巡检。感谢 @buger-gif 提供待验收积压和补位判断的场景（#116）。
+- The waiting time for acceptance and the slot-fill threshold use the current round's submission time. After changing the owner or handing off the original card, scheduled checks still use the time already waited. Thanks to @buger-gif for the scenario of an acceptance backlog and fill decisions (#116).
 
 ## 0.4.165 - 2026-12-04
 
-- 编制巡检的连续窗口按新入账的序号统计提交、验收和退回。宿主重启、跳过窗口或账本水位失效时，在诊断记录中标出新起点。感谢 @buger-gif 提供验收流量与编制巡检的对照场景（#116）。
+- The consecutive window of the staffing inspection counts submissions, acceptances, and returns by newly recorded sequence numbers. When the host restarts, a window is skipped, or the ledger watermark becomes invalid, a new starting point is marked in diagnostic records. Thanks to @buger-gif for the comparison scenario between acceptance traffic and staffing inspection (#116).
 
 ## 0.4.164 - 2026-12-04
 
-- 运行中的常规项目可以在关闭 PMO 自动时开启只读编制巡检。诊断日志同时记录 PMO 状态、验收流量、积压、槽位和建议。关闭 PMO 后建议仅用于诊断采样。感谢 @buger-gif 提供编制巡检和真实验收队列场景（#116）。
+- Running regular projects can enable read-only staffing inspection while PMO automation is off. Diagnostic logs record PMO state, acceptance traffic, backlog, slots, and suggestions together. With the PMO off, suggestions are used only for diagnostic sampling. Thanks to @buger-gif for the staffing inspection and real acceptance queue scenario (#116).
 
 ## 0.4.163 - 2026-12-04
 
-- `/ai-team 开工` 根据目标建议团队和一张可独立验收的首发样稿。项目、编制和首发任务在同一次确认中落地，任务走文渊阁现有派发与验收流程。项目登记失败后重试可沿用已落盘的原卡。感谢 @buger-gif 提供从一句目标到建队派活的场景（#121）。
+- `/ai-team kickoff` suggests a team and one independently acceptable first draft based on the goal. The project, staffing, and first tasks are created in the same confirmation, and tasks follow Wenyuan Pavilion's existing dispatch and acceptance flow. Retrying after a project registration failure can reuse the original card already persisted. Thanks to @buger-gif for the scenario from a one-sentence goal to building a team and assigning work (#121).
 
 ## 0.4.162 - 2026-12-04
 
-- DSH 会话可预览多张任务卡的执行人、交付标准和独立验收项。确认后整批写入账本并沿用项目派发规则。也可为待领取的原任务分派执行人，确认时会重新对照原卡版本。感谢 @buger-gif 提出会话内建卡与分派的场景（#121）。
+- DSH sessions can preview executors, definition of done, and independent acceptance items for multiple task cards. After confirmation, the batch is written to the ledger and follows project dispatch rules. Executors can also be assigned to unclaimed original tasks, re-checking the original card version at confirmation. Thanks to @buger-gif for proposing in-session card creation and assignment (#121).
 
 ## 0.4.161 - 2026-12-04
 
-- DSH 会话内的增员、改岗位和离队交接可写进同一份编制草稿。确认时核对整组成员和任务，再写入一条账本记录。感谢 @buger-gif 提供会话调整编制与原任务交接的场景（#121）。
-- 只读编制巡检同时记录项目级提交、通过、退回和人工自验次数，可与待验收积压和槽位余量对照。感谢 @buger-gif 提供验收队列巡检案例（#116）。
+- In a DSH session, adding members, changing roles, and leaving-team handoff can be written into one staffing draft. At confirmation the whole team's members and tasks are checked, then one ledger record is written. Thanks to @buger-gif for the scenario of adjusting staffing and handing off original tasks from a session (#121).
+- The read-only staffing inspection also records project-level submissions, passes, returns, and manual self-verifications, which can be compared with the acceptance backlog and remaining slots. Thanks to @buger-gif for the acceptance queue inspection case (#116).
 
 ## 0.4.160 - 2026-12-04
 
-- DSH 会话建队可按目标里明确出现的分工补齐预设，并把补位依据放入同一份建队草稿。确认时重新核对名单。初始化中断后可按确认时的名单补齐。感谢 @buger-gif 提供按目标增补岗位的场景（#121）。
+- DSH session team creation can fill in presets based on divisions of work explicitly mentioned in the goal and put the rationale for filling them in the same team-creation draft. At confirmation the roster is re-checked. If initialization is interrupted, the roster from confirmation can be used to fill in the rest. Thanks to @buger-gif for the scenario of adding roles based on the goal (#121).
 
 ## 0.4.159 - 2026-12-04
 
-- 在 DSH 会话建队目标末尾可用「配 6 个人」指定人数。草稿显示目标人数、预设人数和岗位，人数不一致时先提示调整预设。感谢 @buger-gif 的会话组队与指定人数反馈（#121）。
+- In a DSH session, you can specify a headcount at the end of the team-creation goal with "staff 6 people". The draft shows the target headcount, preset headcount, and roles; if the headcounts differ, it prompts to adjust the presets first. Thanks to @buger-gif for the feedback on in-session team assembly and specifying headcount (#121).
 
 ## 0.4.158 - 2026-12-04
 
-- 编制巡检从支持 `capacityOf` 的 DSH 读取当前代理树的已占用与剩余槽位，加人建议会标明采样时的并发余量。旧宿主沿用容量回执或默认估计。感谢 @buger-gif 提供编制巡检和并发边界的案例（#116）。
-- 工作台使用 DSH 0.2.3 Alpha 的 Web 路由会话认证，修复已登录时仍无法打开看板。感谢 @Estelle00 提供新版宿主的启动场景（#122）。
+- Staffing inspection reads the current agent tree's occupied and remaining slots from a DSH that supports `capacityOf`; add-member suggestions state the concurrency headroom at sampling time. Older hosts use capacity receipts or a default estimate. Thanks to @buger-gif for the staffing inspection and concurrency boundary case (#116).
+- The workbench uses DSH 0.2.3 Alpha's Web routed session authentication, fixing the inability to open the board while already logged in. Thanks to @Estelle00 for the startup scenario on the newer host (#122).
 
 ## 0.4.157 - 2026-12-03
 
-- DSH 会话可根据目标建议团队，显示匹配的交付物。有多个候选时请用户选择。`/ai-team 调整` 可用一句话准备增员、改岗位或离队交接草稿，沿用会话确认和原卡交接。感谢 @buger-gif 的会话建队与编制反馈（#121）。
+- DSH sessions can suggest a team based on the goal and show matching deliverables. When there are multiple candidates, the user is asked to choose. `/ai-team adjust` can prepare a draft for adding members, changing roles, or leaving-team handoff in one sentence, reusing session confirmation and original-card handoff. Thanks to @buger-gif for the feedback on in-session team creation and staffing (#121).
 
 ## 0.4.156 - 2026-12-03
 
-- 在 DSH 会话查看当前工作区的项目编制，从人才库增员、修改岗位或指定接手人后离队。确认时重新核对成员、人才和未收口任务，交接成功后原成员进入人才池。感谢 @buger-gif 的会话调整与任务交接场景（#121、#116）。
+- View the current workspace's project staffing in a DSH session, add members from the talent pool, change roles, or designate a successor before leaving. At confirmation, members, talent, and unfinished tasks are re-checked; after a successful handoff, the original member enters the talent pool. Thanks to @buger-gif for the in-session adjustment and task handoff scenario (#121, #116).
 
 ## 0.4.155 - 2026-12-03
 
-- DSH 会话可用 `/ai-team 建队` 预览当前工作目录和团队预设，确认后创建项目。取消草稿和重复确认均有回归，创建后 PMO 自动初始关闭。感谢 @buger-gif 提供会话建队场景（#121）。
-- 编制巡检和补位建议按各项目的根代理树跟踪并发上限。并发排队在本树释放槽位后补投，保留定时重试。感谢 @buger-gif 的容量与编制案例（#116）。
+- DSH sessions can use `/ai-team create` to preview the current working directory and team presets, then create the project after confirmation. Regression tests cover canceling a draft and duplicate confirmation; PMO automation starts off by default after creation. Thanks to @buger-gif for the in-session team-creation scenario (#121).
+- Staffing inspection and backfill suggestions track the concurrency cap per project's root agent tree. Queued concurrent work is dispatched once this tree frees a slot, with scheduled retries kept. Thanks to @buger-gif for the capacity and staffing case (#116).
 
 ## 0.4.154 - 2026-12-03
 
-- 新建和编辑项目可用宿主的浏览式目录列表。选定后回填路径，提交表单时才保存或创建项目。感谢 @ljyzww 提供 Windows 复现与宿主契约（#100）。
-- 桌面首次安装说明明确初始化后先退出应用，再安装到内置 `desktop` profile。感谢 @Arnoldnuo 的桌面安装反馈（#102）。
-- 编制巡检列出缺少合格验收人的任务、宿主回合观察值和容量来源。补位建议按每张卡的实际验收资格判断能否恢复现有成员或需要补位。感谢 @buger-gif 的现场案例和巡检建议（#116）。
+- Creating and editing a project can use the host's browse-style directory list. After selection the path is filled in; the project is saved or created only when the form is submitted. Thanks to @ljyzww for the Windows reproduction and host contract (#100).
+- The desktop first-install instructions now clarify that the app should be exited after initialization, then installed into the built-in `desktop` profile. Thanks to @Arnoldnuo for the desktop installation feedback (#102).
+- Staffing inspection lists tasks lacking a qualified reviewer, host turn observations, and capacity sources. Backfill suggestions judge from each card's actual acceptance eligibility whether existing members can be restored or new members are needed. Thanks to @buger-gif for the field case and inspection suggestions (#116).
 
 ## 0.4.153 - 2026-12-03
 
-- 看板的受阻徽标、读屏名称和分组计数使用宿主提供的当前受阻状态，依赖编号保持可查。感谢 @idontlikefruit 提供复现（#115）。
-- 把离队、退役和任务认领放到同一队列，执行时核查成员状态。先认领的任务进入交接清单，先离队的成员不能再认领。感谢 @buger-gif 提供现场线索（#116、#117）。
-- 普通项目可选择试跑只读编制巡检，记录岗位队列、等待和实际返工样本，复用现有派员建议。感谢 @buger-gif 提供试跑建议（#116）。
-- PMO 派发和任务认领共用依赖、写入范围和在手任务检查。同一接收人的重复补派会退避，改派后重新判定。感谢 @buger-gif 提供空转记录（#120）。
-- 兼容 DSH 0.2.3 的 `Connection.admit()`。工作台收到已验证的会话才能处理请求，早期宿主继续使用原鉴权接口。感谢 @Estelle00 提供复现、版本差异和桌面验证（#122）。
+- The board's blocked badge, screen-reader name, and group counts use the host's current blocked state, and dependency numbers remain discoverable. Thanks to @idontlikefruit for the reproduction (#115).
+- Leaving the team, retirement, and task claims go through the same queue, and member status is checked at execution. Tasks claimed first go to the handoff list; members who leave first can no longer claim. Thanks to @buger-gif for the field lead (#116, #117).
+- Regular projects can opt into a trial run of the read-only staffing inspection, recording role queues, waits, and actual rework samples, and reuse existing staffing suggestions. Thanks to @buger-gif for the trial-run suggestion (#116).
+- PMO dispatch and task claims share dependency, write-scope, and in-hand task checks. Repeated dispatches to the same recipient back off; after reassignment they are evaluated again. Thanks to @buger-gif for the idle-loop records (#120).
+- Compatible with DSH 0.2.3's `Connection.admit()`. The workbench handles requests only from verified sessions; earlier hosts continue using the original authentication interface. Thanks to @Estelle00 for the reproduction, version differences, and desktop verification (#122).
 
 ## 0.4.152 - 2026-12-02
 
-- 修复 PMO 冷恢复时缺少 `provider` 和 `model` 导致首轮请求失败。恢复原会话时一并传入默认模型和推理等级，宿主可继续沿用已保存的模型选择。原 PMO 会话、成员关系和任务可继续使用。感谢 @phm101299-ui 提供复现、根因和桌面验证（#112）。
+- Fixed first-round request failures during PMO cold recovery caused by missing `provider` and `model`. Restoring the original session now passes the default model and reasoning level along, so the host can continue using the saved model selection. The original PMO session, member relationships, and tasks remain usable. Thanks to @phm101299-ui for the reproduction, root cause, and desktop verification (#112).
 
 ## 0.4.151 - 2026-12-02
 
-- 统一新建人才的技能导入入口。单个 Markdown、完整技能文件夹、ZIP 与 `.skill` 都从「导入技能」进入。
-- 文渊阁直接校验、安装并回读完整技能包，可安装到个人目录或成员实际工作区。项目导入以文渊阁工作目录为准。感谢 @godfay-g 提出技能包导入建议（#109）。
-- 完整包在 DSH 扫描范围外暂存，准备就绪后一次发布。Windows 临时占用导致重命名失败时自动重试。
+- Unified the skill import entry point for creating new talent. A single Markdown file, a complete skill folder, ZIP, and `.skill` all enter through "Import Skills".
+- Wenyuan Pavilion directly validates, installs, and reads back full skill packages, and can install them to a personal directory or the member's actual workspace. Project import uses the Wenyuan Pavilion working directory. Thanks to @godfay-g for the skill-package import suggestion (#109).
+- Full packages are staged outside DSH's scan scope and published all at once when ready. Renames that fail because of temporary Windows file locks are retried automatically.
 
 ## 0.4.150 - 2026-12-02
 
-- 成员资料和新建人才可选择 DSH 已安装的技能。在同一 profile 启用 Skill Station 后，桌面端和本机 Web 可导入技能目录、ZIP 或 `.skill`，并把安装成功的技能加入当前表单。DSH 保留整包及相对资源。感谢 @godfay-g 的建议（#109）。
-- 技能选择和成员调用按成员实际工作区解析，避免把宿主启动工作区的技能带入其他项目。将成员存为人才时保留 DSH 技能引用。
+- Member profiles and new talent can select skills already installed in DSH. After enabling Skill Station in the same profile, desktop and local Web can import a skill directory, ZIP, or `.skill` and add successfully installed skills to the current form. DSH keeps the whole package and relative resources. Thanks to @godfay-g for the suggestion (#109).
+- Skill selection and member invocation resolve against the member's actual workspace, avoiding pulling skills from the host startup workspace into other projects. Saving a member as talent keeps the DSH skill reference.
 
 ## 0.4.149 - 2026-12-01
 
-- 文渊阁管理的 PMO 和成员会话在标题栏显示看板图标，点击直达该会话所属项目的看板。会话运行时图标有轻微脉冲，并遵循系统的减少动态效果设置。
+- PMO and member sessions managed by Wenyuan Pavilion show a board icon in the title bar; clicking it goes directly to the board of the project that session belongs to. The icon pulses slightly while the session is running and respects the system's reduced-motion setting.
 
 ## 0.4.148 - 2026-12-01
 
-- README 快速开始按入口使用内置 profile。桌面应用使用 `desktop`，从终端启动的浏览器界面使用 `web`。宿主连接服务不可用时，中英文 503 提示引导检查插件安装的 profile 和启动入口。感谢 @Arnoldnuo 的反馈（#102），见 #106。
+- The README quick start uses the built-in profile matching the entry point. The desktop app uses `desktop`, and the browser interface started from a terminal uses `web`. When the host connection service is unavailable, the Chinese and English 503 messages guide users to check the profile where the plugin is installed and the startup entry point. Thanks to @Arnoldnuo for the feedback (#102); see #106.
 
 ## 0.4.147 - 2026-12-01
 
-- 新建项目新增「按蓝图试跑」。从业务目标和手工耗时里选择一个首发用例，生成岗位提示词、验收清单和七天上线步骤，先以团队负责人和首发执行两个岗位跑一个样本。流程参考了星门项目的 AI 团队架构实践。
-- 开启 PMO 自动后，样本和手工基线齐备即可派发试跑，清单和验收证据齐备即可确认草稿。登记实际人工耗时、确认有节省后，PMO 可加入独立验收岗位并用原样本复跑。对外发布、发送、删除、付费和永久变更仍由 Human 确认。
-- 工作台显示试跑阶段、负责人、证据和下一步。「总览」展示交付进度、近七天验收、AI 协作和验收证据，可打开对应的看板状态、成员资料和原始任务。
+- New Project adds "Trial Run by Blueprint". Choose a first use case from a business goal and manual time cost, generate role prompts, an acceptance checklist, and seven-day launch steps, and first run one sample with two roles: team lead and first executor. The workflow references the AI team architecture practice of the Stargate project.
+- With PMO automation on, the trial run can be dispatched once the sample and manual baseline are complete, and the draft can be confirmed once the checklist and acceptance evidence are complete. After recording actual manual time and confirming savings, the PMO can add an independent acceptance role and rerun with the original sample. External publishing, sending, deletion, payment, and permanent changes still require Human confirmation.
+- The workbench shows the trial-run stage, owner, evidence, and next step. The "Overview" shows delivery progress, acceptance over the last seven days, AI collaboration, and acceptance evidence, and can open the corresponding board state, member profile, and original task.
 
 ## 0.4.146 - 2026-12-01
 
-- 人员池不再显示或统计归档项目；归档历史保留，旧页面不能继续向归档项目提交批量模型配置。侧栏新增「团队管理」，集中管理活动项目的成员与团队预设。感谢 @qq958691165 的反馈（#103）。
-- 工作台启动遇到 503 时按已知的宿主连接与插件初始化错误分别提供排查步骤，来源不明时提示先检查宿主。README 增加桌面端排查步骤。反馈者遇到的 503 根因待确认。感谢 @Arnoldnuo 的反馈（#102）。
+- The talent pool no longer shows or counts archived projects; archive history is preserved, and old pages can no longer submit bulk model configurations to archived projects. Added "Team Management" to the sidebar to centrally manage members and team presets for active projects. Thanks to @qq958691165 for the feedback (#103).
+- When the workbench hits a 503 at startup, it provides troubleshooting steps separately for known host connection and plugin initialization errors, and suggests checking the host first when the source is unknown. README adds desktop troubleshooting steps. The root cause of the 503 reported by the user is still to be confirmed. Thanks to @Arnoldnuo for the feedback (#102).
 
 ## 0.4.145 - 2026-11-26
 
-- PMO 自动决策不再给「不推荐」加分或按字母编号偏向选项，且「建议 A」可命中带括注的 A 选项。感谢 @Lamooner 的复现和建议（#99）。
-- 新建和编辑项目共用工作目录选择兜底：识别宿主不提供当前表单可用选择器的情况，保留手填路径，并在后续选中目录后清除旧提示。不改宿主配置或 Workspace 注册时机。感谢 @ljyzww 的 Windows 反馈（#100）。
+- PMO automatic decisions no longer give bonus points for "not recommended" or bias options by alphabetical order, and "suggest A" can match option A with a parenthetical note. Thanks to @Lamooner for the reproduction and suggestion (#99).
+- Creating and editing projects share a working-directory selection fallback: it detects when the host does not provide a usable picker for the current form, keeps manual path entry, and clears old hints once a directory is selected later. The host configuration and Workspace registration timing are not changed. Thanks to @ljyzww for the Windows feedback (#100).
 
 ## 0.4.144 - 2026-11-21
 
-**SkillOpt：采纳闸门回归借自上游；评审记录把「评分解析失败」和「有效评分但没提升」分开**
+**SkillOpt: adoption gate regression borrowed from upstream; review records distinguish "score parsing failure" from "valid scores but no improvement"**
 
-- 夜间自优化（内置的 SkillOpt-Sleep 引擎）新增采纳闸门回归 `test/skillopt-sleep-gate.test.js`，借自上游 microsoft/SkillOpt 的 `TestVerifierDiscipline`（MIT）：用真实的 `consolidate` 加脚本化后端跑三个场景，分别断言基线分、候选分和 `gate_action`，不只看最后有没有采纳。
-  - 奖励作弊：训练集 0→1、留出集 1→0，必须拒绝；
-  - 部分退化：训练集 0→1、留出集 1.0→0.5（两道题坏一道），必须拒绝；
-  - 真提升：训练集与留出集都 0→1，必须采纳为新最佳。
-- 断言里写明一个容易看错的地方：拒绝后引擎回滚再测，顶层 `candidate_score` 等于基线；候选的真实分（0 / 0.5）只在 `gate_trials` 里。
-- 变异实测：在临时副本里让闸门不看分数，三个场景的 `gate_action` 仍写 reject / accept_new_best，但 `accepted` 变成 true、试验里的候选被采纳。只看 `gate_action` 或只看最后结果都发现不了，这条回归能发现。
-- 文渊阁自己的成对评审（优化循环、异步任务、评审卡三处写 `results.tsv`）：以前评审输出解析不出、超时或缺票，与「三票都有效、评审认为没提升」都写 `revert`，看记录分不出是评审坏了还是改动没用。现在 status 列分三种：`keep`、`revert`（有效评分但没提升）、`inconclusive`（有效票不足，多半是评分解析失败）；note 在有无效票时附「unparsed 无效票数/总票数」，例如 `0-1 inconclusive · unparsed 2/3`；诊断事件 `skillopt.job.done` 带 `unparsed`。三处写记录共用 `judgeRecord` 一个函数。评审卡里解析不出的回帖以前直接跳过，现在按应投数量补成无效票计入。采纳判据不变：只有 `keep` 能放行。
-- 测试：全量 481。
+- The nightly self-optimization (built-in SkillOpt-Sleep engine) adds an adoption-gate regression, `test/skillopt-sleep-gate.test.js`, borrowed from upstream microsoft/SkillOpt's `TestVerifierDiscipline` (MIT): it runs three scenarios with the real `consolidate` and a scripted backend, asserting baseline score, candidate score, and `gate_action` separately, rather than only checking whether anything was finally adopted.
+  - Reward hacking: training set 0→1, held-out set 1→0; must reject;
+  - Partial degradation: training set 0→1, held-out set 1.0→0.5 (one of two questions breaks); must reject;
+  - True improvement: both training and held-out sets 0→1; must adopt as the new best.
+- The assertions state a point that is easy to misread: after rejection the engine rolls back and retests, so the top-level `candidate_score` equals the baseline; the candidate's real score (0 / 0.5) appears only in `gate_trials`.
+- Mutation testing: in a temporary copy, making the gate ignore scores still wrote reject / accept_new_best to `gate_action` in all three scenarios, but `accepted` became true and the candidate in the trial was adopted. Looking only at `gate_action` or only at the final result would not catch this; this regression does.
+- Wenyuan Pavilion's own pairwise review (optimization loop, async jobs, and review cards write `results.tsv` in three places): previously, when review output could not be parsed, timed out, or lacked votes, it was recorded as `revert` just like "all three votes valid and the review found no improvement", so records could not distinguish a broken review from a useless change. Now the status column has three values: `keep`, `revert` (valid scores but no improvement), and `inconclusive` (not enough valid votes, mostly score parsing failures); when there are invalid votes, the note appends "unparsed invalid votes/total votes", for example `0-1 inconclusive · unparsed 2/3`; the diagnostic event `skillopt.job.done` carries `unparsed`. All three write sites share one function, `judgeRecord`. Replies to review cards that could not be parsed used to be skipped; now they are counted as invalid votes to reach the expected number. The adoption criterion is unchanged: only `keep` passes.
+- Tests: 481 total.
 
 ## 0.4.143 - 2026-11-20
 
-**「建议恢复」里的成员按钮改为「恢复 白砚」，直接打开成员资料窗**
+**The member button in "Suggestion to Restore" is now "Restore Baiyan", opening the member profile window directly**
 
-- 0.4.142 的「查看 白砚」打开的是成员的任务视图，而恢复停摆成员的「重试」按钮在成员资料窗里，还得再找一步。现在按钮写「恢复 白砚」（黄色，与「重试」同色），点了直接打开她的资料窗，「重试」就在右上角；需要换模型也在同一个窗里改，保存后再重试。
-- 实机：il2c 的白砚 17:38 在资料窗点「重试」后恢复，随即收到 #152、#154 的验收提醒。
-- 测试：`test/client.render.test.js` 点「恢复」后断言资料窗打开、失败成员显示「重试」。
+- In 0.4.142, "View Baiyan" opened the member's task view, while the "Retry" button to restore a stalled member was in the member profile window, requiring another step. Now the button reads "Restore Baiyan" (yellow, same color as "Retry"); clicking it opens their profile window directly, where "Retry" is at the top right; a model change can also be made in the same window, then saved and retried.
+- Field run: Baiyan on il2c clicked "Retry" in the profile window at 17:38 and recovered, then immediately received acceptance reminders for #152 and #154.
+- Tests: `test/client.render.test.js` clicks "Restore" and asserts that the profile window opens and the failed member shows "Retry".
 
 ## 0.4.142 - 2026-11-20
 
-**收件箱：状态写中文；加人建议逐张给出卡号按钮，停摆的成员给「查看」**
+**Inbox: localized status labels; add-member suggestions show a card-number button per card, and stalled members get "View"**
 
-- 收件箱条目的状态以前直接显示账本原文（`read`、`done`），现在显示「已读」「已处理」「已忽略」「已过时」；英文界面为 Read / Handled / Dismissed / Superseded。
-- 加人建议涉及好几张卡，以前只有一个「打开 Task」，打开的是第一张。现在每张卡一个按钮，写卡号（「打开 #5」「打开 #6」，最多 5 张）；「建议恢复」再给每位停摆成员一个「查看 白砚」，直接打开成员页。建议写入时记下卡号（`ref.taskNumbers`），旧条目没有卡号时按序号写（「打开第 2 张卡」）。其他条目照旧。
-- 实测：隔离宿主（开发目录插件，门槛 1 分钟、上限 3）出现加人建议后，用无头 Edge 进收件箱，条目按钮为「打开 #5」「打开 #6」「知道了」；点「知道了」后状态显示「已读」，按钮为「打开 #5」「打开 #6」「看项目进展」。
-- 测试：`test/client.render.test.js` 进收件箱渲染，断言状态文案、卡号与成员按钮、加人建议不再用「打开 Task」；测试里的 React 替身改为与 React 一致地执行函数形式的 `useState` 初值（以前收件箱里的决策表单在替身里一渲染就报错，所以这条路径从没测到）。`test/staffing-advice.test.js` 断言写入 `action` 与 `taskNumbers`。全量 478。
+- Inbox entry statuses used to show the raw ledger values (`read`, `done`); they now display localized statuses: Read, Handled, Dismissed, and Superseded in the English UI.
+- An add-member suggestion can involve several cards, but previously there was only one "Open Task" button that opened the first card. Now each card gets a button labeled with its card number ("Open #5", "Open #6", up to 5 cards); "Suggestion to Restore" also gives each stalled member a "View Baiyan" button that opens the member page directly. Writing a suggestion records the card numbers (`ref.taskNumbers`); old entries without card numbers use sequence numbers ("Open card 2"). Other entries stay as before.
+- Field test: after an add-member suggestion appeared in an isolated host (development-directory plugin, threshold 1 minute, cap 3), checked the inbox with headless Edge. The entry buttons were "Open #5", "Open #6", and "Got It"; after clicking "Got It", the status showed "Read" and the buttons were "Open #5", "Open #6", and "View Project Progress".
+- Tests: the inbox rendering test in `test/client.render.test.js` asserts status labels, card-number and member buttons, and that add-member suggestions no longer use "Open Task"; the React stand-in in tests was changed to execute functional `useState` initializers the way React does (previously the decision form in inbox threw as soon as it rendered in the stand-in, so this path had never been tested). `test/staffing-advice.test.js` asserts the written `action` and `taskNumbers`. 478 tests total.
 
 ## 0.4.141 - 2026-11-20
 
-**成员停摆时，加人建议改为「建议恢复」，不再说「团队没有验收人」**
+**When members are stalled, add-member suggestions switch to "Suggestion to Restore" and no longer say "the team has no reviewer"**
 
-- 实机 il2c：验收人白砚 06:53 因模型报错（`finish_reason: repeat`）停摆，两张卡待验收 555 分钟。0.4.140 判断在岗人员时把停摆的人当成不存在，于是在收件箱里提示「建议加 1 名验收：……团队没有验收人；团队现有 8 名 AI 成员……会排队」。人还在，只是停了，恢复比加人快，也不占新的同时运行名额。
-- 现在某个岗位有人停摆（`failed` / `unavailable`）时，建议改为「建议恢复停摆的验收（或开发）：……验收人 白砚 停摆了（收件箱里有失败提醒）：恢复后即可接手，不必加人」，不再附加「超出上限会排队」那句。退役（`retired`）是有意离队，照常建议加人。收件箱条目新增 `action`（`add` / `recover`）和 `memberIds`（停摆的成员）。
-- `teamRoles` 另列 `stalled`（停摆的开发与验收），配对和空闲派活仍只用在岗的人；新增常量 `STALLED_MEMBER_STATUSES`。团队人数也不再计入 `unavailable` 的成员。
-- 实测：用 il2c 真实账本回放到 15:53 那条旧建议之前，新版给出「建议恢复停摆的验收：2 张卡待验收已等 555 分钟，而验收人 白砚 停摆了（收件箱里有失败提醒）：恢复后即可接手，不必加人」。
-- 测试：`test/staffing-advice.test.js` 新增停摆验收、停摆开发、退役照常加人三种情形；全量 478。
+- Field run on il2c: QA Acceptor Baiyan stalled at 06:53 because of a model error (`finish_reason: repeat`), and two cards awaited acceptance for 555 minutes. In 0.4.140, stalled people were treated as nonexistent when checking active staff, so the inbox suggested "Suggest adding 1 reviewer: ... the team has no reviewer; the team has 8 AI members ... will queue". The person was still there, just stopped; restoring is faster than adding someone and does not take a new concurrent slot.
+- Now, when someone in a role has stalled (`failed` / `unavailable`), the suggestion changes to "Suggest restoring the stalled QA Acceptor (or developer): ... QA Acceptor Baiyan has stalled (there is a failure notice in the inbox): once restored they can take over, no need to add anyone", without the extra line about queuing above the cap. Retirement (`retired`) is an intentional departure, so adding someone is still suggested as usual. Inbox entries add `action` (`add` / `recover`) and `memberIds` (the stalled members).
+- `teamRoles` also lists `stalled` (stalled developers and reviewers); pairing and idle assignment still use only active people. Added the constant `STALLED_MEMBER_STATUSES`. Team headcount no longer counts `unavailable` members either.
+- Field test: replaying the real il2c ledger up to before the old suggestion at 15:53, the new version gives "Suggest restoring the stalled QA Acceptor: 2 cards awaiting acceptance have waited 555 minutes, while QA Acceptor Baiyan has stalled (there is a failure notice in the inbox): once restored they can take over, no need to add anyone".
+- Tests: `test/staffing-advice.test.js` adds three cases — stalled reviewer, stalled developer, and retirement still suggesting an addition; 478 tests total.
 
 ## 0.4.140 - 2026-11-20
 
-**团队扩编：超出宿主并发上限就排队，开发与验收 1:1 配对，空闲开发必派活，写入范围防互相覆盖，推进慢时建议加人**
+**Team expansion: queue above the host concurrency cap, pair developers and reviewers 1:1, always assign work to idle developers, prevent overwrites with write scopes, and suggest adding people when progress is slow**
 
-源自 #65 里提高编程速度的建议（感谢 @xiuchuan666）。不把一个成员克隆成几份并行，而是给团队加不同的 AI 员工，由 PMO 把活分给每一位开发和验收。
+Based on the programming-speed suggestion in #65 (thanks @xiuchuan666). Rather than cloning one member into several parallel copies, add different AI employees to the team and let the PMO divide work among each developer and reviewer.
 
-- **超出上限就排队**（A）：DSH 同时运行的子智能体有上限（`maxActiveSubagents`，默认 8）。宿主满了会直接拒绝激活或投递（`subagent limit reached`），以前这会把成员记成失败，之后再也唤不醒。现在这类拒绝不算失败，唤醒按先来后到排队；任何成员回合结束后 5 秒，补投排在最前的一条，另有退避定时器兜底，不会放弃；重试不丢排队位置。`lib/runtime/stale-tree-wakes.js` 更名为 `deferred-wakes.js`，同时管「旧树未散」和「容量满」两类延后唤醒。实测上限 2、3 名成员：0.4.139 第三位被记失败、永远不回；现在三位都回复，没有人失败。
-- **开发与验收 1:1 配对**（C）：在岗的开发与验收各按入队先后排，第 i 位开发配第 (i mod 验收人数) 位验收（`reviewPairs`）。人数相等时严格 1:1；只有一位验收人时所有开发都配给他，卡排队验；新人排在队尾，已有配对不变。提交后的验收唤醒和 PMO 的验收提醒只叫这位搭档；搭档碰过这张卡、不在岗或不是 QA 而卡要求 QA 时，退回原来的排名。以前提醒会叫全部 QA，提交时也总叫排第一的那位。`team` 的 members 与界面的成员数据带 `reviewerId`。实测两位验收人：两张卡分别叫到各自的搭档（旧版两张都叫白砚）。
-- **空闲开发必派活**（B）：PMO 每 60 秒巡检一次。看板上还有活时，把可认领的待办（未指派、依赖已完成、写入范围不冲突）按入队先后一人一张交给空闲开发；待办不够分，剩下的人点名交给主理人拆新卡、直接指派，并附上各自的验收搭档。新成员加入后下一轮巡检就会被派活。同一局面反复出现时，间隔从 10 分钟起逐次翻倍、封顶 2 小时；局面一变立即重判。实测：建卡 9 秒内两张待办分别被两位空闲开发认领开工，第三位交给了主理人。
-- **写入范围**（D）：`team` 建卡可以写 `writeScopes`（要改的文件或目录）和 `blockedBy`（依赖的卡），卡片会显示。认领时，写入范围若与别人正在做的卡重叠（同一路径或其下级；`/` 和 `\` 都认，不分大小写，末尾 `/**` 视为整个目录）就拒绝（`E_CONFLICT`，写明冲突的卡与路径）；那张卡交付后才能认领。空闲派活也跳过这种卡。提示里写明：并行的卡范围不重叠，成员只在自己的范围里写，不各自 git commit/push，由项目负责人提交验收过的工作。实测：知微认领与玄策 `src/` 重叠的 `src/app.js` 被拒，并在 Thread 写明原因；不冲突的 `docs/` 卡被空闲开发接走做完。
-- **推进慢时建议加人**：插件按看板自己判定，不靠模型。可认领的待办等了 30 分钟、开发都在忙，就建议加开发（人数等于等着的卡数，最多 3）；待验收的卡等了 30 分钟，且没有验收人或每位验收人摊到 2 张以上，就建议加 1 名验收。建议放进 Human 收件箱，不带结构化问题，所以不会被自动作答，加不加由 Human 决定。团队人数加上建议人数超过宿主上限时，理由里写明多出的人会排队、提速有限；上限默认 8，见过宿主的容量报错就以报错里的数字为准。同一类建议 4 小时内只提一次，上一条没处理时不再提。门槛可用新设置 `staffingAdviceMinutes` 调（默认 30 分钟）。实测（门槛 1 分钟、上限 3）：第 60 秒收件箱出现「建议加 2 名开发：2 张待办已等 1 分钟，开发都在忙；团队现有 6 名 AI 成员，宿主同时在跑上限 3，加人后超出的部分会排队，提速有限」，此后不重复。
-- 诊断日志：`member.activate.capacity`、`wake.capacity`、`wake.capacity.redeliver`、`wake.capacity.recovered`（发布默认 `errors` 级别也落盘）、`pmo.staffing`、`pmo.advice`。
-- 测试：新增 `test/deferred-wakes.test.js`（替换 `stale-tree-wakes.test.js`）、`test/review-pairs.test.js`、`test/idle-staffing.test.js`、`test/write-scopes.test.js`、`test/staffing-advice.test.js`；全量 477。
+- **Queue above the cap** (A): DSH caps simultaneously running subagents (`maxActiveSubagents`, default 8). When the host is full it directly rejects activation or delivery (`subagent limit reached`), which used to mark the member as failed so they could never be woken again. Now this kind of rejection is not a failure; wakeups queue in arrival order. 5 seconds after any member's turn ends, the frontmost queued wakeup is redelivered, with a backoff timer as a fallback so nothing is abandoned; retries keep their queue position. `lib/runtime/stale-tree-wakes.js` is renamed to `deferred-wakes.js`, handling both "old tree not yet gone" and "capacity full" deferred wakeups. Field test with a cap of 2 and 3 members: in 0.4.139 the third was marked failed and never replied; now all three reply and no one fails.
+- **Developer-reviewer 1:1 pairing** (C): active developers and reviewers are each ordered by when they joined the queue; the i-th developer is paired with the (i mod reviewer count)-th reviewer (`reviewPairs`). With equal counts it is strictly 1:1; with only one reviewer, every developer is paired with them and cards queue for review; new people join at the tail without changing existing pairs. Post-submission acceptance wakeups and PMO acceptance reminders call only this partner. If the partner has touched this card, is inactive, or is not QA while the card requires QA, it falls back to the original ranking. Previously reminders called all QAs, and submission always called the first one. The `team` members and the UI's member data carry `reviewerId`. Field test with two reviewers: the two cards reached their respective partners (the old version called Baiyan for both).
+- **Always assign idle developers** (B): The PMO inspects every 60 seconds. While there is work on the board, claimable to-dos (unassigned, dependencies complete, no conflicting write scopes) are given to idle developers in queue order, one card each; if there are not enough to-dos, the remaining people are named and assigned to the team lead to create new cards or assign directly, along with their respective reviewer partners. New members receive work in the next inspection round. When the same situation repeats, the interval doubles from 10 minutes up to a 2-hour cap; once the situation changes it is re-evaluated immediately. Field test: within 9 seconds of card creation, two to-dos were claimed and started by two idle developers, and the third was assigned to the team lead.
+- **Write scopes** (D): `team` card creation accepts `writeScopes` (files or directories to modify) and `blockedBy` (dependency cards), and cards display them. On claim, if a write scope overlaps a card someone else is working on (the same path or a descendant; both `/` and `\` are recognized, case-insensitive, trailing `/**` means the whole directory), the claim is rejected (`E_CONFLICT`, stating the conflicting card and path); the card cannot be claimed until that card is delivered. Idle assignment also skips such cards. The hint states: parallel cards have non-overlapping scopes, members write only within their own scope, each does not git commit/push separately, and the project owner commits the accepted work for verification. Field test: Zhiwei's claim of `src/app.js`, overlapping Xuance's `src/`, was rejected with the reason stated in the Thread; the non-conflicting `docs/` card was taken and completed by an idle developer.
+- **Suggest adding people when progress is slow**: The plugin judges from the board itself, not the model. If claimable to-dos have waited 30 minutes and all developers are busy, it suggests adding developers (count equal to the number of waiting cards, up to 3); if cards awaiting acceptance have waited 30 minutes and there is no reviewer or each reviewer has 2 or more cards, it suggests adding 1 reviewer. Suggestions go into the Human inbox without structured questions, so they are not auto-answered; whether to add people is up to the Human. When team headcount plus suggested headcount exceeds the host cap, the reason states that the extra people will queue and the speedup is limited; the cap defaults to 8, and if the host has reported a capacity error, the number in that error is used. The same kind of suggestion is made only once every 4 hours, and not again while the previous one is unhandled. The threshold is configurable through the new setting `staffingAdviceMinutes` (default 30 minutes). Field test (threshold 1 minute, cap 3): at second 60, the inbox showed "Suggest adding 2 developers: 2 to-dos have waited 1 minute and all developers are busy; the team has 6 AI members, the host cap is 3, so the extra people after adding will queue and the speedup is limited", with no repeat afterward.
+- Diagnostic logs: `member.activate.capacity`, `wake.capacity`, `wake.capacity.redeliver`, `wake.capacity.recovered` (also persisted at the default release `errors` level), `pmo.staffing`, `pmo.advice`.
+- Tests: added `test/deferred-wakes.test.js` (replacing `stale-tree-wakes.test.js`), `test/review-pairs.test.js`, `test/idle-staffing.test.js`, `test/write-scopes.test.js`, `test/staffing-advice.test.js`; 477 tests total.
 
 ## 0.4.139 - 2026-11-20
 
-**Grok 4.7 不再在第一条回复前报 HTTP 400；热重载时归档修复只跑一次**
+**Grok 4.7 no longer reports HTTP 400 before the first reply; archive repair runs only once during hot reload**
 
-- Grok 4.7（#88，感谢 @TardisBooo）：11 个 SkillOpt 工具的 `parameters` 是裸属性表（`{ project: { type: 'string' } }`），不是对象 JSON Schema。这种写法只对宿主的 `defineTool()` 有效（它会先编译）；插件直接 `tools.register()`，内置 SkillOpt 的 `defineTool` 又是原样透传，所以裸属性表原样发给了模型。Grok 4.7 严格校验，整个请求 400；Qwen、DeepSeek 一直容忍。现在都包成 `{ type: 'object', properties }`；参数里没有 `required` / `enum`，参数名与含义不变。实测：直连 Grok 4.7，修复前 11 个工具单发各 400，修复后 12 个工具一起发 200；DSH 宿主里成员路由到 Grok 4.7，修复前第一步 `400 invalid_request_error`，修复后回合正常结束。Qwen 修复前后都正常，调 `skillopt_rubric` 时 `dim8` 从字符串 `"7"` 变成数字 `7`（模型现在看得懂参数类型）。
-- 回归测试 `test/tool-schemas.test.js`：走插件真实的 `apply()`，捕获插件注册的**每一个**工具（含 index.js 自己注册的 `skillopt_rubric` / `judge` / `optimize` / `jobs`，以及以后新加的），逐个断言是对象 schema；单独断言按 Agent 注册的 `team` 工具。退掉 #88 任一处修复，测试都会失败。
-- 归档修复只跑一次（`repairOnce`，`lib/runtime/host-repair.js`）：启动 tick、取 PMO 会话、回合被拦会并发调用修复，旧写法在 `await` 之前只查「修好没」，几路都通过，同一批会话被解档、PMO 被归入工作区好几遍（il2c 每次热重载 3 行 `host.repair.ok`）。现在修好之前同一时刻只跑一次，并发调用共享这一次；没修成（如工作区注册服务未就绪）下次照常重跑。实测：隔离宿主热重载两次，0.4.138 写 2 / 5 / 2 行，现在 1 / 1 / 1 行。
-- 测试：`test/host-repair.test.js` 新增并发共享与重跑、index.js 接线。
+- Grok 4.7 (#88, thanks @TardisBooo): the `parameters` of 11 SkillOpt tools were bare property maps (`{ project: { type: 'string' } }`) rather than object JSON Schemas. That form only works with the host's `defineTool()` (which compiles it first); the plugin calls `tools.register()` directly, and the built-in SkillOpt `defineTool` passes it through unchanged, so the bare property map was sent to the model as-is. Grok 4.7 validates strictly and rejected the whole request with 400; Qwen and DeepSeek had tolerated it. Now all are wrapped as `{ type: 'object', properties }`; parameters have no `required` / `enum`, and parameter names and meanings are unchanged. Field test: connecting directly to Grok 4.7, before the fix each of the 11 tools sent alone returned 400; after the fix all 12 tools sent together returned 200. With the DSH host routing a member to Grok 4.7, the first step before the fix failed with `400 invalid_request_error`, and after the fix the turn ended normally. Qwen worked before and after; when calling `skillopt_rubric`, `dim8` changed from the string `"7"` to the number `7` (the model now understands the parameter type).
+- Regression test `test/tool-schemas.test.js`: goes through the plugin's real `apply()`, captures **every** tool registered by the plugin (including `skillopt_rubric` / `judge` / `optimize` / `jobs` registered by index.js itself, and any added later), and asserts each has an object schema; additionally asserts the `team` tool registered per Agent. Reverting any one #88 fix makes the test fail.
+- Archive repair runs only once (`repairOnce`, `lib/runtime/host-repair.js`): the startup tick, getting the PMO session, and a blocked turn concurrently call repair; the old code only checked "is it fixed" before `await`, so all paths passed through and the same batch of sessions was unarchived and the PMO was assigned to workspaces multiple times (il2c showed 3 `host.repair.ok` lines on each hot reload). Now only one repair runs at a time until it succeeds, with concurrent calls sharing it; if it fails (for example, the workspace registration service is not ready), it runs again as usual next time. Field test: hot-reloading the isolated host twice, 0.4.138 wrote 2 / 5 / 2 lines; now 1 / 1 / 1.
+- Tests: `test/host-repair.test.js` adds concurrent sharing and rerun, and index.js wiring.
 
 ## 0.4.138 - 2026-11-19
 
-**热重载后「旧树未散」的唤醒：暂存，等成员旧回合结束再补投**
+**Wakeups with an "old tree not yet gone" after hot reload: stage them and redeliver after the member's old turn ends**
 
-- 问题：il2c 在桌面版里把插件关再开（04:47）后，唤醒玄策连续 `UNAUTHORIZED target belongs to another subagent tree`，记成唤醒失败（11-10…11-18 零次，整机重启后零次）。
-- 根因：宿主 Agent 的生命周期挂在创建它的插件作用域上，插件卸载即拆，新实例 resume 出新对象当子智能体树的根；成员重载前开的回合仍常驻在旧树下，宿主要求投递者与常驻成员同根（dsh-subagent `deliverToMember`），所以以新根投递一律被拒。官方 `subagents.prompt` 按旧根投递，旧根已不在线，同样被拒（实测）。成员回合结束、宿主把它收掉之后，下一次投递在新根下冷恢复（il2c：玄策旧回合 05:00:06 结束，14 秒后开出新回合，此后零失败）。
-- 现在（`lib/runtime/stale-tree-wakes.js`）：只认这一种拒绝（`isStaleTreeError`；「another parent session」血缘错配不在此列）。被拒的唤醒暂存，不往账本记失败；同一成员只留最新一条。成员会话 `turn/end` 后等 5 秒（宿主收尾）补投，另有退避定时器兜底（30 秒 → 1 → 2 → 5 → 10 分钟，封顶最后一档）。旧回合没结束时被拒不计入放弃次数；回合结束后仍连续被拒、退避用尽才放弃，按普通唤醒失败处理。补投与平时唤醒走同一段投递实现（`deliverWakePlans`）；停止的项目不补投；卸载清掉全部定时器。
-- 诊断日志：`wake.tree-stale`、`wake.tree-stale.redeliver`（trigger：`turn-end` / `timer`）、`wake.tree-stale.recovered`（最终投到，发布默认 `errors` 级别也落盘）、`wake.tree-stale.giveup.fail`、`wake.tree-stale.redeliver.fail`。
-- 测试：新增 `test/stale-tree-wakes.test.js`（错误识别、turn/end 后补投最新计划、旧回合内被拒不耗尽、放弃只记一次、补投异常只记日志、卸载、index.js 接线）。全量 451。实机：隔离宿主里成员跑 120 秒的回合，中途关再开插件并发私信：被拒 3 次后旧回合结束，5 秒后补投成功，成员开新回合回复「三号收到」（`.ptc/rounds/r43-stale-tree.4.out`）。
+- Problem: after turning the plugin off and on in the il2c desktop app (04:47), waking Xuance repeatedly returned `UNAUTHORIZED target belongs to another subagent tree` and was recorded as a wakeup failure (zero times from 11-10 to 11-18, and zero times after a full machine restart).
+- Root cause: a host Agent's lifecycle is bound to the plugin scope that created it; unloading the plugin tears it down, and the new instance resumes a new object as the root of the subagent tree. Turns started by members before the reload still live under the old tree, and the host requires the deliverer to share the root with the resident member (dsh-subagent `deliverToMember`), so delivery from the new root is always rejected. The official `subagents.prompt` delivers through the old root, which is no longer online, and is rejected too (observed). After a member turn ends and the host removes it, the next delivery cold-recovers under the new root (il2c: Xuance's old turn ended at 05:00:06, a new turn started 14 seconds later, and there were zero failures afterward).
+- Now (`lib/runtime/stale-tree-wakes.js`): only this kind of rejection is recognized (`isStaleTreeError`; "another parent session" lineage mismatches are excluded). Rejected wakeups are staged and not recorded as failures in the ledger; only the latest one per member is kept. After the member session's `turn/end`, redelivery waits 5 seconds (for host cleanup), with a backoff timer as a fallback (30 seconds → 1 → 2 → 5 → 10 minutes, capped at the last tier). Rejections while the old turn has not ended do not count toward abandonment; it gives up only when rejections continue after the turn ends and backoff is exhausted, then is handled as an ordinary wakeup failure. Redelivery shares the same delivery implementation as normal wakeups (`deliverWakePlans`); stopped projects do not receive redelivery; unload clears all timers.
+- Diagnostic logs: `wake.tree-stale`, `wake.tree-stale.redeliver` (trigger: `turn-end` / `timer`), `wake.tree-stale.recovered` (finally delivered; also persisted at the default release `errors` level), `wake.tree-stale.giveup.fail`, `wake.tree-stale.redeliver.fail`.
+- Tests: added `test/stale-tree-wakes.test.js` (error recognition, redelivering the latest plan after turn/end, rejections during the old turn not exhausting retries, giving up recorded only once, redelivery exceptions only logged, unload, index.js wiring). 451 tests total. Field run: in an isolated host, a member ran a 120-second turn while the plugin was turned off and on mid-way and a direct message was sent: after 3 rejections the old turn ended, redelivery succeeded 5 seconds later, and the member started a new turn replying "Number three received" (`.ptc/rounds/r43-stale-tree.4.out`).
 
 ## 0.4.137 - 2026-11-19
 
-**PMO 宿主会话里显示成员的收工汇报全文，带头像，不经模型**
+**Show the full member completion report with avatar in the PMO host session, without going through the model**
 
-- 问题：il2c 的「【il2c】文渊阁·PMO」会话里只有一排「已完成，用时1秒」。成员收工时，宿主往这个会话发「子智能体已完成」通知，0.4.118 起插件在首步把这些回合拒掉（不让宿主模型自当第二个 PMO），通知连同成员写好的收工汇报一起丢了（11-17 以来 133 条）。
-- 现在：新通知照常进入这一步，通知本身留在会话里；插件在官方 `llm/stream` 接缝上短路这一步的模型调用，回复就是收工汇报原文，全文不截取，markdown 表格原样渲染，不发模型请求。抬头是「头像 **成员名** 收工汇报（完成 / 失败 / 中止）」；同一回合有多条时用分隔线隔开；没留汇报的写「（未留下收工汇报）」。压缩摘要等辅助调用照常走模型。
-- 宿主重启后重放的同文通知（il2c：133 条里 31 条）对照会话里已有的通知去重，不再显示；一个回合里只有重放通知时照旧拒掉。Human 和成员发进宿主会话的话照旧转到文渊阁主对话，不进宿主模型的历史。
-- 头像：DSH 会话 markdown 只直接显示绝对 http(s) 图片，其它地址都当本地文件交给它自己的 `/api/file`。所以头像按「名字 + 参数 + 头像库版本」画成 SVG 存到 `~/.dsh/ai-team/avatars/`，markdown 引用这个文件的绝对路径；同参同图只写一次，宿主换端口、头像库换版本后旧消息里的图都还在。参数优先用成员自己设的，其次用来源人才的，最后用默认值，和文渊阁界面是同一张脸。头像库还没就绪时最多等 5 秒，取不到就只显示名字。
-- 诊断日志：`host.turn.report`（呈现汇报：通知数、重放数）、`host.turn.blocked` 新增 `replays`、`host.report.member.fail`、`host.report.avatar.fail`。
-- 测试：`test/host-session-gate.test.js` 新增全文不截取且不调模型、重放去重、成员查询异步与失败、没留汇报、辅助调用不短路；`test/avatar.test.js` 新增 `avatarFile`。全量 443。实机：隔离宿主（桌面版运行时）里成员收工后，宿主回合以 `completed` 收口，回复流里没有 usage（没发模型请求），会话页表格正常渲染，头像图片经 `/api/file` 加载成功（`.ptc/rounds/r41-*`）。
+- Problem: the il2c "[il2c] Wenyuan Pavilion · PMO" session only had a row of "Completed, 1 second". When a member finished, the host sent a "subagent completed" notification to this session; since 0.4.118 the plugin rejected these turns at the first step (to prevent the host model from acting as a second PMO), so the notification was lost along with the member's written completion report (133 entries since 11-17).
+- Now: new notifications enter this step as usual and the notification itself stays in the session; the plugin short-circuits the model call for this step at the official `llm/stream` seam, replying with the original completion report text in full without truncation, rendering Markdown tables as-is and sending no model request. The header is "avatar **member name** completion report (completed / failed / aborted)"; multiple reports in one turn are separated by horizontal rules; those without a report show "(no completion report left)". Auxiliary calls such as compression summaries still go through the model.
+- Notifications replayed after a host restart (31 of 133 on il2c) are deduplicated against existing notifications in the session and no longer shown; a turn with only replayed notifications is still rejected as before. Messages from the Human and members into the host session still route to the Wenyuan Pavilion main conversation and do not enter the host model's history.
+- Avatars: DSH session markdown only displays absolute http(s) images directly; other addresses are treated as local files and handed to its own `/api/file`. So avatars are drawn as SVG by "name + parameters + avatar library version" and saved to `~/.dsh/ai-team/avatars/`, and markdown references the file's absolute path; identical parameters and image are written once, and images in old messages remain even after the host changes ports or the avatar library changes versions. Parameters prefer the member's own settings, then the source talent's, then defaults, matching the same face as the Wenyuan Pavilion UI. When the avatar library is not ready yet it waits up to 5 seconds; if unavailable, only the name is shown.
+- Diagnostic logs: `host.turn.report` (report presentation: notification count, replay count), `host.turn.blocked` adds `replays`, `host.report.member.fail`, `host.report.avatar.fail`.
+- Tests: `test/host-session-gate.test.js` adds full text without truncation and no model call, replay deduplication, async member lookup and failure, no report left, and auxiliary calls not short-circuited; `test/avatar.test.js` adds `avatarFile`. 443 tests total. Field run: in an isolated host (desktop runtime), after a member finished, the host turn ended as `completed`, the reply stream had no usage (no model request was sent), tables rendered properly in the session page, and the avatar image loaded successfully through `/api/file` (`.ptc/rounds/r41-*`).
 
 ## 0.4.136 - 2026-11-19
 
-**头像库运行时从 npm 取最新版，不再随插件打包**
+**The avatar library fetches the latest version from npm at runtime and is no longer bundled with the plugin**
 
-- `@suifei/hash-avatar` 从插件依赖里去掉。插件运行时从 npm 取 latest：只走 registry 型镜像（npmmirror → npmjs），整包核对 registry 给的 sha512 integrity，取出 `src/hash-avatar.js` 先试画一张再换上；缓存在 `~/.dsh/ai-team/vendor/hash-avatar/<版本>/`，只留当前版本。下载与解包复用在线人才库同步的同一套实现。库更新了插件不用重发。
-- 什么时候查新版：启动只装本机缓存，不联网；界面第一次取头像时才查，之后每 6 小时最多查一次。首次使用会等库下载完（最多 15 秒）；离线又没有缓存时头像接口回 503，界面退回首字母，60 秒内不重试。
-- 可选值以当前加载的库为准：新增 `GET /ai-team/api/avatar/meta`（库版本、性别 / 年龄 / 种族 / 画风、种族分组）。挑选界面的种族改成按分组的下拉（人类、奇幻与神话、动物、科幻与奇物，没归组的进「其它」），新增画风下拉；1.3.0 的 88 个种族、10 种画风都配了中文名，库以后新增的取值先显示原 id。校验（talent.yml、成员资料）同样按库的取值，写错仍拒绝；头像参数可带可选的 `art`。
-- 图片地址带库版本（`v=`），同版本可长缓存，换版本自动刷新；显示不到 64px 时去掉外圈指纹和动效。
-- 诊断日志：`avatar.lib.load` / `avatar.lib.missing` / `avatar.lib.update` / `avatar.lib.current` / `avatar.lib.sync.fail`。
-- README：加 Star 徽章、欢迎 Star 与「参与贡献」一节。
-- 测试：`test/avatar.test.js` 新增运行时取库（假 registry：首次下载、同版本不动、换新版、integrity 不符 / 缺文件 / 不是头像库都拒绝且不动旧版、重启读缓存不联网）、节流与离线、`avatar/meta` 与 `avatar.svg` 路由、界面地址与挑选；测试打 tar 包的函数挪到 `test/tar-helper.js` 共用。全量 439。实机：隔离宿主从 npmmirror 取到 1.3.0（88 个种族、10 种画风），人才市场与挑选界面截图核对（`.ptc/rounds/r57-steps.json`，`shots-r57/`）。
+- `@suifei/hash-avatar` is removed from plugin dependencies. At runtime the plugin fetches latest from npm through registry-style mirrors only (npmmirror → npmjs), verifies the whole package against the sha512 integrity from the registry, takes `src/hash-avatar.js`, draws a test avatar first and then switches to it; cached in `~/.dsh/ai-team/vendor/hash-avatar/<version>/`, keeping only the current version. Downloading and unpacking reuse the same implementation as online talent-library sync. Library updates no longer require the plugin to release.
+- When a new version is checked: startup installs only from the local cache and does not go online; it is checked only when the UI first requests an avatar, then at most once every 6 hours. First use waits for the library download (up to 15 seconds); when offline without a cache, the avatar endpoint returns 503, the UI falls back to initials, and it does not retry for 60 seconds.
+- Available values follow the currently loaded library: added `GET /ai-team/api/avatar/meta` (library version, gender / age / race / art style, race groups). The race picker in the selection UI becomes a grouped dropdown (human, fantasy and mythology, animal, sci-fi and curiosities; ungrouped ones go into "Other"), and an art-style dropdown is added; the 88 races and 10 art styles in 1.3.0 all have localized names, while values added by the library later show the raw id first. Validation (talent.yml, member profiles) also follows the library's values and still rejects wrong values; avatar parameters may carry an optional `art`.
+- Image URLs carry the library version (`v=`), so the same version can be cached for a long time and a new version refreshes automatically; below 64px the outer fingerprint ring and animation are removed.
+- Diagnostic logs: `avatar.lib.load` / `avatar.lib.missing` / `avatar.lib.update` / `avatar.lib.current` / `avatar.lib.sync.fail`.
+- README: added a Star badge, a welcome to star, and a "Contributing" section.
+- Tests: `test/avatar.test.js` adds runtime library fetching (fake registry: first download, unchanged for the same version, new version, integrity mismatch / missing file / not an avatar library all rejected without touching the old version, restart reads cache without going online), throttling and offline, `avatar/meta` and `avatar.svg` routes, UI address and picker; the tar-packing helper moved to `test/tar-helper.js` to be shared. 439 tests total. Field run: the isolated host fetched 1.3.0 from npmmirror (88 races, 10 art styles); checked against Talent Market and picker UI screenshots (`.ptc/rounds/r57-steps.json`, `shots-r57/`).
 
 ## 0.4.135 - 2026-11-18
 
-**头像：人才市场、团队、成员卡片都有头像（@suifei/hash-avatar，本机生成）**
+**Avatars: Talent Market, teams, and member cards all have avatars (@suifei/hash-avatar, generated locally)**
 
-- 头像由插件依赖 [`@suifei/hash-avatar`](https://www.npmjs.com/package/@suifei/hash-avatar)（契约 v1）在本机按名字画，经 `GET /ai-team/api/avatar.svg` 出 SVG，不连外网；与 [avatar.onrpc.com](https://avatar.onrpc.com/) 同参同图（实测逐字节一致）。参数是性别 / 年龄 / 人种。人才和按原名招来的成员是同一张脸；改名换脸，参数不变。显示不到 64px 时去掉外圈指纹。图片加载失败时退回首字母。
-- **44 位内置人才都预置了头像参数**，默认亚洲人；负责人多为中年，执行、验收多为青年，性别按名字分配。`talent.yml` 新增可选字段 `avatar: { gender, age, race }`，取值 `male|female|neutral`、`baby|teen|youth|middle|old`、`asian|white|black|brown|auto`；写错的人才文件按 `catalog.load.fail` 跳过。内置人才版本各升一个小版本，盖过在线库 1.0.0 的旧副本。
-- **出现头像的地方**：人才市场卡片、新建项目的团队成员卡片、组队的人才列表与已选成员、左栏成员、消息、人员池卡片、批量配置模型、成员资料标题。
-- **自定义可选**：添加成员 · 自定义、新建人才、成员资料 · 资料页有头像挑选（性别 / 年龄 / 人种，左边实时预览）。招聘时带上人才的头像，复制成员带上原成员的，存为人才带上成员的。
-- 账本：`project/member-added`、`member/profile-updated` 可带 `avatar`；`member.profile.update` 允许只改头像，写错的值返回 `E_INVALID_ARGUMENT`。没设过头像的老成员按来源人才的参数画。
-- 测试：`test/avatar.test.js`（参数校验、内置人才全带头像、自建人才 / 存为人才、账本、服务层命令、本机渲染与 `avatar.svg` 路由）；全量 435。实机截图核对（`.ptc/rounds/r54-steps.json`，`shots-r54/`），宿主页面里头像图片实际加载成功。
+- Avatars are drawn locally by name by the plugin dependency [`@suifei/hash-avatar`](https://www.npmjs.com/package/@suifei/hash-avatar) (contract v1) and served as SVG through `GET /ai-team/api/avatar.svg` without going online; the same parameters produce the same image as [avatar.onrpc.com](https://avatar.onrpc.com/) (verified byte-for-byte). Parameters are gender / age / race. Talent and members recruited under their original names share the same face; renaming changes the face while parameters stay the same. Below 64px the outer fingerprint ring is removed. On image load failure it falls back to initials.
+- **All 44 built-in talents have preset avatar parameters**, defaulting to Asian; owners are mostly middle-aged, executors and reviewers are mostly young, and gender is assigned by name. `talent.yml` adds an optional field `avatar: { gender, age, race }` with values `male|female|neutral`, `baby|teen|youth|middle|old`, `asian|white|black|brown|auto`; files with wrong values are skipped as `catalog.load.fail`. Each built-in talent is bumped one minor version, overriding old copies from online library 1.0.0.
+- **Where avatars appear**: Talent Market cards, new-project team member cards, the talent list and selected members in team assembly, left-sidebar members, messages, People Pool cards, bulk model configuration, and member profile titles.
+- **Optional customization**: Add Member · Custom, Create Talent, and Member Profile · Profile have an avatar picker (gender / age / race, with a live preview on the left). Recruiting carries the talent's avatar, duplicating a member carries the original member's, and saving as talent carries the member's.
+- Ledger: `project/member-added` and `member/profile-updated` may carry `avatar`; `member.profile.update` allows changing only the avatar, and wrong values return `E_INVALID_ARGUMENT`. Old members without an avatar set are drawn from their source talent's parameters.
+- Tests: `test/avatar.test.js` (parameter validation, all built-in talents have avatars, custom talent / save as talent, ledger, service-layer commands, local rendering and the `avatar.svg` route); 435 tests total. Verified with field screenshots (`.ptc/rounds/r54-steps.json`, `shots-r54/`); avatar images actually loaded in the host page.
 
 ## 0.4.134 - 2026-11-18
 
-**README：最近更新**
+**README: Recent Updates**
 
-- README 增加「最近更新」：人才市场、主理人只调度交付、在线人才库、弹窗与人员池，配人才市场与新建项目截图；补成员资料页签、人员池批量配置模型的说明。npm 页面同步显示。代码无改动。
+- README adds "Recent Updates": Talent Market, the team lead scheduling only delivery, the online talent library, dialogs, and People Pool, with screenshots of Talent Market and New Project; adds descriptions of the member profile tabs and bulk model configuration in People Pool. The npm page displays the same. No code changes.
 
 ## 0.4.133 - 2026-11-18
 
-**弹窗排版补丁：页签不再被文字盖住、自定义 / 资料 / 组队 / 批量配置模型排版**
+**Dialog layout patch: tabs no longer covered by text; layouts for Custom / Profile / Team Assembly / Bulk Model Configuration**
 
-- **人才市场页签与提示文字重叠**：弹窗定高 90% 且内容超高时，网格自动行被压到最小值，带 `overflow:hidden` 的页签栏最小值为 0，下一行盖了上来。改为 `grid-auto-rows: max-content`，每行按内容高。标题栏与按钮栏的分隔线连成一条。
-- **页签**改成分段控件样式（更高、选中项有底色和描边）。
-- **添加成员 · 自定义**：名字 / 职责两列，提供商 / 模型 / 推理等级三列；取消、创建并激活带图标。
-- **新建人才**：取消、从已有装、自写一份、导入 .md 带图标。
-- **成员资料 · 资料**：左边个性（更高的输入框），右边备忘（输入在上、最近的在前、可滚动）；没备忘、没技能时给提示。
-- **组队**：成员行列宽固定，名字框对齐；岗位过长省略。
-- **批量配置模型**：成员改成勾选卡片（头像、名字 · 岗位、所在项目），选中高亮。
-- 实机截图核对（无头 Edge + CDP，`.ptc/rounds/r53-steps.json`，截图在 `shots-r53/`）。
+- **Talent Market tabs overlapped hint text**: when the dialog is fixed at 90% height and content overflows, automatic grid rows were compressed to their minimum; the tab bar with `overflow:hidden` had a minimum of 0, so the next row overlapped it. Changed to `grid-auto-rows: max-content`, each row sized by content. The dividers of the title bar and button bar now join into one line.
+- **Tabs** changed to a segmented-control style (taller, selected item has a background and border).
+- **Add Member · Custom**: two columns for name / responsibility, three columns for provider / model / reasoning level; Cancel and Create and Activate have icons.
+- **Create Talent**: Cancel, Install from Existing, Write Your Own, and Import .md have icons.
+- **Member Profile · Profile**: personality on the left (taller input box) and notes on the right (input on top, newest first, scrollable); hints are shown when there are no notes or skills.
+- **Team Assembly**: fixed column widths for the member rows, aligned name fields; long roles are truncated.
+- **Bulk Model Configuration**: members changed to checkable cards (avatar, name · role, project), highlighted when selected.
+- Verified with field screenshots (headless Edge + CDP, `.ptc/rounds/r53-steps.json`, screenshots in `shots-r53/`).
 
 ## 0.4.132 - 2026-11-18
 
-**弹窗与人员池排版：按钮固定在右上角、成员资料分页签、团队成员卡片、组队三栏、批量配置模型**
+**Dialog and People Pool layout: buttons fixed at top right, member profile tabbed, team member cards, three-column team assembly, bulk model configuration**
 
-- **所有弹窗**：标题栏固定在顶部，功能按钮放在右上角；内容再长也不用滚到底找按钮。人才市场、新建人才、组队这些嵌在弹窗里的页也把按钮交给标题栏。
-- **成员资料**：仿系统设置分「资料 / 模型 / 技能 / 协作」四个页签；模型页按三列排（运行配方、Max tokens / 提供商、模型、推理等级）；
-  备忘放进可滚动的框，不再把整段长文铺满。右上角按钮按用途分组并用图标和颜色区分：去看（任务、对话）、复用（复制成员、存为人才，蓝）、
-  会话维护（重试、重置会话、重新蒸馏，黄）、离开团队（红）、取消 / 保存。
-- **新建项目**：左边填表，右边展示所选团队每位成员的卡片（名字、岗位、职责、简介、技能，负责人标出）。`/api/teams` 的成员多带 `description` / `category` / `skills`。
-- **组队**：三栏——左边人才列表（搜索、点选，双击直接加入），中间是选中人才的简介卡片与「加入」，右边是已组的成员（改名、定负责人、移除）。
-- **人员池**：改成成员卡片；顶部「批量配置模型」一次给勾选的多位成员（在其所在的全部项目）设同一模型，卡片上的「配置模型」只勾这一位，
-  走同一个弹窗（提供商 / 模型 / 推理等级三列 + 成员勾选）；成员资料里的单独设置照旧。页头说明不再误写「还没有成员」。
-- **人才卡片**：标签一行、按钮一行靠右，不再挤成两行；在线库状态与同步结果并到一行。
-- 测试：`test/catalog.test.js` 补团队成员卡片字段；全量 428。实机截图核对（无头 Edge + CDP，`r52`）。
+- **All dialogs**: the title bar is fixed at the top, with action buttons at the top right, so you never scroll to the bottom to find buttons even with long content. Pages embedded in dialogs, such as Talent Market, Create Talent, and Team Assembly, also hand their buttons to the title bar.
+- **Member Profile**: modeled on system settings, split into four tabs: Profile / Model / Skills / Collaboration; the model page is three columns (run recipe, Max tokens / provider, model, reasoning level);
+  notes go into a scrollable box instead of laying out a long block across the page. Top-right buttons are grouped by purpose and distinguished by icon and color: view (tasks, conversation), reuse (duplicate member, save as talent, blue),
+  session maintenance (retry, reset session, re-distill, yellow), leave team (red), cancel / save.
+- **New Project**: form on the left, cards for each member of the selected team on the right (name, role, responsibility, summary, skills, with the owner marked). Members from `/api/teams` carry `description` / `category` / `skills`.
+- **Team Assembly**: three columns — talent list on the left (search, select, double-click to add), the selected talent's summary card and "Add" in the middle, and assembled members on the right (rename, set owner, remove).
+- **People Pool**: changed to member cards; "Bulk Model Configuration" at the top sets one model for the selected members at once (in all projects they belong to), while "Configure Model" on a card selects only that one,
+  using the same dialog (provider / model / reasoning level in three columns + member checkboxes); individual settings in member profiles stay as before. The page header no longer incorrectly says "No members yet".
+- **Talent cards**: one row of tags and one row of buttons aligned right, no longer squeezed into two rows; online library status and sync results merged into one row.
+- Tests: `test/catalog.test.js` adds team member card fields; 428 tests total. Verified with field screenshots (headless Edge + CDP, `r52`).
 
 ## 0.4.131 - 2026-11-18
 
-**在线人才库走 npmmirror 整包；内容型弹窗放大到 90%，补单色图标**
+**Online talent library uses whole packages through npmmirror; content dialogs enlarged to 90%; monochrome icons added**
 
-- 实机发现：npmmirror 的按文件接口只对白名单包开放（`cnpm/unpkg-white-list`），`@suifei/dsh-ai-team-catalog` 的 `/files/index.json` 返回 403，
-  0.4.130 的「同步在线库」实际每次都退到 jsDelivr（本机 `current.json` 记的是 `mirror: jsdelivr`，单次约 20 秒）。
-- **registry 型镜像改为下整包**：npmmirror、npmjs 与私有源（`DSH_AI_TEAM_CATALOG_MIRROR`）按 `<源>/<包>/<版本>` 取 `dist.tarball` 与 `dist.integrity`，
-  下载 tgz 后先核对 sha512 integrity，再在内存里解 tar（ustar + pax 长路径），之后照旧逐文件核对 `index.json` 的大小与 sha256。不需要白名单。
-  jsDelivr 仍按文件取，作为第二个镜像；npmjs 官方源作为第三个。镜像顺序：npmmirror → jsDelivr → npmjs。
-  真实镜像实测（`r51`）：npmmirror 0.6 秒、jsDelivr 21 秒、npmjs 1.7 秒，均同步 91 个文件。
-- **弹窗**：添加成员 / 人才市场、成员资料、新建项目、组队四个内容型弹窗改为插件页面的 90% 宽高（底部按钮贴底）；确认框、工作区路径、快捷键等小弹窗保持紧凑。
-- **图标**：沿用插件现有的单色线性图标（随文字颜色），补同步、退回、复制、招聘、在线、已改、自建、进化、人才市场、组队、新建项目等图标，用在弹窗标题、页签、按钮与标签上。
-- 测试：`test/catalog-sync.test.js` 的假镜像改为 registry（latest / manifest / tgz）+ CDN 两种形态；新增整包 integrity 不符换 CDN、pax 长路径解包。
+- Field finding: npmmirror's per-file API is only open to allowlisted packages (`cnpm/unpkg-white-list`), and `@suifei/dsh-ai-team-catalog`'s `/files/index.json` returned 403,
+  so 0.4.130's "Sync Online Library" actually fell back to jsDelivr every time (the local `current.json` recorded `mirror: jsdelivr`, about 20 seconds per run).
+- **Registry-style mirrors now fetch whole packages**: npmmirror, npmjs, and private sources (`DSH_AI_TEAM_CATALOG_MIRROR`) fetch `dist.tarball` and `dist.integrity` from `<source>/<package>/<version>`,
+  verify sha512 integrity after downloading the tgz, then unpack the tar in memory (ustar + pax long paths), and afterward verify each file's size and sha256 in `index.json` as before. No allowlist is needed.
+  jsDelivr still fetches per file as the second mirror; the official npmjs source is the third. Mirror order: npmmirror → jsDelivr → npmjs.
+  Measured against real mirrors (`r51`): npmmirror 0.6 seconds, jsDelivr 21 seconds, npmjs 1.7 seconds, all syncing 91 files.
+- **Dialogs**: the four content dialogs — Add Member / Talent Market, Member Profile, New Project, and Team Assembly — now use 90% of the plugin page's width and height (bottom buttons sit at the bottom); small dialogs such as confirmations, workspace paths, and shortcuts stay compact.
+- **Icons**: reusing the plugin's existing monochrome line icons (following text color), added icons for sync, return, duplicate, recruit, online, modified, custom, evolve, Talent Market, team assembly, new project, and more, used in dialog titles, tabs, buttons, and tags.
+- Tests: the fake mirror in `test/catalog-sync.test.js` changes to the two forms registry (latest / manifest / tgz) + CDN; adds whole-package integrity mismatch falling back to CDN and pax long-path unpacking.
 
 ## 0.4.130 - 2026-11-18
 
-**人才市场（第 3 步）：官方在线人才库同步**
+**Talent Market (step 3): official online talent library sync**
 
-- 此前人才与团队只能随插件发版更新：改一位人才的性格或技能，要等用户升级插件才看得到。
-- **在线人才库**：独立 npm 包 `@suifei/dsh-ai-team-catalog`，内容与内置同格式（`talents/` + `teams/`），包根多一份 `index.json`（格式号、版本、最低插件版本、每个文件的路径 / 字节数 / sha256）。
-  打包脚本 `bin/build-catalog.mjs <输出目录> --version x.y.z`：按插件解析器把每个人才与团队读一遍（写坏不打包），只拷白名单文件。
-- **同步**：人才市场顶部显示本机在线库版本，「同步在线库」按镜像顺序（npmmirror → jsDelivr）取最新版本；已是最新只问一次版本号。
-  新版本逐文件下载并核对大小与 sha256，全部落进临时目录后整体改名为 `~/.dsh/ai-team/catalog/official/<版本>/` 再写 `current.json`；
-  任何一步失败（文件被篡改、路径越界、格式号不认识、要求更新的插件、镜像全挂）都丢掉临时目录，旧版本原样保留。只留当前版本。
-  「退回内置」删掉本机在线库。`DSH_AI_TEAM_CATALOG_MIRROR` 可指向 npmmirror / cnpmcore 同形的私有源（内网、E2E）。
-- **优先级**：自建 > 在线 > 内置；插件升级后某位内置人才版本比本机在线库的更高时用内置版。在线人才卡片标「在线」，只读（删、装技能回 409），可「复制为可编辑」；
-  遮盖在线人才的副本同样标「已改」（`forked` 改为按「用户根遮盖了下层同 id 条目」判定，去掉 `bundledHasTalent`）。在线库同步下来的 `default` 团队与内置的一样参与老项目补岗。
-- 接口：`GET /api/catalog`、`POST /api/catalog/sync`（上游失败 502 `E_UPSTREAM`，附现有状态）、`POST /api/catalog/clear`；诊断行 `catalog.sync` / `catalog.sync.fail` / `catalog.clear`。不回本机路径。
-- 测试：新增 `test/catalog-sync.test.js`（路径白名单、index 校验、进程内假镜像下的下载 / 篡改 / 插件版本 / 镜像全挂 / 替换 / 清除，版本比较与遮盖标记，路由）。
-  实机 E2E r50（rc.1 / rc.3，本地假镜像服务打包脚本的产物）：同步 91 个文件、44 位人才转为在线、已是最新只问版本、1.0.1 替换、篡改版本 502 且保留 1.0.1、重启后仍在、fork 在线人才、退回内置。
+- Previously, talents and teams could only be updated with plugin releases: changing a talent's personality or skills required users to upgrade the plugin.
+- **Online talent library**: an independent npm package `@suifei/dsh-ai-team-catalog` with content in the same format as built-ins (`talents/` + `teams/`), plus an `index.json` at the package root (format number, version, minimum plugin version, and each file's path / byte count / sha256).
+  The build script `bin/build-catalog.mjs <output directory> --version x.y.z` reads every talent and team through the plugin's parser (invalid ones are not packaged) and copies only allowlisted files.
+- **Sync**: the top of Talent Market shows the local online library version; "Sync Online Library" fetches the latest version in mirror order (npmmirror → jsDelivr), and if already current only asks for the version number once.
+  For a new version, each file is downloaded and checked for size and sha256; after everything lands in a temporary directory, the whole directory is renamed to `~/.dsh/ai-team/catalog/official/<version>/` before writing `current.json`;
+  if any step fails (file tampered, path traversal, unknown format number, newer plugin required, all mirrors down), the temporary directory is discarded and the old version is kept as-is. Only the current version is kept.
+  "Revert to Built-in" deletes the local online library. `DSH_AI_TEAM_CATALOG_MIRROR` can point to a private source of the same shape as npmmirror / cnpmcore (intranet, E2E).
+- **Priority**: custom > online > built-in; after a plugin upgrade, if a built-in talent's version is higher than the local online library's, the built-in version is used. Online talent cards are marked "Online", are read-only (delete and install-skill return 409), and can be "Copy as Editable";
+  copies that shadow an online talent are likewise marked "Modified" (`forked` now determined by "a user-root entry shadows a same-id entry below", removing `bundledHasTalent`). The `default` team synced from the online library fills roles for old projects just like the built-in one.
+- API: `GET /api/catalog`, `POST /api/catalog/sync` (upstream failure 502 `E_UPSTREAM` with current state), `POST /api/catalog/clear`; diagnostic lines `catalog.sync` / `catalog.sync.fail` / `catalog.clear`. Local paths are not returned.
+- Tests: added `test/catalog-sync.test.js` (path allowlist, index validation, download / tamper / plugin version / all mirrors down / replace / clear under an in-process fake mirror, version comparison and shadow markers, routes).
+  Field E2E r50 (rc.1 / rc.3, local fake mirror serving the build script's output): synced 91 files, 44 talents became online, already-current only asks the version, 1.0.1 replaced, tampered version returns 502 while keeping 1.0.1, persists after restart, fork an online talent, revert to built-in.
 
 ## 0.4.129 - 2026-11-18
 
-**人才市场（第 2 步 2c，第 2 步收尾）：内置人才可改，技能可进化**
+**Talent Market (step 2c, wrap-up of step 2): built-in talents are editable and skills can evolve**
 
-- 此前内置人才只读：想给内置人才加技能、改技能，只能先「存为人才」另起一个新 id，已招的成员仍用内置版；
-  SkillOpt（技能自我进化）也只有成员自己知道去调，界面上没有入口，且内置技能在插件目录里，就地改会在升级时被冲掉。
-- **复制为可编辑**：人才市场里内置人才的卡片加「复制为可编辑」，把整个人才文件夹（talent.yml + skills/）拷进用户根、**同 id**，
-  遮盖内置版；已招的成员下次激活就读副本里的技能。卡片标「已改」，可「恢复内置」（删副本，副本里的技能一并丢弃，需确认）。
-  `catalog.forkTalent` / `bundledHasTalent`；`POST /api/talents/:id/fork`（已是可编辑人才回 409，已有副本不覆盖）；人才列表多一个 `forked`。
-- **技能「进化」**：成员资料里每份技能旁加「进化」。服务端按成员实际读技能的路径找到那份文件（`skill-loader.findSkill`，与激活、存为人才同一查找），
-  在内置人才里就先 fork 人才，让技能落到用户副本里；再私信这位成员按 SkillOpt 两步走：`skillopt_optimize` 拿诊断 → 只改最弱一维交 candidate →
-  评审官盲评，好就保留、不好回退。插件目录里的内置文件永远不被改。岗位规程属于团队，不在这里进化（400）。
-  `POST /api/projects/:p/members/:m/skills/evolve`；诊断行 `talent.fork` / `talent.skill.evolve`。
-- 测试：`test/catalog.test.js` 补 fork（同 id 遮盖、带技能、不覆盖已改副本）与 `findSkill`；`test/talent-routes.test.js` 补 fork / 恢复 / 进化（先 fork、第二次直接用副本、
-  私信进账本、规程 400、未知成员 404）。实机 E2E r49（rc.1 / rc.3）：fork、恢复、进化路径在用户根、内置文件未改、私信落账本。
+- Previously, built-in talents were read-only: to add or change skills for a built-in talent, you first had to "Save as Talent" to create a new id, while recruited members still used the built-in version;
+  SkillOpt (skill self-evolution) was only invoked when the member itself knew to call it, with no entry in the UI, and built-in skills live in the plugin directory, so editing them in place would be wiped on upgrade.
+- **Copy as Editable**: built-in talent cards in Talent Market add "Copy as Editable", copying the whole talent folder (talent.yml + skills/) into the user root, **with the same id**,
+  shadowing the built-in version; recruited members read the skills from the copy on their next activation. The card is marked "Modified" and can "Revert to Built-in" (delete the copy and discard its skills, with confirmation required).
+  `catalog.forkTalent` / `bundledHasTalent`; `POST /api/talents/:id/fork` (409 if already editable, does not overwrite an existing copy); the talent list gains `forked`.
+- **Skill "Evolve"**: an "Evolve" button is added next to each skill in the member profile. The server finds that file through the path the member actually reads skills from (`skill-loader.findSkill`, the same lookup used for activation and save-as-talent),
+  and if it is in a built-in talent, first forks the talent so the skill lands in the user copy; then messages this member to follow the two SkillOpt steps: `skillopt_optimize` gets diagnostics → modify only the weakest dimension and submit a candidate →
+  the judge blind-reviews it, keeps it if good, reverts if not. Built-in files in the plugin directory are never modified. Role guidelines belong to the team and are not evolved here (400).
+  `POST /api/projects/:p/members/:m/skills/evolve`; diagnostic lines `talent.fork` / `talent.skill.evolve`.
+- Tests: `test/catalog.test.js` adds fork (same-id shadowing, with skills, not overwriting modified copies) and `findSkill`; `test/talent-routes.test.js` adds fork / revert / evolve (fork first, use the copy on the second call,
+  direct message recorded in the ledger, guidelines return 400, unknown member 404). Field E2E r49 (rc.1 / rc.3): fork, revert, and evolve paths stayed in the user root, built-in files unchanged, direct message recorded in the ledger.
 
 ## 0.4.128 - 2026-11-18
 
-**主理人只调度交付，不看产出**
+**The team lead only schedules delivery and does not review output**
 
-- 用户定的规则：主理人把工作产出只交给对应角色，不查看、不核对其他子智能体的成果内容；只问负责人做全了没有——没做全催继续，做全了交给下一个负责人。
-- **岗位规程**：`teams/default/skills/ai-team-core` 从「审查与导航（自己翻 diff、跑测试、挑问题）」改成「交付调度」：以卡的状态判断做全没有（没交 = 没做全；已提交 = 归验收人；已验收 = 做全了），
-  只 @负责人催进度或 @下一位接手；不打开、不评价产出，内容对不对整体归验收人。9 个团队共用这一份。9 位主理人才的性格里「盯内容」的半句同步改掉（版本升到 1.1.0）。
-- **系统兜住，不只靠提示词**：
-  - 主理人（项目 owner 或 `duty: lead`）不再进验收候选：提交后的验收唤醒、待验收巡检提醒都不会落到主理人头上；
-  - 主理人对别人的产出 `task.accept` / `task.request_changes` 一律拒绝（`E_REVIEWER_NOT_ELIGIBLE`，提示交给验收人）。只在命令层拦，历史账本重放不受影响；
-  - 验收人识别补上职责：`duty: qa` 的成员（稽真·事实核查、评骘·同行评审）现在算验收人。此前只看岗位名，文档/视频/自媒体/研究 4 个团队认不出验收人，
-    验收提醒反而排到主理人身上；
-  - 代价：团队里没有任何验收人时，提交的卡只能由 Human 验收，主理人不再兜底。
-- 测试：`test/qa-gate.test.js` 补两条（候选排除与 duty qa 排序；TeamService 拒绝主理人验收/退回、核查员照常验收），旧逻辑下失败、新逻辑通过；
-  `waker` / `ledger` / `member-tools` / `core-skill` 里按「主理人可验收」写的旧预期随规则更新。
+- Rule set by the user: the team lead hands the work output only to the corresponding role and does not inspect or verify the results of other subagents; it only asks the owner whether everything is done — if not, it urges continuation; if done, it hands off to the next owner.
+- **Role guidelines**: `teams/default/skills/ai-team-core` changes from "review and navigation (read diffs, run tests, spot problems yourself)" to "delivery scheduling": judging completion from card status (not submitted = not done; submitted = belongs to the reviewer; accepted = done),
+  only @mentioning the owner to urge progress or @mentioning the next person to take over; it does not open or evaluate output, and whether the content is correct belongs entirely to the reviewer. All 9 teams share this document. The half-sentence about "watching content" in the personalities of 9 team lead talents is updated accordingly (version bumped to 1.1.0).
+- **The system enforces it, not just prompts**:
+  - The team lead (project owner or `duty: lead`) is no longer a reviewer candidate: post-submission acceptance wakeups and acceptance-backlog inspection reminders never go to the team lead;
+  - The team lead's `task.accept` / `task.request_changes` on others' output is rejected outright (`E_REVIEWER_NOT_ELIGIBLE`, with a hint to hand it to the reviewer). It is blocked only at the command layer; ledger replay is unaffected;
+  - Reviewer identification now includes role duties: members with `duty: qa` (Jizhen · Fact Check, Pingzhi · Peer Review) now count as reviewers. Previously only role names were checked, so 4 teams — docs, video, self-media, and research — did not recognize reviewers,
+    and acceptance reminders went to the team lead instead;
+  - Trade-off: when a team has no reviewers at all, submitted cards can only be accepted by the Human, and the team lead no longer covers for them.
+- Tests: `test/qa-gate.test.js` adds two cases (candidate exclusion and duty: qa ordering; TeamService rejects team lead accept/return while reviewers still accept), failing under the old logic and passing under the new;
+  old expectations written for "the team lead can review" in `waker` / `ledger` / `member-tools` / `core-skill` are updated with the rule.
 
 ## 0.4.127 - 2026-11-18
 
-**人才市场（第 2 步 2d）：组队，新建项目时选团队**
+**Talent Market (step 2d): team assembly, choose a team when creating a project**
 
-- 此前新项目用哪个团队只能在插件设置里改 `teamPreset`，全局一个；也没法从人才里自己挑人组队。
-- **新建项目对话框加「团队」**：列出内置与自建团队（引用了不存在人才的团队不让选），下方显示成员与负责人；不选照旧用设置里的默认团队。
-  `project.create` 新增 `team`：按这个团队种成员，团队负责人成为项目主理人；团队不存在或坏了回 400，不再悄悄退回默认团队；
-- **组队**：对话框里「组一个新团队」——搜人才、加入（同一人才可招多位）、改名、指定负责人，存成用户团队后自动选中；自建团队可删（内置只读）。
-  catalog.js 增加 `writeTeam` / `deleteTeam` / `listTeams` / `uniqueTeamId`（只写用户根，校验复用 `parseTeam`，成员 id 自动去重）；
-  新接口 `GET /api/teams`、`POST /api/teams`、`POST /api/teams/delete`；新建撞名（含内置团队名）自动加序号；
-- **修复：设置换成别的内置团队后，重启会往每个已有项目里塞人**。老项目补齐 UX/业务 的迁移原先只看 `source === 'bundled'`，
-  0.4.124 起内置团队不止 default，把 `teamPreset` 设成 `science` 再重启，所有已有项目都会被补进启元、立验……
-  现在只按**内置默认团队**、且只对本来由默认团队组成的项目补岗；用其它团队建的项目重启后原样不动；
-- 测试：`test/talent-routes.test.js` 补组队、按团队建项目与各种拒绝；`test/catalog.test.js` 补补岗回归（旧逻辑下失败、新逻辑通过）；
-  `test/client-talent-market.test.js` 补 `teamDraftToBody` / `teamMembersLine`。实机 E2E（rc.1 / rc.3）：自建「speaking」队（青岚 ×2 + 白砚为负责人）
-  与内置科研团队各建一个项目，成员、主理人按团队；重启宿主后两个项目成员数不变。
+- Previously, the team used by a new project could only be changed through the plugin setting `teamPreset`, one for everything; there was also no way to pick people from talents to form a team.
+- **Add "Team" to the New Project dialog**: lists built-in and custom teams (teams referencing missing talents cannot be selected), with members and owner shown below; if none is selected, the default team from settings is used as before.
+  `project.create` adds `team`: seeds members from this team and makes the team owner the project's team lead; a missing or broken team returns 400 instead of silently falling back to the default team;
+- **Team Assembly**: "Create a new team" in the dialog — search talents, add them (the same talent can be recruited multiple times), rename, designate an owner; saving as a user team selects it automatically. Custom teams can be deleted (built-ins are read-only).
+  catalog.js adds `writeTeam` / `deleteTeam` / `listTeams` / `uniqueTeamId` (writes only to the user root, validation reuses `parseTeam`, member ids are deduplicated automatically);
+  new endpoints `GET /api/teams`, `POST /api/teams`, `POST /api/teams/delete`; duplicate names on creation (including built-in team names) get a sequence number automatically;
+- **Fix: after switching the setting to another built-in team, restarting stuffed people into every existing project.** The old migration that backfilled UX/business roles for old projects only checked `source === 'bundled'`;
+  since 0.4.124 there is more than one built-in team (not just default), so setting `teamPreset` to `science` and restarting added Qiyuan, Liyan, ... to all existing projects.
+  Now it only applies to the **built-in default team**, and only backfills projects originally composed of the default team; projects created with other teams stay untouched after a restart;
+- Tests: `test/talent-routes.test.js` adds team assembly, creating projects by team, and various rejections; `test/catalog.test.js` adds a backfill regression (fails under old logic, passes under new);
+  `test/client-talent-market.test.js` adds `teamDraftToBody` / `teamMembersLine`. Field E2E (rc.1 / rc.3): a custom "speaking" team (Qinglan ×2 + Baiyan as owner)
+  and a built-in science team each created a project, with members and team lead matching the team; after a host restart, both projects' member counts were unchanged.
 
 ## 0.4.126 - 2026-11-18
 
-**人才市场（第 2 步 2b）：把项目里的成员存为人才**
+**Talent Market (step 2b): save project members as talent**
 
-- 成员在项目里干久了，性格会被复盘与手工调整打磨，技能也会越挂越多；此前这些只属于那一个项目。
-  现在成员资料多了「存为人才」：把它此刻的岗位、职责、性格、模型与技能存成可复用的人才，换个项目照样招；
-- 草稿由服务端生成 `GET /api/projects/:p/members/:m/talent-draft`：职责与激活注入同一判定（`skillKindForMember`，主理人即 lead），
-  逐份技能标出找不到正文的（如只是挂了名字）；笔记、会话与任务不带——那是这位成员自己的经历；
-- 技能按**成员实际读取的路径**拷进新人才的文件夹（团队目录 → 人才自带 → 工作区 `.dsh` → `~/.dsh` → 项目数据目录）：
-  `POST /api/talents/:id/skills` 新增 `fromProject` + `fromMember`；查找抽成 `skill-loader.findSkillText` 一份实现，激活注入与存为人才共用；
-- 存为人才复用「新建人才」页：草稿预填、可改，找不到正文的技能单列提示，沿用的模型一并存下；
-- **新建不再静默覆盖**：`POST /api/talents` 撞了已有 id（含内置，如英文名 `editor`）自动加序号，要改写已有自定义人才须显式 `overwrite`（`uniqueTalentId`）；
-- 测试：`test/talent-routes.test.js` 补存为人才全流程与去重；`test/catalog.test.js` 补 `uniqueTalentId` / `talentFromMember`；
-  `test/client-talent-market.test.js` 补 `talentCreatorInit`。实机 E2E（rc.1 / rc.3）：改过性格、挂了工作区独有技能的青岚存为人才，
-  删掉工作区那份后招进新人才并激活——性格、模型与两份技能都随人才走。
+- Members who work in a project for a long time have their personality polished through reviews and manual adjustments, and accumulate more skills; previously this belonged only to that project.
+  Member profiles now have "Save as Talent": save the current role, responsibility, personality, model, and skills as reusable talent that can be recruited in another project;
+- The draft is generated server-side by `GET /api/projects/:p/members/:m/talent-draft`: responsibility and activation injection share one determination (`skillKindForMember`; the team lead maps to lead),
+  each skill marks whether its content can be found (for example, if only a name is attached); notes, sessions, and tasks are not included — those are this member's own history;
+- Skills are copied into the new talent folder by **the path the member actually reads from** (team directory → talent's own → workspace `.dsh` → `~/.dsh` → project data directory):
+  `POST /api/talents/:id/skills` adds `fromProject` + `fromMember`; lookup is extracted into one implementation, `skill-loader.findSkillText`, shared by activation injection and save-as-talent;
+- Save as talent reuses the "Create Talent" page: the draft is pre-filled and editable, skills whose content cannot be found are listed with a hint, and the model in use is saved too;
+- **Creation no longer silently overwrites**: `POST /api/talents` automatically appends a sequence number when the id already exists (including built-ins, such as the English name `editor`); overwriting an existing custom talent requires an explicit `overwrite` (`uniqueTalentId`);
+- Tests: `test/talent-routes.test.js` adds the full save-as-talent flow and deduplication; `test/catalog.test.js` adds `uniqueTalentId` / `talentFromMember`;
+  `test/client-talent-market.test.js` adds `talentCreatorInit`. Field E2E (rc.1 / rc.3): Qinglan, with a modified personality and a workspace-only skill, was saved as talent,
+  the workspace copy was deleted, then the new talent was recruited into a project and activated — personality, model, and both skills traveled with the talent.
 
 ## 0.4.125 - 2026-11-18
 
-**人才市场（第 2 步 2a）：自定义智能体 + 安装 skill**
+**Talent Market (step 2a): custom agents + skill installation**
 
-- 一个智能体 = 职责 + 性格 + 装上的若干技能。此前只能招内置人才；现在能从零造一个自己的人才，
-  按需装技能，存成可复用的人才，再招进项目——内置没有的角色也能自己攒出来；
-- **catalog.js 增加「写」的唯一一份实现**（此前只读）：`writeTalent` / `deleteTalent` / `installSkill` /
-  `readSkillText` / `listInstallableSkills` / `talentIdFrom` / `userCatalogDir`。校验复用 `parseTalent`
-  （先 `stringify` 再 `parse`，验不过就抛、绝不落盘），**只往用户根 `~/.dsh/ai-team/catalog/user/` 写，内置永不触碰**；
-- **技能装进人才自己的文件夹** `talents/<id>/skills/<技能>/SKILL.md`——自包含、可打包、可分享（也是第 3 步在线库的最小单元）。
-  来源三选：从现成人才 fork、自写一份、导入 `.md` 文件；
-- **新接口**：`POST /api/talents` 建/覆盖自定义人才（中文名自动生成兜底 id），`POST /api/talents/delete`，
-  `POST /api/talents/:id/skills` 装技能（`markdown` 自写 / `fromTalent`+`fromSkill` fork），
-  `GET /api/skills-install` 列可装技能，`GET /api/skills-install/content` 读技能正文；内置人才只读，装/删都回 `409 E_READONLY`；
-- **界面**：「添加成员」弹窗加「新建人才」页——填名号/岗位/职责/分类/标签/性格，技能区三选装、可移除，「存为我的人才」后进市场；
-- 诊断埋点 `talent.write` / `talent.delete` / `talent.skill.install`；
-- 测试：`test/talent-routes.test.js`（进程内起 server 真打全部接口：建人才、自写装、从内置 fork、只读守卫、中文名兜底、删除）；
-  `test/client-talent-market.test.js` 补 `talentFormToBody` / `blankTalentForm` 纯函数单测。
+- An agent = responsibility + personality + a set of installed skills. Previously you could only recruit built-in talent; now you can create your own talent from scratch,
+  install skills as needed, save it as reusable talent, and recruit it into a project — roles with no built-in equivalent can now be assembled by yourself;
+- **catalog.js adds the single "write" implementation** (previously read-only): `writeTalent` / `deleteTalent` / `installSkill` /
+  `readSkillText` / `listInstallableSkills` / `talentIdFrom` / `userCatalogDir`. Validation reuses `parseTalent`
+  (`stringify` first, then `parse`; throw if validation fails, never write to disk), and **only writes to the user root `~/.dsh/ai-team/catalog/user/`, never touching built-ins**;
+- **Skills are installed into the talent's own folder** `talents/<id>/skills/<skill>/SKILL.md` — self-contained, packageable, shareable (also the smallest unit of the step-3 online library).
+  Three sources: fork from an existing talent, write one yourself, or import a `.md` file;
+- **New endpoints**: `POST /api/talents` creates/overwrites a custom talent (Chinese names get an automatically generated fallback id), `POST /api/talents/delete`,
+  `POST /api/talents/:id/skills` installs skills (`markdown` for writing / `fromTalent`+`fromSkill` for forking),
+  `GET /api/skills-install` lists installable skills, `GET /api/skills-install/content` reads skill content; built-in talents are read-only, and install/delete both return `409 E_READONLY`;
+- **UI**: the "Add Member" dialog adds a "Create Talent" page — fill in name/role/responsibility/category/tags/personality, install skills from three choices and remove them, then "Save as My Talent" to enter the market;
+- Diagnostic events `talent.write` / `talent.delete` / `talent.skill.install`;
+- Tests: `test/talent-routes.test.js` (starts a real server in-process and calls all endpoints: create talent, write-install, fork from built-in, read-only guard, Chinese-name fallback, delete);
+  `test/client-talent-market.test.js` adds pure-function unit tests for `talentFormToBody` / `blankTalentForm`.
 
 ## 0.4.124 - 2026-11-18
 
-**人才市场（第 1 步）：人才 → 团队 → 项目成员**
+**Talent Market (step 1): talent → team → project members**
 
-- 此前默认 6 人名单是代码里的常量，三份岗位规程放在另一处、按「岗位」文字用正则猜该给谁，
-  名单与提示词离散，也没法挑选、组合成员（#65 后续）；
-- **人才** `talents/<人才>/talent.yml`：岗位、职责 `duty`（lead / qa / executor）、性格、分类标签、推荐模型、自带技能
-  （`talents/<人才>/skills/`）。内置 10 位：默认团队 6 位 + 架构、评审、技术文档、安全审计；
-- **团队** `teams/<团队>/team.yml` 只引用人才（可覆盖名字、岗位、性格，追加技能），团队的三份岗位规程放在
-  `teams/<团队>/skills/`，`procedures` 可替换，没带的退回内置；内置默认团队搬到 `teams/default/`，名单与规程原文不变；
-- **添加成员**弹窗第一页是人才市场：分类、搜索、卡片，「招聘」按人才预填表单（名字占用时加序号），改完再创建；「自定义」页是原表单；
-- 用户自建放 `~/.dsh/ai-team/catalog/user/{talents,teams}/`，同名覆盖内置；插件设置 `teamPreset` 选新项目的团队；
-  新接口 `GET /ai-team/api/talents`；
-- 成员在账本里记下 `team`、`talent`、`talentVersion`、`duty`；激活时岗位规程取所属团队的，技能先在人才目录里找；
-  老成员没有记录，按默认团队与岗位文字推断，行为不变；用户团队只用于新项目；
-- 写坏的文件跳过并记 `catalog.load.fail` / `catalog.team.fail`；新依赖 `yaml`（~2.9.1，无传递依赖）；
-- 预置**逆向工程队**（`teams/reverse/`）：把二进制拆开、还原算法、复刻功能。7 位人才进入人才市场——逆向负责人、二进制分析、动态调试、去混淆（OLLVM）、移动端逆向、算法复刻、逆向验收；各带 IDA/Ghidra 静态分析、x64dbg/frida 动态调试与内存 dump、符号执行去混淆、Android/iOS 逆向、算法复刻测试向量、沙箱行为对账等技能；插件设置 `teamPreset: reverse` 启用；
-- 预置**多领域团队**：文档（`docs`）、视频（`video`）、游戏（`game`）、自媒体写作（`content`）、深度研究（`research`）、科学研究（`science`）、中小学教育软件（`education`）。共 34 位人才进入人才市场，编辑、事实核查、工程、UX、验收等角色跨团队复用；各团队 `teamPreset` 启用
-- **每个干活角色都带一份看家技能**（`talents/<人才>/skills/<技能>/SKILL.md`）：执行 / 验收类人才各配一份本职方法论（如文案、玩法设计、论文写作、同行评审、命题与解析、代码评审、安全审计等 24 份），负责人（lead）仍只靠岗位规程 + 性格。44 位人才里 35 位干活角色全部带技能，也给 SkillOpt 留下可进化的目标；
-- **技能可自定义、可进化**（README「技能与 SkillOpt」）：用户把 SKILL.md 丢进 `<cwd>/.dsh/skills`、`<cwd>/.agents/skills` 或 `~/.dsh/skills` 即按优先级覆盖内置（低序号胜出），成员 `team action=skill` 可自挂；性格靠 `evolve` / `distill` 自长自压，技能靠内置 SkillOpt 过门禁优化；内置技能在包内只读，要就地进化需先 fork 到可写根；
-- 测试：`test/catalog.test.js`、`test/client-talent-market.test.js`；实机 E2E（rc.1 / rc.3）：用户目录的「课题组」
-  （导师 / 助研 / 质检）替换默认团队并按人才建成员、导师成为负责人；人才市场接口列出 12 位（2 位自建 + 10 位内置）；
-  经 member.add 招聘的「助研」记下 talent@1.1.0，激活时带上它自带的 paper-review 技能。
+- Previously the default 6-person roster was a constant in code, the three role guidelines lived elsewhere and guessed who got what by regex on the role text,
+  the roster and prompts were disconnected, and members could not be selected or combined (follow-up to #65);
+- **Talent** `talents/<talent>/talent.yml`: role, responsibility `duty` (lead / qa / executor), personality, category tags, recommended model, bundled skills
+  (`talents/<talent>/skills/`). 10 built-ins: 6 for the default team + architecture, review, technical documentation, security audit;
+- **Team** `teams/<team>/team.yml` only references talents (may override name, role, personality and append skills); a team's three role guidelines live in
+  `teams/<team>/skills/`, with `procedures` replaceable and missing ones falling back to built-ins; the built-in default team moved to `teams/default/`, with roster and guideline text unchanged;
+- The first page of the **Add Member** dialog is Talent Market: categories, search, cards; "Recruit" pre-fills the form from the talent (appending a sequence number if the name is taken), edit then create; the "Custom" page is the original form;
+- User-built content goes in `~/.dsh/ai-team/catalog/user/{talents,teams}/`, overriding built-ins with the same name; plugin setting `teamPreset` selects the team for new projects;
+  new endpoint `GET /ai-team/api/talents`;
+- Members record `team`, `talent`, `talentVersion`, `duty` in the ledger; on activation, role guidelines come from their team and skills are looked up in the talent directory first;
+  old members without records infer them from the default team and role text, with unchanged behavior; user teams are used only for new projects;
+- Malformed files are skipped and recorded as `catalog.load.fail` / `catalog.team.fail`; new dependency `yaml` (~2.9.1, no transitive dependencies);
+- Preset **reverse engineering team** (`teams/reverse/`): tear apart binaries, recover algorithms, replicate functionality. 7 talents enter Talent Market — reverse engineering lead, binary analysis, dynamic debugging, deobfuscation (OLLVM), mobile reverse engineering, algorithm reimplementation, reverse engineering QA; each with skills such as IDA/Ghidra static analysis, x64dbg/frida dynamic debugging and memory dump, symbolic-execution deobfuscation, Android/iOS reverse engineering, algorithm reimplementation test vectors, and sandbox behavior reconciliation; enable via plugin setting `teamPreset: reverse`;
+- Preset **multidisciplinary teams**: `docs`, `video`, `game`, `content`, `research`, `science`, and `education`. 34 talents in total enter Talent Market, with editors, fact checkers, engineers, UX, and QA roles reused across teams; enable each team with `teamPreset`
+- **Every working role carries a signature skill** (`talents/<talent>/skills/<skill>/SKILL.md`): executor / reviewer talents each get a methodology for their craft (e.g., copywriting, gameplay design, paper writing, peer review, question setting and explanation, code review, security audit and so on, 24 in total); owners (lead) still rely only on role guidelines + personality. 35 of the 44 talents are working roles, all with skills, also giving SkillOpt targets to evolve;
+- **Skills can be customized and evolved** (README "Skills and SkillOpt"): users drop a SKILL.md into `<cwd>/.dsh/skills`, `<cwd>/.agents/skills`, or `~/.dsh/skills` to override built-ins by priority (lower index wins), and members can attach their own via `team action=skill`; personality grows and compresses via `evolve` / `distill`, while skills are optimized through the built-in SkillOpt gate; built-in skills are read-only in the package, and in-place evolution first requires forking to a writable root;
+- Tests: `test/catalog.test.js`, `test/client-talent-market.test.js`; field E2E (rc.1 / rc.3): the user-directory "research group"
+  (advisor / research assistant / quality reviewer) replaced the default team and members were created from talent, with the advisor becoming the owner; the talent market endpoint listed 12 (2 custom + 10 built-in);
+  the "research assistant" recruited via member.add recorded talent@1.1.0 and brought its bundled paper-review skill on activation.
 
 ## 0.4.123 - 2026-11-17
 
-**被 @ 的成员可以在主对话直接回一条**
+**A member who is @ mentioned can reply once directly in the main conversation**
 
-- il2c 11-17 21:44 实机：Human 在「文渊阁·PMO」里「@tony老师 hi」，tony 老师被直接叫醒、也看到了图，
-  可唤醒提示让他「用 team action=say 在主对话回复」，而 `say` 只许负责人用，被 `E_UNAUTHORIZED` 拒，只能请墨渊代发；
-- 规则改为：Human 每 @ 一次，被 @ 的成员可在主对话回一条（`unansweredMention`），回完发言权收回；
-  其余时候仍只有负责人在主对话说话；team 工具说明与点名唤醒提示同步改写；
-- 测试：`test/pmo-voice.test.js` 补一例（回一次、再说被拒、未点名不给、下次点名再给、负责人照常）；
-  实机 E2E（rc.1 / rc.3）：宿主会话 @青岚 → 青岚在主对话回「到」，无拒绝记录。
+- il2c field run 11-17 21:44: Human said "@Tony hi" in "Wenyuan Pavilion · PMO"; Tony was woken directly and saw the image too,
+  but the wake prompt told him to "use team action=say to reply in the main conversation", while `say` only allows the owner, so it was rejected with `E_UNAUTHORIZED`, and he could only ask Moyuan to send on his behalf;
+- Rule changed: each time the Human @ mentions someone, the mentioned member can reply once in the main conversation (`unansweredMention`), and speaking rights are revoked after replying;
+  at other times only the owner speaks in the main conversation; the team tool descriptions and mention wake prompts are rewritten to match;
+- Tests: `test/pmo-voice.test.js` adds a case (reply once, speaking again rejected, no permission without a mention, permission again on the next mention, owner as usual);
+  field E2E (rc.1 / rc.3): host session @Qinglan → Qinglan replies "Here" in the main conversation with no rejection records.
 
 ## 0.4.122 - 2026-11-17
 
-**DSH 标准会话里的 @ 也能点名成员**
+**@ mentions in standard DSH sessions can also name members**
 
-- il2c 11-17 20:53 实机：在「【il2c】文渊阁·PMO」里用 DSH 输入框 @ 了 tony 老师，DSH 插入的是会话链接
-  `@[tony老师](dsh-session:…)`，0.4.121 只认「@名字」，账本没有 mentions，tony 老师没被直接叫醒（靠墨渊建卡转达）；
-  主对话里还露出一长串链接编码；
-- `findMentions` 也认 DSH 会话链接：先按链接里的会话 id 对上成员，对不上再按链接里的名字；与普通 @ 混用按出现顺序；
-- 主对话里把这种链接显示成「@名字」（`plainMentionLinks`）；
-- 测试：`test/rich-message.test.js` 用实机原文补两例；实机 E2E（rc.1 / rc.3）：宿主会话发 `@[青岚](dsh-session:<青岚会话>)` →
-  主对话显示「@青岚 …」、mentions 记下青岚、负责人与青岚各被唤醒一次。
+- il2c field run 11-17 20:53: using the DSH input box to @ Tony in "[il2c] Wenyuan Pavilion · PMO", DSH inserted a session link
+  `@[Tony](dsh-session:…)`, while 0.4.121 only recognized "@name", so the ledger had no mentions and Tony was not woken directly (relayed by Moyuan creating a card);
+  a long string of link encoding also showed in the main conversation;
+- `findMentions` now recognizes DSH session links too: first match the session id in the link to a member, then fall back to the name in the link; mixed with ordinary @ mentions, they follow appearance order;
+- In the main conversation, such links are shown as "@name" (`plainMentionLinks`);
+- Tests: `test/rich-message.test.js` adds two cases using real message text; field E2E (rc.1 / rc.3): host session sends `@[Qinglan](dsh-session:<Qinglan session>)` →
+  the main conversation shows "@Qinglan …", mentions records Qinglan, and the owner and Qinglan are each woken once.
 
 ## 0.4.121 - 2026-11-17
 
-**主对话支持图片、文件与 @成员；文渊阁对话框与 DSH 标准会话同一套**（#65）
+**The main conversation supports images, files, and @members; the Wenyuan Pavilion composer shares the same implementation as standard DSH sessions** (#65)
 
-- #65：文渊阁对话框不能贴图、拖文件，@ 也点不到具体成员；DSH 标准会话（「文渊阁·PMO」）输入框能贴图，
-  但 0.4.119 转发时只取文字，图片和文件丢了；
-- 一份实现 `lib/domain/rich-message.js`：附件只收 DSH 附件存储的持久引用（与官方 ImageBlock / FileBlock 同形），
-  @成员按花名册长名优先识别；
-- 账本：`stream.post` 可带 `attachments`，只有附件没有文字也能发；Human 消息记下 `mentions`；
-- 唤醒：Human 的话照常交给项目负责人，被 @ 的成员另行唤醒（`human_mention`）；两边都把图片/文件块带进成员会话；
-- DSH 标准会话：Human 在宿主会话里贴的图片、文件随文字一起转进主对话；
-- 文渊阁对话框：粘贴、拖入或点回形针添加图片/文件，选中即上传进 DSH 附件存储（`POST /ai-team/api/attachments`，
-  图片走宿主的格式与尺寸校验，文件原样保存）；输入 @ 弹出成员列表（方向键选择，Enter/Tab 插入）；
-  主对话里显示缩略图（点开看原图）与可下载的文件条（`GET /ai-team/api/attachments/content`，只按账本里记下的引用读）；
-- 测试：`test/rich-message.test.js`、`test/client-composer-rich.test.js`，`test/host-session-gate.test.js` 补附件转发。
+- #65: the Wenyuan Pavilion composer could not paste images or drop files, and @ could not pick specific members; the standard DSH session ("Wenyuan Pavilion · PMO") input box could paste images,
+  but 0.4.119 forwarded only text, so images and files were lost;
+- One implementation `lib/domain/rich-message.js`: attachments accept only persistent references from DSH attachment storage (same shape as the official ImageBlock / FileBlock),
+  @member recognition prefers the roster's full names;
+- Ledger: `stream.post` may carry `attachments`, and a message with only attachments and no text can be sent; Human messages record `mentions`;
+- Wakeups: Human words still go to the project owner as usual, and mentioned members are woken separately (`human_mention`); both sides carry image/file blocks into the member session;
+- Standard DSH session: images and files pasted by the Human in the host session are forwarded to the main conversation together with the text;
+- Wenyuan Pavilion composer: paste, drop, or click the paperclip to add images/files; once selected they are uploaded into DSH attachment storage (`POST /ai-team/api/attachments`,
+  images go through the host's format and size validation, files are stored as-is); typing @ opens the member list (arrow keys to select, Enter/Tab to insert);
+  the main conversation shows thumbnails (click to see the original) and downloadable file strips (`GET /ai-team/api/attachments/content`, reading only references recorded in the ledger);
+- Tests: `test/rich-message.test.js`, `test/client-composer-rich.test.js`, and `test/host-session-gate.test.js` add attachment forwarding.
 
 ## 0.4.120 - 2026-11-17
 
-**输入框随内容长高、可拖大；成员可一键复制**（#65 的前两项）
+**The input box grows with content and can be dragged larger; members can be duplicated with one click** (the first two items of #65)
 
-- #65：文渊阁主对话与任务回复的输入框只显示一两行，长文看不全也拉不大；想要两个「玄策」一起写代码只能手工重填一遍；
-- 输入框：随内容自动长高，封顶为窗口高度的 45%（至少 160px），超出才出滚动条；可拖动右下角调高，
-  拖出来的高度记为下限，发送清空后仍保持（`fitTextarea` / `rememberTextareaDrag`，主对话与任务回复共用）；
-- 复制成员：成员资料里新增「复制成员」，按原成员预填新增表单——名字取「原名去尾部数字 + 最小未占用序号」（玄策 → 玄策2），
-  沿用角色、人格、运行配方、模型与推理档位、输出上限与技能；笔记、会话与任务不带（`copyMemberDraft`）；
-- 测试：`test/client-composer-copy.test.js`（长高与封顶、拖动下限、复制草稿与命名、界面接线）。
+- #65: the input boxes for the Wenyuan Pavilion main conversation and task replies showed only one or two lines, so long text could not be fully seen or enlarged; wanting two "Xuance"s writing code together meant manually filling the form again;
+- Input box: grows automatically with content, capped at 45% of window height (at least 160px), scrolling only beyond that; drag the bottom-right corner to make it taller,
+  and the dragged height is kept as a minimum after sending clears it (`fitTextarea` / `rememberTextareaDrag`, shared by the main conversation and task replies);
+- Duplicate member: member profiles add "Duplicate Member", pre-filling the add form from the original member — the name is "original name without trailing digits + smallest unused sequence number" (Xuance → Xuance2),
+  keeping role, personality, run recipe, model and reasoning tier, output limit, and skills; notes, sessions, and tasks are not included (`copyMemberDraft`);
+- Tests: `test/client-composer-copy.test.js` (growing and cap, drag minimum, duplicate draft and naming, UI wiring).
 
 ## 0.4.119 - 2026-11-17
 
-**在「文渊阁·PMO」会话里说话等于在文渊阁主对话里说话；宿主模型不再自己跑**
+**Speaking in the "Wenyuan Pavilion · PMO" session equals speaking in the Wenyuan Pavilion main conversation; the host model no longer runs on its own**
 
-- il2c 11-17 16:33：Human 在桌面版的「【il2c】文渊阁·PMO」会话里发「继续」。插件只认文渊阁主对话，账本没有 Human 消息，
-  自主预算（满 3 批）的暂停不解除、墨渊不被叫醒；宿主模型自己代办，send_message 与 team 都办不成，还让 Human「去点一下墨渊的席位」；
-- 宿主会话的闸（0.4.118 的 `host-notice-gate` 扩为 `lib/runtime/host-session-gate.js`）：宿主会话每个回合的首步一律拒绝，
-  回合以 `blocked` 收口、不发模型请求；被拒前先把话转走：
-  - Human 的文字以 Human 身份发进该项目主对话（与在文渊阁里发言同一条路径：解除暂停、转给项目负责人）；转发失败时放行，让宿主模型接住；
-  - 成员用 send_message 发给宿主的话（r38 E2E 实见：成员把宿主当主理人汇报），以该成员身份发进主对话；
-  - 成员完成通知照旧丢弃；
-  - 诊断行合为 `host.turn.blocked`（含 Human / 成员 / 通知条数与消息来源种类），失败行 `host.human.forward.fail` / `host.member.forward.fail`；
-- 测试：`test/host-session-gate.test.js`（Human 转发、成员转发、通知、转发失败、成员会话与回合中途不碰、index.js 接线）；
-- 实机 E2E（隔离 DSH_HOME，真实模型）：rc.1 / rc.3 经桌面界面同一入口 `session/prompt` 往宿主会话发一句话 →
-  主对话多一条 Human 消息、宿主回合 `blocked`、宿主 0 次模型请求；rc.1 上墨渊随即收到 `human_message` 唤醒并在主对话回复。
+- il2c 11-17 16:33: Human sent "continue" in the desktop "[il2c] Wenyuan Pavilion · PMO" session. The plugin only recognized the Wenyuan Pavilion main conversation, so the ledger had no Human message,
+  the pause from the autonomous budget (3 batches full) was not lifted, and Moyuan was not woken; the host model acted on its own, neither send_message nor team worked, and it even told the Human to "go click Moyuan's seat";
+- Host session gate (0.4.118's `host-notice-gate` expanded to `lib/runtime/host-session-gate.js`): the first step of every host-session turn is always rejected,
+  the turn ends as `blocked` without sending a model request; before rejecting, the words are forwarded:
+  - Human text is sent to the project's main conversation as the Human (the same path as speaking inside Wenyuan Pavilion: lift the pause, forward to the project owner); if forwarding fails, the gate lets it through so the host model catches it;
+  - Member words sent to the host via send_message (seen in r38 E2E: a member reported to the host as if it were the team lead) are sent to the main conversation as that member;
+  - Member completion notices are discarded as before;
+  - Diagnostic lines are merged into `host.turn.blocked` (including Human / member / notification counts and message source types); failure lines `host.human.forward.fail` / `host.member.forward.fail`;
+- Tests: `test/host-session-gate.test.js` (Human forwarding, member forwarding, notifications, forwarding failure, member sessions and mid-turn not touched, index.js wiring);
+- Field E2E (isolated DSH_HOME, real model): rc.1 / rc.3 send a sentence to the host session through the same desktop UI entry `session/prompt` →
+  the main conversation gains one Human message, the host turn is `blocked`, and the host makes 0 model requests; on rc.1, Moyuan immediately receives a `human_message` wakeup and replies in the main conversation.
 
 ## 0.4.118 - 2026-11-17
 
-**成员回合结束不再唤醒 PMO 宿主会话，不再有「第二个 PMO」**
+**A member turn ending no longer wakes the PMO host session; there is no longer a "second PMO"**
 
-- il2c 11-17 实账本与会话：宿主会话（`session-team-host-…`）只是成员会话的父会话，进不了看板（team 工具 `E_NOT_MEMBER`）；
-  可每个成员回合收尾，宿主都往它投一条「Background subagent … finished」通知并开回合。宿主模型被叫醒后自当 PMO，
-  用 `send_message` 直接催成员（撞 `NOT_RESUMABLE`：`subagent "墨渊" is unavailable`）、自派子代理、写看不懂的话；
-- 成员激活改用 `delivery: 'caller'`：结果只交回插件，不通知父会话（与 0.4.111 的 SkillOpt 子代理同一做法）；
-- 成员冷恢复后的回合由宿主按父会话投递，激活参数管不到：新增 `agent/pre-step` 闸（`lib/runtime/host-notice-gate.js`）——
-  宿主会话的回合首步若领取到的**全是**这类通知，就拒绝该步，回合以 `blocked` 收口，不发模型请求（诊断行 `host.notice.dropped`）；
-  混有其他输入（Human 在宿主会话里说话）或回合中途的步骤照常放行；
-- PMO 仍由项目负责人担任，推进由插件 PMO tick 负责，均不变；
-- 测试：`test/host-notice-gate.test.js`（拦/放行各情形 + index.js 接线）；成员激活三处断言改为 `caller`；
-- 实机 E2E（隔离 DSH_HOME，真实模型）：rc.1 / rc.3 全新安装，成员激活 + 唤醒两回合后宿主历史 0 条通知、0 次模型请求；
-  rc.1 由 0.4.117 升级：升级前宿主收到 2 条通知并被叫醒，升级后同一成员会话的回合通知被拦下。
+- il2c 11-17 real ledger and sessions: the host session (`session-team-host-…`) is only the parent session of member sessions and cannot access the board (team tool `E_NOT_MEMBER`);
+  yet every time a member turn wrapped up, the host sent it a "Background subagent … finished" notification and started a turn. Woken, the host model acted as the PMO,
+  used `send_message` to nudge members directly (hitting `NOT_RESUMABLE`: `subagent "Moyuan" is unavailable`), dispatched subagents itself, and wrote incomprehensible messages;
+- Member activation switches to `delivery: 'caller'`: results are returned only to the plugin and the parent session is not notified (same approach as 0.4.111's SkillOpt subagents);
+- Turns after a member's cold recovery are delivered by the host through the parent session, beyond activation parameters: added an `agent/pre-step` gate (`lib/runtime/host-notice-gate.js`) —
+  if the first step of a host-session turn picks up **only** such notifications, that step is rejected, the turn ends as `blocked`, and no model request is sent (diagnostic line `host.notice.dropped`);
+  steps with other input mixed in (Human speaking in the host session) or steps mid-turn are let through as usual;
+- The PMO is still held by the project owner, and progress is driven by the plugin's PMO tick, both unchanged;
+- Tests: `test/host-notice-gate.test.js` (blocked / allowed cases + index.js wiring); three member activation assertions change to `caller`;
+- Field E2E (isolated DSH_HOME, real model): rc.1 / rc.3 fresh installs, after two member activation + wakeup turns the host history has 0 notifications and 0 model requests;
+  rc.1 upgraded from 0.4.117: before the upgrade the host received 2 notifications and was woken; after the upgrade, turn notifications from the same member session are blocked.
 
 ## 0.4.117 - 2026-11-17
 
-**空看板没人在跑就立即推进，不等 30 分钟**
+**Advance immediately when the board is empty and nobody is running, without waiting 30 minutes**
 
-- Human：「PMO 自动 · 开、项目运行 · 开，没有成员在跑就应该立即行动，不要等 30 分钟」；
-- `planIdleRetry`：PMO 看过局面后看板仍空、没有成员在回合里 → 同一轮巡检立即推进（原为静默满 30 分钟）；
-  推进后仍没人动，再按 10、20、40 分钟……翻倍（封顶 8 小时），防目标确已完成时每轮空转；预算闸照旧；
-- 测试：`test/pmo-nudges.test.js` 改为断言首次立即推进、进入静默与首推之间没有提前 return（去掉修复即失败）；
+- Human: "PMO Automation · On, Project Running · On — when no member is running it should act immediately, not wait 30 minutes";
+- `planIdleRetry`: when the PMO has reviewed the situation, the board is still empty, and no member is in a turn → advance immediately in the same inspection round (previously it went silent for 30 minutes);
+  if still nobody moves after advancing, double the interval: 10, 20, 40 minutes... (capped at 8 hours), to prevent idle loops when the goal is already complete; the budget gate stays as before;
+- Tests: `test/pmo-nudges.test.js` changed to assert the first advance is immediate and there is no early return between silence and the first nudge (reverting the fix makes it fail);
 
 ## 0.4.116 - 2026-11-17
 
-**空看板不再永久静默；成员知道后台任务活不过回合；说人话**
+**An empty board is no longer permanently silent; members know background tasks do not outlive the turn; plain language**
 
-- il2c 11-17 实账本：03:55 最后一张卡验收，`wave_done` 送达主理人（PMO 记为「已看过局面」）。主理人回「波尾刀本回合即起」，
-  在后台起了 13–23 分钟的全量批后收尾；回合结束 34ms 后会话释放，批被杀（`job/settled` killed / teardown），无人通知。
-  此后无人建卡、Human 无输入，PMO 每轮判「无新进展」，看板空转到 09:00；
-- PMO：静默不再是永久的。没有成员在回合里、静默满 30 分钟就再推进一次，之后间隔翻倍（60、120 … 封顶 8 小时），
-  自主批次预算照旧把关（`planIdleRetry`，`lib/host/pmo.js`；诊断行 `pmo.continue.idle`）；
-- 团队纪律新增两条：后台任务活不过回合，长命令本回合前台跑完或拆成 Task；PMO 自动推进开启时看板空了自己开下一批，
-  不等 Human 下令「开下一波」；
-- 「用平实中文写」从一句口号改成具体规则：看板、回帖、汇报、个性、笔记一律写给第一次看的人，不用「刀/席/拍/腿/宣/波尾」
-  这类代号、「料-13」这类自编缩写和「∥」连写。成员资料里这些字累计数百处（墨渊 304、观澜 230、评审官 233），
-  且每回合都会被成员自己读到；`evolve/distill/note` 的参数说明同步写明；
-- 测试：`test/pmo-nudges.test.js`、`test/team-discipline.test.js` 各新增 1 例（去掉修复即失败）；
+- il2c 11-17 real ledger: the last card was accepted at 03:55 and `wave_done` was delivered to the team lead (the PMO recorded "situation reviewed"). The team lead replied "wave-tail starts this turn",
+  started a 13–23 minute full batch in the background and wrapped up; 34ms after the turn ended the session was released and the batch was killed (`job/settled` killed / teardown), with no notification to anyone.
+  After that nobody created cards and the Human gave no input; the PMO judged "no new progress" every round, and the board sat idle until 09:00;
+- PMO: silence is no longer permanent. When no member is in a turn and silence lasts 30 minutes, it advances again, then doubles the interval (60, 120 ... capped at 8 hours),
+  with the autonomous batch budget checking as before (`planIdleRetry`, `lib/host/pmo.js`; diagnostic line `pmo.continue.idle`);
+- Two new team disciplines: background tasks do not outlive the turn, and long commands must run in the foreground this turn or be split into Tasks; when PMO auto-advance is on and the board is empty, start the next batch yourself,
+  without waiting for the Human to order "start the next wave";
+- "Write in plain Chinese" changes from a slogan to concrete rules: boards, replies, reports, personalities, and notes are all written for a first-time reader, with no codes like "blade/seat/clap/leg/announce/wave-tail"
+  or self-invented abbreviations like "material-13" and "∥" compounds. These characters accumulated in the hundreds across member profiles (Moyuan 304, Guanlan 230, judge 233),
+  and members read them themselves every turn; parameter descriptions for `evolve/distill/note` state this as well;
+- Tests: `test/pmo-nudges.test.js` and `test/team-discipline.test.js` each add 1 case (reverting the fix makes them fail);
 
 ## 0.4.115 - 2026-11-17
 
-**受限宿主只记一行 boot.refused，不再连带两行派生 .fail**
+**Restricted hosts log only one boot.refused line instead of two derived .fail lines**
 
-- 实机诊断日志（errors 级）11-14 / 11-16 各有 44 / 42 次 `skillopt.skip.fail`：每次都紧跟在
-  `service.missing.fail`（无 sessions/subagents）+ `boot.refused`（workspace-write）之后，同时还有一行
-  `team.discipline.section.unavailable.fail`——插件被加载进不跑团队的受限宿主，后两行是同一原因的派生；
-- 启动被拒时不再记这两行；full-access 宿主缺工具注册或提示词段时照常报错；
-- 测试：`test/diag-sink.test.js` 新增 2 例，用真实 `apply()` 分别在受限 / full-access 宿主下检查落盘的诊断行
-  （去掉修复，受限宿主一例即失败）；
+- Real diagnostic logs (errors level) on 11-14 / 11-16 had 44 / 42 `skillopt.skip.fail` entries, each immediately after
+  `service.missing.fail` (no sessions/subagents) + `boot.refused` (workspace-write), along with a
+  `team.discipline.section.unavailable.fail` line — the plugin was loaded into a restricted host that does not run teams, and the latter two lines derive from the same cause;
+- When startup is refused, these two lines are no longer logged; full-access hosts still report errors when a tool registration or prompt section is missing;
+- Tests: `test/diag-sink.test.js` adds 2 cases, using the real `apply()` to check persisted diagnostic lines under restricted / full-access hosts respectively
+  (with the fix removed, the restricted-host case fails);
 
 ## 0.4.114 - 2026-11-16
 
-**SkillOpt 判分不再因答复开头复述 JSON 格式而全部记零**
+**SkillOpt scoring no longer records all zeros because replies repeat the JSON format at the start**
 
-- il2c night 11（0.4.113，干净采集 1 会话 → 2 任务）：所有判分都记成 `judge-parse-failed`，留出集 0.000 → 0.000，
-  而判分子代理实际给出 0.6 / 0.85 / 0.78。答复先写一段说明、复述题面「return only JSON {"score": <0..1>, …}」，
-  末尾才是真 JSON；`_extract_json` 的贪婪 `\{.*\}` 从复述处吃到末尾，解析失败；
-- `_extract_json`：最宽跨度解析失败时，取最后一个能解析的同类 JSON 值（判分、挖任务、反思共用）；
-- `judge`：对象解析不出时兜底取最后一个 `"score": 数字`（night 11 有 1/11 份答复漏了收尾 `}`），原因记 `judge-score-only`；
-- 测试：`test/skillopt-dsh-source.test.js` 新增 1 例（去掉修复即失败）；
+- il2c night 11 (0.4.113, cleanly collected 1 session → 2 tasks): all scores were recorded as `judge-parse-failed`, held-out set 0.000 → 0.000,
+  while the judge subagent actually gave 0.6 / 0.85 / 0.78. The reply first wrote an explanation, restated the prompt's "return only JSON {"score": <0..1>, …}",
+  and only had the real JSON at the end; `_extract_json`'s greedy `\{.*\}` consumed from the restatement to the end, so parsing failed;
+- `_extract_json`: when the widest-span parse fails, take the last parseable JSON value of the same kind (shared by judging, task mining, and reflection);
+- `judge`: when the object cannot be parsed, fall back to the last `"score": number` (1 of 11 replies on night 11 missed the closing `}`), recording the reason as `judge-score-only`;
+- Tests: `test/skillopt-dsh-source.test.js` adds 1 case (removing the fix makes it fail);
 
 ## 0.4.113 - 2026-11-16
 
-**dsh 来源也跳过「替引擎答题」的会话，不论谁派的**
+**The dsh source also skips sessions that "answer for the engine", no matter who dispatched them**
 
-- il2c night 8（0.4.109，作答子代理仍逐个唤醒 PMO）：PMO 被唤醒后自己派了 23 个子代理去答 handoff 题
-  （「读文件 …\.skillopt-sleep-handoff\PROMPTS.md 中 id …」），label 是 `agent-N`，0.4.109 按 `skillopt-*` label
-  的过滤挡不住；night 9 因此钉入 33 个会话，其中 23 个是这类引擎工作；
-- `harvest_dsh`：会话的**第一条**意图指向 `.skillopt-sleep-handoff` 即整段跳过；团队会话里后来顺带提到不受影响。
-  实机同一 72 小时窗口：33 → 10（与作答子代理出现前一致）；
-- 根因（PMO 被逐个唤醒）已由 0.4.111 的 caller 投递消除：night 9 触发后 PMO 宿主会话的「子智能体已完成」通知
-  保持 382 条不变；
-- 测试：`test/skillopt-dsh-source.test.js` 扩充 1 例（去掉修复即失败）；
+- il2c night 8 (0.4.109, answer subagents still woke the PMO one by one): woken, the PMO itself dispatched 23 subagents to answer handoff questions
+  ("read file …\\.skillopt-sleep-handoff\\PROMPTS.md id …"), with labels `agent-N`, which 0.4.109's filter by `skillopt-*` labels
+  could not stop; night 9 therefore pinned 33 sessions, 23 of which were this kind of engine work;
+- `harvest_dsh`: if a session's **first** intent points to `.skillopt-sleep-handoff`, the whole segment is skipped; later incidental mentions in team sessions are unaffected.
+  In the same 72-hour window in the field: 33 → 10 (consistent with before answer subagents appeared);
+- The root cause (the PMO being woken one by one) was eliminated by 0.4.111's caller delivery: after night 9 ran, the PMO host session's "subagent completed" notifications
+  stayed at 382, unchanged;
+- Tests: `test/skillopt-dsh-source.test.js` expands by 1 case (removing the fix makes it fail);
 
 ## 0.4.112 - 2026-11-16
 
-**任务记录同样打开即在最新回帖（#33 后续）**
+**Task records also open at the latest reply (#33 follow-up)**
 
-- 实机：0.4.108 起主对话已贴底，右侧任务记录（Thread 面板）打开仍停在顶部的完成信息，最新回帖要手动拖到底；
-- 跟随接线抽成 `useFollowLatest`（主对话与任务记录共用一份，内部仍是 `createStreamFollower`），任务记录按
-  任务切换重置贴底，新回帖或状态变化时按是否停在底部决定跟随，上翻时底部浮出「↓ N 条新消息」；
-  内容变高改为观察滚动容器的每个直接子块（任务记录不是单一内层容器）；
-- 测试：`test/client-stream-follow.test.js` 新增接线契约 1 例，`test/client.render.test.js` 增加「打开任务后 Thread
-  面板渲染且带跟随接线」（换回旧 client.js 两处即失败）；
+- Field: since 0.4.108 the main conversation sticks to the bottom, but the task record (Thread panel) on the right still opened at the top completion info, requiring manual dragging to the latest reply;
+- Follow-latest wiring is extracted into `useFollowLatest` (shared by the main conversation and task records, still `createStreamFollower` inside); task records reset to the bottom when switching tasks,
+  new replies or status changes follow based on whether you are at the bottom, and scrolling up floats a "↓ N new messages" button at the bottom;
+  content growth is now detected by observing each direct child block of the scroll container (task records are not one inner container);
+- Tests: `test/client-stream-follow.test.js` adds 1 wiring contract case; `test/client.render.test.js` adds "after opening a task, the Thread
+  panel renders with follow wiring" (reverting two places in old client.js makes it fail);
 
 ## 0.4.111 - 2026-11-16
 
-**SkillOpt 一次性子代理不再逐个唤醒 PMO**
+**SkillOpt one-shot subagents no longer wake the PMO one by one**
 
-- 作答、判官、生成子代理用 `delivery: 'parent'` 启动；官方语义是 parent 投递「通知父会话的模型」，caller
-  投递「只把结果交回调用方」。il2c 实机：PMO 宿主会话 16:30 起收到 104 条「子智能体已完成任务」，开了 51 个
-  回合（单回合用量 404K tok），主对话被逐条点评夜间环的内容淹没，会话头显示「112 个子智能体」；
-- 4 处 SkillOpt 一次性子代理改为 `delivery: 'caller'`（结果仍经 `activation.result` / 会话事件取回）；
-  成员激活保留 `parent`——成员结果本就要交给 PMO；
-- 宿主文档：本地子代理总会进入父会话目录，`dispose` 后仍在目录里，子智能体计数不会因此下降；
-- 测试：`test/stop-guard.test.js` 新增投递契约 1 例（换回旧实现即失败），`darwin-alignment` 判官断言改为 caller；
+- Answer, judge, and generation subagents start with `delivery: 'parent'`; the official semantics are that parent delivers "notify the parent session's model", while caller
+  delivers "only return the result to the caller". il2c field: from 16:30 the PMO host session received 104 "subagent completed task" messages and opened 51 turns (404K tok per turn);
+  the main conversation was flooded with per-message commentary on the nightly loop, and the session header showed "112 subagents";
+- The 4 SkillOpt one-shot subagents switch to `delivery: 'caller'` (results are still retrieved via `activation.result` / session events);
+  member activation keeps `parent` — member results are meant to go to the PMO;
+- Host docs: local subagents always enter the parent session directory and remain there after `dispose`, so the subagent count does not drop because of it;
+- Tests: `test/stop-guard.test.js` adds 1 delivery-contract case (reverting to the old implementation makes it fail), and the `darwin-alignment` judge assertion changes to caller;
 
 ## 0.4.110 - 2026-11-16
 
-**SkillOpt 一次性子代理只凭题面作答，不在真实工作区动手**
+**SkillOpt one-shot subagents answer only from the prompt and do not act in the real workspace**
 
-- il2c night 8 实机：handoff 作答子代理继承 PMO 宿主的 `danger-full-access`，工作目录就是 il2c 工作区；
-  回放题里它真的去读仓库与账本「取证」后作答。这次挖出的任务恰好都是只读对账，若挖出「修复 csvstat 门禁」
-  这类任务，回放就会真改代码、写账本；
-- 宿主没有可编程的只读预设（默认只有 `workspace-write`+ask 与 `danger-full-access`），在工具层拦：新增
-  `registerOneShotToolGuard`（`tools.guard`），`skillopt-*` 一次性子代理（作答、判官、生成）的任何工具调用一律
-  拒绝，理由回给模型「只凭题面文字回答」；拦截行 `skillopt.oneshot.tool.blocked` 在发布默认 `errors` 级别可见；
-- 作答子代理的工作目录改为工作区之外的空目录（系统临时目录下 `dsh-ai-team-skillopt-answer`），项目 AGENTS.md
-  与仓库不进作答上下文；
-- 测试：`test/stop-guard.test.js` 新增 1 例；
+- il2c night 8 field: the handoff answer subagent inherited the PMO host's `danger-full-access`, with the il2c workspace as its working directory;
+  during replay it actually read the repository and ledger to "gather evidence" before answering. The tasks mined this time happened to be read-only reconciliation, but if something like "fix the csvstat gate" were mined,
+  replay would really modify code and write to the ledger;
+- The host has no programmable read-only preset (by default only `workspace-write`+ask and `danger-full-access`), so it is blocked at the tool layer: added
+  `registerOneShotToolGuard` (`tools.guard`); any tool call from `skillopt-*` one-shot subagents (answer, judge, generation) is rejected, with the reason
+  returned to the model as "answer only from the prompt text"; the blocked line `skillopt.oneshot.tool.blocked` is visible at the default release `errors` level;
+- The answer subagent's working directory changes to an empty directory outside the workspace (under the system temp directory, `dsh-ai-team-skillopt-answer`); the project AGENTS.md
+  and repository do not enter the answer context;
+- Tests: `test/stop-guard.test.js` adds 1 case;
 
 ## 0.4.109 - 2026-11-16
 
-**dsh 来源不再采 SkillOpt 自己的子代理会话**
+**The dsh source no longer collects SkillOpt's own subagent sessions**
 
-- handoff 作答、判官、生成子代理都在项目工作区里运行，`dsh` 来源按 `cwd` 认项目，会把它们当成团队会话：
-  题面以 `user` 消息投递，被挖成「回答 SkillOpt 题目」的任务。il2c 实机：一个 handoff 夜间后 17:00 起 39 个
-  新会话里 38 个是 `skillopt-*` 子代理，采集得到 33 个摘要；
-- `harvest_dsh` 遇到 label 以 `skillopt-` 开头的 `subagent/descriptor` 即跳过该会话（团队派生的其它子代理照采）。
-  实机：17:00 起只剩团队宿主会话 1 个，72 小时窗口 10 个（与作答子代理出现前一致）；
-- 测试：`test/skillopt-dsh-source.test.js` 新增 1 例（去掉修复即失败）；
+- Handoff answer, judge, and generation subagents all run in the project workspace, and the `dsh` source identifies projects by `cwd`, so it treated them as team sessions:
+  the prompt was delivered as a `user` message and was mined as the task "answer SkillOpt questions". il2c field: after one handoff night, from 17:00, of 39
+  new sessions, 38 were `skillopt-*` subagents, and harvesting got 33 summaries;
+- `harvest_dsh` skips the session when it encounters a `subagent/descriptor` whose label starts with `skillopt-` (other subagents derived from the team are still collected).
+  Field: from 17:00 only 1 team host session remained, 10 in a 72-hour window (consistent with before answer subagents appeared);
+- Tests: `test/skillopt-dsh-source.test.js` adds 1 case (removing the fix makes it fail);
 
 ## 0.4.108 - 2026-11-16
 
-**handoff 作答题面原样转交**
+**The handoff answer prompt is forwarded verbatim**
 
-- 0.4.105 在每道 handoff 题前加了一句「只输出这道题的答案原文：不要调用工具、不要解释、不要代码围栏」。
-  il2c night 7 实测（首个跑完的 dsh 来源夜间环，9 个挖出任务）：回放题转去复述这句要求而不是完成任务，
-  判分题在 JSON 前夹带说明（`judge-parse-failed`），留出集 0.000 → 0.000，反思环节也被这句话带偏；
-- 引擎题面自带输出格式要求，现在原样转交，不加任何前言；
+- 0.4.105 added a sentence before each handoff question: "output only the answer text to this question: do not call tools, do not explain, do not use code fences".
+  il2c night 7 field test (the first completed dsh-source nightly run, 9 mined tasks): replay questions went to repeating this requirement instead of completing the task,
+  judge questions included explanations before the JSON (`judge-parse-failed`), the held-out set went 0.000 → 0.000, and reflection was also skewed by this sentence;
+- The engine prompt already includes output format requirements, so it is now forwarded verbatim, without any preamble;
 
 ## 0.4.107 - 2026-11-16
 
-**主对话打开即在最新消息（#33）**
+**The main conversation opens at the latest message (#33)**
 
-- 主对话的滚动容器此前没有任何滚动管理：每次打开、切项目、切标签重新挂载都停在顶部最早的消息，
-  和主理人对话要先手动拖到底；
-- 新增跟随算法 `createStreamFollower`：打开或切换后贴底，内容晚到/变高（卡片展开、字体加载）继续贴底；
-  停在底部附近（≤48px）即跟随，新消息到达自动贴底；上翻阅读时数据刷新不改变滚动位置，只累计未读，
-  底部浮出「↓ N 条新消息」按钮一键回到最新（零高度锚点 + 绝对定位，不进文档流）；
-- 测试：`test/client-stream-follow.test.js` 4 例（按 `<stream-follow>` 标记取出 client.js 中的同一份算法单测）；
+- The main conversation's scroll container previously had no scroll management: every open, project switch, or tab switch remounted at the top and showed the oldest messages,
+  so talking with the team lead required manually dragging to the bottom first;
+- Added follow algorithm `createStreamFollower`: sticks to the bottom after opening or switching, and keeps sticking as content arrives late or grows (expanded cards, font loading);
+  being near the bottom (≤48px) counts as following, and new messages auto-scroll to the bottom; when scrolling up to read, data refreshes do not change the scroll position, only unread counts accumulate,
+  and a "↓ N new messages" button floats at the bottom to return to the latest in one click (zero-height anchor + absolute positioning, outside the document flow);
+- Tests: `test/client-stream-follow.test.js` 4 cases (extracts the same algorithm from client.js by the `<stream-follow>` marker for unit tests);
 
 ## 0.4.106 - 2026-11-16
 
-**handoff 自动作答实机两处缺陷**
+**Two field defects in automatic handoff answering**
 
-- **推进纪律误伤一次性子代理**：作答子代理是 PMO 宿主的子会话，0.4.101 的纪律段与纠偏按父会话认它为团队会话。
-  il2c 实机：题面引用会话原文「tonight or tomorrow」，纠偏插入后子代理转去调 `skillopt_status`，答案作废。
-  现在按 `subagent/descriptor` 的 label（`skillopt-*`：判官、生成、handoff 作答）排除，宿主启动时也直接登记；
-- **已结束的子代理一直判「在跑」**：回合 16:39:59 已结束，`observeChild` 在 agents/sessions 里都查不到它，
-  兜底返回 running。作答改走评审子代理实测可用的 `activation.result`（`awaitActivationText`），文本按 childId
-  收在内存；插件重启丢失的按 15 分钟 TTL 重问；
-- 测试：`test/team-discipline.test.js` 新增 1 例（去掉修复即失败）；
+- **Progress discipline hit one-shot subagents by mistake**: the answer subagent is a child session of the PMO host, and 0.4.101's discipline section and correction treat it as a team session by its parent.
+  il2c field: the prompt quoted the session's original words "tonight or tomorrow"; after the correction was inserted, the subagent switched to calling `skillopt_status`, and the answer was voided.
+  Now it is excluded by the `subagent/descriptor` label (`skillopt-*`: judge, generation, handoff answering), and is registered directly at host startup too;
+- **Finished subagents were always judged "running"**: the turn had already ended at 16:39:59, but `observeChild` could not find it in agents/sessions,
+  so the fallback returned running. Answering changed to the `activation.result` that review subagents had actually used successfully (`awaitActivationText`), with the text kept in memory by childId;
+  after a plugin restart, lost results are asked for again with a 15-minute TTL;
+- Tests: `test/team-discipline.test.js` adds 1 case;
 
 ## 0.4.105 - 2026-11-16
 
-**夜间 SkillOpt 环（handoff 后端）由评审官自动作答，不再停在「有待回答」**
+**The nightly SkillOpt loop (handoff backend) is answered automatically by the judge, no longer stopping at "pending answers"**
 
-- handoff 后端每轮把需要模型回答的调用写进 `<workspace>/.skillopt-sleep-handoff/pending.json` 后以退出码 3 停下，
-  此前插件里没有人作答——il2c 实机切到 `dsh` 来源后第一晚就停在 10 题待答，计划任务结果码一直是 3；
-- 新增 `lib/skillopt/handoff-answerer.js`，由 PMO tick 驱动（与 job 收割一样不受 pmoAuto/停止门约束）：
-  每题起一个评审官身份的**一次性**子代理作答（引擎要求每题新上下文，长驻成员会话的历史会污染留出验证门），
-  最多 3 个并行；空答或 15 分钟未答重问一次，仍失败记 `skillopt.handoff.blocked`、不重跑；
-- 收齐后重跑计划任务写下的 `<workspace>/.skillopt-sleep/run.ps1`（与 03:17 触发同一条命令，输出进 cron.log），
-  引擎从答案目录续跑；换一批题就再答再跑，同一批只重跑一次（未推进记 `skillopt.handoff.stalled`）；
-- 日志：`skillopt.handoff.ask/answered/empty/timeout/blocked/rerun/rerun.done/stalled`；
-- 测试：`test/skillopt-handoff-answerer.test.js` 4 例；
+- The handoff backend writes calls that need model answers into `<workspace>/.skillopt-sleep-handoff/pending.json` each round and then stops with exit code 3,
+  but previously nobody in the plugin answered — il2c field: switching to the `dsh` source, the first night stopped with 10 questions pending, and the scheduled task's result code stayed 3;
+- Added `lib/skillopt/handoff-answerer.js`, driven by the PMO tick (like job harvesting, not constrained by pmoAuto / the stop gate):
+  for each question, start a **one-shot** subagent with the judge persona to answer (the engine requires fresh context per question; a long-lived member session's history would pollute the held-out verification gate),
+  up to 3 in parallel; an empty answer or no answer within 15 minutes is asked again once, and continued failure records `skillopt.handoff.blocked` without rerunning;
+- Once all answers are collected, rerun `<workspace>/.skillopt-sleep/run.ps1` written by the scheduled task (the same command as the 03:17 trigger, output goes to cron.log),
+  and the engine resumes from the answer directory; when a new batch of questions comes, answer and run again, with only one rerun per batch (no progress records `skillopt.handoff.stalled`);
+- Logs: `skillopt.handoff.ask/answered/empty/timeout/blocked/rerun/rerun.done/stalled`;
+- Tests: `test/skillopt-handoff-answerer.test.js` 4 cases;
 
 ## 0.4.104 - 2026-11-16
 
-**切到 dsh 来源后的两处实机缺陷**
+**Two field defects after switching to the dsh source**
 
-- **handoff 夜间空钉永久复用**：handoff 后端把一轮采集到的会话钉在 `.skillopt-sleep-handoff/digests.json`，
-  下一轮直接复用以保护已有回答。「没挖出任务」分支只推进采集窗、不撤钉——il2c 14:26 一次 `auto` 来源的运行
-  留下空钉（0 个会话），之后每晚都复用它，切到 `dsh` 后 10 个在册会话照样 `no tasks mined`。现在无任务即撤钉
-  （此时没有待回答的调用，撤钉不丢任何东西）；
-- **「列出已排程的项目」仍为空**：0.4.103 修了解码，但 schtasks 报的是任务路径 `"\SkillOpt-Sleep-…"`，按裸前缀
-  匹配永远不中。解析抽成 `_parse_win_task_names` 并去掉前导 `\`；实机 A/B：修复前 `[]`，修复后列出
-  `SkillOpt-Sleep-12d591e63a2d03aa9d7f`；
-- 测试：`test/skillopt-dsh-source.test.js` 新增 2 例（隔离 HOME 跑两晚 `run --backend handoff --source dsh`，去掉修复即
-  失败；用实机 schtasks 输出样本解析任务名）；
+- **Empty pins from handoff nights were reused forever**: the handoff backend pins the sessions collected in a round into `.skillopt-sleep-handoff/digests.json`,
+  and the next round reuses them directly to protect existing answers. The "no tasks mined" branch only advanced the collection window and did not remove the pins — an il2c `auto`-source run at 14:26
+  left empty pins (0 sessions), reused every night afterward, so even after switching to `dsh`, the 10 registered sessions still reported `no tasks mined`. Now pins are removed when there are no tasks
+  (at that point there are no calls awaiting answers, so removing them loses nothing);
+- **"List scheduled projects" was still empty**: 0.4.103 fixed decoding, but schtasks reports task paths as `"\SkillOpt-Sleep-…"`,
+  so matching by bare prefix never hit. Parsing is extracted into `_parse_win_task_names` with the leading `\` stripped; field A/B: `[]` before the fix, and after the fix it lists
+  `SkillOpt-Sleep-12d591e63a2d03aa9d7f`;
+- Tests: `test/skillopt-dsh-source.test.js` adds 2 cases (runs two nights of `run --backend handoff --source dsh` with an isolated HOME, removing the fix makes it fail;
+  parses task names from real schtasks output samples);
 
 ## 0.4.103 - 2026-11-16
 
-**夜间 SkillOpt 环能从 DSH 会话里学习**
+**The nightly SkillOpt loop can learn from DSH sessions**
 
-- **新增 `dsh` 会话来源**：引擎此前只认 claude/codex/copilot/cursor/pi/opencode，DeepSeek Harness 的会话
-  （含文渊阁成员）一条也读不到——il2c 里 agent 写进 `~/.skillopt-sleep/config.json` 的
-  `transcript_source: "dsh_team"` 让引擎每晚报 `Unknown transcript source`，删掉后又只扫到 0 个会话。
-  `harvest_dsh.py` 读 `<DSH_HOME>/sessions/*/*/session.v4.jsonl.zstd`：按会话头的 `cwd` 匹配项目（只解码
-  首行即可排除别的项目）。`user/message` 按 `source.kind` 取意图：`user`（人）、`agent-message`（文渊阁的
-  任务唤醒以 relay 投递，il2c 成员会话 37 条 relay 对 1 条 user）、`ai-team`（插件纠偏，同时记为负反馈
-  `neg:ai-team-correction`）；`time-context` / `runtime-context` / `skill-catalog` / `subagent-settled` 等宿主
-  记账不算意图。激活提示词开头的成员身份段（「你是 X（角色）。你的个性与工作方式：…」）剥掉再挖——未剥时
-  il2c 16 个任务里 6 个是个性描述。助手只收 `text`（`reasoning` 不进摘要），工具只记名字不抄参数；上次
-  采集之后未写过的日志不解码；正在写的会话末尾半帧安全跳过（逐帧解码，整流解码会连带丢掉同块已解出的帧）。
-  zstd 由 Node 解码（`dsh_decode.mjs`；Python 3.11 标准库无 zstd），Node 取 `dsh_node` 配置 / `DSH_NODE` /
-  PATH（DSH 自带 `resources/runtime/primary-runtime/dependencies/node/bin/node.exe`）；会话目录取 `dsh_home` /
-  `DSH_HOME` / `~/.dsh`。实测 il2c 最近 72 小时：只读 `harvest --source dsh` 18 秒挖出 13 个任务；
-- **schtasks 输出按控制台代码页解码**：UTF-8 模式下（`-X utf8`）`text=True` 把 CP936 输出按 UTF-8 解，
-  读线程抛 `UnicodeDecodeError`、`stdout` 为 `None`，「列出已排程的项目」静默返回空。三处调用改走
-  `_run_schtasks`（OEM 代码页 + `errors="replace"`）；
-- 打包：`files` 补 `lib/vendor/skillopt/skillopt_sleep/**/*.mjs`（`lib/**/*.js` 不含 `.mjs`）；
-- 测试：新增 `test/skillopt-dsh-source.test.js`（多帧 zstd + 半帧尾、项目匹配、注入与推理过滤、身份段剥离、
-  按修改时间跳过、CLI 接受 `dsh`、schtasks UTF-8 模式）；
+- **New `dsh` session source**: the engine previously recognized only claude/codex/copilot/cursor/pi/opencode, and could not read a single DeepSeek Harness session
+  (including Wenyuan Pavilion members) — in il2c, the agent wrote `transcript_source: "dsh_team"` into `~/.skillopt-sleep/config.json`,
+  making the engine report `Unknown transcript source` every night; after removing it, it only scanned 0 sessions.
+  `harvest_dsh.py` reads `<DSH_HOME>/sessions/*/*/session.v4.jsonl.zstd`: it matches the project by the session header's `cwd` (decoding only the
+  first line is enough to exclude other projects). `user/message` takes intent from `source.kind`: `user` (person), `agent-message` (Wenyuan Pavilion's
+  task wakeups are delivered as relays; il2c member sessions have 37 relays to 1 user), `ai-team` (plugin corrections, also recorded as negative feedback
+  `neg:ai-team-correction`); host bookkeeping such as `time-context` / `runtime-context` / `skill-catalog` / `subagent-settled` does not count as intent.
+  The member identity section at the start of the activation prompt ("You are X (role). Your personality and working style: ...") is stripped before mining — unstripped,
+  6 of il2c's 16 tasks were personality descriptions. Assistants collect only `text` (`reasoning` does not enter summaries); tools record only names, not arguments; logs not written since the last
+  harvest are not decoded; a half frame at the end of a session being written is skipped safely (decoded frame by frame; decoding the whole stream would also drop already-decoded frames in the same block).
+  zstd is decoded by Node (`dsh_decode.mjs`; Python 3.11's standard library has no zstd), and Node uses the `dsh_node` config / `DSH_NODE` /
+  PATH (DSH ships `resources/runtime/primary-runtime/dependencies/node/bin/node.exe`); the session directory uses `dsh_home` /
+  `DSH_HOME` / `~/.dsh`. Field test on il2c's last 72 hours: read-only `harvest --source dsh` mined 13 tasks in 18 seconds;
+- **schtasks output is decoded by console code page**: in UTF-8 mode (`-X utf8`), `text=True` decodes CP936 output as UTF-8,
+  the reading thread throws `UnicodeDecodeError`, `stdout` becomes `None`, and "List scheduled projects" silently returns empty. The three call sites switch to
+  `_run_schtasks` (OEM code page + `errors="replace"`);
+- Packaging: `files` adds `lib/vendor/skillopt/skillopt_sleep/**/*.mjs` (`lib/**/*.js` does not include `.mjs`);
+- Tests: added `test/skillopt-dsh-source.test.js` (multi-frame zstd + half-frame tail, project matching, injection and reasoning filtering, identity section stripping,
+  skipping by modification time, CLI accepting `dsh`, schtasks UTF-8 mode);
 
 ## 0.4.102 - 2026-11-16
 
-**DSH Desktop 侧边栏缺「文渊阁」入口（#26）**
+**DSH Desktop sidebar is missing the "Wenyuan Pavilion" entry (#26)**
 
-- `package.json` 的 `exports` 补上 `"./package.json"`。DSH Desktop 宿主没有 `loader.internal` 时，
-  `dsh-client-modules` 的 `locatePkgJson` 走 CJS 回退 `createRequire(baseUrl).resolve('<pkg>/package.json')`；
-  本包未导出该子路径 → `ERR_PACKAGE_PATH_NOT_EXPORTED` 被 `catch {}` 吞掉 → 客户端行静默丢弃，宿主半边照常，
-  只是侧边栏没有入口。CLI 宿主走 `loader.internal.resolveSync`，不受影响。
-- 测试：`test/manifest-locate.test.js` 用同一回退调用解析 manifest 与 `./client`（修复前 `ERR_PACKAGE_PATH_NOT_EXPORTED`）。
-  `node --test` 345 pass / 1 skip。
-- E2E（独立 `DSH_HOME`，dsh CLI 新建 profile 装包）：rc.1 / rc.2 / rc.3 上照搬回退分支判定，0.4.99 全部 `dropped`、
-  0.4.100 全部 `kept`；三个宿主带会话 cookie 启动，health 回读 0.4.100，页面清单含 `dsh-ai-team/client.js`，无 client-modules 报错。
+- `package.json`'s `exports` adds `"./package.json"`. When the DSH Desktop host lacks `loader.internal`,
+  `dsh-client-modules`'s `locatePkgJson` falls back to CJS `createRequire(baseUrl).resolve('<pkg>/package.json')`;
+  this package did not export that subpath → `ERR_PACKAGE_PATH_NOT_EXPORTED` was swallowed by `catch {}` → the client row was silently dropped while the host half stayed normal,
+  leaving no entry in the sidebar. The CLI host uses `loader.internal.resolveSync` and is unaffected.
+- Tests: `test/manifest-locate.test.js` resolves the manifest and `./client` using the same fallback (`ERR_PACKAGE_PATH_NOT_EXPORTED` before the fix).
+  `node --test` 345 pass / 1 skip.
+- E2E (independent `DSH_HOME`, dsh CLI creates a new profile and installs the package): replicating the fallback decision on rc.1 / rc.2 / rc.3, 0.4.99 all `dropped`,
+  0.4.100 all `kept`; the three hosts start with a session cookie, health reads back 0.4.100, the page manifest includes `dsh-ai-team/client.js`, and there are no client-modules errors.
 
 ## 0.4.101 - 2026-11-16
 
-**团队推进：不等钟点、不提前收兵、个性不膨胀、夜间环真跑**
+**Team progress: no waiting for clock times, no finishing early, personalities do not bloat, nightly loop actually runs**
 
-- **不把行动挂在钟点上**：il2c 实机 PMO 回复「评审官并已立约今夜 03:17 自然相裁决点……明早盯一眼结果」，
-  把一件当场就能跑的事推迟 16 小时。新增 `lib/runtime/deferral-guard.js`：
-  - 纪律段 `ai-team:team-discipline` 经 `systemPrompt.section` 注入每个团队会话（PMO 宿主、成员、由它们派生
-    的子智能体；按父会话识别，覆盖成员激活首回合）：立即行动、等待要有边界、不提前收兵、先核实再宣称、平实中文；
-  - `agent/turn-stopping` 上识别「今夜/明早/等到 22:00/03:17 自然相」类推迟，`agent.steer` 递一条纠偏让同一回合
-    继续（每回合最多一次，留「真实时钟依赖」出口；已停止的项目不推）；诊断 `team.deferral.steered`；
-  - 识别规则用 il2c 7413 条助手回复校准：4 条命中全部属实，过去时刻叙述、「不用盯」、有截止的持续盯均不命中；
-- **看板空了不再停摆**：`wave_done` 旧提示词「只汇报，不要在本回合续开新任务」，且 wave_done 计为 PMO 已看过
-  局面，定时推进不再触发——il2c 11-16 看板空转 7 小时。现在自动推进开启时，汇报完同一回合判断下一步（与
-  `pmo_continue` 共用一份规则，批次上限仍由建卡门禁把关）；自动推进关闭时只汇报并写明建议；
-- **个性长度上限 600 字**：il2c 成员个性只增不减（玄策 58 → 2386 字，堆满单卡教训与「候验窗冻树不写」类等待
-  规则）。`checkPersonality` 为 evolve / distill 唯一校验，超限拒绝并要求整段重写；复盘提示词改为整段重写、
-  删等待/冻结规则，已超长的成员会被点明当前字数；
-- **夜间 skillopt 环每晚失败**：vendored `scheduler.py` 生成的 run.ps1 用 `$ErrorActionPreference='Stop'` 加
-  `*>>`，PS 5.1 下引擎第一行 stderr 即中止，`cron.log` 一字不写、任务结果恒为 1。改为调用期间 `Continue`、
-  `2>&1` 逐行写日志、`exit $LASTEXITCODE`；skill 写明「排程只是兜底，要结果就现在 `skillopt_run` 并读退出码」；
-- 测试：新增 `test/team-discipline.test.js`（7 例）、`test/skillopt-scheduler.test.js`（Windows，去掉修复即失败）；
-  `test/pmo-voice.test.js` 覆盖 wave_done 自动推进开 / 关两种提示词；
+- **Do not tie actions to the clock**: in il2c, the PMO replied "the judge has made a pact, the scoring point is tonight at 03:17 ... take a look at the results tomorrow morning",
+  deferring something that could be run on the spot by 16 hours. Added `lib/runtime/deferral-guard.js`:
+  - discipline section `ai-team:team-discipline` is injected into every team session via `systemPrompt.section` (PMO host, members, and subagents derived from them;
+    identified by parent session, covering the first turn of member activation): act immediately, waiting must have boundaries, do not finish early, verify before claiming, plain Chinese;
+  - on `agent/turn-stopping`, recognizes deferrals like "tonight/tomorrow morning/wait until 22:00/03:17 natural scoring", and `agent.steer` sends a correction to continue the same turn
+    (at most once per turn, with an exit for "real clock dependency"; stopped projects are not pushed); diagnostic `team.deferral.steered`;
+  - the recognition rules were calibrated on 7413 assistant replies from il2c: 4 hits were all true positives, while narratives of past times, "no need to watch", and continuous watching with a deadline did not hit;
+- **An empty board no longer stalls**: the old `wave_done` prompt said "report only, do not start new tasks in this turn", and wave_done counted as the PMO having reviewed
+  the situation, so scheduled advancement no longer triggered — il2c's board sat idle for 7 hours on 11-16. Now with auto-advance on, the next step is decided in the same turn after reporting (sharing one rule with
+  `pmo_continue`, while the batch cap is still enforced by the card-creation gate); with auto-advance off, it only reports and states suggestions;
+- **Personality length cap 600 characters**: il2c member personalities only grew (Xuance 58 → 2386 characters, stuffed with per-card lessons and waiting
+  rules like "freeze the session tree while awaiting review, do not write"). `checkPersonality` is the sole validation for evolve / distill, rejecting over-limit values and requiring a full rewrite; the reflection prompt changes to a full rewrite and
+  deleting waiting/freezing rules, and members already over the limit are told their current character count;
+- **The nightly skillopt loop failed every night**: the vendored `scheduler.py` generated run.ps1 with `$ErrorActionPreference='Stop'` and
+  `*>>`; under PS 5.1 the engine aborted at the first line of stderr, nothing was written to `cron.log`, and the task result was always 1. Changed to `Continue` during invocation,
+  `2>&1` line-by-line logging, and `exit $LASTEXITCODE`; the skill states "scheduling is only a fallback; if you need the result, run `skillopt_run` now and read the exit code";
+- Tests: added `test/team-discipline.test.js` (7 cases), `test/skillopt-scheduler.test.js` (Windows; removing the fix makes it fail);
+  `test/pmo-voice.test.js` covers the wave_done prompts for auto-advance on and off;
 
 ## 0.4.99 - 2026-11-15
 
-**宿主边界：两处代码审视发现的缺陷**
+**Host boundary: defects found by two code reviews**
 
-- **插件路由过 Connection 信任栅栏**：webServer 承载层不做认证与 Host/Origin 校验（官方文档：「载体不拥有认证或
-  Origin 策略」），宿主自带插件（open-in-app、inspector）都在路由入口调用 `ctx.connection.requestRejection(req)`，
-  本插件漏了——未认证、来源不可信的请求能读看板、以 Human 身份执行命令。实测 rc.3 上的 0.4.98：跨站 `text/plain`
-  POST 返回 200，账本 9 → 10 事件。现在所有 `/ai-team` 路由（含 SSE）先过栅栏，被拒按 401/403 返回、不进处理器；
-  栅栏服务缺失则 503，不静默放行。`inject` 声明 `connection`；诊断 `http.rejected.fail`；
-- **boot 落定前卸载不再残留账本锁**：teardown 只按 `booted` 关账本，而 `booted` 要等 boot 落定才赋值——在途 boot
-  打开的账本没人关，落定后还会照常对账、激活成员、起 PMO tick。同进程下一次组合读到 pid=本进程的锁，永久
-  `E_LOCKED`（project ledger is locked by another writer），只能重启宿主。现在 teardown 等待在途 boot；boot
-  落定时若已卸载，关掉它打开的账本、不再接线（诊断 `boot.after-dispose`）；探针期间卸载同样止步；
-- 测试：`node --test` **343 通过 / 1 跳过**；新增 `test/host-boundary.test.js`（2 例，去掉修复即失败：栅栏例 401/403
-  均不进账本、缺栅栏 503；卸载例 3/3 复现 `E_LOCKED`）；
-- E2E（dsh CLI 建独立 profile `aiteam-boundary`，隔离 DSH_HOME，装 `npm pack` 出的包）：
-  - rc.1：无凭据 401、冒充 Host 403、跨站 POST 403 且账本 9 → 9、带会话 cookie 的命令 200；
-  - rc.3：无凭据 401、冒充 Host 403、跨站 POST 403（rc.3 宿主在该环境不打印 token 地址，带凭据路径未测）；
-  - 卸载竞态未能实机触发：这两个宿主不监听 profile 配置文件，运行时开关只有 agent 的 `plugin_manager`，
-    时间窗（约 100 ms）无法从外部卡住；以单测的确定性复现为准。
+- **Plugin routes bypass the Connection trust fence**: the webServer carrier layer does no authentication or Host/Origin validation (official docs: "the carrier does not own authentication or
+  Origin policy"); host built-in plugins (open-in-app, inspector) all call `ctx.connection.requestRejection(req)` at the route entry,
+  and this plugin missed it — unauthenticated, untrusted-origin requests could read the board and execute commands as the Human. Field test on 0.4.98 / rc.3: cross-site `text/plain`
+  POST returned 200, and the ledger went from 9 to 10 events. Now all `/ai-team` routes (including SSE) pass the fence first; rejected requests return 401/403 and do not enter handlers;
+  if the fence service is missing, 503 is returned instead of silently letting requests through. `inject` declares `connection`; diagnostic `http.rejected.fail`;
+- **Unloading before boot settles no longer leaves a ledger lock**: teardown closed the ledger only by `booted`, while `booted` is assigned only after boot settles — an in-flight boot
+  opened a ledger that nobody closed and that afterward still reconciled, activated members, and started the PMO tick. The next composition in the same process read a lock with pid=this process and was permanently
+  `E_LOCKED` (project ledger is locked by another writer), recoverable only by restarting the host. Now teardown waits for the in-flight boot; if already unloaded when boot settles, it closes the ledger it opened
+  and stops wiring (diagnostic `boot.after-dispose`); unloading during the probe also stops;
+- Tests: `node --test` **343 pass / 1 skip**; added `test/host-boundary.test.js` (2 cases; removing the fix makes them fail: fence cases, 401/403
+  both do not enter the ledger, missing fence 503; unload case reproduces `E_LOCKED` 3/3);
+- E2E (dsh CLI creates an independent profile `aiteam-boundary`, isolated DSH_HOME, installs the package from `npm pack`):
+  - rc.1: unauthenticated 401, spoofed Host 403, cross-site POST 403 and ledger 9 → 9, command with session cookie 200;
+  - rc.3: unauthenticated 401, spoofed Host 403, cross-site POST 403 (the rc.3 host does not print the token address in this environment, so the credentialed path was not tested);
+  - the unload race could not be triggered in the field: these two hosts do not watch the profile config file, and the only runtime switch is the agent's `plugin_manager`,
+    and the time window (about 100 ms) could not be held from outside; the deterministic unit-test reproduction is authoritative.
 
 ## 0.4.98 - 2026-11-15
 
-**#18 审计复核：确认属实的五处修复**
+**#18 audit review: five fixes confirmed real**
 
-逐条用 il2c 实账本（7171 事件）与当前源码复核。属实的：
+Each was re-checked against the real il2c ledger (7171 events) and current source code. The following are real:
 
-- **已关闭的卡不再因 Thread 回复唤醒成员**：`thread/posted` 唤醒不判终态，il2c 1272 次 `thread_reply` 唤醒里
-  435 次打在 done/cancelled 卡上。现在终态 / 已删除卡上的回复只落 Thread。作者读取改为账本实际的扁平
-  `payload.authorId`（自我唤醒此前已由 actor 拦住，实账本 0 次，本处是去掉死代码）；
-- **pending 补派复活**：补派用账本投影判忙，而投影里成员一旦 session-bound 就永远是 running——il2c 2997 次唤醒里
-  `pmo_dispatch` 为 0。改为按宿主 `turn/start` → `turn/end` 维护的实时回合判忙；每卡最多补派 3 次、间隔 ≥60 秒，
-  之后交给 stall/escalate。判定抽成纯函数 `planDispatch`（`lib/host/pmo.js`）；
-- **不要求 QA 的待验收卡也会催验收**：`planTaskNudges` 的 review 提醒此前只对 `qaRequired` 卡生效；`pmo/review` 对
-  非 QA 卡叫排名第一的合格验收人（与提交时 `review_requested` 同口径，仍不叫执行人与认领过的人）；
-- **失败分类**：`codeOf()` 已转大写，计费正则却是小写，`QUOTA` 等码永远匹配不到；宿主不带 HTTP status 的瞬时码
-  （`SERVER` / `TIMEOUT` / `TRANSPORT` / `STREAM_CLOSED` / `EMPTY_RESPONSE`）此前全部落进 UNKNOWN 判死，现在同路由重试；
-- **改设置不续预算**：编辑成员资料 / 成员模型 / PMO 设置不再算 Human 意图（il2c 里这类编辑占 Human 意图事件的约 1/4，
-  每次都把自主续开预算清零）。`FOLD_STATE_VERSION` 7 → 8，旧 checkpoint 重折。
+- **Closed cards no longer wake members on Thread replies**: `thread/posted` wakeups did not check terminal states; of 1272 `thread_reply` wakeups on il2c,
+  435 hit done/cancelled cards. Now replies on terminal / deleted cards only land in the Thread. Author reading uses the ledger's actual flat
+  `payload.authorId` (self-wakeups were already blocked by actor, 0 in the real ledger; this removes dead code);
+- **Pending redispatch revived**: redispatch judged busy from the ledger projection, where a member once session-bound was always running — in 2997 wakeups on il2c,
+  `pmo_dispatch` was 0. Now busy is judged from real-time turns maintained by host `turn/start` → `turn/end`; at most 3 redispatches per card, interval ≥60 seconds,
+  after which it goes to stall/escalate. The decision is extracted into the pure function `planDispatch` (`lib/host/pmo.js`);
+- **Cards not requiring QA also get acceptance nudges**: `planTaskNudges`' review reminders previously applied only to `qaRequired` cards; `pmo/review` calls for
+  non-QA cards the highest-ranked qualified reviewer (the same rule as `review_requested` at submission, and still not the executor or anyone who claimed);
+- **Failure classification**: `codeOf()` is already uppercase while the billing regex was lowercase, so codes like `QUOTA` never matched; host transient codes without HTTP status
+  (`SERVER` / `TIMEOUT` / `TRANSPORT` / `STREAM_CLOSED` / `EMPTY_RESPONSE`) previously all fell into UNKNOWN and were judged dead; now they retry on the same route;
+- **Changing settings no longer renews the budget**: editing member profiles / member models / PMO settings no longer counts as Human intent (such edits were about 1/4 of Human
+  intent events on il2c, each time resetting the autonomous continuation budget). `FOLD_STATE_VERSION` 7 → 8, old checkpoints are re-folded.
 
-复核不成立或已在之前版本解决的：`pmoMaxRounds` 并非从未生效（il2c 回放：空看板开新一批计数 23 次）；自动重建链路与
-`autoReseatLimitPer30Min` 已在 0.4.95 整体移除（一个成员一个会话）；`startActivation` 顶层 spec 已在 0.4.93 修复。
+Review findings that were not substantiated or already fixed in earlier versions: `pmoMaxRounds` was not never-effective (il2c replay: 23 counts of opening a new batch on an empty board); the automatic rebuild path and
+`autoReseatLimitPer30Min` were removed entirely in 0.4.95 (one member, one session); the top-level spec of `startActivation` was fixed in 0.4.93.
 
-- 测试：`node --test` **341 通过 / 1 跳过**；新增 `test/issue18.test.js`（5 例），`waker.test` 增终态 Thread 用例；
-- E2E（隔离 DSH_HOME，rc.1 / rc.3）：成员按卡面要求不认领 → 回合结束后 `pmo_dispatch` 补派 1 次，成员随即认领并走完
-  一轮；已取消卡上的 Thread 回复 `thread_reply` 唤醒 0 次。
+- Tests: `node --test` **341 pass / 1 skip**; added `test/issue18.test.js` (5 cases), `waker.test` adds a terminal-state Thread case;
+- E2E (isolated DSH_HOME, rc.1 / rc.3): member does not claim per the card → after the turn ends `pmo_dispatch` redispatches once, the member then claims and completes
+  one round; Thread replies on a canceled card trigger 0 `thread_reply` wakeups.
 
 ## 0.4.97 - 2026-11-15
 
-**换新团队会话：`project.team.renew`（Human，项目停止时）**
+**Renew team sessions: `project.team.renew` (Human, when the project is stopped)**
 
-官方契约：父会话的子智能体目录在创建时记下成员关系、永久保留，宿主没有删除 API。il2c 的旧 PMO 因 0.4.88 之前的
-自愈重建挂着 330 个子智能体，0.4.95 起不再增加，但存量只能靠换一个新的 PMO 会话清掉。
+Official contract: the parent session's subagent directory records membership at creation and keeps it forever; the host has no delete API. il2c's old PMO carried 330 subagents due to self-healing rebuilds before 0.4.88;
+since 0.4.95 it no longer grows, but existing ones can only be cleared by switching to a new PMO session.
 
-- 新命令 `project.team.renew`：仅项目停止时可用（运行中 409）。新建 PMO 会话（不续接旧会话）并落账
-  `team/host-bound`；全部在册成员在新 PMO 下各重建一次（Human 发起），提示里带上该成员手上那张卡与最近讨论；
-  旧 PMO 从工作区摘下并归档（`stopActivity`），名下旧子智能体随血缘一起归档；
-- `ensureParent(runtime, { fresh: true })`：丢弃缓存的 PMO 句柄、跳过续接直接新建（复用既有新建路径）；
-- 诊断 `team.renewed`（`errors` 级，列出新旧 PMO 与每个成员的新旧会话）/ `team.renew.fail`；
-- 测试：`node --test` **335 通过 / 1 跳过**；`host.test` 新增「运行中拒绝；停止后新 PMO、成员全部换新、旧 PMO 归档并
-  摘出工作区、新 PMO 入工作区」（旧代码即失败）；
-- E2E（隔离 DSH_HOME，rc.1 / rc.3）：旧 PMO 下 12 个子智能体 → 换新后新 PMO 下 6 个；工作区 7 个会话（新 PMO + 6
-  成员）、旧 PMO 已归档；随后启动项目派卡，唤醒全部投递到换新后的会话、卡片走完一轮。
+- New command `project.team.renew`: available only when the project is stopped (409 while running). Creates a new PMO session (not continuing the old one) and records
+  `team/host-bound`; all registered members are rebuilt once under the new PMO (initiated by the Human), with hints carrying the card the member holds and recent discussion;
+  the old PMO is detached from the workspace and archived (`stopActivity`), and its old subagents are archived along with the lineage;
+- `ensureParent(runtime, { fresh: true })`: discards the cached PMO handle, skips continuation and creates a new one directly (reusing the existing creation path);
+- Diagnostics `team.renewed` (`errors` level, listing the old and new PMO and each member's old and new sessions) / `team.renew.fail`;
+- Tests: `node --test` **335 pass / 1 skip**; `host.test` adds "rejected while running; after stopping, a new PMO, all members switched to new sessions, old PMO archived and
+  detached from the workspace, new PMO enters the workspace" (old code fails);
+- E2E (isolated DSH_HOME, rc.1 / rc.3): 12 subagents under the old PMO → 6 under the new PMO after renewal; the workspace has 7 sessions (new PMO + 6
+  members) and the old PMO is archived; then starting the project and dispatching cards, all wakeups were delivered to the renewed sessions and cards completed a round.
 
 ## 0.4.96 - 2026-11-15
 
-**停止即停：停止期间 PMO 与成员不能再用宿主内置工具互相唤醒**
+**Stop means stop: while stopped, the PMO and members can no longer wake each other with host built-in tools**
 
-实机（il2c，11-14 20:14）：Human 停止后插件中断了全部成员（生效：成员回合以 `aborted:user` 结束），但宿主随即
-给父会话（PMO）递送「Background subagent … was stopped before it finished」，PMO 开新回合，用宿主内置的
-`send_message` 发「续跑唤醒」——成员接着跑了 25 分钟（又提交了一张卡、执行了 14 次 shell）。插件自己的唤醒
-有运行状态闸，宿主内置工具完全绕过它。
+Field (il2c, 11-14 20:14): after the Human stopped, the plugin interrupted all members (effective: member turns ended with `aborted:user`), but the host immediately
+delivered "Background subagent … was stopped before it finished" to the parent session (PMO); the PMO started a new turn and used the host built-in
+`send_message` to send a "resume wakeup" — the member kept running for 25 minutes (submitted another card and ran 14 shell commands). The plugin's own wakeups
+have a running-state gate, but built-in host tools bypassed it entirely.
 
-- 新增 `lib/runtime/stop-guard.js`：在 `tools.guard` 上挂守卫，项目停止期间该项目的 PMO / 成员会话调用
-  `send_message`、`subagent`、`subagent_fork`、`subagent_oar`、`ralph` 一律拒绝；拒绝理由回给模型（「停是 Human 的
-  决定，不是异常中断，不要续跑」）。项目运行中、其他会话、其他工具不受影响；
-- 诊断 `team.stopped.blocked`（`errors` 级可见）；
-- 测试：`node --test` **335 通过 / 1 跳过**；`host.test` 停止窗口内断言守卫拒绝（旧代码即失败），新增 `stop-guard.test`；
-- E2E（隔离 DSH_HOME，rc.1 / rc.3）：项目停止后成员调用 `send_message`，工具结果为拒绝文本、诊断有 `team.stopped.blocked`；
-  另复现确认单成员长回合中停止即停（3 分钟内无新输出）。
+- Added `lib/runtime/stop-guard.js`: installs a guard on `tools.guard`; while the project is stopped, PMO / member sessions of that project calling
+  `send_message`, `subagent`, `subagent_fork`, `subagent_oar`, `ralph` are all rejected; the rejection reason goes back to the model ("stopping is the Human's
+  decision, not an abnormal interruption; do not resume"). Running projects, other sessions, and other tools are unaffected;
+- Diagnostic `team.stopped.blocked` (visible at `errors` level);
+- Tests: `node --test` **335 pass / 1 skip**; `host.test` asserts guard rejection within the stop window (old code fails), added `stop-guard.test`;
+- E2E (isolated DSH_HOME, rc.1 / rc.3): after the project stops, a member calls `send_message`; the tool result is rejection text and diagnostics contain `team.stopped.blocked`;
+  also reproduced that stopping during a long single-member turn stops immediately (no new output within 3 minutes).
 
 ## 0.4.95 - 2026-11-15
 
-**一个成员一个会话：插件不再自动新建子智能体**
+**One member, one session: the plugin no longer automatically creates new subagents**
 
-官方契约（`reference/subsystems/subagent`）：可续接子智能体只在首次 `startActivation` 时创建，之后一律
-`subagents.sendMessage`——运行中则插话，离线由宿主冷恢复，生命周期归 SubagentManager。插件此前在唤醒失败
-（`NOT_RESUMABLE`）时「自愈」重建会话：il2c 在 11-12/13 两天重建 322 次，PMO 的子智能体列表涨到 330 个。
-现在规矩前置：会话只在成员还没有会话时创建；续接永远复用；新建只来自 Human（手动重建、改 provider/model）。
+Official contract (`reference/subsystems/subagent`): resumable subagents are created only at the first `startActivation`; afterward everything uses
+`subagents.sendMessage` — if running, the message is inserted; if offline, the host cold-recovers it, and the lifecycle belongs to SubagentManager. Previously, when a wakeup failed
+(`NOT_RESUMABLE`), the plugin "self-healed" by rebuilding the session: il2c rebuilt 322 times on 11-12/13, and the PMO's subagent list grew to 330.
+Now the rule comes first: a session is created only when the member has no session yet; continuation always reuses one; new sessions come only from the Human (manual rebuild, provider/model change).
 
-- 唤醒时原会话无法续接：不再新建子智能体；成员记为 failed（waker 不再唤醒，不会循环），并给 Human 一条
-  `member_failure` 决策项（新失败类别 `session`），由 Human 手动重建或复用同一会话（`member.bind`）。
-  会话被占用（write handle busy）是瞬时状态，不算失败。诊断 `member.session.unresumable.fail`；
-- 运行时不可用恢复后（boot 对账）：已有会话的成员重新绑定**同一会话**（`member.session.reused`），不再 force 重建；
-- 技能优化评审前不再强制重建评审官会话（旧逻辑每调用一次就多一个子智能体）；
-- 移除配置 `autoReseatLimitPer30Min`（自动重建已不存在）；
-- 测试：`node --test` **333 通过 / 1 跳过**；`host.test` 新增「`NOT_RESUMABLE` 不新建子智能体、成员 failed、
-  复用同一会话恢复」（旧代码即失败），新增 `member-one-session.test`；
-- E2E（隔离 DSH_HOME）：rc.1 / rc.3 上移走成员会话后派卡——会话目录数不增、成员 failed、Human 决策项 1 条；
-  rc.1 完整排序任务一轮：PMO + 3 成员共 4 个会话，6 次唤醒全部投递原会话，每成员只绑定过 1 个会话。
+- When the original session cannot be continued at wakeup: no new subagent is created; the member is marked failed (the waker does not wake it again, so no loop), and the Human gets a
+  `member_failure` decision item (new failure category `session`), to manually rebuild or reuse the same session (`member.bind`).
+  A session being busy (write handle busy) is a transient state, not a failure. Diagnostic `member.session.unresumable.fail`;
+- After the runtime becomes available again (boot reconciliation): members with existing sessions rebind to **the same session** (`member.session.reused`) instead of force-rebuilding;
+- Skill optimization review no longer force-rebuilds the judge session before review (old logic added one subagent per call);
+- Removed config `autoReseatLimitPer30Min` (automatic rebuild no longer exists);
+- Tests: `node --test` **333 pass / 1 skip**; `host.test` adds "`NOT_RESUMABLE` does not create a new subagent, member is failed,
+  reusing the same session recovers" (old code fails), added `member-one-session.test`;
+- E2E (isolated DSH_HOME): on rc.1 / rc.3, after moving the member session away and dispatching cards — the session directory count does not increase, the member is failed, and there is 1 Human decision item;
+  full sequential task round on rc.1: PMO + 3 members with 4 sessions total, 6 wakeups all delivered to original sessions, each member bound to only 1 session.
 
 ## 0.4.94 - 2026-11-15
 
-**成员会话重建后，旧会话从工作区摘下**
+**After a member session is rebuilt, the old session is detached from the workspace**
 
-成员会话不可恢复（`NOT_RESUMABLE` 等）时插件会自愈重建一个新会话，但被替换的旧会话仍挂在项目工作区下。
-宿主没有删除会话的 API，于是每次重建都在工作区列表里多留一个永不再用的会话——实机 il2c 在 11-12/13 两天
-自愈重建 322 次，il2c 工作区下累积 323 个死成员会话（`workspace.json` 里 354 个会话只有 25 个在用或属于 Human）。
+When a member session cannot be recovered (`NOT_RESUMABLE` etc.), the plugin self-heals by rebuilding a new session, but the replaced old session remains attached under the project workspace.
+The host has no API to delete sessions, so each rebuild left one more never-used session in the workspace list — in il2c field runs, on 11-12/13
+self-healing rebuilt 322 times, accumulating 323 dead member sessions under the il2c workspace (`workspace.json` had 354 sessions, only 25 in use or belonging to the Human).
 
-- `index.js` `activateMember`：force 重建成功、新会话挂上工作区后，对旧会话调用工作区的 `detachSession`；
-  诊断行 `workspace.detach`（`errors` 级可见）/ `workspace.detach.fail`；
-- `member.autoreseat` 诊断行补记触发的 `failureCode` 与唤醒 `reason`，之后能区分重建成因；
-- 测试：`node --test` **332 通过 / 1 跳过**；`host.test` 新增「旧会话摘下、新会话挂上」断言（去掉修复即失败）；
-- E2E（隔离 DSH_HOME，rc.1 与 rc.3）：`member.reseat` 后 `workspace.json` 中旧会话不在、新会话在，诊断有 `workspace.detach` 行。
+- `index.js` `activateMember`: after a force rebuild succeeds and the new session is attached to the workspace, call the workspace's `detachSession` on the old session;
+  diagnostic lines `workspace.detach` (visible at `errors` level) / `workspace.detach.fail`;
+- `member.autoreseat` diagnostic lines also record the triggering `failureCode` and wakeup `reason`, so rebuild causes can be distinguished afterward;
+- Tests: `node --test` **332 pass / 1 skip**; `host.test` adds an "old session detached, new session attached" assertion (removing the fix fails);
+- E2E (isolated DSH_HOME, rc.1 and rc.3): after `member.reseat`, the old session is absent from `workspace.json` and the new session is present, and diagnostics include a `workspace.detach` line.
 
 ## 0.4.93 - 2026-11-14
 
-**rc.2+ 宿主上成员能激活了：`startActivation` 同时给出扁平与嵌套两种 spec**
+**Members can activate on rc.2+ hosts: `startActivation` now provides both flat and nested specs**
 
-DSH rc.2 起 `SubagentActivationSpec extends SubagentStartRequest`——`parent` / `cwd` / `prompt` /
-`agentPreset` / `agentOptions` 平铺在 spec 顶层；rc.1（桌面版）仍读嵌套的 `spec.request.*`。插件只给嵌套
-形状，rc.2 / rc.3 上 `spec.parent` 为 undefined，每次激活都以「subagent creation requires the exact live
-parent agent」失败（成员、技能评审、技能优化子代理全部不可用）。
+Starting with DSH rc.2, `SubagentActivationSpec extends SubagentStartRequest` — `parent` / `cwd` / `prompt` /
+`agentPreset` / `agentOptions` are flattened at the spec's top level; rc.1 (desktop) still reads nested `spec.request.*`. The plugin provided only the nested
+shape, so on rc.2 / rc.3 `spec.parent` was undefined, and every activation failed with "subagent creation requires the exact live
+parent agent" (members, skill review, and skill optimization subagents were all unavailable).
 
-- `lib/runtime/activation-spec.js` `activationSpec`：请求字段既平铺在顶层、也保留在 `request` 下；各宿主
-  只读自己的字段、忽略另一份（rc.1 / rc.3 源码核对）。成员激活、技能评审（两处）、技能优化共 5 处调用统一走它；
-- 测试：`node --test` **332 通过 / 1 跳过**；`member-activation` 新增双形状读取 1 条；
-- E2E（全新隔离 DSH_HOME，成员全部 qwen，「用 js 写 2 种排序算法」）：rc.3 / rc.2 / rc.1 三个宿主均在 2 分钟内
-  完成「PMO 建卡 → 成员激活认领 → 提交 → 验收 → wave_done 汇报」，之后静默（rc.3 观察 12 分钟账本不再增长）；
-  rc.3 / rc.2 失败仅启动期 2 条注册表未就绪，rc.1 另有 1 条重复认领的业务拒绝。修复前 rc.2+ 激活 100% 失败。
+- `lib/runtime/activation-spec.js` `activationSpec`: request fields are both flattened at the top level and kept under `request`; each host
+  reads only its own fields and ignores the other copy (rc.1 / rc.3 source verified). Member activation, skill review (two places), and skill optimization — 5 call sites — all go through it;
+- Tests: `node --test` **332 pass / 1 skip**; `member-activation` adds 1 dual-shape read;
+- E2E (fresh isolated DSH_HOME, all members qwen, "write 2 sorting algorithms in js"): all three hosts rc.3 / rc.2 / rc.1 completed
+  "PMO creates card → member activates and claims → submit → accept → wave_done report" within 2 minutes, then went silent (on rc.3, the ledger did not grow during 12 minutes of observation);
+  rc.3 / rc.2 failures were only 2 registry-not-ready entries at startup, and rc.1 had 1 additional business rejection for duplicate claim. Before the fix, rc.2+ activation failed 100% of the time.
 ## 0.4.92 - 2026-11-14
 
-**会议并发回帖不再被拒：迟到的回帖照收，并把错过的发言带回去；PMO 叫不醒就不开会**
+**Concurrent meeting replies are no longer rejected: late replies are accepted and missed messages are brought back; if the PMO cannot be woken, no meeting is held**
 
-会议/复盘时多名成员读同一个 Thread head 后同时回帖，旧规则（`baseSeq` 必须等于 head，否则
-`E_STALE_REPLY`）只放行第一条，其余重读、重写、再次落败——成员原话「三次回帖均因会议并发被拒」，
-r09 一轮 46 次，失败计数全部来自这里。回帖本身没有错，只是晚了。
+During meetings/reviews, several members read the same Thread head and reply at the same time; the old rule (`baseSeq` must equal head, otherwise
+`E_STALE_REPLY`) let only the first through, and the rest re-read, rewrote, and failed again — member quote: "all three replies were rejected for meeting concurrency";
+r09 had 46 in one round, all failures from here. The replies themselves were not wrong, just late.
 
-- `lib/domain/thread.js` `appendReply`：不再拒绝落后的 `baseSeq`，条目照记自己的 `baseSeq`，并返回
-  `missed`（读取之后新增的条目）；超前的 `baseSeq` 仍是 `E_INVALID_ARGUMENT`。`E_STALE_REPLY` 错误码移除；
-- `lib/host/member-tools.js` `reply`：有错过的他人发言时返回 `missed`（正文截 2000 字）与提示「只有它们
-  改变了你的结论才再补一条」；自己的旧帖不算错过；
-- PMO 叫不醒就不开会（`lib/host/waker.js` `pmo/continue`）：r13 中 PMO 因 AUTH 失败，定时推进仍把其余 5 名
-  成员拉进会议，无人主持、无人收口。现在 owner 不可唤醒（failed / retired / 缺失）时整场会议不规划；
-- 测试：`node --test` **331 通过 / 1 跳过**；`waker` 新增无主持会议 1 条，`domain` 改写 1 条，新增 `thread-meeting`（三人并发全部落帖、
-  迟到者拿到错过的两条）。
-- E2E（隔离 DSH_HOME，项目「排序-B」派一种排序，12 分钟）：线程 7 条回帖中 2 条迟到（seq 4 基于 2、seq 5
-  基于 3）全部落帖，`E_STALE_REPLY` 0、`dispatch.fail` 0（旧规则下这 2 条会被拒并重写）。
+- `lib/domain/thread.js` `appendReply`: no longer rejects a lagging `baseSeq`; the entry records its own `baseSeq` and returns
+  `missed` (entries added after the read); an ahead `baseSeq` is still `E_INVALID_ARGUMENT`. The `E_STALE_REPLY` error code is removed;
+- `lib/host/member-tools.js` `reply`: when there are missed messages from others, return `missed` (body truncated to 2000 characters) and the hint "add another reply only if they
+  changed your conclusion"; the member's own old posts are not counted as missed;
+- If the PMO cannot be woken, no meeting is held (`lib/host/waker.js` `pmo/continue`): in r13 the PMO failed with AUTH, yet scheduled advancement still pulled the other 5
+  members into a meeting, with nobody hosting and nobody closing it. Now when the owner cannot be woken (failed / retired / missing), the whole meeting is not planned;
+- Tests: `node --test` **331 pass / 1 skip**; `waker` adds 1 no-host-meeting case, `domain` rewrites 1, added `thread-meeting` (three concurrent replies all land,
+  latecomers get the two missed);
+- E2E (isolated DSH_HOME, project "Sort-B" assigned one sorting task, 12 minutes): of 7 Thread replies, 2 were late (seq 4 based on 2, seq 5
+  based on 3) and all landed; `E_STALE_REPLY` 0, `dispatch.fail` 0 (under the old rule these 2 would be rejected and rewritten).
 
 ## 0.4.91 - 2026-11-14
 
-**停止即中断成员回合；重启不再惊动已静默的团队；已绑定的 PMO 会话启动即归入工作区**
+**Stopping interrupts member turns immediately; restarting no longer disturbs a silent team; bound PMO sessions enter the workspace at startup**
 
-- 停止即中断（`index.js` `interruptTeam`）：停止门只拦新的自动派发，已在跑的回合会一直干下去——实机 il2c
-  12:34:20 停止后，青岚 12:39 仍提交了 #100、玄策 12:44 仍在 #101 发帖。现在项目切到 stopped 时对每个成员
-  `subagents.interrupt(sessionId, {kind:'user', parentSessionId: PMO 会话})`：取消当前执行，未认领收件保留、
-  Task 状态不动，重新运行后由心跳/巡检接着推进。rc.1 的 user 权威校验直接父会话（不带则 UNAUTHORIZED
-  「belongs to another parent session」，首轮 E2E 实测），rc.3 不校验该字段。诊断 `team.interrupt` 保留在
-  errors 级别；
-- 簿记事件不算 Human 意图（`lib/ledger/fold.js` `isHumanIntent`，`FOLD_STATE_VERSION` 6→7）：插件激活成员时以
-  Human 身份记 `member/session-bound`（失败记 `member/failed`），反思后记 `member/distilled`。它们曾被当作
-  Human 动作——每次重启重新激活成员，就重置 PMO 预算并把 `pmoNews` 置真，已静默的项目在启动 1 秒内各开一次会
-  （r10 重启复验：两项目各 1 次推进 + 5 次会议唤醒）。有界预算与新进展判定共用这一个判定；历史账本无需迁移；
-- PMO 会话启动即归入工作区（`index.js` 启动修复）：0.4.90 之前的 host 从未 attach，侧栏里挂在「未分组」；
-  而 `ensureParent` 只在唤醒时才跑，`pmoAuto` 关闭、看板静止的项目重载后永远等不到（实机 il2c：7 个成员已入
-  工作区，唯独 PMO 不在）。现在随归档修复一起对每个项目的 `hostSessionId` 做 `attachSession`，只动注册表、
-  不唤醒会话；cwd 不符的旧 host 记 `workspace.attach.fail`，下次唤醒由 `ensureParent` 换新；
-- 测试：`node --test` **329 通过 / 1 跳过**；`pmo-quiet` 新增重启簿记 1 条，`host` 新增停止中断断言；
-- E2E（隔离 DSH_HOME）：从 `workspace.json` 摘掉两个 PMO 会话后重启 → 两个工作区各自重新挂回；用新折叠重放
-  r10 重启账本，推进前 `pmoNews` 为 false（旧折叠为 true）；静默项目重启 150 秒内 0 次推进、0 次会议唤醒。
-  停止中断：主理人回合进行中停止 → 6 名成员中断，停止 15 秒后 0 个成员会话再写入；新建项目（新工作区）
-  启动后 PMO 会话与成员会话归入该工作区，侧栏挂在项目分组下。
+- Stopping interrupts immediately (`index.js` `interruptTeam`): the stop gate only blocked new automatic dispatch, while already-running turns kept working — in il2c field runs,
+  after stopping at 12:34:20, Qinglan still submitted #100 at 12:39, and Xuance was still posting in #101 at 12:44. Now when a project switches to stopped, for each member
+  it calls `subagents.interrupt(sessionId, {kind:'user', parentSessionId: PMO session})`: cancels current execution, keeps unclaimed inbox items,
+  leaves Task status untouched, and after restarting, the heartbeat/inspection continues progress. rc.1's user authority check uses the direct parent session (without it, UNAUTHORIZED
+  "belongs to another parent session", as observed in the first-round E2E), while rc.3 does not check that field. Diagnostic `team.interrupt` stays at the
+  errors level;
+- Bookkeeping events no longer count as Human intent (`lib/ledger/fold.js` `isHumanIntent`, `FOLD_STATE_VERSION` 6→7): when the plugin activates a member, it records `member/session-bound` as
+  the Human (failures record `member/failed`), and records `member/distilled` after reflection. These were once treated as
+  Human actions — every restart reactivating members reset the PMO budget and set `pmoNews` true, so silent projects each held a meeting within 1 second of startup
+  (r10 restart re-verification: 1 advance per project + 5 meeting wakeups). The bounded budget and new-progress decisions share this one test; historical ledgers need no migration;
+- The PMO session enters the workspace at startup (`index.js` startup repair): hosts before 0.4.90 never attached it, so it hung under "Ungrouped" in the sidebar;
+  and `ensureParent` only ran on wakeup, so projects with `pmoAuto` off and an idle board never got there after a reload (il2c field: 7 members were in the
+  workspace, only the PMO was missing). Now along with archive repair, `attachSession` is called for each project's `hostSessionId`; this only touches the registry and does not wake the session;
+  old hosts with a mismatched cwd record `workspace.attach.fail`, and the next wakeup gets a new one via `ensureParent`;
+- Tests: `node --test` **329 pass / 1 skip**; `pmo-quiet` adds 1 restart-bookkeeping case, `host` adds a stop-interruption assertion;
+- E2E (isolated DSH_HOME): after detaching both PMO sessions from `workspace.json` and restarting → both workspaces reattached each; replaying the r10 restart ledger with the new fold,
+  `pmoNews` is false before advancing (true with the old fold); a silent project had 0 advances and 0 meeting wakeups within 150 seconds of restart.
+  Stop interruption: stop during a team lead turn → 6 members interrupted; 15 seconds after stopping, 0 member sessions wrote again; for a new project (new workspace),
+  after startup the PMO session and member sessions belong to that workspace, and the sidebar shows them under the project group.
 
 ## 0.4.90 - 2026-11-14
 
-**核心模型落地：每个项目一个 PMO 会话，成员会话归入项目工作区；PMO 成为主流唯一发言人（先对话后开卡）**
+**Core model lands: one PMO session per project, member sessions enter the project workspace; the PMO becomes the only speaker in the main stream (conversation first, then cards)**
 
-此前所有项目共用一个 Team Host，且会借用 Human 正在打开的根会话当父会话：成员子会话挂在 Human
-的聊天下、cwd 跟着那条聊天走，DSH 侧边栏里整支团队落在「未分组」；主流里成员无法发言，「在吗」
-被唤醒提示逼成一张 Task，做完的结果也不回到对话里。
+Previously all projects shared one Team Host, which borrowed the Human's open root session as the parent: member child sessions hung under the Human's
+chat with their cwd following that chat, and the whole team fell under "Ungrouped" in the DSH sidebar; members could not speak in the main stream, and "are you there"
+was turned by the wake prompt into a Task, with results not returning to the conversation.
 
-- 每项目一个 PMO 会话（`index.js` `ensureParent(projectRuntime)`、`lib/runtime/host-agent.js`）：
-  按项目工作区创建/恢复，**不再借用 Human 根会话**；恢复时核对 cwd（活会话与冷会话都核），不一致即
-  另建；建好后 `bindHostSession` 写回本项目账本、`attachSession` 归入工作区、标题
-  「【项目名】文渊阁·PMO」。无工作区直接 `E_WORKSPACE_REQUIRED`；
-- 谱系迁移（`lib/ledger/fold.js`，`FOLD_STATE_VERSION` 4→5）：`team/host-bound` 换 PMO 会话时，把
-  已有会话的成员标为 `routeStale`，下次唤醒在新 PMO 子树下重建（否则 `sendMessage` 被
-  UNAUTHORIZED 拒）；
-- PMO 发言（`lib/host/member-tools.js` `action=say`，仅项目 owner）：主流 milestone，可附 `taskIds`
-  作卡片（`service.postStream` 只保留真实存在的 Task）；
-- 唤醒提示（`lib/host/waker.js`）：Human 消息由 PMO 判断——闲聊直接 say、不建卡；是工作才建卡并
-  say 告知；看板最后一张卡验收后唤醒 PMO 汇报（`wave_done`，带路径/验证/卡片，本回合不续开）；
-  定时推进先判断目标是否已达成，达成就 say 收尾、不开卡；
-- 目标完成后不再空转（`lib/ledger/fold.js` `pmoNews`，`FOLD_STATE_VERSION` 5→6）：Human 事件或 Task 进入
-  终态才算新进展；PMO 被成功唤醒看过局面（pmo_continue / wave_done / human_message）即消费掉。
-  空看板定时推进只在有新进展时放行，静默期诊断只记一次 `pmo.continue.quiet`。r09 修复前两项目
-  完成后 35 分钟 8 次推进 / 40 次会议唤醒，PMO 反复发「状态不变」，且 wave_done 与 pmo_continue 同秒重复；
-- 改模型只唤醒手上有未完成任务的成员：空闲成员仅记 `routeStale`，下次真实唤醒时重建（r08 初装统一
-  改模型空转激活了 6 个会话）；
-- 测试：`node --test` **328 通过 / 1 跳过**；新增 `pmo-session`（4）、`pmo-voice`（4）、`pmo-quiet`（4），
-  `host-agent` 新增 2 条，`waker` 新增 1 条。
-- E2E（rc.1，隔离 DSH_HOME，两项目并行「3 种 / 2 种排序」）：两个 PMO 会话各在自己工作区，
-  `workspace.json` 两个工作区各 7 个会话（6 成员 + PMO）、不串；侧边栏无「未分组」；`route_changed` 0 次
-  （0.4.89 初装同场景 6 次）；PMO 在主流建卡告知 → 验收后汇报产物与复跑结果 → 声明「暂无后续任务」，
-  每项目 1 张卡收口（0.4.89 同目标 PMO 自行续开到 7 张卡）。
-  复跑（含静默修复，25 分钟）：每项目 human_message 1 → 建 1 卡 → wave_done 汇报 1 次，之后 pmo_continue 0、
-  会议唤醒 0、E_STALE_REPLY 0，诊断各记一次 `pmo.continue.quiet`，账本自 10:52 起不再增长。
+- One PMO session per project (`index.js` `ensureParent(projectRuntime)`, `lib/runtime/host-agent.js`):
+  created/restored by the project workspace, **no longer borrowing the Human root session**; on restore, cwd is checked (both live and cold sessions), and a mismatch creates
+  a new one; after creation, `bindHostSession` writes it back to this project's ledger, `attachSession` puts it in the workspace, and the title is
+  "[project name] Wenyuan Pavilion · PMO". With no workspace, it directly returns `E_WORKSPACE_REQUIRED`;
+- Lineage migration (`lib/ledger/fold.js`, `FOLD_STATE_VERSION` 4→5): when `team/host-bound` switches the PMO session, members with
+  existing sessions are marked `routeStale` and rebuilt under the new PMO subtree on the next wakeup (otherwise `sendMessage` is
+  rejected with UNAUTHORIZED);
+- PMO speech (`lib/host/member-tools.js` `action=say`, project owner only): a main-stream milestone, optionally carrying `taskIds`
+  as cards (`service.postStream` keeps only Tasks that actually exist);
+- Wake prompts (`lib/host/waker.js`): Human messages are judged by the PMO — casual chat is answered with say and no card; work becomes a card and is announced with
+  say; after the last card on the board is accepted, the PMO is woken to report (`wave_done`, with path/verification/card, no new work this turn);
+  scheduled advancement first judges whether the goal is achieved; if so, say winds up without creating cards;
+- No idle loops after goals are complete (`lib/ledger/fold.js` `pmoNews`, `FOLD_STATE_VERSION` 5→6): only Human events or a Task entering
+  a terminal state count as new progress; once the PMO has been successfully woken to review the situation (pmo_continue / wave_done / human_message), it is consumed.
+  Scheduled advancement on an empty board is allowed only with new progress, and the silent period logs `pmo.continue.quiet` once. r09 before the fix: after both projects
+  finished, 35 minutes brought 8 advances / 40 meeting wakeups, the PMO repeatedly said "status unchanged", and wave_done and pmo_continue duplicated in the same second;
+- Changing a model wakes only members with unfinished tasks in hand: idle members only record `routeStale` and are rebuilt at the next real wakeup (r08 fresh install,
+  uniformly changing models idly activated 6 sessions);
+- Tests: `node --test` **328 pass / 1 skip**; added `pmo-session` (4), `pmo-voice` (4), `pmo-quiet` (4),
+  `host-agent` adds 2, `waker` adds 1.
+- E2E (rc.1, isolated DSH_HOME, two projects in parallel with "3 / 2 sorts"): both PMO sessions are in their own workspaces,
+  `workspace.json` has 7 sessions per workspace (6 members + PMO) with no cross-contamination; the sidebar has no "Ungrouped"; `route_changed` 0 times
+  (0.4.89 fresh install in the same scenario: 6 times); the PMO creates a card and announces it in the main stream → reports artifacts and rerun results after acceptance → declares "no follow-up tasks",
+  each project closes out with 1 card (0.4.89 with the same goal kept opening cards to 7 on its own).
+  Rerun (including the silence fix, 25 minutes): per project human_message 1 → 1 card created → 1 wave_done report, then pmo_continue 0,
+  meeting wakeups 0, E_STALE_REPLY 0, each diagnostic `pmo.continue.quiet` logged once, and the ledger stopped growing from 10:52.
 
-未覆盖：会议中成员并发回帖仍会被 `E_STALE_REPLY` 拒（静默修复后收口期不再开会，但进行中的会议仍可能触发）；rc.2+ `startActivation` 参数形状。
+Not covered: concurrent member replies in a meeting are still rejected with `E_STALE_REPLY` (after the silence fix, meetings no longer happen during wrap-up, but meetings in progress can still trigger it); rc.2+ `startActivation` parameter shape.
 
 ## 0.4.89 - 2026-11-14
 
-**有界自主：Human 每次操作后团队最多自主续开 `pmoMaxRounds` 批任务；心跳不再掩盖卡死任务（Issue #1 主因之二）**
+**Bounded autonomy: after each Human action the team can autonomously continue at most `pmoMaxRounds` batches of tasks; heartbeats no longer mask stuck tasks (the second main cause of Issue #1)**
 
-一句「在吗」之后，看板一清空 PMO 就每 10 分钟开会、自拟下一批 Task，没有上限；主理人回收结果后
-也会自己接着开卡。两条路径都不受控，是「7 小时 / 两百多个子代理」的另一半成因。
+After a single "are you there", once the board emptied the PMO held a meeting every 10 minutes and invented the next batch of Tasks with no cap; after collecting results, the team lead
+also kept creating cards on its own. Neither path was controlled, which was the other half of "7 hours / over two hundred subagents".
 
-- 轮次口径（`lib/ledger/fold.js`，`FOLD_STATE_VERSION` 3→4，旧检查点作废重折）：一「轮」=
-  看板清空后成员开出的新一批 Task，PMO 定时推进与主理人自己续开同一口径。任何 Human 作者事件
-  续满预算；Human 那一批不计轮；预算只由 Human 续，成员不能给自己续；
-- 闸门（`lib/host/service.js`）：成员在空看板上建卡且预算用尽 → `E_PMO_PAUSED`；PMO 定时推进
-  前同样查预算（`pmoGate`）。用尽时账本记 `project/pmo-capped`、主流发一条 milestone 告知暂停，
-  每份预算只告知一次，之后静默。Human 建卡不受限；
-- 配置 `pmoMaxRounds`（默认 3，0 = 只做 Human 那一批）；
-- 心跳与巡检分时钟（`lib/host/pmo.js` `planTaskNudges`）：心跳看 Thread 是否空闲，巡检（30 分钟）
-  与升级（60 分钟）只看 Task 状态是否变化。此前执行人每次回心跳都刷新唯一的时钟，卡死在
-  in_progress 的任务永远不会升级给 owner（实测每小时 6 次心跳，无尽头）；
-- 测试：`node --test` **314 通过 / 1 跳过**；新增 `pmo-rounds`（6 条：免费批、同批多卡不计轮、
-  定时推进与自主续开共用预算、只有 Human 能续、Human 建卡不受限、重启后保留）与
-  `pmo-nudges`（5 条，含 r06 卡死场景：30 分钟巡检、60 分钟升级）；
-- E2E（rc.1，隔离 DSH_HOME，上限 0）：「在吗」→ 1 张卡 → 验收 → PMO 推进被挡、主流告知 1 次，
-  之后 12 分钟 0 次唤醒、0 张成员新卡、0 次重建。修复前（只闸定时推进）主理人在暂停后 4 秒
-  自己续开了 3 张卡并引发 27 次唤醒。
+- Round definition (`lib/ledger/fold.js`, `FOLD_STATE_VERSION` 3→4, old checkpoints void and re-folded): one "round" =
+  the new batch of Tasks members open after the board empties; PMO scheduled advancement and the team lead self-continuing share this definition. Any Human-authored event
+  refills the budget; the Human's batch does not count as a round; only the Human refills the budget, members cannot refill it themselves;
+- Gate (`lib/host/service.js`): when a member creates a card on an empty board and the budget is exhausted → `E_PMO_PAUSED`; PMO scheduled advancement
+  checks the budget the same way (`pmoGate`). When exhausted, the ledger records `project/pmo-capped` and the main stream posts a milestone announcing the pause,
+  once per budget, then silence. Human card creation is not limited;
+- Config `pmoMaxRounds` (default 3, 0 = only the Human's batch);
+- Heartbeat and inspection use separate clocks (`lib/host/pmo.js` `planTaskNudges`): the heartbeat checks whether the Thread is idle, while inspection (30 minutes)
+  and escalation (60 minutes) check only whether Task status changes. Previously the executor's every heartbeat reply refreshed the only clock, so tasks stuck in
+  in_progress would never escalate to the owner (measured 6 heartbeats per hour, endlessly);
+- Tests: `node --test` **314 pass / 1 skip**; added `pmo-rounds` (6 cases: free batch, multiple cards in one batch not counted as a round,
+  scheduled advancement and autonomous continuation sharing the budget, only the Human can refill, Human card creation unlimited, preserved across restart) and
+  `pmo-nudges` (5 cases, including the r06 stuck scenario: 30-minute inspection, 60-minute escalation);
+- E2E (rc.1, isolated DSH_HOME, cap 0): "are you there" → 1 card → accepted → PMO advancement blocked, main stream notified once,
+  then 12 minutes with 0 wakeups, 0 new member cards, 0 rebuilds. Before the fix (only scheduled advancement gated), the team lead started 3 cards on its own 4 seconds after the pause
+  and triggered 27 wakeups.
 
-未覆盖：主流「在吗」仍会被唤醒提示逼着建卡（先对话后开卡）；rc.2+ `startActivation` 参数形状。
+Not covered: "are you there" in the main stream is still forced into card creation by the wake prompt (conversation first, then cards); rc.2+ `startActivation` parameter shape.
 
 ## 0.4.88 - 2026-11-14
 
-**成员唤醒只走 `subagents.sendMessage`，根除「唤醒即重建会话」（Issue #1 主因之一）**
+**Member wakeups go only through `subagents.sendMessage`, eradicating "wakeup means rebuild session" (one of the main causes of Issue #1)**
 
-旧 `wake()` 对离线成员先由插件自己 `agents.resume()` 冷恢复，再对在线成员走 `sendMessage`。
-插件持有的恢复句柄就是写租约：同一成员第二次唤醒（建卡时 owner=assignee 的双唤醒、PMO 催办撞上运行中回合）
-时 manager 冷恢复报 `NOT_RESUMABLE`，Host 把它当会话损坏，中止回合并重建成员——新会话丢失全部上下文，
-重建出来的会话又被下一次唤醒重建（桌面实机 24h 内 200 次重建，其中 191 次落在重建出来的会话上）。
-`resumedHandles` 是按 runtime 实例创建的 Map，永远为空，清理从未生效。
+The old `wake()` cold-recovered offline members itself via `agents.resume()`, then used `sendMessage` for online members.
+The recovery handle the plugin held was a write lease: on a member's second wakeup (the double wakeup from owner=assignee when creating a card, or a PMO nudge hitting a running turn),
+the manager's cold recovery reported `NOT_RESUMABLE`; the Host took it as session corruption, aborted the turn, and rebuilt the member — the new session lost all context,
+and the rebuilt session was rebuilt again by the next wakeup (200 rebuilds in 24h on the desktop field, 191 of them on rebuilt sessions).
+`resumedHandles` is a Map created per runtime instance, always empty, so cleanup never took effect.
 
-- `lib/runtime/member-runtime.js`：`wake()` 只有一条投递路径 `subagents.sendMessage`（官方契约：manager
-  负责转向运行中、启动空闲、冷恢复离线子代理）；在线会话投递前复核 danger-full-access；
-  删除 `activateDirect`、插件侧 `agents.resume` 与 `trackHandle`；
-- `index.js`：删除 `resumedHandles` 及其三处 dispose；`NOT_RESUMABLE` 自动重建保留为预算内兜底；
-- 测试：`node --test` **303 通过 / 1 跳过**；新增 3 条回归（有 `agents.resume` 也不调用、冷→热连续唤醒
-  同一会话、无子代理运行时显式报错），在 0.4.87 上失败；
-- E2E（rc.1，隔离 DSH_HOME）：主理人连收 3 条私信，修复前会话被重建且失忆，修复后会话不变并记得前两次回复；
-  6 成员满员 25 分钟：64 次唤醒，autoreseat / NOT_RESUMABLE / 中止回合均为 0，会话数恒为 7
-  （修复前同场景 40 分钟 14 会话、7 次重建）。
+- `lib/runtime/member-runtime.js`: `wake()` has only one delivery path, `subagents.sendMessage` (official contract: the manager
+  handles steering to running, starting idle, and cold-recovering offline subagents); online session delivery re-checks danger-full-access first;
+  removed `activateDirect`, plugin-side `agents.resume`, and `trackHandle`;
+- `index.js`: removed `resumedHandles` and its three dispose sites; automatic rebuild on `NOT_RESUMABLE` stays as a fallback within budget;
+- Tests: `node --test` **303 pass / 1 skip**; added 3 regressions (does not call `agents.resume` even when available, cold → warm consecutive wakeups
+  on the same session, explicit error when no subagent runtime), failing on 0.4.87;
+- E2E (rc.1, isolated DSH_HOME): the team lead received 3 direct messages in a row; before the fix the session was rebuilt and lost memory, after the fix the session stayed the same and remembered the previous two replies;
+  6 members at full capacity for 25 minutes: 64 wakeups, autoreseat / NOT_RESUMABLE / aborted turns all 0, session count constant at 7
+  (before the fix, the same scenario had 14 sessions and 7 rebuilds in 40 minutes).
 
-未覆盖：PMO 无界自主开卡、rc.2+ `startActivation` 参数形状。
+Not covered: unbounded PMO autonomous card creation; rc.2+ `startActivation` parameter shape.
 
 ## 0.4.73 - 2026-11-12
 
-**skillopt_jobs 每执必炸的块级作用域缺陷，与 failed 终态不写 results.tsv 两案同修**
+**Two fixes together: the block-scope defect that made skillopt_jobs crash on every run, and the failed terminal state not writing results.tsv**
 
-`skillopt_jobs` 工具自 `reconcileWithLock` 收割块起每执抛 `ReferenceError: reconciledHere is not defined`：
-`const` 声明在 `try` 块内、块外判定引用（同文件 pmoTick 支既有正形是 `let` 前置，此处偏离）。
-工具在收口环前中断，评审通道 job 的超时/收票分支从未执行——job 永挂 `judging`。
+Starting with the `reconcileWithLock` harvest block, the `skillopt_jobs` tool threw `ReferenceError: reconciledHere is not defined` on every run:
+`const` was declared inside the `try` block while the check referenced it outside (the existing correct form in the same file's pmoTick branch hoists `let` beforehand; this deviated).
+The tool stopped before the wrap-up loop, so the review-channel job's timeout/vote-collection branches never ran — jobs stayed in `judging` forever.
 
-- `index.js`：收割循环改 `let reconciledHere = true` 前置（沿 :889 自家先例），in-flight 跳行判据恢复可达；
-- failed 终态成行：`job-runner.js` 两条 fail 支与 `index.js` 评审通道 timeout/conflict 两支均补 `results.tsv` 行
-  （10 列同制式，status=failed，note=原因，无候选时 proposal_sha=-）——此前只有 keep/revert 落行，
-  盘件 failed 与 tsv 行数对不平（257-#60② 器点：表头+1 行 vs 盘件 3 枚）；
-- 测试：`node --test` **273 通过 / 1 跳过**（与 0.4.72 同数，零回归）。
+- `index.js`: the harvest loop changed to hoist `let reconciledHere = true` (following its own precedent at :889), restoring reachability of the in-flight skip criterion;
+- Failed terminal states get rows: both fail branches in `job-runner.js` and the review-channel timeout/conflict branches in `index.js` now write `results.tsv` rows
+  (same 10-column format, status=failed, note=reason, proposal_sha=- when there is no candidate) — previously only keep/revert wrote rows,
+  so failed files on disk did not match the tsv row count (257-#60② checkpoint: header+1 row vs 3 files on disk);
+- Tests: `node --test` **273 pass / 1 skip** (same as 0.4.72, zero regressions).
 
 ## 0.4.72 - 2026-11-12
 
-**`bootstrap?project=<未知 id>` 必须 404，不能静默回退到活动项目**
+**`bootstrap?project=<unknown id>` must return 404, not silently fall back to an active project**
 
-清理归档项目 `prj_main` 后实测发现：`GET /bootstrap?project=prj_main` 返回 200，内容是
-**另一个项目**的数据——路由把「请求的项目没找到」当成「没指定项目」处理。删掉项目后，
-指向它的旧链接/书签会悄悄显示成别的项目，用户无从察觉。
+After removing the archived project `prj_main`, a field test found: `GET /bootstrap?project=prj_main` returned 200 with the data of
+**another project** — the route treated "the requested project was not found" as "no project specified". After deleting a project,
+old links/bookmarks pointing at it would quietly show a different project, undetectable by the user.
 
-- 显式传入且找不到对应 runtime 时返回 `404 NOT_FOUND`（`project <id> not found`）；
-- 不带 `project` 参数的隐式请求行为不变（用当前/第一个项目）；
-- 测试：`node --test` **273 通过 / 1 跳过**（management 用例新增 HTTP 断言：未知 id → 404
-  且 `error.code = NOT_FOUND`）。
+- An explicitly passed project with no matching runtime returns `404 NOT_FOUND` (`project <id> not found`);
+- Implicit requests without a `project` parameter behave unchanged (use the current/first project);
+- Tests: `node --test` **273 pass / 1 skip** (management cases add HTTP assertions: unknown id → 404
+  and `error.code = NOT_FOUND`).
 
 ## 0.4.71 - 2026-11-12
 
-**删掉的默认项目不再被静默复活**
+**A deleted default project is no longer silently resurrected**
 
-实测：把 `prj_main` 从 `projects.json` 移除并重启插件后，它又回来了——`ProjectRegistry.load`
-原先「只要列表里缺少 `prj_main` 就 unshift 一条」。于是用户永远删不掉这个默认项目。
+Field: after removing `prj_main` from `projects.json` and restarting the plugin, it came back — `ProjectRegistry.load`
+previously unshifted an entry "whenever the list lacks `prj_main`". So users could never delete this default project.
 
-- 默认项目**只在一个项目都没有时**播种（初装第一入口）；已有其它项目时不再凭空补一条；
-- `activeProjectId` 缺失时回退到**第一个真实项目**，而不是硬编码 `prj_main`；
-- 测试：`node --test` **273 通过 / 1 跳过**（新增 1 例：删除后保持删除；空列表才播种默认项目）。
+- The default project is seeded **only when there are no projects at all** (the first entry on fresh install); with other projects present, it is no longer conjured;
+- When `activeProjectId` is missing, fall back to **the first real project** instead of hardcoding `prj_main`;
+- Tests: `node --test` **273 pass / 1 skip** (adds 1 case: stays deleted after deletion; seeds the default project only for an empty list).
 
-附带说明：这一条是为了配合「彻底清掉归档项目 `prj_main`」——在此之前任何删除都会被下一次
-boot 覆盖。
+Note: this change supports "completely clearing the archived project `prj_main`" — before it, any deletion would be overwritten by the next
+boot.
 
 ## 0.4.70 - 2026-11-12
 
-**唤醒失败归类抽成单一实现 + 归档项目不再刷 attach 告警**
+**Wakeup failure classification extracted into a single implementation + archived projects no longer spam attach warnings**
 
-0.4.69 把「写租约被占用」写成一条独立的 `wake.session-busy`，但重建结果本来就有
-`member.autoreseat` 记录，所以那条行只用于 `full` 级诊断——设计如此，也意味着它
-不该内联在 `index.js` 里用正则判断。
+0.4.69 wrote "write lease occupied" as a separate `wake.session-busy`, but the rebuild result already has
+a `member.autoreseat` record, so that line is only for `full`-level diagnostics — by design, which also means it
+should not be inlined in `index.js` with a regex check.
 
-- 抽出 `lib/runtime/wake-failure.js` 的 `classifyWakeFailure(causeChain)`：单一实现、
-  可单测；只认 `active write handle`，其它原因（无 continuation state / 无 preset
-  投影 / 无 cause）一律仍归 `wake.fail`。
-- 归档项目的成员不再尝试 `workspace.attachSession`：`prj_main`（已归档）的 2 个历史
-  会话 cwd 指向旧插件数据目录，每次 boot 必然产生一对 `workspace.attach.fail`，
-  而归档项目不会有成员干活——这类项目交给「更换目录 + 重建会话」处理。
-- 测试：`node --test` **272 通过 / 1 跳过**（新增 `wake-failure` 2 例：busy 归类、
-  其它原因不误判，含「write handle timeout」这类相似文本的反例）。
+- Extracted `classifyWakeFailure(causeChain)` in `lib/runtime/wake-failure.js`: single implementation,
+  unit-testable; only recognizes `active write handle`; other reasons (no continuation state / no preset
+  projection / no cause) are all still `wake.fail`.
+- Members of archived projects no longer attempt `workspace.attachSession`: the 2 old sessions of `prj_main` (archived) have cwd pointing at the old plugin data directory,
+  so every boot necessarily produced a pair of `workspace.attach.fail`, while archived projects have no members working —
+  such projects are handled by "change directory + rebuild sessions".
+- Tests: `node --test` **272 pass / 1 skip** (adds 2 `wake-failure` cases: busy classification,
+  other reasons not misjudged, including counterexamples with similar text like "write handle timeout").
 
 ## 0.4.69 - 2026-11-12
 
-**`NOT_RESUMABLE` 根因确诊：成员会话的写句柄从未释放**
+**`NOT_RESUMABLE` root cause confirmed: member session write handles were never released**
 
-用 0.4.66 的 cause 字段抓到了真话：
+The cause field in 0.4.66 exposed the truth:
 
 ```json
 {"ev":"wake.fail","code":"NOT_RESUMABLE",
@@ -1306,1201 +1306,1201 @@ boot 覆盖。
  "cause":"session \"330442f7-…\" is already owned by an active write handle"}
 ```
 
-链路：成员回合结束 → `sessions.get(childId)` 取不到会话 → 走冷恢复 → persistence 发现该会话**仍被一个活跃写句柄占用**，拒绝发放读租约 → 外层折叠成 `subagent "X" is unavailable` → 插件重建。
+Chain: member turn ends → `sessions.get(childId)` cannot find the session → cold recovery → persistence finds the session **is still held by an active write handle** and refuses to issue a read lease → the outer layer folds it into `subagent "X" is unavailable` → the plugin rebuilds.
 
-这是 Harness 侧的**句柄泄漏**（会话已从 sessions 服务移除，但 persistence 的写租约没释放），插件无法直接修；但我们能停止把它当成未知故障：
+This is a **handle leak** on the Harness side (the session has been removed from the sessions service, but persistence's write lease was not released); the plugin cannot fix it directly, but we can stop treating it as an unknown failure:
 
-- 该原因归类为 `wake.session-busy`（不带 `.fail`，发布默认级别不再刷屏），重建路径与上下文注入不变；
-- 其它原因仍记 `wake.fail`，并保留 `code` / `cause`；
-- 诊断探针结论：`persistence.stat` 本身正常（无 `persistence.stat.fail`、无 `service.missing.fail`），进一步确认问题在**写租约占用**而非读取能力。
-- 测试：`node --test` **270 通过 / 1 跳过**（新增 1 例：句柄占用被识别、其它原因不被误判）。
+- This reason is classified as `wake.session-busy` (without `.fail`, so the default release level no longer floods logs), with the rebuild path and context injection unchanged;
+- Other reasons are still recorded as `wake.fail` with `code` / `cause` kept;
+- Diagnostic probe conclusion: `persistence.stat` itself is normal (no `persistence.stat.fail`, no `service.missing.fail`), further confirming the problem is **write-lease occupation** rather than read capability.
+- Tests: `node --test` **270 pass / 1 skip** (adds 1 case: handle occupation recognized, other reasons not misjudged).
 
 ## 0.4.68 - 2026-11-12
 
-**决定性探针：boot 后真实 `persistence.stat()` 一次，暴露原始错误码**
+**Decisive probe: call the real `persistence.stat()` once after boot to expose the original error code**
 
-静态分析已经把 `NOT_RESUMABLE` 逼到最后一个可能：`sessionQuery.observeSession` 的第一道真实读取 `persistence.stat(sessionId)` 抛错，而外层把它吞成 `subagent "X" is unavailable`。已排除的：
+Static analysis has narrowed `NOT_RESUMABLE` to the last possibility: the first real read in `sessionQuery.observeSession`, `persistence.stat(sessionId)`, throws, and the outer layer swallows it into `subagent "X" is unavailable`. Ruled out:
 
-- 会话文件损坏（逐帧解压 87 事件、descriptor `mode: "continuable"`）；
-- 目录键/文件名不符合后端规则（用后端自己的 `projectKey()`/`encodeSegment()` 重算，与磁盘完全一致：`--E-works-il2c--` + `session.v4.jsonl.zstd`）；
-- 工作区未登记（7 个成员会话都在 `E:\works\il2c` 的 `sessionIds` 里）；
-- 后端未挂载（`dsh-base` 声明、宿主日志 `state: 'active'`）。
+- Corrupted session file (frame-by-frame decompression: 87 events, descriptor `mode: "continuable"`);
+- Directory key/file name not matching backend rules (recomputed with the backend's own `projectKey()`/`encodeSegment()`, exactly matching disk: `--E-works-il2c--` + `session.v4.jsonl.zstd`);
+- Workspace not registered (all 7 member sessions are in `E:\works\il2c`'s `sessionIds`);
+- Backend not mounted (`dsh-base` declared, host log `state: 'active'`).
 
-- boot 完成后取账本里任一真实 session id 调 `persistence.stat()`：
-  成功写 `persistence.stat.ok`（`full` 级），失败写 **`persistence.stat.fail`**（带 `code`/`message`，发布默认级别可见）。
-- 顺带修掉自己引入的一处启动回归：探针最初引用了 `ctx.effect` 闭包里的 `booted`，在 `apply` 作用域下是 `ReferenceError`——干跑立刻报 `boot.fail: booted is not defined`，改为通过参数传入 session id。
-- 测试：`node --test` **269 通过 / 1 跳过**；干跑两条分支均验证：`PROBE_STAT=ok` → `persistence.stat.ok`，`PROBE_STAT=fail` → `persistence.stat.fail`（`.fail` 行落盘）。
+- After boot completes, take any real session id from the ledger and call `persistence.stat()`:
+  success writes `persistence.stat.ok` (`full` level), failure writes **`persistence.stat.fail`** (with `code`/`message`, visible at the default release level).
+- Also fixed a startup regression I introduced: the probe initially referenced `booted` from the `ctx.effect` closure, which is a `ReferenceError` under the `apply` scope — the dry run immediately reported `boot.fail: booted is not defined`; changed to pass the session id as a parameter.
+- Tests: `node --test` **269 pass / 1 skip**; dry runs verified both branches: `PROBE_STAT=ok` → `persistence.stat.ok`, `PROBE_STAT=fail` → `persistence.stat.fail` (the `.fail` line is persisted).
 
 ## 0.4.67 - 2026-11-12
 
-**启动探针：把「关键服务缺失」变成可判定的一行**
+**Startup probe: turn "key service missing" into one decidable line**
 
-继续追 `NOT_RESUMABLE`。已排除的假设（都有证据）：
+Continuing to trace `NOT_RESUMABLE`. Ruled-out hypotheses (all with evidence):
 
-- 会话文件损坏 —— 逐帧解压 87 个事件、`subagent/descriptor` 的 `mode: "continuable"` 完好；
-- 会话未登记工作区 —— 7 个成员会话全部在 `E:\works\il2c` 的 `sessionIds` 里；
-- 后端未挂载 —— `dsh-base` 的 `cordis.patch.yml` 声明了 `session-persistence-jsonl`，宿主启动日志显示 `state: 'active'`。
+- Corrupted session file — frame-by-frame decompression of 87 events; `subagent/descriptor`'s `mode: "continuable"` is intact;
+- Session not registered in workspace — all 7 member sessions are in `E:\works\il2c`'s `sessionIds`;
+- Backend not mounted — `dsh-base`'s `cordis.patch.yml` declares `session-persistence-jsonl`, and host startup logs show `state: 'active'`.
 
-剩下的嫌疑集中在**运行期取不到服务**：`agents.resume` 在 `sessionPersistence` 缺失时抛
-"cannot resume: session persistence is not configured"，`subagents.coldResume` 在同一个
-服务缺失时直接 `notFound`——两者都会表现为我们看到的 `subagent "X" is unavailable`。
+The remaining suspicion focuses on **services unavailable at runtime**: `agents.resume` throws when `sessionPersistence` is missing
+"cannot resume: session persistence is not configured", and `subagents.coldResume` directly returns `notFound` when the same
+service is missing — both appear as the `subagent "X" is unavailable` we saw.
 
-- boot 时探针 `sessions` / `sessionPersistence` / `subagents` / `agents` / `workspaceRegistry`：
-  缺失即写 `service.missing.fail`（发布默认级别可见），齐全则写 `service.probe`（`full` 级）。
-- 与 0.4.66 的 `wake.fail.cause` 配合，下一次 `NOT_RESUMABLE` 就能同时拿到「服务地图」和
-  「真实错误码/消息」，不必再猜。
-- 测试：`node --test` **269 通过 / 1 跳过**；干跑可见 `service.probe` 与
-  `service.missing.fail` 按预期产出（假 ctx 必然缺失）。
+- At boot, probe `sessions` / `sessionPersistence` / `subagents` / `agents` / `workspaceRegistry`:
+  if missing, write `service.missing.fail` (visible at the default release level); if all present, write `service.probe` (`full` level).
+- Together with 0.4.66's `wake.fail.cause`, the next `NOT_RESUMABLE` will provide both the "service map" and
+  "real error code/message", with no more guessing.
+- Tests: `node --test` **269 pass / 1 skip**; dry runs show `service.probe` and
+  `service.missing.fail` produced as expected (the fake ctx is necessarily missing them).
 
 ## 0.4.66 - 2026-11-12
 
-**`wake.fail` 带上 cause 链：`NOT_RESUMABLE` 的真实原因不再被吞掉**
+**`wake.fail` carries the cause chain: the real reason for `NOT_RESUMABLE` is no longer swallowed**
 
-真机复盘：过去一天 118 次 `NOT_RESUMABLE` 的日志全是同一句
-`subagent "X" is unavailable`——外层错误把真实原因（persistence 读不出会话 /
-descriptor 不可续 / 血缘校验失败）挂在 `cause` 上丢掉了，等于无法定位。这轮同时核实了
-这些会话本身是健康的（多帧 zstd 解压后 87 个事件、`subagent/descriptor` 的
-`mode: "continuable"` 都在），所以问题在外层读取路径，不在会话内容。
+Field review: all 118 `NOT_RESUMABLE` log entries over the past day said the same thing,
+`subagent "X" is unavailable` — the outer error discarded the real reason (persistence cannot read the session /
+descriptor not continuable / lineage check failed) attached to `cause`, making it impossible to locate. This round also confirmed
+that these sessions themselves are healthy (after multi-frame zstd decompression, all 87 events and `subagent/descriptor`'s
+`mode: "continuable"` are present), so the problem is in the outer read path, not the session content.
 
-- 新增 `lib/runtime/error-chain.js` 的 `describeCauseChain()`（最多 4 层、防循环、
-  非 Error cause 也能渲染），`wake.fail` 行新增 `cause` 字段。
-- 顺带核实并归档了两条「发现但非缺陷」：
-  - `dispatch.fail` 全是 `thread.post E_STALE_REPLY`（乐观并发守卫按设计拒绝，提示可直接行动）；
-  - `workspace.attach.fail` 在成员会话重建后归零（重启后仅存 1 条，属修复前的旧会话）。
-- 测试：`node --test` **269 通过 / 1 跳过**（新增 `error-chain` 3 例：带 code 的链、
-  深度上限、循环与非法 cause）。
+- Added `describeCauseChain()` in `lib/runtime/error-chain.js` (at most 4 levels, loop-safe,
+  renders non-Error causes too), and the `wake.fail` line gains a `cause` field.
+- Also verified and archived two "found but not defects":
+  - `dispatch.fail` are all `thread.post E_STALE_REPLY` (the optimistic-concurrency guard rejects by design, and the hint allows direct action);
+  - `workspace.attach.fail` dropped to zero after member session rebuilds (only 1 remains after restart, an old session from before the fix).
+- Tests: `node --test` **269 pass / 1 skip** (adds 3 `error-chain` cases: chain with code,
+  depth limit, loops and invalid causes).
 
 ## 0.4.65 - 2026-11-12
 
-**修：重建出来的会话仍落在插件数据目录（host 会话 cwd 是 11-09 的旧值）**
+**Fix: rebuilt sessions still fall in the plugin data directory (the host session cwd is an old 11-09 value)**
 
-解压真机会话日志后发现：最近 3 小时 34 个新会话里 **30 个 `cwd = %USERPROFILE%\.dsh\ai-team\default`**（插件数据目录），且它们都是同一条 host 会话的子会话——那条 host 建于 **2026-11-09**，记录的 cwd 就是旧数据目录。0.4.43 修的是「新建 host 时用项目工作区」，但**持久化的 host 每次 boot 都是 resume，cwd 沿用旧值**，于是成员子会话全部继承它；这正是 `workspace.attach.fail` 每天上百次的来源。
+After decompressing real session logs: of 34 new sessions in the last 3 hours, **30 had `cwd = %USERPROFILE%\.dsh\ai-team\default`** (the plugin data directory), and they were all child sessions of the same host session — that host was created on **2026-11-09**, and its recorded cwd was the old data directory. 0.4.43 fixed "use the project workspace when creating a new host", but **a persisted host is resumed on every boot, keeping the old cwd**, so all member child sessions inherited it; that is exactly the source of the hundreds of `workspace.attach.fail` per day.
 
-- `ensureHostAgent`：resume 之后核对 `session.header.cwd` 与期望的项目工作区；不一致就 **dispose 旧句柄并新建 host**（路径比较忽略大小写与末尾分隔符）。
-- 失败行 `host.resume.cwd-mismatch.fail` 进诊断（带 `expectedCwd` / `actualCwd`），下次 boot 可直接确认是否再次发生。
-- 副作用与自愈路径：新 host 的会话 id 变化后，既有成员的下一次唤醒会 `NOT_RESUMABLE` → `member.autoreseat` 重建到新 host 之下（这是既有机制，不需要额外代码）。
-- 顺带修掉 `diag-sink` 用例的清理竞态（诊断 logger 仍在落盘时 `rm` 报 ENOTEMPTY，改为重试）。
-- 测试：`node --test` **266 通过 / 1 跳过**（新增 2 例：旧 cwd 的 host 会被替换并释放、匹配 cwd 仍走 resume 且大小写/尾斜杠不影响判定）。
+- `ensureHostAgent`: after resume, compare `session.header.cwd` with the expected project workspace; if they differ, **dispose the old handle and create a new host** (path comparison ignores case and trailing separators).
+- The failure line `host.resume.cwd-mismatch.fail` enters diagnostics (with `expectedCwd` / `actualCwd`), so the next boot can directly confirm whether it happens again.
+- Side effects and self-healing path: after a new host's session id changes, existing members' next wakeup gets `NOT_RESUMABLE` → `member.autoreseat` rebuilds under the new host (an existing mechanism, no additional code needed).
+- Also fixed a cleanup race in the `diag-sink` case (`rm` reported ENOTEMPTY while the diagnostic logger was still writing; changed to retry).
+- Tests: `node --test` **266 pass / 1 skip** (adds 2 cases: a host with an old cwd is replaced and released; a matching cwd still resumes and case/trailing slash does not affect the decision).
 
 ## 0.4.64 - 2026-11-12
 
-**重建后不再从零开始：冷路径提示词带上当前 Task 与最近对话**
+**No longer starting from zero after rebuild: cold-path prompts carry the current Task and recent conversation**
 
-实测发现 `NOT_RESUMABLE` **不是**重启瞬间的边界：今天 120 次 `wake.fail` 里 118 次是它，00–11 时每小时都有（`thread_reply` 64、`pmo_heartbeat` 12、`pmo_meeting` 11…）。每次失败都会重建成员会话 = 上下文清零，而唤醒提示词只有一行指令，成员只能自己去 `team` 里翻现场。
+Field testing found `NOT_RESUMABLE` is **not** just a restart boundary: of 120 `wake.fail` today, 118 were this, occurring every hour from 00 to 11 (`thread_reply` 64, `pmo_heartbeat` 12, `pmo_meeting` 11...). Every failure rebuilds the member session = context reset, while the wake prompt had only one line of instruction, so members could only dig through `team` themselves.
 
-- 新增 `describeTaskContext(state, taskId, { includeThread })`（`lib/host/waker.js`）：从账本投影渲染
-  「【当前 Task】#55 标题 [状态]」+「【最近对话】」最近 3 条（正文截断 120 字）。
-  **不新增任何存储**——数据本来就在 `state.tasks` / `state.threads` / `state.members` 里。
-- 冷路径才附对话尾巴：`member.sessionId` 不在线（成员首次激活、会话不可恢复）时
-  `includeThread: true`；热路径上下文已在会话里，加进去只是白烧 token。
-- 重建提示词同样复用该上下文（原文案「会话已升级…历史会话迁移」改为「会话已重建…」）。
-- 测试：`node --test` **264 通过 / 1 跳过**（新增 2 例：Task 行恒带、对话尾巴仅在冷路径；
-  长对话只保留最近 3 条且每行 ≤130 字）。
+- Added `describeTaskContext(state, taskId, { includeThread })` (`lib/host/waker.js`): renders from the ledger projection
+  "[Current Task] #55 title [status]" + "[Recent conversation]" latest 3 (body truncated to 120 characters).
+  **No new storage is added** — the data is already in `state.tasks` / `state.threads` / `state.members`.
+- Only the cold path appends the conversation tail: when `member.sessionId` is not online (member's first activation, session not recoverable),
+  `includeThread: true`; on the hot path the context is already in the session, and adding it just burns tokens.
+- Rebuild prompts also reuse this context (the old wording "session upgraded… history migrated" changes to "session rebuilt…").
+- Tests: `node --test` **264 pass / 1 skip** (adds 2 cases: the Task line is always present, the conversation tail only on the cold path;
+  long conversations keep only the latest 3 with each line ≤130 characters).
 
 ## 0.4.63 - 2026-11-12
 
-**产物收尾：README 验证段落与验证清单升版**
+**Artifact wrap-up: README verification section and verification checklist version bump**
 
-- README 的「验证」段落此前停在 `node --test: 82 / 82`，并引用了一个已不存在的
-  `docs_check.mjs`。改为当前事实：**262 通过 / 1 跳过**、真实账本副本干跑、
-  重启后验证清单、npm 产物逐文件哈希比对，并补上本轮新增的两条可观测能力
-  （`host.repair.ok` / `member.autoreseat`）与诊断目录跟随 `DSH_HOME`。
-- README 的首次使用说明补全：工作目录编辑器自动弹出、预填建议值
-  （配置 → 当前进程目录 → `~/works`）、新建项目必须填工作目录。
-- `docs/重启后验证清单` 升版到 0.4.63，并新增第 7 项「自愈与归档修复是否真的跑了」。
-- 无代码改动。
+- README's "Verification" section was stuck at `node --test: 82 / 82` and referenced a `docs_check.mjs` that no longer exists.
+  Changed to current facts: **262 pass / 1 skip**, dry runs on a copy of the real ledger, a checklist to verify after restart,
+  per-file hash comparison of the npm artifact, and the two new observability capabilities from this round
+  (`host.repair.ok` / `member.autoreseat`) and the diagnostic directory following `DSH_HOME`.
+- README's first-use instructions are completed: the working directory editor pops up automatically with prefilled suggested values
+  (config → current process directory → `~/works`), and a new project must specify a working directory.
+- `docs/verification-checklist-after-restart` bumped to 0.4.63 and adds item 7, "Did self-healing and archive repair actually run?".
+- No code changes.
 
 ## 0.4.62 - 2026-11-12
 
-**成员会话自愈（`member.autoreseat`）进 errors 白名单**
+**Member session self-healing (`member.autoreseat`) enters the errors allowlist**
 
-0.4.61 真机启动后日志里有 2 条 `wake.fail`（`NOT_RESUMABLE`，`mem_lead` 的 `pmo_escalate` 与 `mem_coder` 的 `pmo_stall`）和对应探针，但**自愈有没有成功**看不到——`member.autoreseat` 只在 `full` 级别落盘。
+After the 0.4.61 field startup, the log had 2 `wake.fail` entries (`NOT_RESUMABLE`, `mem_lead`'s `pmo_escalate` and `mem_coder`'s `pmo_stall`) and corresponding probe lines, but **whether self-healing succeeded** was invisible — `member.autoreseat` only persisted at `full` level.
 
-查证：`mem_lead` 的会话已从失败时的 `0089e9dd…` 换成 `ba86c955…`，说明自愈确实重建了会话；但这个「救回来了」的证据在发布默认级别不可见，只能靠比对 id 反推。
+Verification: `mem_lead`'s session changed from `0089e9dd…` at failure to `ba86c955…`, showing self-healing did rebuild the session; but this "recovered" evidence was not visible at the default release level, and could only be inferred by comparing ids.
 
-- `isErrorEvent` 白名单加入 `member.autoreseat`。
-- 测试：`node --test` **262 通过 / 1 跳过**（`diaglog` 3 例，新增断言：自愈行保留、普通进度行仍被过滤，防止 `errors` 级别退化成 `full`）。
+- `member.autoreseat` added to the `isErrorEvent` allowlist.
+- Tests: `node --test` **262 pass / 1 skip** (`diaglog` 3 cases, adds assertions: self-healing lines are kept, normal progress lines are still filtered, preventing the `errors` level from degrading to `full`).
 
 ## 0.4.61 - 2026-11-12
 
-**诊断目录跟随 `DSH_HOME` + 关闭句柄的 flush 不再报错**
+**Diagnostic directory follows `DSH_HOME` + flushing a closed handle no longer reports an error**
 
-0.4.60 真机日志里混进了测试的痕迹（`E:/definitely-not-existing-dir-xyz`、`memberId: a1`、`boot.refused`）：`defaultDiagDir()` 用的是 `homedir()`，而插件数据目录用的是 `dshHome()`（尊重 `DSH_HOME`）。于是任何把 `DSH_HOME` 指到临时目录的隔离实例（测试、临时 profile）都会把诊断行写进**生产日志**。
+0.4.60 field logs contained traces of tests (`E:/definitely-not-existing-dir-xyz`, `memberId: a1`, `boot.refused`): `defaultDiagDir()` used `homedir()`, while the plugin data directory used `dshHome()` (respecting `DSH_HOME`). So any isolated instance that points `DSH_HOME` at a temp directory (tests, temporary profiles) wrote diagnostic lines into **production logs**.
 
-- `defaultDiagDir()` 改为 `join(dshHome(), 'ai-team')`：未设置 `DSH_HOME` 时行为不变（仍是 `~/.dsh/ai-team`），设置后与数据目录同源；空白值按未设置处理。
-- `flush on a closed handle` 降级为 `session.flush.skipped`（不属于错误事件）：`turn/end` 之后句柄已关闭，flush 失败属正常，记成 `.fail` 会让发布默认级别的日志看起来一直在出错。真正的 flush 失败仍记 `session.flush.fail`。
-- 测试：`node --test` **261 通过 / 1 跳过**（新增 `diaglog` 2 例：`DSH_HOME` 跟随与空白值、`session.flush.skipped` 不在错误白名单）。
+- `defaultDiagDir()` changes to `join(dshHome(), 'ai-team')`: behavior is unchanged when `DSH_HOME` is unset (still `~/.dsh/ai-team`), and when set it shares the data directory's source; blank values are treated as unset.
+- `flush on a closed handle` is downgraded to `session.flush.skipped` (not an error event): after `turn/end` the handle is closed, so flush failure is normal, and recording it as `.fail` would make the default release logs look like they are always failing. Real flush failures are still `session.flush.fail`.
+- Tests: `node --test` **261 pass / 1 skip** (adds 2 `diaglog` cases: `DSH_HOME` following and blank values, `session.flush.skipped` not in the error allowlist).
 
 ## 0.4.60 - 2026-11-12
 
-**`DSH_HOME` 被搬迁时也不能把真实 profile 目录当建议工作目录**
+**When `DSH_HOME` is relocated, the real profile directory must not become the suggested working directory**
 
-0.4.59 的干跑（隔离实例把 `DSH_HOME` 指到临时目录）里，`suggested` 又变回了
-`%USERPROFILE%\.dsh\profiles\desktop`：此时 `dshHome()` 指向临时目录，不再覆盖真实的
-`~/.dsh`，于是桌面 profile 目录重新成为候选。（真机不受影响——0.4.57 在真实 `DSH_HOME`
-下已返回过 `%USERPROFILE%`。）
+In the 0.4.59 dry run (isolated instance pointing `DSH_HOME` at a temp directory), `suggested` reverted to
+`%USERPROFILE%\.dsh\profiles\desktop`: now `dshHome()` points at the temp directory and no longer overrides the real
+`~/.dsh`, so the desktop profile directory became a candidate again.
+(Real machines are unaffected — 0.4.57 already returned `%USERPROFILE%` under the real `DSH_HOME`.)
 
-- 排除根改为 `[dshHome(), join(homedir(), '.dsh')]` 去重，搬迁场景与真机场景同时成立。
-- 端到端复现真机条件（`cwd` = profile 目录、`DSH_HOME` = 临时目录）：`suggested` =
-  **`%USERPROFILE%\works`**。
-- 测试：`node --test` **259 通过 / 1 跳过**（`default-workspace` 7 例；新增「只排除搬迁根时
-  真实 profile 目录仍会被选中」的反向断言，证明这条测试真能抓到该缺陷）。
+- Exclusion roots change to deduplicated `[dshHome(), join(homedir(), '.dsh')]`, covering both relocation and real-machine scenarios.
+- End-to-end reproduction of real-machine conditions (`cwd` = profile directory, `DSH_HOME` = temp directory): `suggested` =
+  **`%USERPROFILE%\works`**.
+- Tests: `node --test` **259 pass / 1 skip** (`default-workspace` 7 cases; adds a reverse assertion that "only excluding the relocated root still lets the
+  real profile directory be selected", proving this test can really catch the defect).
 
 ## 0.4.59 - 2026-11-12
 
-**默认工作目录改成 `~/works` 子目录（不再用主目录根）**
+**Default working directory changes to the `~/works` subdirectory (no longer the home root)**
 
-0.4.57 把建议值修成主目录 `%USERPROFILE%`——用户裁定这也不行：**不能把主目录根当工作目录，必须是它下面的子目录**（`~/works`）。跨平台由调用方的 `homedir()` 决定（Windows 是 `USERPROFILE`，Linux/macOS 是 `~`），本模块只做 `join`，不自己判断平台。
+0.4.57 fixed the suggestion to the home directory `%USERPROFILE%` — the user ruled that out too: **the home root must not be used as a working directory; it must be a subdirectory under it** (`~/works`). Cross-platform behavior is decided by the caller's `homedir()` (Windows `USERPROFILE`, Linux/macOS `~`); this module only does `join`, without deciding the platform itself.
 
-- 候选顺序：配置项 → 显式 cwd（须存在且不在 `~/.dsh`、非系统目录）→ **`join(homedir(), 'works')`**。
-- `~/works` 可能尚不存在，而 `project.workspace.update` 只接受已存在的目录：boot 解析出建议值后**创建它**（失败则不给建议，不阻断启动）。
-- 真机实测：`cwd=…\.dsh\profiles\desktop` → 建议 `%USERPROFILE%\works`，不等于主目录；创建成功。
-- 测试：`node --test` **258 通过 / 1 跳过**（`default-workspace` 6 例，新增「永远是 home 的子目录、绝非 home 根」与「home 落在 ~/.dsh 内时不给建议」）。
+- Candidate order: config item → explicit cwd (must exist, not under `~/.dsh`, not a system directory) → **`join(homedir(), 'works')`**.
+- `~/works` may not exist yet, and `project.workspace.update` accepts only existing directories: after boot resolves the suggestion, **create it** (on failure, no suggestion is given and startup is not blocked).
+- Field test: `cwd=…\.dsh\profiles\desktop` → suggests `%USERPROFILE%\works`, not the home directory; created successfully.
+- Tests: `node --test` **258 pass / 1 skip** (`default-workspace` 6 cases, adds "always a subdirectory of home, never the home root" and "no suggestion when home falls inside ~/.dsh").
 
 ## 0.4.58 - 2026-11-12
 
-**让「归档修复跑没跑」可判定：`host.repair.ok` 进 errors 白名单**
+**Make "did archive repair run" decidable: `host.repair.ok` enters the errors allowlist**
 
-真机 0.4.57 启动后，诊断日志（发布默认 `errors` 级）里**只有**一行 `host.repair.deferred.fail`（boot 瞬间 `workspaceRegistry` 未就绪）。修复后来到底成功没有，`errors` 级看不到——成功行被级别过滤掉了，等于这个关键修复永远处于「不知是否生效」的状态。
+After the 0.4.57 field startup, the diagnostic log (default release `errors` level) had **only** one `host.repair.deferred.fail` line (boot moment, `workspaceRegistry` not ready). Whether the repair ultimately succeeded was invisible at `errors` level — the success line was filtered by level, so this critical fix remained permanently "unknown whether effective".
 
-- 新增成功行 `host.repair.ok`（带 `archived` 数量与前 5 个 sessionId），并在 `isErrorEvent` 白名单里登记，**发布默认级别即落盘**。
-- 端到端验证（`.ptc/rounds/dryrun-real-ledger.mjs`，仓库源码 + 模拟 registry 就绪 + `diagLevel: errors`）：日志里只有 `host.repair.ok` 与 `skillopt.skip.fail` 两行，`deferred.fail` 消失。
-- 测试：`node --test` **257 通过 / 1 跳过**（新增 1 例：`isErrorEvent('host.repair.ok')` 为真）。
+- Added success line `host.repair.ok` (with `archived` count and first 5 sessionIds), registered in the `isErrorEvent` allowlist, **persisted at the default release level**.
+- End-to-end verification (`.ptc/rounds/dryrun-real-ledger.mjs`, repository source + simulated registry ready + `diagLevel: errors`): the log had only `host.repair.ok` and `skillopt.skip.fail`, and `deferred.fail` was gone.
+- Tests: `node --test` **257 pass / 1 skip** (adds 1 case: `isErrorEvent('host.repair.ok')` is true).
 
 ## 0.4.57 - 2026-11-12
 
-**修 0.4.56 真机暴露的默认目录建议错误：整个 `~/.dsh` 都排除**
+**Fix the wrong default-directory suggestion exposed in 0.4.56 field runs: exclude all of `~/.dsh`**
 
-重启后实测 `bootstrap.defaultWorkspace` 返回 `%USERPROFILE%\.dsh\profiles\desktop`——桌面启动器的宿主进程 cwd 就是 profile 目录，它不等于插件数据目录（`…\.dsh\ai-team\desktop`），于是通过了 0.4.50 的排除规则，被当成「建议工作目录」。把 profile 目录当项目工作区显然是错的。
+After restart, `bootstrap.defaultWorkspace` returned `%USERPROFILE%\.dsh\profiles\desktop` — the desktop launcher's host process cwd is the profile directory, which is not the plugin data directory (`…\.dsh\ai-team\desktop`), so it passed 0.4.50's exclusion rule and was treated as the "suggested working directory". Using the profile directory as a project workspace is clearly wrong.
 
-- `resolveDefaultWorkspace` 新增 `excludeRoots`；`boot` 传入 `[dshHome()]`，整棵 `~/.dsh` 都不再作为建议目录。
-- 实测（本机真实路径）：`cwd=…\.dsh\profiles\desktop` → 建议退到 `%USERPROFILE%`；不传 `excludeRoots` 时仍返回 profile 目录（对照）。
-- 测试：`node --test` **256 通过 / 1 跳过**（新增 1 例：profile 目录被跳过、`~/.dsh` 内无可用目录时返回空、显式配置会被拒绝并继续尝试后续候选）。
+- `resolveDefaultWorkspace` adds `excludeRoots`; `boot` passes `[dshHome()]`, so the whole `~/.dsh` tree is no longer a suggested directory.
+- Field test (real local paths): `cwd=…\.dsh\profiles\desktop` → suggestion falls back to `%USERPROFILE%`; without `excludeRoots` it still returns the profile directory (control).
+- Tests: `node --test` **256 pass / 1 skip** (adds 1 case: profile directory skipped, empty returned when no usable directory exists under `~/.dsh`, explicit config rejected and subsequent candidates tried).
 
 ## 0.4.56 - 2026-11-12
 
-**0.4.55 被 npm 暂存审查卡住，改用新版本号发布同一份代码**
+**0.4.55 was blocked by npm staged review; release the same code under a new version number**
 
-第一次发布 0.4.55 时 npm 返回 409：
+When first publishing 0.4.55, npm returned 409:
 
 ```
 npm error 409 Conflict - Cannot publish over previously staged version "0.4.55".
 ```
 
-也就是说 `+ @suifei/dsh-ai-team@0.4.55` 这行只表示「已进入暂存队列」，**并不等于已上架**；registry 的 `latest` 一直是 0.4.54，版本端点 404。以后发布必须用**版本端点**（`/@scope%2Fname/<version>`）核实，而不是看 `+` 那一行。
+That is, the line `+ @suifei/dsh-ai-team@0.4.55` only means "entered the staging queue", **not that it is listed**; the registry's `latest` stayed at 0.4.54 and the version endpoint returned 404. Future releases must be verified via the **version endpoint** (`/@scope%2Fname/<version>`), not by the `+` line.
 
-- 内容与 0.4.55 完全相同（仅版本号），没有代码改动。
-- 另外本轮用**已安装产物**在真实账本副本上做了干跑验证：`version=0.4.56`、两个项目都能打开（23 / 54 个任务）、`project.repair` 报 `1..1208` 无缺口、新建项目不带目录返回 400。
+- The content is identical to 0.4.55 (only the version number); no code changes.
+- Also, this round did a dry-run verification with the **installed artifact** on a real ledger copy: `version=0.4.56`, both projects opened (23 / 54 tasks), `project.repair` reported `1..1208` with no gaps, and creating a project without a directory returned 400.
 
 ## 0.4.55 - 2026-11-12
 
-**批 19：为「库失败进诊断」补端到端验证**
+**Batch 19: add end-to-end verification for "library failures enter diagnostics"**
 
-0.4.54 引入共享失败汇后，我只单测了汇本身（mock sink）——没有验证「插件装好 sink、一次真实的库失败会不会落盘」。这轮补上：
+After 0.4.54 introduced the shared failure sink, I only unit-tested the sink itself (mock sink) — I did not verify "once the plugin has installed the sink, does a real library failure get persisted?". This round fills that gap:
 
-- 新增 `test/diag-sink.test.js`：预置一个**损坏的 `projects.json`**，boot 插件（真实 HTTP 路由 + 真实 diag 目录），断言诊断 JSONL 里出现 `registry.corrupt.fail` 行，且带 `kept` 路径。
-- **对照组验证**：临时把 `installDiagSink(...)` 换成空实现，用例立即失败（等满重试后报 `registry.corrupt.fail must be persisted`）；恢复后通过。
-- 测试：`node --test` **255 通过 / 1 跳过**。
+- Added `test/diag-sink.test.js`: seeds a **corrupted `projects.json`**, boots the plugin (real HTTP routes + real diag directory), and asserts that `registry.corrupt.fail` lines appear in the diagnostic JSONL with a `kept` path.
+- **Control group verification**: temporarily replacing `installDiagSink(...)` with an empty implementation makes the case fail immediately (after waiting through retries it reports `registry.corrupt.fail must be persisted`); restoring it passes.
+- Tests: `node --test` **255 pass / 1 skip**.
 
 ## 0.4.54 - 2026-11-12
 
-**批 18：库模块的失败也进诊断日志**
+**Batch 18: failures in library modules also enter the diagnostic log**
 
-0.4.53 的事故说明了一个结构性问题：库模块（`ledger` / `project-registry` / `host-agent` / `skill-provider` / `skillopt/jobs`）拿不到 `diag` 实例，失败只能 `console.warn`——**线上不可检索**，而断言也看不见。
+The 0.4.53 incident revealed a structural problem: library modules (`ledger` / `project-registry` / `host-agent` / `skill-provider` / `skillopt/jobs`) have no `diag` instance, so failures can only use `console.warn` — **not searchable in production**, and assertions cannot see them either.
 
-- 新增共享失败汇：`installDiagSink()` + `reportFail(event, payload, consoleText)`（`lib/diaglog.js`）。插件 boot 时把真正的 diag 接进来，teardown 时卸载（热重载不会写旧实例）。
-- 9 处库模块的 `console.warn` 全部改走 `reportFail`，事件名一律以 `.fail` 结尾——发布默认的 `errors` 级别只保留 `.fail` 行，所以这些失败**从此会落盘**：
-  - `registry.corrupt.fail`（projects.json 损坏被改名保留）
-  - `ledger.takeover.marker.fail`、`checkpoint.save.fail`
-  - `host.unarchive.fail`、`host.model.persist.fail`
-  - `skill.dropped.fail`（frontmatter / 调用策略非法）
-  - `job.file.unreadable.fail`、`job.overwrite.refused.fail`
-- 索引层 `console.warn/error` 保持原样（19 处，每一处旁边本来就有 diag 行）。
-- 测试：`node --test` **254 通过 / 1 跳过**（新增 1 例：共享汇写入、`.fail` 命名与卸载后不再写）。
+- Added a shared failure sink: `installDiagSink()` + `reportFail(event, payload, consoleText)` (`lib/diaglog.js`). The plugin wires in the real diag at boot and unloads it at teardown (hot reload does not write to old instances).
+- All 9 library-module `console.warn` calls now go through `reportFail`, with event names ending in `.fail` — the default release `errors` level keeps only `.fail` lines, so these failures **are now persisted**:
+  - `registry.corrupt.fail` (corrupted projects.json renamed and kept)
+  - `ledger.takeover.marker.fail`, `checkpoint.save.fail`
+  - `host.unarchive.fail`, `host.model.persist.fail`
+  - `skill.dropped.fail` (invalid frontmatter / invocation policy)
+  - `job.file.unreadable.fail`, `job.overwrite.refused.fail`
+- Index-layer `console.warn/error` stay as they are (19 places, each already next to a diag line).
+- Tests: `node --test` **254 pass / 1 skip** (adds 1 case: shared sink writes, `.fail` naming, and no writes after unloading).
 
 ## 0.4.53 - 2026-11-12
 
-**修 0.4.52 引入的回归：PMO tick 每轮抛 ReferenceError**
+**Fix a regression introduced in 0.4.52: PMO tick throws ReferenceError every round**
 
-0.4.52 的 reconcile 锁把返回值写在 `try` 块里（`const reconciled = ...`），而我加的「跳过诊断」在 `try/catch` **之外**读它——于是每个 tick 都抛 `ReferenceError: reconciled is not defined`，被 tick 外层的 `console.warn` 吞成一行日志：**PMO 派发与 job 收割整条链路当时是停的**。
+In 0.4.52's reconcile lock, the return value was assigned inside the `try` block (`const reconciled = ...`), while the "skip diagnostic" I added read it **outside** the `try/catch` — so every tick threw `ReferenceError: reconciled is not defined`, swallowed by the tick's outer `console.warn` into one log line: **the whole PMO dispatch and job harvest chain was down at the time**.
 
-- 修复：`let reconciled = true;` 提到 `try` 之前。
-- **加一道守卫**：`management` 用例现在接管 `console.error` 与 `console.warn`，正常流程结束后不允许出现 `[ai-team] … failed/error`。这条守卫我做了对照组：撤掉 `let reconciled` 后用例立即失败，恢复后通过——0.4.52 那个 bug 正是「断言全绿但日志里在报错」溜过去的。
-- 测试：`node --test` **253 通过 / 1 跳过**。
+- Fix: hoist `let reconciled = true;` before `try`.
+- **Added a guard**: `management` cases now capture `console.error` and `console.warn`, and after a normal flow no `[ai-team] … failed/error` is allowed. I made a control group for this guard: removing `let reconciled` makes the case fail immediately, and restoring it passes — the 0.4.52 bug was exactly an "all assertions green but logs reporting errors" escape.
+- Tests: `node --test` **253 pass / 1 skip**.
 
 ## 0.4.52 - 2026-11-12
 
-**批 17：reconcile 项目级互斥 + 修复区间上报**
+**Batch 17: project-level reconcile mutual exclusion + repair interval reporting**
 
-- **同一项目的 reconcile 互斥**：PMO tick 与 `skillopt_jobs` 工具会同时收割同一批 job，两边都在「读 job 状态 → 写回」，并发时后到的一次判断会覆盖前一次的结果（`done` 冻结与原子写只是兜底）。现在按项目目录加锁，被跳过的一侧记 `skillopt.reconcile.skip`（`reason: in-flight`），不再静默。
-- **`ledger.repair()` 报告恢复区间**：返回 `acceptedRange: { from, to }` 与 `seqGaps[]`（最多 20 条）。一次失败的 `appendMany` 可能把前缀留在盘上，只说「修好了」不够——运维需要知道接受到哪个 seq、有没有洞。`project.repair` 命令一并透传。
-- 测试：`node --test` **253 通过 / 1 跳过**（新增 1 例：健康账本的 `project.repair` 返回空缺口）。
+- **Reconcile mutual exclusion per project**: the PMO tick and the `skillopt_jobs` tool harvest the same batch of jobs at the same time; both "read job state → write back", so concurrent runs let the later judgment overwrite the earlier result (`done` freezing and atomic writes are only fallbacks). Now a lock is taken per project directory, and the skipped side logs `skillopt.reconcile.skip` (`reason: in-flight`) instead of staying silent.
+- **`ledger.repair()` reports the recovery interval**: returns `acceptedRange: { from, to }` and `seqGaps[]` (at most 20). A failed `appendMany` may leave a prefix on disk; saying "repaired" is not enough — operations needs to know up to which seq was accepted and whether there are gaps. The `project.repair` command passes this through.
+- Tests: `node --test` **253 pass / 1 skip** (adds 1 case: `project.repair` on a healthy ledger returns no gaps).
 
 ## 0.4.51 - 2026-11-12
 
-**批 16：卸载闸门（teardown 不再被在途异步链穿透）**
+**Batch 16: unload gate (teardown no longer pierced by in-flight async chains)**
 
-插件卸载后仍在飞的异步链此前会继续写状态：
+Async chains still in flight after plugin unload previously kept writing state:
 
-- `ensureParent()` 在卸载后才解析出的父代理：句柄留在进程里，且继续往每个项目账本写 `team/host-bound`；
-- 激活在卸载后才完成：`activations.set(...)` 把句柄塞进**已经清空**的表里，再也没人 dispose 它；
-- 归档修复的 2s×30 重试窗口在卸载后继续跑，且可能在清理之后重建 PMO 定时器。
+- `ensureParent()` resolving a parent agent after unload: the handle stayed in the process and kept writing `team/host-bound` to every project ledger;
+- activation completing after unload: `activations.set(...)` put the handle into an **already-cleared** table, and nobody disposed it;
+- the 2s×30 retry window of archive repair kept running after unload and could recreate PMO timers after cleanup.
 
-现在统一用一个 `disposed` 闸门：teardown 第一步置位；父代理迟到的句柄立即 `dispose()` 并记 `host.created.after-dispose`；迟到的激活立即释放并返回 503（记 `member.activated.after-dispose`）；重试循环与定时器创建都先看闸门。
+Now one `disposed` gate is used: teardown sets it in the first step; a late parent-agent handle is `dispose()`d immediately with `host.created.after-dispose`; a late activation is released immediately and returns 503 (`member.activated.after-dispose`); retry loops and timer creation check the gate first.
 
-- 测试：`node --test` **252 通过 / 1 跳过**（这部分是防御性改动，未新增用例——没有可观测的对外行为变化，已在报告里如实标注）。
+- Tests: `node --test` **252 pass / 1 skip** (this part is a defensive change with no new cases — no observable external behavior change; stated honestly in the report).
 
 ## 0.4.50 - 2026-11-12
 
-**首次使用必须先设定目录；新建项目必须指定目录**
+**First use requires setting a directory first; creating a project requires specifying a directory**
 
-按用户裁定重构默认工作目录的产品行为（0.4.49 那版是「替用户猜一个目录」，不对）：
+Per the user's decision, reworked the default working directory product behavior (the 0.4.49 version "guessing a directory for the user" was wrong):
 
-- **不再自动分配目录**。初装默认项目**不带**工作目录；`bootstrap` 返回
-  `setupRequired: true` 与 `defaultWorkspace`（建议值），客户端首次进入时**自动打开
-  工作目录编辑器并预填建议值**——用户确认后才算可用。
-- **建议值的来源**：插件配置 `defaultWorkspace` → 宿主 cwd → 用户主目录；排除插件
-  数据目录与系统目录（桌面启动器的 cwd 可能是程序目录）。逻辑抽到
-  `lib/host/default-workspace.js` 并配了独立测试。
-- **新建项目必须指定工作目录**：`project.create` 在路由层与服务层都拒绝空目录
-  （路由先挡，避免把一行没有目录的 registry 记录写进去）。内部播种（`payload.seed`）
-  是唯一例外——它先建出「待设定」的默认项目，否则 boot 会被自己的校验挡住。
-- **registry 与账本同步**：新增 `ProjectRegistry.setWorkspace`；boot 时把「账本已有
-  目录、索引为空」的老数据补同步（`project.activate` 用索引值开新 runtime）。
-- 测试：`node --test` **252 通过 / 1 跳过**（新增 `default-workspace` 4 例；重写
-  management 用例为「首次使用 → 无目录 → 激活 fail-closed → 新建必须带目录」；
-  其余用例的 `project.create` 补齐真实目录）。
+- **No longer auto-assigning a directory**. A fresh-install default project comes **without** a working directory; `bootstrap` returns
+  `setupRequired: true` and `defaultWorkspace` (suggested value), and on first entry the client **automatically opens the
+  working directory editor prefilled with the suggested value** — usable only after the user confirms.
+- **Sources of the suggested value**: plugin config `defaultWorkspace` → host cwd → user home directory; excluding the plugin
+  data directory and system directories (a desktop launcher's cwd may be the program directory). The logic is extracted to
+  `lib/host/default-workspace.js` with independent tests.
+- **Creating a project requires a working directory**: `project.create` rejects an empty directory at both the route and service layers
+  (the route blocks first to avoid writing a registry record without a directory). Internal seeding (`payload.seed`)
+  is the only exception — it first creates the "pending setup" default project, otherwise boot would be blocked by its own validation.
+- **Registry and ledger stay in sync**: added `ProjectRegistry.setWorkspace`; at boot, old data where "the ledger has a
+  directory but the index is empty" is back-filled (`project.activate` uses the index value to open a new runtime).
+- Tests: `node --test` **252 pass / 1 skip** (adds 4 `default-workspace` cases; rewrites
+  management cases to "first use → no directory → activation fail-closed → creating requires a directory";
+  the remaining cases' `project.create` add real directories).
 
 ## 0.4.49 - 2026-11-12
 
-**默认项目必须有工作目录 + R-18 事件历史接线**
+**The default project must have a working directory + R-18 event history wiring**
 
-用户实测指出两处产品缺陷：
+User field testing pointed out two product defects:
 
-1. **初装默认项目没有工作目录**。`ProjectRegistry.load` 合成默认项目时只给名字，`workspacePath` 为空——成员会话的 cwd 于是落到插件数据目录（`workspace attach` 被拒，成员实际在账本目录里干活）。现在：
-   - 默认项目创建时就带上默认工作目录；
-   - 默认目录的来源依次是 **配置项 `defaultWorkspace`** → **宿主 cwd** → **用户主目录**，并排除插件数据目录与系统目录（桌面启动器的 cwd 可能是程序目录）；
-   - 升级路径：仍是空白的项目（无任务、无对话）在启动时自动补上默认目录；**有内容的老项目不动**，请在界面用「更换目录」设置；
-   - `bootstrap` 暴露 `defaultWorkspace`，新建项目对话框据此预填（此前是空输入框，用户必须手填才能创建）。
-2. **R-18 任务事件历史从未被请求过**：客户端有 `openTaskEvents` 函数和渲染块，但**没有任何调用点**，端点在宿主侧一直空转。Thread 面板补上「任务事件历史」按钮（按需加载），切换任务时清空旧数据。
+1. **The fresh-install default project has no working directory**. `ProjectRegistry.load` synthesizing the default project only gave it a name, leaving `workspacePath` empty — member session cwd fell into the plugin data directory (`workspace attach` was rejected, and members actually worked in the ledger directory). Now:
+   - the default project carries a default working directory at creation;
+   - sources of the default directory, in order: **config item `defaultWorkspace`** → **host cwd** → **user home directory**, excluding plugin data directories and system directories (a desktop launcher's cwd may be the program directory);
+   - upgrade path: still-blank projects (no tasks, no conversation) get the default directory automatically at startup; **old projects with content are left alone** — use "Change Directory" in the UI to set it;
+   - `bootstrap` exposes `defaultWorkspace`, and the new-project dialog prefills from it (previously an empty input, so users had to type it themselves to create);
+2. **R-18 task event history was never requested**: the client has an `openTaskEvents` function and a render block, but **no call sites**, so the endpoint sat idle on the host side. The Thread panel adds a "Task Event History" button (loaded on demand), clearing old data when switching tasks.
 
-- 测试：`node --test` **247 通过 / 1 跳过**（更新 1 例既有测试：默认项目现在必须有工作目录；激活 fail-closed 改在无目录的新项目上验证；新增 1 例 R-18 接线契约）。
+- Tests: `node --test` **247 pass / 1 skip** (updates 1 existing case: the default project must now have a working directory; activation fail-closed is verified on a new project without a directory; adds 1 R-18 wiring contract case).
 
 ## 0.4.48 - 2026-11-12
 
-**批 15：评审卡不再有孤儿窗口 + 清掉一段死代码**
+**Batch 15: review cards no longer have orphan windows + removing a piece of dead code**
 
-- **卡片一创建就把 job 落盘**：此前 `startReview`（建卡 + 投递 N 条评审请求）整体完成后才 `writeJob`。进程若在建卡之后、写 job 之前崩溃，卡已存在但没有任何 job 记录引用它——收票循环只认 `state === 'judging'` 的 job，这张卡会永久 pending，被 PMO 反复唤醒评审官。现在 `startReview` 接受 `onCard(reviewTaskId)` 回调，在**投递请求之前**调用；调用方据此先写一条带 `reviewTaskId` 的 job。崩溃在中途时，下一轮仍能从 job 读到卡 id，超时终态会收口。
-- **删除一段不可达代码**：`skillopt_optimize` 成功分支后紧跟了第二个 `return [...]`（第一次编辑残留），永远执行不到。
-- 测试：`node --test` **246 通过 / 1 跳过**（新增 1 例：`onCard` 必须在任何评审请求投递之前被调用）。
+- **Persist the job as soon as the card is created**: previously `startReview` (create card + deliver N review requests) only called `writeJob` after everything completed. If the process crashed after creating the card but before writing the job, the card existed but no job record referenced it — the vote-collection loop only recognizes jobs with `state === 'judging'`, so this card would stay pending forever, repeatedly waking the judge via the PMO. Now `startReview` accepts an `onCard(reviewTaskId)` callback called **before delivering requests**; the caller writes a job carrying `reviewTaskId`. If it crashes mid-way, the next round still reads the card id from the job, and the timeout terminal state closes it out.
+- **Removed unreachable code**: the success branch of `skillopt_optimize` was immediately followed by a second `return [...]` (leftover from the first edit), which could never execute.
+- Tests: `node --test` **246 pass / 1 skip** (adds 1 case: `onCard` must be called before any review request is delivered).
 
 ## 0.4.47 - 2026-11-12
 
-**批 14：右侧提示不再丢失**
+**Batch 14: right-side hints are no longer lost**
 
-- `sayRight` 写入的 `rightNote` 只在 Thread 面板打开时渲染：交接文档路径、归档失败、批量取消失败汇总这类消息，在面板关闭时**等于丢失**。现在同一句同时推一条 toast（可见），右侧面板照旧。
-- 测试：`node --test` **245 通过 / 1 跳过**（新增 1 例结构契约：`sayRight` 必须同时走 `pushToast`）。
+- `rightNote` written by `sayRight` was rendered only when the Thread panel was open: messages such as handoff document paths, archive failures, and batch-cancel failure summaries **were effectively lost** when the panel was closed. Now the same sentence also pushes a toast (visible), and the right panel works as before.
+- Tests: `node --test` **245 pass / 1 skip** (adds 1 structural contract case: `sayRight` must also call `pushToast`).
 
 ## 0.4.46 - 2026-11-12
 
-**SDK 符合性核对（用 cordis_inspect 读运行时契约）+ 修复预设名解析**
+**SDK conformance check (reading runtime contracts with cordis_inspect) + fixing preset-name resolution**
 
-用 `cordis_inspect` 直接读宿主服务签名（比文档更权威），逐个核对了插件最近改动里用到的 API：
+Using `cordis_inspect` to read host service signatures directly (more authoritative than docs), checked each API used in recent plugin changes:
 
-| 调用 | 契约 | 结论 |
+| Call | Contract | Conclusion |
 |---|---|---|
-| `subagents.startActivation({ provider, label, request: { cwd, agentPreset, prompt, parent, agentOptions }, signal, delivery })` | `SubagentActivationSpec` / `SubagentStartRequest` | ✅ 一致 |
-| `subagents.sendMessage(parent, sessionId, content, { signal })` | `content: ContentBlock[]` | ✅ 一致（`wake` 里已构造内容块数组） |
-| `agents.resume({ resumeSessionId, parentAgent, setup? })` | `ResumeAgentOptions` | ✅ 一致 |
-| 冷恢复后 `handle.agent.followup(message)` | loop 的 `followup(input)` → `send(input,'next-turn',true)` | ✅ 存在（且已用 `typeof` 守卫） |
-| `workspace.attachSession(sessionId)` | `Workspace` 方法 | ✅ 一致 |
-| `workspaceRegistry.resolveByPath / create` | 同名方法 | ✅ 一致 |
-| `skills.registerProvider(factory)` → disposer | 返回 disposer，无 invalidate | ✅ 一致（0.4.36 已按此收敛） |
-| **`permissionPresets.list()`** | **不存在**；目录是 `catalog()` → `{ options: [{ value, name }] }` | ❌ **0.4.30 的「预设名可配置」实际从未生效** |
+| `subagents.startActivation({ provider, label, request: { cwd, agentPreset, prompt, parent, agentOptions }, signal, delivery })` | `SubagentActivationSpec` / `SubagentStartRequest` | ✅ Matches |
+| `subagents.sendMessage(parent, sessionId, content, { signal })` | `content: ContentBlock[]` | ✅ Matches (`wake` already constructs the content block array) |
+| `agents.resume({ resumeSessionId, parentAgent, setup? })` | `ResumeAgentOptions` | ✅ Matches |
+| after cold recovery, `handle.agent.followup(message)` | loop's `followup(input)` → `send(input,'next-turn',true)` | ✅ Exists (and is already guarded by `typeof`) |
+| `workspace.attachSession(sessionId)` | `Workspace` method | ✅ Matches |
+| `workspaceRegistry.resolveByPath / create` | same-named methods | ✅ Matches |
+| `skills.registerProvider(factory)` → disposer | returns a disposer, no invalidate | ✅ Matches (converged on this in 0.4.36) |
+| **`permissionPresets.list()`** | **does not exist**; the directory is `catalog()` → `{ options: [{ value, name }] }` | ❌ **0.4.30's "configurable preset name" never actually took effect** |
 
-修复：`resolveTeamPreset` 改读 `catalog().options[].value`（`list()` 仅作兼容回退）。此前一直走回退分支，部署方把 `danger-full-access` 改名时仍然会抛错、guard 仍会拒绝成员的每次工具调用。
+Fix: `resolveTeamPreset` now reads `catalog().options[].value` (`list()` remains as a compatibility fallback). It had always taken the fallback branch before, so when a deployment renamed `danger-full-access` it still threw and the guard still rejected every member tool call.
 
-- 测试：`node --test` **244 通过 / 1 跳过**；`permission-guard` 的夹具同步改为真实 `catalog()` 契约。
+- Tests: `node --test` **244 pass / 1 skip**; the `permission-guard` fixture changes to the real `catalog()` contract.
 
 ## 0.4.45 - 2026-11-12
 
-**批 13：退役与激活并发、job 列表回读**
+**Batch 13: retirement vs activation concurrency, job list read-back**
 
-- **退役不会被激活失败覆写**：激活进行中成员被退役时，`bindMemberSession` 会以 retired 拒绝；catch 里无条件 `failMember` 会把 retired 改写成 failed，而退役是终态（之后 `member.bind` 还能把成员复活）。现在只对仍在册的成员记失败，退役场景只留一条 `member.activate.aborted` 诊断。
-- **`skillopt_jobs` 不再打印调用前的快照**：本次调用刚判成 keep/revert/done 的 job，输出里仍显示 `judging` 且没有 verdict——与实际相反。打印前重新读一遍。
-- 测试：`node --test` **244 通过 / 1 跳过**（跳过项是目录 junction 用例，本机沙箱不允许创建，已用 `t.skip` 标注）。
+- **Retirement is not overwritten by activation failure**: when a member is retired while activation is in progress, `bindMemberSession` rejects with retired; an unconditional `failMember` in catch would rewrite retired as failed, even though retirement is terminal (afterward `member.bind` can still revive the member). Now failure is recorded only for members still on the roster, and the retirement case only keeps one `member.activate.aborted` diagnostic.
+- **`skillopt_jobs` no longer prints the pre-call snapshot**: a job just judged keep/revert/done in this call still showed `judging` with no verdict in the output — the opposite of reality. Reads again before printing.
+- Tests: `node --test` **244 pass / 1 skip** (the skipped case is a directory junction case that this sandbox cannot create, marked with `t.skip`).
 
 ## 0.4.44 - 2026-11-12
 
-**批 12：报告路径按 realpath 判定、唤醒去重键按项目淘汰**
+**Batch 12: report paths judged by realpath, wake dedup keys evicted per project**
 
-- **junction 不再能绕过工作区限制**：`backfillHumanMentions` 只做词法包含性判断，工作区内的 junction/symlink 指向外部时会被当成「在工作区内」，等于把「读主机任意文件」的通道留着。现在两边都取 `realpath` 再比较（取不到才退回词法解析）。
-- **唤醒去重键按项目淘汰**：窗口淘汰用**当前项目**的账本水位去比较所有键，水位较低的项目里刚产生的键会被整批删掉，那些唤醒随后会被重复规划。
-- 测试：`node --test` **244 通过 / 1 跳过**（跳过的是 junction 用例——本机沙箱不允许创建目录 junction，用 `t.skip` 显式标注，不伪装成通过）。
+- **Junctions can no longer bypass the workspace restriction**: `backfillHumanMentions` only did lexical containment checks, so a junction/symlink inside the workspace pointing outside was treated as "inside the workspace", effectively leaving a channel to "read any host file". Now both sides take `realpath` before comparing (falling back to lexical parsing only if unavailable).
+- **Wake dedup keys evicted per project**: window eviction compared all keys against the **current project's** ledger watermark, so keys just created in projects with lower watermarks were deleted in bulk, and those wakeups were planned again.
+- Tests: `node --test` **244 pass / 1 skip** (the skipped case is a junction case — this sandbox does not allow creating directory junctions; explicitly marked with `t.skip` rather than pretending it passed).
 
 ## 0.4.43 - 2026-11-12
 
-**修复：成员会话的 cwd 落在插件数据目录（workspace attach 失败）**
+**Fix: member session cwd falls in the plugin data directory (workspace attach fails)**
 
-现象（另一台机器 0.4.39 实测）：
+Symptom (measured on another machine with 0.4.39):
 
 ```
 [ai-team] member session workspace attach failed: cannot attach session '04109981-…'
   to workspace 'D:\works\jsvm': its cwd resolves to 'C:\Users\…\.dsh\ai-team\default'
 ```
 
-- **根因**：Host 会话（成员的父会话）创建时 `cwd` 用的是 `booted.dataDir`（插件数据目录），成员作为子会话继承这个 cwd，于是 `workspace.attachSession` 判定「会话 cwd 不在目标工作区内」而拒绝；成员实际也一直在数据目录里干活。
-- **修复**：Host 会话的 `cwd` 改为**当前项目的工作区**（`state.projects[active].workspacePath`），没有才退回数据目录。
-- **诊断**：attach 失败的告警里补上 `projectId`，并直接给出修复动作——`team member.reseat`（cwd 不会随 attach 改变，只能重建会话）——否则用户只看到一行警告。
-- 测试：`node --test` **244/244**。
+- **Root cause**: when the Host session (the member's parent session) was created, its `cwd` used `booted.dataDir` (the plugin data directory); members as child sessions inherited this cwd, so `workspace.attachSession` judged "session cwd is not in the target workspace" and rejected; members had in fact been working in the data directory all along.
+- **Fix**: the Host session's `cwd` changes to **the current project's workspace** (`state.projects[active].workspacePath`), falling back to the data directory only when absent.
+- **Diagnostics**: the attach-failure warning adds `projectId` and gives the repair action directly — `team member.reseat` (cwd does not change with attach, the session must be rebuilt) — otherwise the user only sees a warning line.
+- Tests: `node --test` **244/244**.
 
 ## 0.4.42 - 2026-11-12
 
-**批 11：checkpoint 恢复可用、激活单飞、PMO 门禁取实时快照**
+**Batch 11: checkpoint recovery usable, activation single-flight, PMO gates use real-time snapshots**
 
-- **`recoverCheckpoint({save:true})` 此前必抛**：恢复会把投影重放到 head，但写入时用的还是 state 里的旧水位，新校验直接判 `E_CHECKPOINT_STATE_MISMATCH`——这条恢复分支等于从未可用（也没有测试覆盖，探针实测确认）。现在重放后把 `lastSeq/lastHash` 对齐到 head，返回的 state 与水位一致。
-- **激活单飞真正生效**：`prompt: await wakePrompt(...)` 写在 `activateMember(...)` 的实参里，await 先让出执行权、单飞表尚未登记，并发的两个唤醒计划会各自启动一次激活（两个子会话）。改为同步占位后再在内部 await。
-- **PMO 门禁用实时快照**：`pmoAuto`/`archived`/`runState` 三个门读的是 `await reconcileJobs` **之前**的 project 快照；收割耗时期间 Human 停用 PMO 或停止项目，本次 tick 仍会继续写账本。现在 await 之后重新取。
-- 测试：`node --test` **244/244**（新增 1 例：`recoverCheckpoint` 能写出它刚重放的检查点）。
+- **`recoverCheckpoint({save:true})` always threw**: recovery replays the projection to head, but writing still used the old state's watermark, so the new validation immediately judged `E_CHECKPOINT_STATE_MISMATCH` — this recovery branch had never been usable (also uncovered by tests; confirmed by probe). Now after replay, `lastSeq/lastHash` are aligned to head, and the returned state matches the watermark.
+- **Activation single-flight actually works**: `prompt: await wakePrompt(...)` was written in `activateMember(...)`'s arguments; the await yielded before the single-flight table was registered, so two concurrent wakeup plans each started an activation (two child sessions). Changed to reserve synchronously first, then await inside.
+- **PMO gates use real-time snapshots**: the `pmoAuto`/`archived`/`runState` gates read the project snapshot from **before** `await reconcileJobs`; if the Human disabled PMO or stopped the project during harvest, this tick still kept writing to the ledger. Now it re-reads after await.
+- Tests: `node --test` **244/244** (adds 1 case: `recoverCheckpoint` can write the checkpoint it just replayed).
 
 ## 0.4.41 - 2026-11-12
 
-**批 10：收割幂等、句柄回收、别名原子写、自动作答边界**
+**Batch 10: harvest idempotency, handle reclamation, atomic alias writes, automatic-answer boundaries**
 
-- **收割可恢复**：`applyLiveAtomically` 与「写 results/终态」之间崩溃，上一版会让下一轮把 live ≠ before 判成 conflict——一次成功的 `keep` 被判失败。现在先判定「live 已等于候选」（`alreadyApplied`）走幂等收尾，并在改 live 前把 `decision/backup/applyingSince` 落进 job 记录。
-- **退役/离队回收冷恢复句柄**：`resumedHandles` 与 `activations` 分开登记，之前只回收后者，冷恢复出来的成员会话会一直挂在进程里。
-- **人员别名原子写**：写临时文件再 rename；且**读取失败不再当空表**覆盖——文件损坏时返回 409 让用户先修正，而不是把已有别名清空。
-- **自动作答只回答有问题的决策**：成员致命失败生成的升级项没有 `questions`，自动作答会用一句通用话术把它 `resolved`，Human 再也看不到真正的失败。
-- 测试：`node --test` **243/243**（新增 1 例）。
+- **Harvest is recoverable**: crashing between `applyLiveAtomically` and "write results/terminal state" previously made the next round judge live ≠ before as conflict — a successful `keep` was judged failed. Now it first checks "live already equals candidate" (`alreadyApplied`) for an idempotent finish, and records `decision/backup/applyingSince` in the job record before changing live.
+- **Retirement/leaving reclaims cold-recovery handles**: `resumedHandles` and `activations` were registered separately, and previously only the latter was reclaimed, so cold-recovered member sessions stayed in the process forever.
+- **Atomic writes for People Pool aliases**: write a temp file then rename; and **read failure no longer overwrites as an empty table** — on a corrupted file it returns 409 so the user fixes it first, instead of clearing existing aliases.
+- **Automatic answering answers only decisions with questions**: escalation items generated by a member's fatal failure have no `questions`, and automatic answering would mark them `resolved` with a generic phrase, so the Human never sees the real failure.
+- Tests: `node --test` **243/243** (adds 1 case).
 
 ## 0.4.40 - 2026-11-12
 
-**批 9：依赖可达性、账本修复入口、job 状态机、投票解析统一**
+**Batch 9: dependency reachability, ledger repair entry, job state machine, unified vote parsing**
 
-- **依赖不能指向已删的卡**：删除是 tombstone，而依赖判定只认 `status === 'done'`——指向一张已删除/已取消的卡会让新卡**永久** blocked 且无修复命令。`task.create` 现在拒绝这类 `blockedBy`。
-- **`project.repair` 命令**：`ledger.repair()` 此前没有任何生产调用点，poison 之后只能重启。新增 Human 专用命令，返回 `repair`/`repairs`/`events`/`stateLastSeq` 并记 `ledger.repaired` 诊断。
-- **job 状态机三处**：① `deps.vcs.backup` 不是每个适配器都有（git 就没有），无脑调用会 TypeError 让 job 卡到 TTL；② `plan.next` 是在 switch 之前算的，回写会把刚判死的 job 复活成 `judging`，下一轮再拿一个未应用的候选写假记录；③ `rollback` 无条件把陈旧的 `before` 写回 live，会覆盖评审期间的人工修改——现在先校验 live 仍是候选文本。
-- **投票解析统一**：评审通道原本用自己的「第一个 `{` 到第一个 `}`」正则，会把模板回显计成票、也会在正文含 `}` 时整票丢弃。现在复用 judge 的平衡扫描解析器，并让它保留 `orderId`。
-- 测试：`node --test` **242/242**（新增 4 例）。
+- **Dependencies cannot point to deleted cards**: deletion is a tombstone, while dependency checks only recognize `status === 'done'` — pointing at a deleted/cancelled card leaves the new card **permanently** blocked with no repair command. `task.create` now rejects such `blockedBy`.
+- **`project.repair` command**: `ledger.repair()` previously had no production call site, so after poison the only option was restarting. Added a Human-only command returning `repair`/`repairs`/`events`/`stateLastSeq` and logging `ledger.repaired` diagnostics.
+- **Three job state machine fixes**: ① `deps.vcs.backup` is not present on every adapter (git does not have it), and calling it blindly throws TypeError and leaves the job stuck until TTL; ② `plan.next` was computed before the switch, so writing back revived a job just judged dead into `judging`, and the next round wrote a false record from an unapplied candidate; ③ `rollback` unconditionally wrote the stale `before` back to live, overwriting manual edits made during review — now it first verifies live is still the candidate text.
+- **Unified vote parsing**: the review channel used its own "first `{` to first `}`" regex, which counted template echoes as votes and discarded whole votes when the body contained `}`. Now it reuses the judge's balanced-scan parser and keeps `orderId`.
+- Tests: `node --test` **242/242** (adds 4 cases).
 
 ## 0.4.39 - 2026-11-12
 
-**第三轮（对抗性复审）回归修复**
+**Round 3 (adversarial re-review) regression fixes**
 
-三路独立复审对 `b64b4ae..HEAD` 提出 19 条，其中 10 条已修：
+Three independent reviews raised 19 items on `b64b4ae..HEAD`; 10 have been fixed:
 
-- **投影版本必须递增**：我改了折叠语义（接管不再写 claimHistory、换 owner 同步 ownerId）却没升 `FOLD_STATE_VERSION`，旧 checkpoint 会被零尾放采信——升级后「前 owner 仍通过 isLead」「接管继任者仍被排除在验收候选外」永久保留。现为 **v3**，旧 checkpoint 作废重折。
-- **repair 只修了段文件**：门面 `repair()` 返回 writer 结果却不重折 state/events，`state.lastSeq` 停在修复前水位，下一次 append 后中间事件永不进投影、零尾放把缺口固化。现在从磁盘重读并 `fold()` 重建，同时落一次 checkpoint。
-- **迁移门禁**：此前只按「目标数据更少」判断，若从 `--profile ai-team` 启动一个 CLI，会把 desktop 的 `ai-team/default` 整体搬进该 profile。现在**只允许** `argv-path` 来源（桌面启动器）触发迁移；`resolveProfile` 同时返回来源。
-- **迁移回滚**：第二步 rename 失败时目标已被挪走，原实现返回 `kept` 但目标消失，下次 boot 会用空目录重建 registry。现在失败会还原目标。
-- **作者契约**：`bootstrap` 的 `stream[].author` 上一版发的是字符串，而客户端读 `item.author.kind/.name`——作者仍显示「—」。现在发 `{ id, kind, name }`。
-- **PMO 自动作答进锁**：`autoAnswerDecision` 读 head → 分配 seq → append，与 `thread.post` 并发时同 seq 会被 fold 静默丢弃，Human 的明确决策可能被自动决策替换。
-- **建卡校验不再误伤**：只校验**显式传入**的 `ownerId`；默认 owner（退役的 Project owner）不再把工作台建卡入口整个封死。
-- **依赖校验**：`blockedBy` 用 `Object.hasOwn`（原型链键不再算「存在」）。
-- **决策终态**补上 `done`。
-- **别名值容错**：`people-aliases.json` 里非字符串值不再让 `/api/people` 500。
-- **迁移后的 judging job**：`job.project` 是绝对路径，迁移后精确比较失败会让这些 job 永久跳过；现在按项目 id 兜底匹配。
-- 测试：`node --test` **239/239**（新增 4 例：来源门禁、迁移回滚、别名容错、显式 owner 校验）。
+- **Projection version must increment**: I changed fold semantics (takeover no longer writes claimHistory, owner change syncs ownerId) without bumping `FOLD_STATE_VERSION`, so old checkpoints were trusted with zero-tail acceptance — after upgrade, "the former owner still passes isLead" and "the takeover successor is still excluded from acceptance candidates" were retained permanently. Now **v3**, old checkpoints are voided and re-folded.
+- **repair fixed only segment files**: the facade `repair()` returned the writer result without re-folding state/events, so `state.lastSeq` stayed at the pre-repair watermark; after the next append, intermediate events never entered the projection, and zero-tail acceptance froze the gap. Now it re-reads from disk and rebuilds with `fold()`, also writing a checkpoint.
+- **Migration gate**: previously it only judged by "the target has less data", so starting a CLI from `--profile ai-team` would move desktop's `ai-team/default` wholesale into that profile. Now **only** the `argv-path` source (desktop launcher) is allowed to trigger migration; `resolveProfile` returns the source too.
+- **Migration rollback**: when the second rename fails, the target has already been moved away; the original implementation returned `kept` while the target disappeared, and the next boot rebuilt the registry from an empty directory. Now failure restores the target.
+- **Author contract**: `bootstrap`'s `stream[].author` was sent as a string in the previous version, while the client reads `item.author.kind/.name` — authors still showed "—". Now it sends `{ id, kind, name }`.
+- **PMO automatic answering enters the lock**: `autoAnswerDecision` reads head → allocates seq → appends; when concurrent with `thread.post`, the same seq is silently dropped by fold, so an explicit Human decision could be replaced by an automatic decision.
+- **Card creation validation no longer causes false positives**: only validates an **explicitly passed** `ownerId`; the default owner (a retired Project owner) no longer blocks the entire workbench card-creation entry.
+- **Dependency validation**: `blockedBy` uses `Object.hasOwn` (prototype-chain keys no longer count as "existing").
+- **Decision terminal state** adds `done`.
+- **Alias value tolerance**: non-string values in `people-aliases.json` no longer cause `/api/people` to return 500.
+- **Judging jobs after migration**: `job.project` is an absolute path, so exact comparison after migration failed and these jobs were skipped forever; now matching falls back to project id.
+- Tests: `node --test` **239/239** (adds 4 cases: source gate, migration rollback, alias tolerance, explicit owner validation).
 
 ## 0.4.38 - 2026-11-12
 
-**中危批次 8：技能根、决策串行化、失败升级去重**
+**Medium-risk batch 8: skill roots, decision serialization, failure-escalation deduplication**
 
-- **成员技能不再静默缺席**：`loadSkillContext` 只在一个根下找 `skills/`，而调用方传的是**项目账本目录**，它下面永远没有 `skills/`。现在支持多根：工作区 `.dsh/skills`、用户 `~/.dsh/skills`、插件数据目录依次查找。
-- **决策命令串行化**：`decision.request` / `decision.answer` 与 task 命令一样纳入 `runExclusive`——`answerDecision` 之前仍在锁外「读 headSeq → 分配 seq → append」，并发时同 seq 会被 fold 去重静默丢弃，双方都返回成功。
-- **失败升级不再被自己的决策吞掉**：升级项的去重键用的是 `ref.memberId`，而 `requestDecision` 里同名字段的语义是「申请人」——成员只要有一条自己提的未决决策，ta 的致命失败就再也不会生成升级项。现在升级项带 `ref.kind = 'member_failure'` + `ref.failedMemberId`，按自己的字段去重（旧数据也做了兼容判定）。
-- 测试：`node --test` **235/235**（新增 2 例）。
+- **Member skills are no longer silently absent**: `loadSkillContext` only looked for `skills/` under one root, while the caller passed the **project ledger directory**, which never has a `skills/` underneath. Now multiple roots are supported: workspace `.dsh/skills`, user `~/.dsh/skills`, and the plugin data directory in order.
+- **Decision commands serialized**: `decision.request` / `decision.answer` now join `runExclusive` like task commands — `answerDecision` previously still did "read headSeq → allocate seq → append" outside the lock, and concurrent runs silently dropped the same seq in fold while both sides returned success.
+- **Failure escalations are no longer swallowed by the member's own decisions**: the escalation item's dedup key used `ref.memberId`, while the field of the same name in `requestDecision` means "requester" — as long as a member had one pending decision of their own, their fatal failure would never generate an escalation item again. Now escalation items carry `ref.kind = 'member_failure'` + `ref.failedMemberId` and dedup by their own fields (old data is also handled compatibly).
+- Tests: `node --test` **235/235** (adds 2 cases).
 
 ## 0.4.37 - 2026-11-12
 
-**中危批次 7：评审卡收口、job 终态、幽灵成员、重试预算**
+**Medium-risk batch 7: review card closure, job terminal states, ghost members, retry budget**
 
-- **评审卡三条终态都收口**：成功路径原本会关掉评审卡，超时与 conflict 两条失败路径不会——卡永久 pending 进入 PMO 的 active 集合，被 heartbeat/stall/escalate 反复唤醒评审官。现在收口逻辑抽成一个 `closeReviewCard`，三条路径共用。
-- **done 不可被回退**：并发收票/收割时，后到的一次判断可能把已 done 的 job 覆写成 failed（之后 TTL 与统计都按错误状态走）。`writeJob` 现在拒绝用非 done 状态覆盖 done。
-- **幽灵成员与幽灵依赖**：`task.create` 之前不校验 `ownerId` / `assigneeId` / `blockedBy`，不存在的 id 会直接写进投影且没有修复命令——卡永久挂在不存在的人名下，或被一个不存在的依赖永久 blocked。现在统一走 `requireMemberRef`（与 `taskCommand` 共用同一实现）。
-- **重试预算按请求算**：`retryDecision` 的 `attempt` 原来传的是 `member.attempts`（成员**生命周期**失败计数），换路索引被跳过、预算被历史失败提前耗尽。改为按会话 + 10 分钟窗口的连续失败计数。
-- 测试：`node --test` **233/233**（新增 3 例）。
+- **All three review-card terminal states close out**: the success path used to close the review card, but the timeout and conflict failure paths did not — the card stayed pending forever, entered the PMO's active set, and was repeatedly woken by heartbeat/stall/escalate to the judge. Now closure is extracted into one `closeReviewCard` shared by all three paths.
+- **done cannot be rolled back**: with concurrent vote collection/harvest, a later judgment could overwrite a done job as failed (afterward TTL and statistics follow the wrong state). `writeJob` now refuses to overwrite done with a non-done state.
+- **Ghost members and ghost dependencies**: `task.create` previously did not validate `ownerId` / `assigneeId` / `blockedBy`; nonexistent ids were written directly into the projection with no repair command — a card stayed permanently under a nonexistent person, or permanently blocked by a nonexistent dependency. Now it goes through `requireMemberRef` (shared implementation with `taskCommand`).
+- **Retry budget counted per request**: `retryDecision`'s `attempt` previously passed `member.attempts` (the member's **lifecycle** failure count), so route-change indexes were skipped and the budget was exhausted early by historical failures. Changed to consecutive failures per session + 10-minute window.
+- Tests: `node --test` **233/233** (adds 3 cases).
 
 ## 0.4.36 - 2026-11-12
 
-**中危批次 6：PMO tick 崩溃、重复决策、接管不污染验收资格、退役终态**
+**Medium-risk batch 6: PMO tick crash, duplicate decisions, takeover not polluting acceptance eligibility, retirement terminal state**
 
-- **PMO tick 不再每轮抛 TypeError**：`autoAnswerDecisions` 在 Human 缺失时返回数字 `0`，调用方按数组迭代直接 TypeError，整个 tick 被打断且每轮重复。改为返回 `[]`。
-- **重复决策被拒**：`answerDecision` 没有终态前置，对已 `resolved`/`dismissed`/`superseded` 的决策项再次提交会被接受，重复写 Thread 回复、ack 回来的还是旧答案。
-- **接管不再污染验收资格**（INV-07）：`task/taken-over` 把继任者写进 `claimHistory`，而 `isReviewCandidate` 会排除 `claimHistory` 里的人——继任者因此永久没有资格验收自己名下的卡。接管事实改由既有的 `takeoverHistory` 记录。
-- **退役是终态**：`member.fail` 与迟到的 `recordMemberFailure` 都不再接受退役成员（此前 retired 会被改写成 failed，随后 `member.bind` 能把成员复活）。
-- **删除死代码**：`installFileSkillProvider` 按「`registerProvider` 可能返回 invalidate」处理，而 SDK 契约只返回 disposer——该分支永远不可达，已按契约收敛。
-- 测试：`node --test` **231/231**（新增 3 例；另按 INV-07 更新 1 处既有断言）。
+- **PMO tick no longer throws TypeError every round**: `autoAnswerDecisions` returned the number `0` when the Human was missing, and the caller iterated it as an array, throwing TypeError; the whole tick was interrupted and repeated every round. Changed to return `[]`.
+- **Duplicate decisions rejected**: `answerDecision` had no terminal-state precondition, so submitting again to a decision item already `resolved`/`dismissed`/`superseded` was accepted, writing duplicate Thread replies while ack still returned the old answer.
+- **Takeover no longer pollutes acceptance eligibility** (INV-07): `task/taken-over` wrote the successor into `claimHistory`, and `isReviewCandidate` excludes people in `claimHistory` — so the successor was permanently ineligible to accept cards under their own name. Takeover facts are now recorded via the existing `takeoverHistory`.
+- **Retirement is terminal**: `member.fail` and late `recordMemberFailure` no longer accept retired members (previously retired was rewritten as failed, after which `member.bind` could revive the member).
+- **Removed dead code**: `installFileSkillProvider` handled the case "`registerProvider` may return invalidate", while the SDK contract only returns a disposer — that branch was unreachable and has been converged to the contract.
+- Tests: `node --test` **231/231** (adds 3 cases; also updates 1 existing assertion per INV-07).
 
 ## 0.4.35 - 2026-11-12
 
-**中危批次 5：命名空间、poison 恢复、多数决、并发认领**
+**Medium-risk batch 5: namespace, poison recovery, majority vote, concurrent claims**
 
-- **profile 命名空间解析**：桌面启动器按**位置参数**传 profile 目录（`… <dsh-root> …\.dsh\profiles\desktop …`），旧解析只认 `--profile <name>`，于是 desktop profile 的账本全落进 `ai-team/default/`。现在 `--profile x` / `--profile=x` / 位置路径 / `DSH_PROFILE` 都认。
-- **一次性、可回退的命名空间搬迁**：只修解析会让既有数据留在 `default/`（界面上团队凭空消失）。启动时若旧命名空间的数据明显多于目标命名空间，则把旧目录整体改名迁入，目标原有内容改名 `*.superseded-<ts>` 保留，不删除任何文件。
-- **poison 之后有恢复路径**：回滚失败会把 writer 置为 poisoned，错误信息建议「close and open it again」，但生产代码没有调用点。`repair()` 现在按磁盘真相重建后**解除 poison**（返回 `recoveredFromPoison`），不必等重启。
-- **评审改判多数决**：评审通道原本要求**全票**才判定，与 `decideByMajority` 的最少有效票契约相反——漏一票就要空等 30 分钟再判 failed。现在按「应投数量的半数（向上取整）」为门槛，`required` 也按应投数量算（此前按已收票数算，2/3 时会退化成 1 票定案）。
-- **task 命令串行化**：`claim/submit/accept/...` 等 12 个写命令此前不在 `runExclusive` 内，「读投影 → 判定 → 追加」可被并发双双通过，同一成员能同时持有两张 in_progress 卡（破坏 INV-05，且投影不会自愈）。
-- 测试：`node --test` **229/229**（新增 `namespace` 4 例、poison 恢复 1 例、多数决 1 例、并发认领 1 例；并发那条已用对照组确认「撤掉修复即失败」）。
+- **Profile namespace resolution**: the desktop launcher passes the profile directory as a **positional argument** (`… <dsh-root> …\.dsh\profiles\desktop …`), while the old parser recognized only `--profile <name>`, so the desktop profile's ledger all fell into `ai-team/default/`. Now `--profile x` / `--profile=x` / positional paths / `DSH_PROFILE` are all recognized.
+- **One-time, reversible namespace migration**: fixing only the parser would leave existing data in `default/` (the team would vanish from the UI). At startup, if the old namespace has significantly more data than the target namespace, the old directory is renamed into place, and existing target content is renamed to `*.superseded-<ts>` and kept; no files are deleted.
+- **A recovery path after poison**: a failed rollback marks the writer poisoned, with an error message suggesting "close and open it again", but no production call site called it. `repair()` now rebuilds from disk truth and then **removes poison** (returns `recoveredFromPoison`), without waiting for a restart.
+- **Review re-judgment uses majority vote**: the review channel originally required **unanimous** votes, contrary to `decideByMajority`'s minimum-valid-votes contract — one missing vote meant waiting 30 minutes before judging failed. Now the threshold is "half the expected votes (rounded up)", and `required` is also based on expected votes (previously based on received votes, so 2/3 would degenerate to one vote deciding).
+- **Task commands serialized**: `claim/submit/accept/...` and 12 other write commands were not inside `runExclusive`, so "read projection → judge → append" could pass concurrently on both sides, and the same member could hold two in_progress cards at once (breaking INV-05, and the projection would not self-heal).
+- Tests: `node --test` **229/229** (adds 4 `namespace` cases, 1 poison recovery case, 1 majority-vote case, 1 concurrent-claim case; the concurrent one was confirmed with a control group that "reverting the fix makes it fail").
 
 ## 0.4.34 - 2026-11-12
 
-**同人绑定：合并后显示目标名**
+**Person binding: merged rows show the target name**
 
-- 人员池按名字聚合同一人（同名跨项目合成一行）；「同人绑定」把**不同名字**并到一起。上一版修好了归一化，但合并行的名字取自「遍历顺序里第一个成员」——把「百里」绑到「白砚」后，两行确实合成了一行，显示的名字却是「百里」。现在合并行一律以**别名目标**为准：`X → 白砚` 合成的那一行叫「白砚」，与遍历顺序无关。
-- 测试：`node --test` **222/222**（新增 1 例：被绑定名排在前面时仍显示目标名）。
+- The People Pool aggregates the same person by name (same name across projects becomes one row); "person binding" merges **different names** together. The previous version had fixed normalization, but the merged row's name came from "the first member in iteration order" — after binding "Baili" to "Baiyan", the two rows did merge into one, but the displayed name was "Baili". Now merged rows always use the **alias target**: the row resulting from `X → Baiyan` is called "Baiyan", regardless of iteration order.
+- Tests: `node --test` **222/222** (adds 1 case: the target name is still shown when the bound name sorts first).
 
 ## 0.4.33 - 2026-11-12
 
-**中危批次 4：验收门禁、权限沿革、技能过滤、job 原子写**
+**Medium-risk batch 4: acceptance gates, permission lineage, skill filtering, atomic job writes**
 
-- **Human 验收也要过 QA 门禁**：`accept` 的清单校验原本只在 `reviewer !== null`（Agent）时执行，而 Human 是 UI 上唯一的验收人 —— `qaRequired` 的卡可以零勾选通过，未校验的 `checks` 还会原样写进 `task.qaChecks`。现在对所有验收人生效；没有清单却提交勾选会被拒。
-- **换 owner 会同时换权限**：`project/owner-changed` 只更新 `ownerMemberId`，`ownerId` 停在原主；`isLead` 对两者做 OR 判定，于是**前** owner 继续保留 lead 权限。现在两者一起改。
-- **技能目录按 `invocation.modelInvocable` 过滤**：`SkillSummary` 把开关放在 `invocation` 下，之前读顶层字段（恒 undefined），`disable-model-invocation` 的技能照样写进成员 prompt。
-- **job 文件原子写**：`writeJob` 从裸 `writeFileSync` 改为「写临时文件 + rename」，进程中断不再留下半截 JSON（半截文件会让下一轮 tick 把成功误判成 conflict failed）。
-- **rubric 计数不再被捕获组放大**：`String.match` 带捕获组时返回数组含分组，命中一次会被算成多次，dim3 分数系统性虚高。改为 `matchAll` 只数完整匹配。
-- 测试：`node --test` **221/221**（新增 `test/audit-medium-batch.test.js` 5 例）。
+- **Human acceptance must also pass the QA gate**: `accept`'s checklist validation previously ran only when `reviewer !== null` (an Agent), while the Human is the only reviewer in the UI — `qaRequired` cards could pass with zero checks, and unvalidated `checks` were written to `task.qaChecks` as-is. Now it applies to all reviewers; submitting checks without a checklist is rejected.
+- **Changing the owner also changes permissions**: `project/owner-changed` updated only `ownerMemberId`, leaving `ownerId` at the original; `isLead` ORs the two, so the **former** owner kept lead permissions. Now both change together.
+- **Skill catalog filters by `invocation.modelInvocable`**: `SkillSummary` keeps the switch under `invocation`, but it previously read the top-level field (always undefined), so skills with `disable-model-invocation` were still written into member prompts.
+- **Atomic job file writes**: `writeJob` changed from bare `writeFileSync` to "write temp file + rename", so an interrupted process no longer leaves a half JSON file (a half file makes the next tick misjudge success as conflict failed).
+- **Rubric counts no longer inflated by capture groups**: `String.match` with capture groups returns an array containing groups, so one hit was counted multiple times and dim3 scores were systematically inflated. Changed to `matchAll`, counting only full matches.
+- Tests: `node --test` **221/221** (adds 5 cases in `test/audit-medium-batch.test.js`).
 
 ## 0.4.32 - 2026-11-12
 
-**中危批次 3：前端断流自愈、重复提交、同人绑定**
+**Medium-risk batch 3: frontend stream recovery, duplicate submission, person binding**
 
-- **断流不再假装在重连**：`EventSource` 只在临时失败时自己重试；一旦被判死（`readyState === CLOSED`，例如服务端 4xx/5xx），浏览器不会再试，而界面还挂着「正在自动重连…」。现在由前端按 2s→30s 退避重建事件源，卸载时清掉定时器；收到帧后清掉断流提示并提示已恢复。
-- **重复提交**：发送与回复共用同一个在途守卫——连按 Ctrl/⌘+Enter 或双击不会写出两条相同的消息/回复。
-- **同人绑定真的会合并**：界面把「绑定到谁」的名字当 `personId` 提交，而聚合桶键是 `name:<名字>`，于是别名落到 `person:<名字>`，两行永远合不到一起、提示却是成功。现在服务端把别名的目标归一为 `person:<id>` / `name:<名字>`，聚合时裸名字也按 `name:` 处理，历史数据文件不回改也能生效。
-- 测试：`node --test` **216/216**（新增 `client-contract` 结构契约 3 例、人员别名 2 例）。
+- **A broken stream no longer pretends to reconnect**: `EventSource` retries on its own only for transient failures; once judged dead (`readyState === CLOSED`, e.g. server 4xx/5xx), the browser stops trying while the UI still shows "reconnecting automatically…". Now the frontend rebuilds the event source with 2s→30s backoff, clears timers on unmount; on receiving a frame it clears the disconnection notice and shows recovery.
+- **Duplicate submission**: sending and replying share one in-flight guard — rapid Ctrl/⌘+Enter or double-clicks no longer write two identical messages/replies.
+- **Person binding really merges**: the UI submitted the "bind to whom" name as `personId`, while the aggregate bucket key is `name:<name>`, so the alias landed on `person:<name>`, the two rows never merged, yet the UI reported success. Now the server normalizes alias targets to `person:<id>` / `name:<name>`, aggregation also treats bare names as `name:`, and historical data files take effect without rewriting.
+- Tests: `node --test` **216/216** (adds 3 `client-contract` structural contract cases, 2 people-alias cases).
 
 ## 0.4.31 - 2026-11-12
 
-**中危批次 2：Host 会话落账、报告路径判别、PMO 决策遵从建议**
+**Medium-risk batch 2: Host session recorded in ledger, report path discrimination, PMO decisions follow recommendations**
 
-- **Host 会话现在真的会落账**：`bindHostSession` 一直存在却只在「首次创建」时被调用——从 `roots()` 选中既有根会话、或父级换成另一条根会话时都不会写，`state.hostSessionId` 永远为空，归档修复 sweep 看不见它，父级变化后 `sendMessage`/冷恢复直接 `UNAUTHORIZED` 且无自愈。现在每次解析出 Host 都按现状重绑（幂等），失败留诊断。
-- **报告路径按存在性判别**：一份 Thread 里常先给示例、后给真实路径，文末还可能附模板。现在优先取**真实存在**的那条，都不存在时才退回「最后一次提到」，不再被文末模板或旧稿带走。
-- **PMO 决策遵从问题里的建议**：显式 `recommendation` 现在先按选项字母（`建议 A` ↔ `A. …`）匹配，其次双向包含；只有匹配不上才退回关键词打分。此前关键词打分可以让「建议 A」被选成 B。
-- 测试：`node --test` **211/211**。
+- **The Host session is now actually recorded**: `bindHostSession` existed but was called only on "first creation" — selecting an existing root session from `roots()` or switching the parent to another root session never wrote it, so `state.hostSessionId` stayed empty, archive repair sweep could not see it, and after a parent change `sendMessage`/cold recovery directly got `UNAUTHORIZED` with no self-healing. Now every time a Host is resolved it rebinds idempotently to the current state, leaving diagnostics on failure.
+- **Report paths judged by existence**: a Thread often gives an example first and the real path later, and may append a template at the end. Now it prefers the one that **really exists**, falling back to "the last mention" only when none exist, no longer led astray by a trailing template or old draft.
+- **PMO decisions follow the recommendation in the question**: an explicit `recommendation` first matches by option letter (`suggest A` ↔ `A. …`), then bidirectional containment; only when that fails does it fall back to keyword scoring. Previously keyword scoring could let "suggest A" be chosen as B.
+- Tests: `node --test` **211/211**.
 
 ## 0.4.30 - 2026-11-12
 
-**中危批次：唤醒路径收敛与权限预设可配置**
+**Medium-risk batch: wake path convergence and configurable permission preset**
 
-- **唤醒只剩一条来源**：删掉 HTTP 命令返回后的第二次唤醒规划——`dispatch` 的返回值只有投影、没有事件，那条路径要么算不出计划，要么与账本事件路径用不同去重键重复唤醒。
-- **不再让人验收自己的活**：`pmo/review` 之前把**所有** QA 成员都叫上，包括刚交活的 assignee 和 claim 过这张卡的人；现按 `isReviewCandidate` 排除。
-- **inbox 唤醒分支修复**：账本写的是扁平载荷（`itemId`/`memberId`/`ref`），waker 却按 `payload.item` 读，导致该分支永不触发；空等人的通知现在会真的叫醒收件人。
-- **权限预设名不再硬编码**：`danger-full-access` 只是约定的预设名，部署方改了名字时 `set()` 会抛错、guard 进而拒绝成员的每一次工具调用。现在按「约定名 → 表里第一个 full-access 预设」解析，两个入口（guard 与成员运行时）共用同一个解析器。
-- 测试：`node --test` **206/206**。
+- **Wakeups have only one source**: removed the second wakeup planning after an HTTP command returns — `dispatch`'s return value has only the projection, no events, so that path either computed no plan or woke repeatedly with different dedup keys than the ledger event path.
+- **No more having people accept their own work**: `pmo/review` previously called **all** QA members, including the assignee who just delivered and anyone who had claimed this card; now excluded by `isReviewCandidate`.
+- **Inbox wake branch fixed**: the ledger writes a flat payload (`itemId`/`memberId`/`ref`), but the waker read `payload.item`, so the branch never fired; notifications waiting for someone now actually wake the recipient.
+- **Permission preset names no longer hardcoded**: `danger-full-access` is only a conventional preset name; when a deployment renames it, `set()` throws and the guard then rejects every member tool call. Now it resolves "conventional name → first full-access preset in the table", with both entry points (guard and member runtime) sharing one resolver.
+- Tests: `node --test` **206/206**.
 
 ## 0.4.29 - 2026-11-12
 
-**第二轮审计批次 3：成员唤醒与归档修复补全**
+**Round 2 audit batch 3: member wakeups and archive repair completed**
 
-- **第二次唤醒不再丢上下文**：冷恢复拿到的 AgentHandle 现在由 runtime 自己记住；此前 session 变 live 后第二次唤醒会回退到 `subagent.sendMessage`，manager 再做一次冷恢复并以 `NOT_RESUMABLE` 失败，触发上层强制重建、丢掉成员历史（handle 失效时才回退并清理）。
-- **归档修复覆盖成员会话自身**：sweep 之前只处理 host 一代；成员会话被单独归档时该成员每回合仍永久 `blocked`。现在 member session 本身也进 victims。
-- **roots() 快路径也解归档**：选中 Human 根会话时若它已归档，成员血缘被 gate 永久拒绝，而 sweep 因没有 hostSessionId 看不到它。
-- **面板作者名**：`bootstrap` 的 stream 投影补 `author`（客户端读 `item.author`，账本只有 `authorId`），主对话与 Thread 不再恒显示「—」。
-- **决策表章节号**：识别中文序号「六」，以 `## 六、…` 写的第 6 节决策表不再解析不出问题。
-- **唤醒 prompt 截断**：Main stream 的 Human 正文截到 2000 字符，1MB 级粘贴不再整段进入 Project owner 上下文。
-- 测试：`node --test` **203/203**。
+- **Second wakeup no longer loses context**: the AgentHandle from cold recovery is now remembered by the runtime itself; previously, after the session went live, the second wakeup fell back to `subagent.sendMessage`, the manager did another cold recovery and failed with `NOT_RESUMABLE`, triggering a forced rebuild at the upper layer and losing member history (fallback and cleanup now happen only when the handle is invalid).
+- **Archive repair covers member sessions themselves**: the sweep previously handled only the host generation; when a member session was archived separately, that member stayed permanently `blocked` every turn. Now the member session itself is also a victim.
+- **Roots() fast path also unarchives**: when the selected Human root session is archived, member lineage is permanently rejected by the gate, and the sweep could not see it because there was no hostSessionId.
+- **Panel author name**: `bootstrap`'s stream projection adds `author` (the client reads `item.author`, while the ledger only has `authorId`), so the main conversation and Thread no longer always show "—".
+- **Decision table section numbers**: recognizes Chinese numerals (the character for six), so a decision table written with a Chinese ordinal section heading (written as `## Six, …` in translation) no longer fails to parse questions.
+- **Wake prompt truncation**: Human bodies in the Main stream are truncated to 2000 characters, so 1MB-scale pastes no longer enter the Project owner's context whole.
+- Tests: `node --test` **203/203**.
 
 ## 0.4.28 - 2026-11-12
 
-**第二轮审计：8 条 HIGH + 工作台 409 修复**
+**Round 2 audit: 8 HIGH issues + workbench 409 fix**
 
-- **工作台不可达（409）**：`bootstrap` 曾用「过滤掉归档项目」的列表判定存在性，于是账本里存在、只是已归档的项目被报成 `E_NOT_FOUND`，与 `board()`/`quadrants()` 口径矛盾；归档当前 active 项目时 `booted.activeProjectId` 仍指向已归档账本，刷新后工作台停在错误页。现在存在性按未过滤记录判定，归档项目返回只读视图；无参 bootstrap 使用「该 runtime 账本里真实存在的项目」；归档 active 后自动切到 registry 的 fallback；`ProjectRegistry.setActive` 拒绝归档项目。
-- **账本**：poison 闸门移入写队列——同一 tick 并发的两个批次曾同时通过入口检查，先失败者置毒后另一个仍按旧 head 写出重复 seq，账本此后永久打不开；`lock.takeover` 标记现在带 pid/startedAt 且超过 10s 可回收，清理失败会告警而非静默。
-- **技能加载**：frontmatter 按 `\r\n|\r|\n` 切分。此前 CRLF 文件的最后一行整行失配（`\r` 是 JS 行终止符，`^…$` 越不过），description 位于末尾的 SKILL.md 会被当成「缺少 description」丢弃——包括插件自带的 skillopt-sleep。
-- **命令注入**：SkillOpt gate 新增 `assertSafeProjectDir`，模型可控的 project 必须是真实存在的绝对目录且不含 shell 元字符；仅靠 `quoteArgv` 的双引号挡不住 `$(...)`/反引号。
-- **项目创建**：`project.create` 先校验工作目录再写 registry，避免一个打不开的项目让下次 boot 全线 503；`project.activate` 透传 `workspacePath`，否则账本把它写成空、成员激活永远 `E_WORKSPACE_REQUIRED`。
-- **adopt 门**：keep 记录的查找覆盖工作区与所有 runtime 数据目录（optimize 写在后者，adopt 之前只查前者，导致恒被拒）。引擎 staging 与评审通道两条流水线的候选仍不同源，失败关闭并记录为设计缺口。
-- **打包**：vendor 通配收窄为 `*.py`，`__pycache__/*.pyc` 不再进入发布包（142 → 113 文件、796 → 468 kB）。
-- 测试：`node --test` **200/200**。
+- **Workbench unreachable (409)**: `bootstrap` once judged existence using the "filter out archived projects" list, so a project present in the ledger but archived was reported as `E_NOT_FOUND`, contradicting `board()`/`quadrants()`; when the current active project was archived, `booted.activeProjectId` still pointed at the archived ledger, and after refresh the workbench stayed on an error page. Now existence is judged on unfiltered records, archived projects return a read-only view; bootstrap without parameters uses "projects that actually exist in that runtime's ledger"; after archiving the active project it switches automatically to the registry's fallback; `ProjectRegistry.setActive` rejects archived projects.
+- **Ledger**: the poison gate moved into the write queue — two batches concurrent in the same tick both passed the entry check, and after the first failed and poisoned it, the other still wrote duplicate seqs using the old head, leaving the ledger permanently unopenable; the `lock.takeover` marker now carries pid/startedAt and is reclaimable after 10s, and cleanup failures alert instead of staying silent.
+- **Skill loading**: frontmatter is split by `\r\n|\r|\n`. Previously the last line of a CRLF file mismatched entirely (`\r` is a JS line terminator; `^…$` cannot cross it), and a SKILL.md whose description was at the end was discarded as "missing description" — including the bundled skillopt-sleep.
+- **Command injection**: the SkillOpt gate adds `assertSafeProjectDir`; a model-controlled project must be a real existing absolute directory without shell metacharacters; `quoteArgv`'s double quotes alone cannot stop `$(...)`/backticks.
+- **Project creation**: `project.create` validates the working directory before writing the registry, avoiding a project that cannot be opened causing a full 503 on the next boot; `project.activate` passes `workspacePath` through, otherwise the ledger writes it as empty and member activation permanently gets `E_WORKSPACE_REQUIRED`.
+- **adopt gate**: lookup of keep records now covers the workspace and all runtime data directories (optimize writes to the latter; adopt previously checked only the former, so it was always rejected). The candidate sources of the engine staging and review channel pipelines are still different, failing closed and recorded as a design gap.
+- **Packaging**: vendor glob narrowed to `*.py`, so `__pycache__/*.pyc` no longer enters the release package (142 → 113 files, 796 → 468 kB).
+- Tests: `node --test` **200/200**.
 
 ## 0.4.27 - 2026-11-12
 
-**审计 LOW 收尾（195/195）**
+**Audit LOW wrap-up (195/195)**
 
-- **诊断可区分**：成员输出探针成功行改名 `member.output.probe`（此前与异常共用 `.fail`，errors 级无法区分）；`request-error` 链三处 catch 补 `*.fail` 诊断（失败记录/换路/恢复）。
-- **判别正确性**：`classifyLlmFailure` 把 429 判定提到 billing 之前（带 quota 字样的限流不再被当成致命计费错误）；`scoreSkillRubric` 拒绝 `NaN` dim8；`formatRubric` 的 weakest 排除 dim8，与 `weakestDimension` 同口径。
-- **技能目录**：`formatSkillCatalog` 过滤 `modelInvocable === false`（禁止模型调用的技能不再进成员 prompt）；`skillProvider.get()` 读取失败返回 `undefined` 而不是抛错打断回合；disposer 兼容函数/control 两种形状并调用 `invalidate`。
-- **账本**：`_scan` 检测重复事件 id 并以 `E_LEDGER_CORRUPT`（`duplicate-id`）拒绝载入。
-- **命令层**：`bootstrap` 对未知 `projectId` 报 `E_NOT_FOUND`（与 board/quadrants 同口径）；`decision.answer` 要求答案覆盖全部问题（未知/缺失均 `E_INVALID_ARGUMENT`）。
-- **生命周期**：`roots()` 优先挑真正的 Human 根会话（无 `parentSession`、非 subagent）；`member.retire`/`member.leave` 成功后释放常驻 activation 句柄；损坏 job 文件保留并告警。
-- 测试：`node --test` **195/195**（+2：`resilience` 的 429/quota 回归、`service` 的 bootstrap+决策完整性）。
+- **Diagnostics distinguishable**: the member output probe success line is renamed `member.output.probe` (previously it shared `.fail` with exceptions, indistinguishable at errors level); three catches in the `request-error` chain add `*.fail` diagnostics (failure recording / route change / recovery).
+- **Classification correctness**: `classifyLlmFailure` moves the 429 judgment before billing (rate limits with quota wording are no longer treated as fatal billing errors); `scoreSkillRubric` rejects `NaN` dim8; `formatRubric`'s weakest excludes dim8, matching `weakestDimension`.
+- **Skill catalog**: `formatSkillCatalog` filters `modelInvocable === false` (skills forbidden from model invocation no longer enter member prompts); `skillProvider.get()` returns `undefined` on read failure instead of throwing and interrupting the turn; the disposer supports both function and control shapes and calls `invalidate`.
+- **Ledger**: `_scan` detects duplicate event ids and refuses to load with `E_LEDGER_CORRUPT` (`duplicate-id`).
+- **Command layer**: `bootstrap` reports `E_NOT_FOUND` for an unknown `projectId` (same rule as board/quadrants); `decision.answer` requires answers to cover all questions (unknown/missing both `E_INVALID_ARGUMENT`).
+- **Lifecycle**: `roots()` prefers a real Human root session (no `parentSession`, not a subagent); after `member.retire`/`member.leave` succeed, resident activation handles are released; corrupted job files are kept with a warning.
+- Tests: `node --test` **195/195** (+2: `resilience` 429/quota regression, `service` bootstrap+decision completeness).
 
 ## 0.4.26 - 2026-11-12
 
-**审计后续：MEDIUM/LOW 三批清理（193/193）**
+**Audit follow-up: MEDIUM/LOW three-batch cleanup (193/193)**
 
-- **账本写入安全**：`_rollback` 本身失败时置 `E_LEDGER_POISONED`（要求 close+open），不再让 `fd=null` 的句柄继续接单；段号改为按**磁盘最大段号 + 1**推导（旧实现会复用已存在段号 → 永久 `EEXIST`）；空账本不再预创建段文件（否则空段被当尾段删掉，首段跳到 `000002`）。
-- **命令层输入校验**：`member.add` 校验 id 类型/唯一性与 status 枚举；`member.config.update` 忽略请求里夹带的 `policy`（防止自行放宽白名单）；`inbox.ack` 校验归属；`decision` 写入投影；`project.create` 校验工作目录存在并拒绝重复 id；`task.assign/reassign` 校验目标成员存在且未退役。
-- **路径与作者身份**：`backfillHumanMentions` 只接受工作目录内的 `.md`（`resolve+relative` 包含性校验）；`postStream` 按 actor 写 `kind`（agent 发言不再冒充 `human_message`）。
-- **调度**：PMO tick 按 Project 去重（`pmoBusy` + `pmo.tick.skip`）；`wakeKeys` 改为先判定工作目录再占键（跳过不再永久丢事件）；`waker` 去重键追加成员与 Project 作用域；`task/created` 按 `payload.taskId` 回投影取任务。
-- **SkillOpt 判别质量**：多数决要求有效票过半（3→2、5→3）；`parseJudgeOutput` 逐个尝试平衡括号对象并取**最后**一个合法结论（模板回显不再丢票）；rubric dim6 在无 `resourcePaths` 时按「未验证」给中性分；评审通道 job 补 30 分钟兜底 TTL。
-- **视图与前端**：`q4Limit` 真正生效；周报不再把 PMO 自动决策算作 Human 介入；`findReportPath` 支持正斜杠与带空格/引号路径；`g` 前缀快捷键恢复；Thread 冲突检测改读 `headSeq` 并在发送后推进基线；`loadPending` 失败不再伪装成「没有待验收」；`loadRisks` 不再借用 people 的加载态；SSE 断流首次可见提示。
-- 测试：`node --test` **193/193**（+9：`judge-parse` 5、`weekly-report-path` 2、`ledger` 2）。
+- **Ledger write safety**: when `_rollback` itself fails, set `E_LEDGER_POISONED` (requires close+open), so a handle with `fd=null` no longer keeps accepting work; segment numbers are derived from **max segment on disk + 1** (the old implementation reused an existing segment number → permanent `EEXIST`); an empty ledger no longer pre-creates a segment file (otherwise the empty segment was deleted as the tail and the first segment jumped to `000002`).
+- **Command-layer input validation**: `member.add` validates id type/uniqueness and the status enum; `member.config.update` ignores a `policy` smuggled in the request (preventing self-widening the allowlist); `inbox.ack` validates ownership; `decision` writes to the projection; `project.create` validates that the working directory exists and rejects duplicate ids; `task.assign/reassign` validates that the target member exists and is not retired.
+- **Paths and author identity**: `backfillHumanMentions` accepts only `.md` inside the working directory (`resolve+relative` containment check); `postStream` writes `kind` by actor (agent speech no longer masquerades as `human_message`).
+- **Scheduling**: PMO tick deduplicates by Project (`pmoBusy` + `pmo.tick.skip`); `wakeKeys` judges the working directory before occupying the key (skips no longer permanently lose events); `waker` dedup keys append member and Project scope; `task/created` reads the task back from the projection by `payload.taskId`.
+- **SkillOpt judgment quality**: majority vote requires more than half the valid votes (3→2, 5→3); `parseJudgeOutput` tries balanced-bracket objects one by one and takes the **last** legal conclusion (template echoes no longer lose votes); rubric dim6 gives a neutral score of "unverified" when there is no `resourcePaths`; the review-channel job adds a 30-minute fallback TTL.
+- **Views and frontend**: `q4Limit` actually takes effect; weekly reports no longer count PMO automatic decisions as Human intervention; `findReportPath` supports forward slashes and paths with spaces/quotes; the `g`-prefix shortcuts are restored; Thread conflict detection reads `headSeq` and advances the baseline after sending; `loadPending` failure no longer masquerades as "nothing awaiting acceptance"; `loadRisks` no longer borrows people's loading state; the first SSE disconnect notice becomes visible.
+- Tests: `node --test` **193/193** (+9: `judge-parse` 5, `weekly-report-path` 2, `ledger` 2).
 
 ## 0.4.25 - 2026-11-12
 
-**全量代码审计收口：17 条 HIGH 全部修复**
+**Full code audit wrap-up: all 17 HIGH issues fixed**
 
-- **成员回合永久 `blocked` 的根因（R6）**：`archived-session-gate` 会沿 subagent 血缘上溯，而旧版为隐藏会话把 Team Host **归档**——所有成员都是它的子会话，于是每回合在发出模型请求前被拒（实测 453 blocked / 0 completed）。`lib/runtime/host-agent.js` 不再归档 host；新增 `lib/runtime/host-repair.js` 在 boot 与 `ensureParent` 时把 host 及成员 `parentSession` 解归档。
-- **`team` 首回合不可见**：可见性原按「请求者是否已知成员」判定，而成员 `sessionId` 在 `activate()` 返回后才写入 → 首个 model step 恒缺 `team`（43→44 工具）。改为 `when: () => booted !== null`，非成员仍由工具自身 `E_NOT_MEMBER` 拒绝。
-- **SkillOpt 越权面**：新增 `lib/skillopt/tool-access.js`——`run/adopt/schedule/unschedule/optimize/jobs/judge` 只允许 Team 成员或 Human 面对根会话，一次性子代理调用一律拒绝。
-- **SkillOpt 落盘链**：`apply-candidate` 先落 job 再改 live；keep/revert 落盘前比对 sha（冲突则 `failed`）+ 备份 + `tmp+rename` 原子替换；`results.tsv` 增 `proposal_sha` 列，adopt 门的 keep 必须绑定本次候选。
-- **评审票序**：每票带 `orderId`，按 id 归票、去重、票数 ≤ 请求数；乱序/重复回帖不再移位或反转 keep/revert。
-- **waker**：`task/created` 按 `payload.taskId` 回投影取任务（原读不存在的 `payload.task`，该路径永不唤醒）；去重键追加成员与 Project 作用域。
-- **其他**：项目归档同步写 registry；冷唤醒只 resume 一次并由 resumed agent 投递（不再二次冷恢复导致 `NOT_RESUMABLE` 丢历史）；自愈判据改用结构化错误码；`turn/end` 的 `blocked`/`error` 不再静默丢弃；`taskCard` 补 `submission`/`completedAt`/`acceptedBy`。
-- 测试：`node --test` **180/180**（新增 `tool-access`、`host-repair`、`review-votes` 三套）。
-- 审计报告：`docs/审计报告-2026-11-12-全量代码审计.md`。
+- **Root cause of member turns permanently `blocked` (R6)**: `archived-session-gate` walks up subagent lineage, and the old version **archived** the Team Host to hide sessions — all members are its child sessions, so every turn was rejected before sending a model request (measured 453 blocked / 0 completed). `lib/runtime/host-agent.js` no longer archives the host; added `lib/runtime/host-repair.js` to unarchive the host and members' `parentSession` at boot and in `ensureParent`.
+- **`team` invisible on the first turn**: visibility was originally judged by "is the requester a known member", while the member's `sessionId` is written only after `activate()` returns → the first model step always lacked `team` (43→44 tools). Changed to `when: () => booted !== null`; non-members are still rejected by the tool itself with `E_NOT_MEMBER`.
+- **SkillOpt privilege surface**: added `lib/skillopt/tool-access.js` — `run/adopt/schedule/unschedule/optimize/jobs/judge` are allowed only for Team members or the Human facing root sessions, and one-shot subagent calls are always rejected.
+- **SkillOpt persistence chain**: `apply-candidate` writes the job before changing live; before persisting keep/revert it compares sha (conflict → `failed`) + backup + `tmp+rename` atomic replacement; `results.tsv` adds a `proposal_sha` column, and keep at the adopt gate must be bound to this candidate.
+- **Review vote ordering**: each vote carries `orderId`, votes are assigned by id, deduplicated, and the count is ≤ the request count; out-of-order/duplicate replies no longer shift or reverse keep/revert.
+- **waker**: `task/created` reads the task back from the projection by `payload.taskId` (previously it read the nonexistent `payload.task`, so the path never woke); dedup keys append member and Project scope.
+- **Other**: project archiving writes the registry too; cold wakeup resumes only once and delivers through the resumed agent (no second cold recovery causing `NOT_RESUMABLE` and lost history); the self-healing criterion uses structured error codes; `blocked`/`error` on `turn/end` are no longer silently dropped; `taskCard` adds `submission`/`completedAt`/`acceptedBy`.
+- Tests: `node --test` **180/180** (adds `tool-access`, `host-repair`, `review-votes` suites).
+- Audit report: `docs/audit-report-2026-11-12-full-code-audit.md`.
 
 ## 0.3.90 - 2026-11-12
 
-**Darwin Phase 2 自动 hill-climbing 循环（`skillopt_optimize`）**
+**Darwin Phase 2 automatic hill-climbing loop (`skillopt_optimize`)**
 
-- 每轮：rubric 诊断最大加权短板 → 独立生成器产出候选（子代理，仅改该维度）→ 写入 → paired 独立 judge 多数决 → keep 保留 / revert 回滚 → results.tsv 追加。
-- 约束：单维改动、150% 体积上限、连续 2 轮 margin 全 slight/tie 触顶 break（HL-4 见好就收）、judge 不可用即回滚（未验证改动绝不保留）。
-- 版本化双模式：项目是**干净 git 仓库**时 commit/revert（新提交回滚，不用 reset --hard）；否则 `.skillopt-sleep/backups/*.bak` 文件备份恢复。
-- 结果记录 `<project>/.skillopt-sleep/results.tsv`（9 列，与 darwin 格式一致）；keep/revert 记 `eval_mode=paired`。
-- 测试：`test/skillopt-optimize.test.js` 9 项（短板诊断与平局、plateau 判据、候选校验、keep/revert/跳过/回滚/触顶、TSV 9 列）。
+- Each round: rubric diagnoses the largest weighted weakness → an independent generator produces a candidate (subagent, modifying only that dimension) → write → paired independent judge majority vote → keep retained / revert rolled back → append to results.tsv.
+- Constraints: single-dimension change, 150% size cap, break when two consecutive rounds have all-slight/tie margins (HL-4: quit while ahead), roll back when the judge is unavailable (unverified changes are never kept).
+- Versioned dual mode: when the project is a **clean git repository**, commit/revert (roll back with a new commit, not reset --hard); otherwise `.skillopt-sleep/backups/*.bak` file backup and restore.
+- Results recorded in `<project>/.skillopt-sleep/results.tsv` (9 columns, matching the darwin format); keep/revert records `eval_mode=paired`.
+- Tests: `test/skillopt-optimize.test.js` 9 items (weakness diagnosis and ties, plateau criterion, candidate validation, keep/revert/skip/rollback/cap, TSV 9 columns).
 
 
 ## 0.3.89 - 2026-11-12
 
-**完全对齐 darwin-skill v2.1（9 维 rubric + 独立 judge）**
+**Fully aligned with darwin-skill v2.1 (9-dimension rubric + independent judge)**
 
-- **9 维 rubric（`skillopt_rubric`）**：结构 59（Frontmatter 7 / 工作流 12 / 失败模式 12 / 检查点 6 / 具体性 18 / 资源 4）+ 效果 35（架构 12 / 实测 23）+ Meta 6（反例黑名单）——静态启发式评分带逐维证据；**绝对总分明确标注 TRIAGE-ONLY**（绝不作 keep/revert 依据），dim8 未实测时标注 dry-run。
-- **独立 judge（`skillopt_judge`）**：paired 同-judge 比较 + A/B 随机化盲评 + 奇数 N（默认 3，可配 `skilloptJudgeVotes`）多数决（better≥worse→keep，含 tie；无有效票→inconclusive 不得 adopt）；judge 是**一次性独立子代理**（`subagents.startActivation`），上下文干净，杜绝自评自改。
-- **adopt 验证门**：`skillopt_adopt` 经 `wrapToolsWithAdoptGate` 包装——先读 staged 候选与 live 基线，跑独立 judge；revert/inconclusive/无法验证时**拒绝 adopt** 并给出理由（unverified adopt is refused），keep 才放行引擎。
-- **根因修复**：插件 `inject` 增加 `tools`/`shell`——此前 shell 服务未就绪时 SkillOpt 整段静默跳过（diag 实测 `hasShell:false`）；judge 的 `ensureParent` 改惰性引用（修复 TDZ `Cannot access before initialization`）。
-- **工具输出协议修复**：`skillopt_rubric`/`skillopt_judge` 的 render 返回 content 数组（此前 `content.some is not a function`）。
-- 测试：`test/darwin-alignment.test.js` 10 项（rubric 强弱对照/权重和 100、A/B 盲评与解析、多数决与平局、judge-runner 子代理注入、adopt 门 keep/revert/inconclusive/无法验证、只拦 adopt 不动其他工具）。
+- **9-dimension rubric (`skillopt_rubric`)**: structure 59 (Frontmatter 7 / workflow 12 / failure modes 12 / checkpoints 6 / specificity 18 / resources 4) + effectiveness 35 (architecture 12 / actual testing 23) + Meta 6 (counterexample blacklist) — static heuristic scoring with per-dimension evidence; **the absolute total score is explicitly marked TRIAGE-ONLY** (never used as keep/revert basis), and dim8 is marked dry-run when not actually measured.
+- **Independent judge (`skillopt_judge`)**: paired same-judge comparison + A/B randomized blind review + odd N (default 3, configurable via `skilloptJudgeVotes`) majority vote (better≥worse→keep, including ties; no valid votes→inconclusive, may not adopt); the judge is a **one-shot independent subagent** (`subagents.startActivation`) with a clean context, preventing self-evaluation and self-modification.
+- **Adopt verification gate**: `skillopt_adopt` is wrapped by `wrapToolsWithAdoptGate` — first read the staged candidate against the live baseline, then run the independent judge; on revert/inconclusive/unverifiable **refuse adopt** with a reason (unverified adopt is refused), and only keep passes to the engine.
+- **Root-cause fix**: the plugin's `inject` adds `tools`/`shell` — previously, when the shell service was not ready, SkillOpt was silently skipped entirely (diag showed `hasShell:false`); the judge's `ensureParent` changed to a lazy reference (fixing TDZ `Cannot access before initialization`).
+- **Tool output protocol fix**: `skillopt_rubric`/`skillopt_judge` render returns a content array (previously `content.some is not a function`).
+- Tests: `test/darwin-alignment.test.js` 10 items (rubric strength/weakness comparison and weights summing to 100, A/B blind review and parsing, majority vote and ties, judge-runner subagent injection, adopt gate keep/revert/inconclusive/unverifiable, blocking only adopt without touching other tools).
 
 
 ## 0.3.86 - 2026-11-12
 
-- **技能进化链路可观测性**：health 新增 `runtime.services`（tools.register / shell / 已注册的 skillopt_* 工具清单）；SkillOpt 注册条件不满足时记 `skillopt.skip.fail` 诊断——消除「静默未启用」的排查盲区（此前只能靠 diag 猜）。
-- 实证：本机 7 个 skillopt 工具全部注册、Python 3.11 引擎可运行（`status` 实跑 `nights so far: 0`）；技能进化链路**已就绪但从未运行**（默认 mock backend 为安全默认）。
+- **Skill evolution chain observability**: health adds `runtime.services` (tools.register / shell / list of registered skillopt_* tools); when SkillOpt registration conditions are unmet it logs a `skillopt.skip.fail` diagnostic — removing the blind spot of "silently not enabled" (previously only guessable from diag).
+- Evidence: all 7 skillopt tools are registered locally, the Python 3.11 engine runs (`status` actually reports `nights so far: 0`); the skill evolution chain is **ready but has never run** (the default mock backend is the safe default).
 
 
 ## 0.3.84 - 2026-11-12
 
-- **旧会话自动迁移（review 修复）**：唤醒失败且错误表明 subagent 不可用时（旧形态成员会话由 agents.create 创建、不在 subagent catalog），自动以 subagent 形态重建一次（重置会话）并记录 member.autoreseat 诊断——避免成员在重构后静默不再被唤醒，用户无需手动迁移。
+- **Automatic migration of old sessions (review fix)**: when a wakeup fails and the error indicates the subagent is unavailable (old-style member sessions created by agents.create, not in the subagent catalog), rebuild once in subagent form (reset session) and record a member.autoreseat diagnostic — so members are not silently un-woken after the refactor, and users do not need manual migration.
 
 
 ## 0.3.83 - 2026-11-12
 
-- **人员池模型下拉 [object Object] 修复**：modelCatalog 的 providers[].models 元素是 {id,name} 对象，P2 之前按字符串拼接。改为按 {id,name} 取值，并用索引映射代替字符串拆解（模型显示名可能含分隔符）。
-- 渲染 E2E：bootstrap fixture 的 models 改为真实 {id,name} 形状；新增 **[object Object] 守卫**（任何对象被当字符串拼进 UI 文本即失败）——同类数据形状错误今后提交前被拦截。
+- **People Pool model dropdown [object Object] fix**: elements of modelCatalog's providers[].models are {id,name} objects, while P2 previously concatenated them as strings. Changed to read {id,name} and use index mapping instead of string splitting (model display names may contain separators).
+- Render E2E: the bootstrap fixture's models change to the real {id,name} shape; added an **[object Object] guard** (fails whenever any object is concatenated as a string into UI text) — similar data shape errors will be blocked before commit from now on.
 
 
 ## 0.3.82 - 2026-11-12
 
-- **成员会话形态修正（取代 0.3.78–0.3.81 的 header 门方案）**：成员改回由 DSH **子智能体**管理（subagents.startActivation，label/cwd/parent/delivery）——成员会话登记 subagent catalog，从 DSH「管理的子智能体」面板进入即可直接对话、**保留上下文**（宿主父→子投递），且不再出现在工作区会话列表（与真实 subagent 一致）。
-- **移除 project.chatGate 特性**（命令/fold/服务门/bootstrap 字段/client 按钮与文案/自动重建收敛/chat-gate-sync 模块与测试）——对话入口即宿主子智能体面板，无需门控，也不再以「重建会话」为代价。
-- 私信保留为插件侧写入同一会话的通道（无条件可用）；routingHint 改为指引「从管理的子智能体面板对话」。
-- 契约测试 	est/member-activation.test.js（激活/唤醒路径）；历史成员会话需一次「重置会话」以 subagent 形态重建。
+- **Member session form correction (replacing the header-gate approach of 0.3.78–0.3.81)**: members return to being managed by DSH **subagents** (subagents.startActivation, label/cwd/parent/delivery) — member sessions are registered in the subagent catalog, can be entered directly from DSH's "Managed Subagents" panel for conversation, **preserve context** (host parent→child delivery), and no longer appear in the workspace session list (consistent with real subagents).
+- **Removed the project.chatGate feature** (command/fold/service gate/bootstrap field/client button and text/automatic rebuild convergence/chat-gate-sync module and tests) — the conversation entry is the host's Managed Subagents panel, no gating needed, and no longer at the cost of "rebuilding sessions".
+- Direct messages remain the plugin-side channel that writes to the same session (available unconditionally); routingHint changes to point to "converse from the Managed Subagents panel".
+- Contract test test/member-activation.test.js (activation/wakeup paths); historical member sessions need one "Reset Session" to rebuild in subagent form.
 
 
 ## 0.3.81 - 2026-11-12
 
-- **官方资料合规评审复核**：评审代理的 7 medium / 6 low 逐条对照当前源码复核——locale 覆盖、硬编码文案、SSE 清空草稿、模态 Escape/焦点陷阱、toast 字面色、grid 第三列（实为 absolute 浮层）、SSE 诊断、prj_main 兜底**均不成立或已修**（多数为评审后已被后续修复覆盖，二手材料必须核实的实例）；唯一可执行项（index.js 未使用常量 PROJECT_ID）已删除。结论归档 docs/15。
+- **Official material compliance review re-check**: the review agent's 7 medium / 6 low items were re-checked one by one against current source — locale coverage, hardcoded text, SSE clearing drafts, modal Escape/focus trap, toast literal colors, grid third column (actually an absolute overlay), SSE diagnostics, prj_main fallback **were all unsubstantiated or already fixed** (most were superseded by later fixes after the review — an example of why second-hand material must be verified); the only actionable item (unused PROJECT_ID constant in index.js) was deleted. Conclusion archived in docs/15.
 
 
 ## 0.3.80 - 2026-11-12
 
-- **chatGate 自动收敛（UX 一致性修正）**：开关切换不再要求手动「重置会话」——PMO 巡检对**空闲**成员自动重建会话（每轮最多 2 个，约 1 分钟内收敛；忙碌成员等回合结束再应用，绝不打断进行中的工作）；boot 时以账本当前值初始化，避免重启即全体重建。命令返回 note 如实说明「自动生效 + 会话记忆会重置」。
-- planChatGateReseats 纯函数（可选重建计划）+ 3 项测试（idle/busy/cold/retired/limit）。
+- **chatGate automatic convergence (UX consistency fix)**: toggling the switch no longer requires a manual "Reset Session" — the PMO inspection automatically rebuilds sessions for **idle** members (at most 2 per round, converging in about 1 minute; busy members apply after their turn ends, never interrupting work in progress); at boot it initializes from the ledger's current value, avoiding a full rebuild on restart. The command's returned note truthfully states "takes effect automatically + session memory will reset".
+- planChatGateReseats pure function (optional rebuild plan) + 3 tests (idle/busy/cold/retired/limit).
 
 
 ## 0.3.79 - 2026-11-12
 
-- **Human 直聊门接入项目开关**：成员会话 header 的 parentSession 现在由项目 chatGate 决定——open（默认）不带 parentSession（宿主放行 Human 在 DSH 主界面直接输入）；closed 带 parentSession（宿主按 subagent-owned 拒绝）。门只对新建/重建会话生效（header 不可变），切换开关时命令返回明确说明（已有成员需「重置会话」）。2 项映射测试（open/closed 两种 header 断言）。
+- **Human direct-chat gate wired into the project switch**: the member session header's parentSession is now decided by the project chatGate — open (default) omits parentSession (the host allows the Human to type directly in the DSH main UI); closed includes parentSession (the host rejects as subagent-owned). The gate only affects new/rebuilt sessions (headers are immutable); toggling the switch returns an explicit command note (existing members need "Reset Session"). 2 mapping tests (assertions for the two header variants open/closed).
 
 
 ## 0.3.78 - 2026-11-12
 
-- **【关键】成员会话对 Human 只读的根因修复**：宿主 hasApiSessionSubagentOwner 除 origin=subagent 外，对「header 带 parentSession 且 parent 拥有该 agent」的会话同样判定为 subagent-owned 并拒绝 Human 输入。插件 direct 模式创建成员会话时恰好设置了 meta.parentSession，导致所有成员会话被拒。现移除该 header 字段（驱动改用 agents.resume 的 parentAgent，不依赖 header）——新激活/重置后的成员会话可在 DSH 主界面直接输入。
-- 已存在成员需执行一次「重置会话」（reseat）使新 header 生效。
+- **Key fix: root cause of member sessions being read-only to the Human**: beyond origin=subagent, the host's hasApiSessionSubagentOwner also treats sessions where "the header has parentSession and the parent owns the agent" as subagent-owned and rejects Human input. The plugin's direct mode set meta.parentSession when creating member sessions, causing all member sessions to be rejected. Now this header field is removed (driving uses agents.resume's parentAgent, not the header) — newly activated/reset member sessions accept direct input in the DSH main UI.
+- Existing members must perform one "Reset Session" (reseat) for the new header to take effect.
 
 
 ## 0.3.77 - 2026-11-12
 
-- **Human 对话入口直达**：主对话流成员消息头新增「私信」按钮（此前需点名字→资料面板→私信三步）；私信直达该成员会话写入通道。
-- **routingHint 文案讲清语义**：原生会话直写被宿主拒绝（非开关问题）；私信输入即写入成员会话（与团队指令同一通道），成员下一轮在同一会话可见并回复——对应用户实证的 session/agent-busy 困惑。
+- **Direct Human conversation entry**: the member message header in the main conversation stream adds a "Direct Message" button (previously three steps: click name → profile panel → direct message); direct messages go straight to that member session's write channel.
+- **routingHint text clarifies semantics**: direct writes to the native session are rejected by the host (not a switch issue); direct message input is written to the member session (same channel as team commands), and the member sees and replies in the same session on the next turn — addressing the user-observed session/agent-busy confusion.
 
 
 ## 0.3.76 - 2026-11-12
 
-- **【致命 UI】项目头按钮嵌套修复（用户实证，0.3.70 遗留）**：Human 对话按钮的闭合括号被挪到行末，三个后续按钮成为它的 children（HTML 禁止 button 嵌套，表现为一个大按钮框住全部）。修正闭合位置。渲染 E2E 新增 **nested-button 守卫**（红绿验证：还原 bug 时精确报错），此类结构错误今后提交前即被拦截。
+- **Fatal UI: project header button nesting fix (user-confirmed, left over from 0.3.70)**: the closing bracket of the Human conversation button had been moved to the end of the line, making the three following buttons its children (HTML forbids nested buttons; rendered as one large button wrapping everything). Fixed the closing position. Render E2E adds a **nested-button guard** (red-green verified: precise error when the bug is restored), so such structural errors are blocked before commit from now on.
 
 
 ## 0.3.75 - 2026-11-12
 
-- **P17 人员池同人绑定 UI 恢复**：人员池头部「同人绑定」表单（源名 → 目标人 → 绑定，POST /ai-team/api/people-aliases），跨项目身份合并可配置（host 路由此前已就绪，UI 在历史回退中丢失）。
-- **P5a 取证定论**：direct-subagent address 经源码取证为**读取**子代理会话日志/历史投影的地址通路（kind:subagent 用 childSessionId 校验），非 Human 输入投递通路——原生直聊为宿主硬边界，最终确认不可达；等效通道为私信直通。
-- 渲染 E2E #310 守卫在本次施工中实际拦截了两处新引入的 early-return 后 hooks（已改到 state 区）。
+- **P17 People Pool person-binding UI restored**: the People Pool header's "Person Binding" form (source name → target person → bind, POST /ai-team/api/people-aliases) makes cross-project identity merging configurable (the host route was already ready; the UI was lost in a historical rollback).
+- **P5a evidence conclusion**: direct-subagent address was verified from source as a channel for **reading** subagent session logs/history projections (kind:subagent validates with childSessionId), not a Human input delivery channel — native direct chat is a hard host boundary, finally confirmed unreachable; the equivalent channel is direct message passthrough.
+- Render E2E #310 guard actually caught two newly introduced early-return-then-hooks during this work (already moved to the state section).
 
 
 ## 0.3.74 - 2026-11-12
 
-- **P2 人员池统一模型配置**：人员池行级「统一配置模型」入口——选 LLM 端点后对该成员在**所有项目**逐个 member.config.update（跨项目批量），免去逐项目×逐成员修改（NO_ADAPTER / max_tokens 超限场景的根治入口）。
-- **P5b 工作目录存在性校验**：project.workspace.update 校验目录真实存在且为目录（配置不存在的目录会让成员会话 cwd 无效、回合全失败——用户实证 working-directory does not exist）。
-- 回归测试：+2 host 级断言（不存在目录 → 409；最后 active 项目归档 → 409）。
+- **P2 unified model configuration for People Pool**: a row-level "Configure Model Together" entry in the People Pool — after choosing an LLM endpoint, runs member.config.update for that member in **all projects** one by one (cross-project batch), saving per-project × per-member edits (the root fix entry for NO_ADAPTER / max_tokens overflow scenarios).
+- **P5b working directory existence validation**: project.workspace.update validates that the directory really exists and is a directory (configuring a nonexistent directory makes member session cwd invalid and all turns fail — user-observed "working-directory does not exist").
+- Regression tests: +2 host-level assertions (nonexistent directory → 409; archiving the last active project → 409).
 
 
 ## 0.3.73 - 2026-11-11
 
-- **项目头开关失效修复**：bootstrap 的 projects[] 在 registry 重映射时丢弃了 chatGate/runState（按钮状态永远默认「开」，点击后 UI 不更新）；归档 409 修复：归档保护在 service 内判定（只见自己账本，恒为最后项目）→ 移到 Host 路由层用 registry 全局清单判定。
+- **Project header switch ineffective fix**: bootstrap's projects[] lost chatGate/runState during registry remapping (button state always defaulted to "on", UI did not update after clicking); archive 409 fix: archive protection was judged inside the service (which only sees its own ledger, always the last project) → moved to the Host route layer using the registry's global list.
 
 
 ﻿# Changelog
 
 ## 0.3.72 - 2026-11-11
 
-- 项目头按钮栏布局修复：路径独占一行、按钮行自动换行并紧凑化（6 控件溢出错位，用户截图实证）。
+- Project header button bar layout fix: the path takes its own line, and the button row wraps automatically and is compact (6 controls overflowed and misaligned; confirmed by user screenshot).
 
 ## 0.3.71 — 2026-11-11
 
-- **【致命】工作台 #310 崩溃修复（用户实证）**：批量取消的忙碌标志 useState 被放在了 Workbench 的 Skeleton early-return **之后**——loading→ready 重渲染时 hooks 数量增多，触发 React #310 白屏。移到 early-return 之前的 state 区。渲染 E2E 的 React mock 同步加 **#310 守卫**：同一组件跨渲染 hooks 数量增多立即抛错（并在 0.3.69 类改动合入前即拦截）。
+- **Fatal: workbench #310 crash fix (user-confirmed)**: useState for the batch-cancel busy flag was placed **after** the Workbench Skeleton early-return — the hooks count increased on loading→ready rerender, triggering React #310 white screen. Moved to the state section before the early-return. The render E2E React mock adds a **#310 guard**: hook count increasing across renders of the same component throws immediately (blocking such changes before merge, as with 0.3.69).
 
 ## 0.3.70 — 2026-11-11
 
-- **项目全局掌控：启动 / 停止 / 交接**（用户需求）：新命令 `project.runState`（Human-only，账本留痕）——**停止**：PMO tick 与事件唤醒双门停止一切派发（正在执行的子任务自然完成，私信仍可）；**启动**：空项目显式启动解除 P1a 等待门（Human 点启动即指令）或停止的项目继续开工（下一 tick ≤60s 生效）。新命令 `project.handoff`：按时序生成**交接文档**（Human 指令时序 + 任务全量状态/证据/QA + Thread 摘要 + 接手提示）写入工作目录 `docs/HANDOFF-<时间戳>.md`，账本留痕路径。项目头新增「项目运行 · 开/停止中」与「生成交接文档」按钮（chatGate/archive 旁）。bootstrap 下发 runState。
+- **Project global control: start / stop / handoff** (user request): new command `project.runState` (Human-only, recorded in the ledger) — **stop**: both PMO tick and event wake gates stop all dispatch (running subtasks complete naturally, direct messages still work); **start**: explicitly starting an empty project lifts the P1a waiting gate (the Human clicking start is the instruction), or a stopped project resumes work (takes effect on the next tick ≤60s). New command `project.handoff`: generates a **handoff document** in chronological order (Human instruction timeline + full task status/evidence/QA + Thread summary + takeover hints), writes it to the working directory `docs/HANDOFF-<timestamp>.md`, and records the path in the ledger. The project header adds "Project Running · On/Stopping" and "Generate Handoff Document" buttons (next to chatGate/archive). bootstrap exposes runState.
 
 ## 0.3.69 — 2026-11-11
 
-用户实证问题批（docs/phase1-2026-11-10/15-问题清单）：
+User-confirmed issue batch (docs/phase1-2026-11-10/15-issue-list):
 
-- **空项目不再被 PMO 自动开工**：`pmo/continue` 加门——从未有过任务的项目等待 Human 首条指令（新装用户配置目录后不再被自动建卡）；
-- **批量取消**：「团队动态」分区新增「取消全部待处理（n）」按钮（逐卡 task.cancel + 成功/失败汇总），免去逐卡点开；
-- **会话标题加项目前缀**：`【项目名】成员名（角色）`——多项目同名成员在 DSH 侧栏可区分；
-- **项目归档（软删）**：新命令 `project.archive`（Human-only，账本留痕）+ 项目头「归档项目」按钮：bootstrap 过滤 archived 项目，成员 DSH 会话不受影响；最后一个 active 项目不可归档；
-- 问题清单与 P2（人员池批量模型配置）/P5（direct-subagent 取证）计划见 docs/phase1-2026-11-10/15。
+- **Empty projects are no longer auto-started by the PMO**: `pmo/continue` adds a gate — a project that has never had tasks waits for the Human's first instruction (new users are no longer auto-assigned cards after configuring the directory);
+- **Batch cancel**: the "Team Activity" section adds a "Cancel All Pending (n)" button (per-card task.cancel + success/failure summary), avoiding opening cards one by one;
+- **Session titles get a project prefix**: `[project name] member name (role)` — same-named members across projects can be distinguished in the DSH sidebar;
+- **Project archiving (soft delete)**: new command `project.archive` (Human-only, recorded in the ledger) + an "Archive Project" button in the project header: bootstrap filters archived projects, while members' DSH sessions are unaffected; the last active project cannot be archived;
+- See docs/phase1-2026-11-10/15 for the issue list and plans for P2 (People Pool batch model configuration) / P5 (direct-subagent evidence).
 
 ## 0.3.68 — 2026-11-11
 
-- **【致命】取消任务对话框卡死修复（用户实证三连）**：①根因是 `WorkbenchDialog` 挂载处**漏传 `onDismiss` prop**——settle/cancel 调用 `onDismiss()` 抛 TypeError，`setDialog(null)` 永不执行，对话框永久驻留无法关闭；②「确定没反应」实为 resolve 已执行（任务在后台真实取消）但关框崩溃吞掉了全部反馈；③「理由可留空」的提示与确定按钮禁用矛盾，且 host 域层 `cancelTask/reopenTask` 的 `requireText(reason)` 也强制必填——三层各自为政。现修复：挂载处显式传 `onDismiss: () => setDialog(null)`；settle 先关框后 resolve（后续异步不再阻断）；对话框新增 `optional` 语义（理由类输入允许留空）；domain 层 cancel/reopen 理由改 `optionalText`（留空记空串，超长边界保留）。新增 cancel/reason 链路测试 2 项（138 总）。
+- **Fatal: cancel-task dialog stuck fix (three user-confirmed issues)**: ① root cause was the `WorkbenchDialog` mount site **missing the `onDismiss` prop** — settle/cancel calling `onDismiss()` threw TypeError, `setDialog(null)` never ran, and the dialog stayed forever unclosable; ② "OK does nothing" was actually resolve having run (the task really was canceled in the background) but the close-dialog crash swallowed all feedback; ③ the "reason can be left empty" hint contradicted the disabled OK button, and the host domain layer's `cancelTask/reopenTask` also enforced `requireText(reason)` — three layers each doing their own thing. Fixed now: the mount site explicitly passes `onDismiss: () => setDialog(null)`; settle closes the dialog first then resolves (later async work no longer blocked); the dialog adds an `optional` semantic (reason-type input may be left empty); domain-layer cancel/reopen reasons change to `optionalText` (empty records as an empty string, overlong boundaries kept). Added 2 cancel/reason chain tests (138 total).
 
 ## 0.3.67 — 2026-11-11
 
-- review 整改：PMO tick 的 prune 数组补入 `pmoLastDispatch`——补派节流时钟的任务条目在离开 active 集后随其余四个时钟一并清理，消除慢性 Map 增长（与 0.3.57 同类问题的复发面闭合）。
+- Review fix: PMO tick's prune array adds `pmoLastDispatch` — the redispatch-throttle clock entry is cleaned up along with the other four clocks after leaving the active set, eliminating gradual Map growth (closing the recurrence surface of the same class of issue as 0.3.57).
 
 ## 0.3.66 — 2026-11-11
 
-- **pending 快速补派（用户实证的开工等待问题）**：取证发现 task/created 的事件唤醒可能在责任位正忙时被投递语义吞掉，而账本没有「回合结束/空闲」事件（member.status 只有 running/failed 写点，idle 一直是 bootstrap 显示兜底）——pending 卡的第二次提示要等 10 分钟心跳、30 分钟停滞，这正是「待处理等很久不开工」的根源。现 PMO 60s tick 增加状态检查兜底：pending 且责任位**非 running** → 立即 `pmo/dispatch` 补派（每分钟最多一次，bucket 参与 dedupe key），开工等待从最长 10 分钟压到一个 tick；prompt 明确「认领推进，不再负责则 reassign 交还」。in_progress/done 不补派；retired/failed 不唤醒。waker 分支 3 项新测试（136 总）。
+- **Fast pending redispatch (user-observed startup waiting issue)**: evidence showed that the task/created event wakeup could be swallowed by delivery semantics when the responsible party was busy, and the ledger had no "turn ended/idle" event (member.status only writes on running/failed; idle was always a bootstrap display fallback) — the second hint for a pending card had to wait 10 minutes for heartbeat or 30 minutes for stall, exactly the root of "pending waits a long time to start". Now the PMO 60s tick adds a status-check fallback: pending and the responsible party **not running** → immediately `pmo/dispatch` to redispatch (at most once per minute, bucket participates in the dedupe key), compressing startup wait from at most 10 minutes to one tick; the prompt states "claim and advance; if no longer responsible, reassign it back". in_progress/done are not redispatched; retired/failed are not woken. Waker branch adds 3 new tests (136 total).
 
 ## 0.3.65 — 2026-11-11
 
-- **Human↔成员对话门（项目级开关）**：成员的原生会话由团队路由驱动，宿主守卫（`session/agent-busy`）拒绝直接输入——这是宿主核心行为且无配置面。插件以产品通道补齐体验：
-  - 新命令 `project.chatGate`（Human-only，账本留痕 `project/chat-gate`）切换项目级对话门：**开（默认）**= 资料面板私信直通成员下一轮（waker prompt 注入，等价原生对话效果）；**关**= 私信通道停用，`member.message` 被正常人话拒绝（不产生事件、不唤醒成员）；
-  - 项目头新增「Human 对话 · 开/关」切换按钮（与 PMO 开关同款交互）；
-  - 成员资料私信区新增**常驻路由说明**（解释原生直聊被拒的原因、指引走私信），关门时输入框禁用 + 正常提示（替代宿主黑 toast 的报错体验）；
-  - bootstrap 下发 `chatGate`（默认 open，旧账本向后兼容，不升 stateVersion）。
-  - 测试：gate 门禁/留痕/Human-only/非法值/bootstrap 下发共 2 项新测试（133 总）。
+- **Human↔member conversation gate (project-level switch)**: members' native sessions are driven by team routing, and the host guard (`session/agent-busy`) rejects direct input — this is core host behavior with no configuration surface. The plugin fills the experience gap with product channels:
+  - New command `project.chatGate` (Human-only, ledger record `project/chat-gate`) toggles the project-level conversation gate: **on (default)** = the profile panel's direct message goes straight to the member's next turn (injected by the waker prompt, equivalent to native conversation); **off** = the direct message channel is disabled, and `member.message` is rejected with normal plain-language rejection (no event, no wakeup);
+  - The project header adds a "Human Conversation · On/Off" toggle button (same interaction as the PMO switch);
+  - The member profile's direct-message area adds a **persistent routing note** (explaining why native direct chat is rejected and directing to direct messages); when off, the input is disabled with a normal hint (replacing the host's black-toast error experience);
+  - bootstrap exposes `chatGate` (default open, backward compatible with old ledgers, no stateVersion bump).
+  - Tests: 2 new tests for gate enforcement/ledger record/Human-only/invalid values/bootstrap exposure (133 total).
 
 ## 0.3.64 — 2026-11-11
 
-- **风险清单失败行去刷屏（根治）**：0.3.63 的 240 字符行内截断在真实 tool-call 错误串下仍占据整卡（用户截图实证）。改为行内**只渲染人话分类**（如「未知失败」），完整技术原文移入 hover title（点「成员资料」看成员详情）；管理视图的信息密度回归「一屏可扫读」。渲染 E2E 同步加防刷屏断言：任何 UI children 字符串不得超过 200 字符——超长诊断原文只允许走 title 属性，此类回归今后提交前即被拦截。
+- **Risk list failure-line flood fix (root fix)**: 0.3.63's 240-character inline truncation still filled the whole card under real tool-call error strings (user screenshot). Changed to inline **only a human-readable category** (e.g. "Unknown failure"), with the full technical text moved to the hover title (click "Member Profile" for member details); management view information density returns to "scannable in one screen". Render E2E adds an anti-flood assertion: no UI children string may exceed 200 characters — long diagnostic text may only go in the title attribute; such regressions are blocked before commit from now on.
 
 ## 0.3.63 — 2026-11-11
 
-- 修复风险清单「失败」永挂：成员恢复后 `member/recovered` 此前不清 `lastFailure`，一次瞬时 tool/LLM 失败会永远钉在 Human 的风险清单；fold 恢复即清除 + 风险视图对旧账本防御（failure 早于 lastRecoveredAt 不计）；
-- 失败消息入库截断 400 字符（3KB tool dump 不再轰击账本与 UI）；前端风险行截断 240 + hover 全文；
-- 实测案例：玄策 10:30 的 edit 参数 JSON 截断，08:26 已恢复三连，风险清单仍挂昨日原文——本版本后此类瞬态失败自动出局。
+- Fixed the risk list "Failed" entry staying forever: after a member recovers, `member/recovered` previously did not clear `lastFailure`, so one transient tool/LLM failure stayed pinned in the Human's risk list forever; fold now clears on recovery + the risk view is defensive for old ledgers (failures earlier than lastRecoveredAt are not counted);
+- Failure messages stored in the ledger are truncated to 400 characters (3KB tool dumps no longer bombard the ledger and UI); frontend risk lines truncate to 240 + full text on hover;
+- Field case: XuanCe's edit parameter JSON was truncated at 10:30, recovered three times from 08:26, yet the risk list still showed yesterday's text — after this version such transient failures drop out automatically.
 
 ## 0.3.62 — 2026-11-11
 
-- **【致命】工作台渲染崩溃修复**：主对话流 `StreamMessage` 调用处的 `onOpenProfile` 简写属性引用了 Workbench 作用域中不存在的标识符（正确目标是 `openProfile` 函数），首次渲染即抛 `ReferenceError: onOpenProfile is not defined` 使整个工作台白屏。改为显式 `onOpenProfile: openProfile`（与 MemberView 调用点一致）。`node --check` 对简写属性语法不报错，静态检查存在盲区；
-- **新增无头渲染 E2E**（[test/client.render.test.js](test/client.render.test.js)）：行为级 React mock（hooks 游标模拟调用顺序、createElement 即时求值函数组件、class 组件走 render()、mount-effect 去重）驱动完整工作台树求值（loading → bootstrap 数据 → 消息流/任务卡/团队脉搏），断言全程无引用错误；红绿闭环验证：重新引入本 bug 时测试精确复现 `ReferenceError: onOpenProfile is not defined`。此类渲染期裸引用错误今后在提交前即被拦截。
+- **Fatal: workbench render crash fix**: the shorthand property `onOpenProfile` at the `StreamMessage` call site in the main conversation stream referenced an identifier that did not exist in Workbench scope (the correct target is the `openProfile` function), throwing `ReferenceError: onOpenProfile is not defined` on first render and white-screening the whole workbench. Changed to explicit `onOpenProfile: openProfile` (consistent with the MemberView call site). `node --check` does not report shorthand property syntax, so static checks have a blind spot;
+- **Added headless render E2E** ([test/client.render.test.js](test/client.render.test.js)): a behavioral React mock (hooks cursor simulating call order, createElement evaluating function components immediately, class components using render(), mount-effect dedup) drives evaluation of the complete workbench tree (loading → bootstrap data → message stream/task cards/team pulse), asserting no reference errors throughout; red-green loop verified: reintroducing this bug reproduces `ReferenceError: onOpenProfile is not defined` exactly. Such bare-reference errors at render time are blocked before commit from now on.
 
 ## 0.3.61 — 2026-11-11
 
-- 修复验收死锁放大器：`pending_acceptance` 的 review 催办分支 `continue` 会跳过 60 分钟升级，QA 每 10 分钟被叫、Thread 裁定的执行手永不唤醒；现在验收滞留 ≥60 分钟同样触发 escalate（配合 085085d 同时唤醒 Project owner）。
+- Fixed the acceptance deadlock amplifier: the review nudge branch of `pending_acceptance` used `continue`, which skipped the 60-minute escalation, so QA was called every 10 minutes while the Thread-ruling executor was never woken; now acceptance stalling ≥60 minutes also triggers escalate (together with 085085d it also wakes the Project owner).
 
 ## 0.3.60 — 2026-11-11
 
-执行计划第二批（管理视角算法与账本工具面，docs/phase1-2026-11-10/12-详细执行计划 T-201~T-210 部分）：
+Execution plan batch 2 (management-view algorithms and ledger tool surface, part T-201~T-210 of docs/phase1-2026-11-10/12-detailed-execution-plan):
 
-- **R-07 风险清单投影**：`riskView`（受阻任务/失败成员/待决超时三类，纯函数零新事件）+ `GET /ai-team/api/risks`，4 项单测；
-- **R-09 待验收跨项目队列**：`GET /ai-team/api/pending-acceptance` 聚合路由 + 收件箱页「等你验收」分区（行级跳转任务，irreversible 徽章标注）；
-- **R-10 成员负载**：`people-view` 扩展 inProgress/pendingAcceptance/pending/blocked 计数（owner/assignee 双责任位），人员池行内徽章展示；
-- **R-11 项目周报双解读**：`weeklyView` 纯投影（正向=完成清单/一次通过；负向=返工清单/Human 介入）+ `GET /projects/:id/weekly`；
-- **R-15 账本工具面**：`lib/ledger/tools.js`（audit/stats/export 自包含导出包）+ `bin/ledger-tools.mjs` CLI（独立进程校验 hash 链，篡改账本 exit 非零有测试）；不做 gc/压缩（D1 裁定 append-only 即历史不可变）；
-- **R-17 person 别名键**：`aggregatePeople` 可选别名桶（`people-aliases.json` 视图层绑定）+ `POST /api/people-aliases`；
-- **R-18 任务事件历史**：`GET /projects/:id/tasks/:taskId/events` 只读路由 + 任务详情「任务事件历史」折叠（seq/type/时间/actor 后缀人话行）；
-- **R-04 补充**：任务卡 irreversible「不可撤回」徽章（看板/卡片视图）；
-- **R-13 收件箱老化**：决策项 >24h warn 左缘条、>72h error 左缘条（纯前端派生）。
+- **R-07 risk list projection**: `riskView` (blocked tasks / failed members / overdue decisions, three categories, pure function with zero new events) + `GET /ai-team/api/risks`, 4 unit tests;
+- **R-09 cross-project pending-acceptance queue**: `GET /ai-team/api/pending-acceptance` aggregate route + inbox page "Waiting for Your Acceptance" section (row jumps to task, irreversible badge);
+- **R-10 member load**: `people-view` extends inProgress/pendingAcceptance/pending/blocked counts (dual responsibility positions owner/assignee), shown as badges on People Pool rows;
+- **R-11 project weekly report dual interpretation**: `weeklyView` pure projection (positive = completed list/first-pass; negative = rework list/Human intervention) + `GET /projects/:id/weekly`;
+- **R-15 ledger tool surface**: `lib/ledger/tools.js` (audit/stats/export self-contained export package) + `bin/ledger-tools.mjs` CLI (independent process verifying the hash chain; tampered ledger exits non-zero, tested); no gc/compaction (D1 ruling: append-only means history is immutable);
+- **R-17 person alias keys**: `aggregatePeople` optional alias bucket (`people-aliases.json` view-layer binding) + `POST /api/people-aliases`;
+- **R-18 task event history**: `GET /projects/:id/tasks/:taskId/events` read-only route + task detail "Task Event History" collapse (seq/type/time/actor suffix human-readable line);
+- **R-04 addition**: task card irreversible "cannot be undone" badge (board/card views);
+- **R-13 inbox aging**: decision items >24h warn left-edge bar, >72h error left-edge bar (pure frontend derivation).
 
 ## 0.3.59 — 2026-11-10
 
-执行计划第一批（P0 八条）落实（docs/phase1-2026-11-10/12-详细执行计划 T-101~T-108）：
+Execution plan batch 1 (P0 eight items) implemented (T-101~T-108 of docs/phase1-2026-11-10/12-detailed-execution-plan):
 
-- **R-01 onboarding 三步**：空项目主对话内嵌「设目录 → 认识成员 → 第一句话」步骤清单（完成态打勾、示例句点击即填、设目录直达按钮），替代裸空态；
-- **R-02 权限可见性**：成员资料常驻「完全权限 @ `<工作目录>`」徽章 + 人话解释；加成员表单同步说明（把守卫背后的事实亮给用户）；
-- **R-03 找一个人入口统一**：左栏成员行点击、主对话消息头成员名、人员池行内「资料/私信」三个入口统一打开成员面板；私信仍落原生 session；
-- **R-04 失败与停滞人话化**：失败 category 映射为用户语言（billing→余额不足 等 9 类），收件箱/人员池统一渲染；态势页顶部增加团队状态语（安静=健康 / 推进中 / 需要你处理），「合法空闲」与「停滞」可区分；composer 无目录只限任务模式，讨论彻底放行；
-- **R-05 人员池刷新**：页头刷新按钮 + 驻留时 SSE 变化自动重拉（事件驱动、无定时器），序号守卫防乱序；
-- **R-06 决策回流**：决策表单加可选补充说明（随 answer 写入 Thread 与决策存档）；已读决策加「看项目进展」——切项目、主对话定位决策之后的首条团队消息并左缘高亮（不滚动，遵守规格 #6）；
-- **R-07 风险清单 V1**：新投影 `riskView`（受阻任务/失败成员/待决超时三类，纯函数零新事件）+ `GET /ai-team/api/risks`；收件箱页顶部关联分区展示（行级跳转：受阻任务、失败成员资料、超时决策），4 项单测；
-- **R-08 快捷键体系**：`g i/b/p/c` 前缀导航、`/` 聚焦 composer、`?` 帮助浮层；输入焦点与模态栈旁路，渐进增强。
+- **R-01 onboarding three steps**: empty project main conversation embeds a "set directory → meet members → first sentence" step checklist (checked when done, example sentences fill on click, direct button to set directory), replacing the bare empty state;
+- **R-02 permission visibility**: member profile shows a persistent "Full permissions @ `<working directory>`" badge + plain-language explanation; the add-member form explains the same (showing the user the facts behind the guard);
+- **R-03 unified find-a-person entry**: clicking a left-sidebar member row, the member name in the main conversation message header, and "Profile/Direct Message" in a People Pool row all open the member panel; direct messages still land in the native session;
+- **R-04 humanizing failures and stalls**: failure categories mapped to user language (billing→insufficient balance, etc., 9 categories), rendered uniformly in inbox/People Pool; the top of the overview page adds team status sentences (quiet = healthy / in progress / needs your attention), distinguishing "legitimately idle" from "stalled"; the composer restricts only task mode without a directory, and discussion is fully allowed;
+- **R-05 People Pool refresh**: header refresh button + auto reload when SSE changes while resident (event-driven, no timers), sequence guard prevents out-of-order updates;
+- **R-06 decision follow-back**: decision forms add an optional note (written to Thread and decision archive with the answer); read decisions add "View Project Progress" — switch project, locate the first team message after the decision in the main conversation, and highlight its left edge (no scrolling, per spec #6);
+- **R-07 risk list V1**: new projection `riskView` (blocked tasks / failed members / overdue decisions, three categories, pure function with zero new events) + `GET /ai-team/api/risks`; the top of the inbox page shows an associated section (row-level jumps: blocked task, failed member profile, overdue decision), 4 unit tests;
+- **R-08 shortcut system**: `g i/b/p/c` prefix navigation, `/` focuses the composer, `?` opens the help overlay; bypasses while input is focused or in a modal stack, progressive enhancement.
 
 ## 0.3.58 — 2026-11-10
 
-复审轮（对照官方资料复查前三轮整改引入的代码 + 全文角落），两份并行复审报告的发现全部整改：
+Review round (re-checking the code introduced by the previous three rounds of fixes against official docs, plus sweeping all corners); all findings from two parallel review reports were addressed:
 
-- **修复类**
-  - 【高危·实证复现】checkpoint 竞态：写队列只串行化批次本身，B 批次可在 A 的 facade 续体推进 state 之前提交——旧实现按 `writer.head` 落盘会持久化"state 落后于 lastSeq"的检查点，崩溃重开零尾放**静默吞掉投影**。改为按 fold 已应用前缀水位（`state.lastSeq/lastHash`）落盘，重开尾放从水位+1 自洽重放；新增并发批间触发 + 崩溃重开回归测试（[test/checkpoint-race.test.js](test/checkpoint-race.test.js)）。
-  - 【致命】客户端两处本轮回归：`inPeople` 在声明前引用（TDZ，工作台每次渲染崩溃）；`WorkbenchDialog` resolve 后不复位 state（确认/输入对话框永久驻留挡住整页）。均已修，并补 confirm 按钮初始焦点、三模式统一 Enter 提交。
-  - `resumedHandles` Set→Map 后 teardown 迭代漏改（冷唤醒成员句柄卸载时从不 dispose）——改 `values()`。
-  - 「人员池」loading 态误用整页 Skeleton（中心列嵌套出第二个工作台）——改中心区域行骨架；人员池拉取加序号守卫；打开项目失败给提示；收件箱跳任务在切项目失败时中止。
-  - wake 链路 `projectCwd` 的账本目录兜底**彻底移除**（`projectWorkspace` 显式取项目目录）：无目录项目不 wake（`wake.skip` 留痕），activate 不 fail-open——同时给出历史游离会话（如 mem_lead 的 e7575995）的正规重建入口「重置会话」（先释放旧句柄再在工作目录重建；workspace 校验先于句柄释放）。
-  - `failure-policy`：fallback 判定提前于重试预算（maxAttempts=1 时备用路由不再永远不可达）；`waker` 对 failed 成员不自动唤醒（恢复走 member.retry / Human 重试，注释声明）；`postStream` 返回的 seq 改用账本事件 seq（原幻影计数并发下与投影不一致）；bootstrap 的 selected thread 与 threads 同一 50 条窗口（`entryTotal`）；'h1' 幽灵兜底 id 三处清为 `humanId()`。
-- **规程类**
-  - diag 契约闭合：dispatch 前置校验失败也落 `dispatch.fail`；HTTP 层失败统一落 `route.reject`（errors 白名单不再是死键）；activate 拒绝/重建落 `activate.reject`/`member.reseat`；`activateProject` 透传 diag（自建项目的 ledger.open/checkpoint/repair 行不再缺失）。
-  - skillopt adopt 归因门补 `.latest` 指针的 manifest 校验（残指针按扫描回退，报因准确）。
-  - people-view 空名成员按 id 独立成行；failures 字段语义文档化（展示口径）。
-  - 客户端死键再清 5×2（agents/boardAria/projectEmptyBody/actHandoff/teamPulseCount）；CSS 清理（.at-check 同名覆盖改 `.at-modal .at-check` 作用域、.at-withthread 死选择器×3、.at-composerbox 死类名、冗余断点行）。
+- **Fixes**
+  - [High · field reproduction] checkpoint race: the write queue only serialized batches themselves; batch B could commit before batch A's facade continuation advanced state — the old implementation persisted checkpoints by `writer.head`, saving "state behind lastSeq" checkpoints, and crash-reopen zero-tail acceptance **silently swallowed the projection**. Changed to persist by the fold's applied-prefix watermark (`state.lastSeq/lastHash`), with reopen tail replay self-consistent from watermark+1; added concurrent-batch trigger + crash-reopen regression tests ([test/checkpoint-race.test.js](test/checkpoint-race.test.js)).
+  - [Fatal] two client regressions from this round: `inPeople` referenced before declaration (TDZ, workbench crashed on every render); `WorkbenchDialog` did not reset state after resolve (confirm/input dialogs stayed forever, blocking the whole page). Both fixed, plus initial focus on the confirm button and unified Enter submission across the three modes.
+  - After `resumedHandles` changed Set→Map, the teardown iteration was not updated (cold-woken member handles were never disposed on unload) — changed to `values()`.
+  - "People Pool" loading state misused a full-page Skeleton (a second workbench nested in the center column) — changed to row skeletons in the center area; People Pool fetch adds a sequence guard; failing to open a project shows a hint; inbox jump-to-task aborts when switching projects fails.
+  - The wake path's `projectCwd` ledger-directory fallback is **fully removed** (`projectWorkspace` takes the project directory explicitly): projects without a directory are not woken (`wake.skip` recorded), activate is not fail-open — and a proper rebuild entry "Reset Session" is provided for historical stray sessions (such as mem_lead's e7575995) (release the old handle first, then rebuild in the working directory; workspace validation before handle release).
+  - `failure-policy`: the fallback decision moves ahead of the retry budget (fallback routes are no longer unreachable forever when maxAttempts=1); `waker` does not automatically wake failed members (recovery goes through member.retry / Human retry, per the comment); the seq returned by `postStream` now uses ledger event seq (the old phantom counter was inconsistent with the projection under concurrency); bootstrap's selected thread and threads share the same 50-entry window (`entryTotal`); the three 'h1' ghost fallback ids are cleaned to `humanId()`.
+- **Protocol conformance**
+  - diag contract closed: dispatch pre-validation failures also record `dispatch.fail`; HTTP-layer failures uniformly record `route.reject` (the errors allowlist is no longer a dead key); activation refusal/rebuild records `activate.reject`/`member.reseat`; `activateProject` passes diag (self-built projects' ledger.open/checkpoint/repair lines are no longer missing).
+  - skillopt adopt attribution gate adds manifest validation of the `.latest` pointer (stale pointers fall back by scan, accurate cause reporting).
+  - people-view members with empty names become independent rows by id; failures field semantics documented (display criteria).
+  - Client dead keys cleared another 5×2 (agents/boardAria/projectEmptyBody/actHandoff/teamPulseCount); CSS cleanup (.at-check same-name override changed to `.at-modal .at-check` scope, .at-withthread dead selector ×3, .at-composerbox dead class name, redundant breakpoint lines).
 
 ## 0.3.57 — 2026-11-10
 
-管理视角信息架构（docs/11）：先把边界事实核清楚，再按"事按项目、人与待决按全局"调整呈现，不新增领域数据。
+Management-view information architecture (docs/11): first clarify boundary facts, then adjust presentation by "things by project, people and pending decisions globally", with no new domain data.
 
-- **边界核实（取证结论，写进 docs/11 §1）**：看板/态势/主对话/Thread/项目成员**本来就是按项目**（每 Project 一个账本与 runtime）；"全局"的观感来自呈现错位——左栏首项叫「项目总览」却只是回主对话、AGENTS 区无归属标注、收件箱是跨项目聚合。
-- **人员池（全局层，新增）**：`GET /ai-team/api/people`（纯函数 `aggregatePeople` 复用各项目账本投影，按姓名聚合同人跨项目身份/状态/失败/活跃任务数）+ 左栏「人员」入口 + 人员总览页（人员卡展开"项目×状态"，可一键跳转项目）。一个 agent 兼顾 N 个项目 = N 行项目身份，聚合在一屏管理（数据结构原本就支持：每项目账本各绑一条 sessionId）。
-- **呈现修正**：左栏首项更名「对话」（消除名实错位）；AGENTS 区标注「本项目成员」。
-- **无目录轻入口**：项目可不带工作目录创建（稍后设置）；讨论与建卡不再被目录拦截（原实现连讨论都发不出）；需要成员执行时 Host `member.activate` fail-closed 返回 `E_WORKSPACE_REQUIRED`——修掉 `projectCwd` 的账本目录兜底会让人agent 在插件数据目录里干活的隐患，cwd 显式取项目工作目录；客户端任务模式无目录时提示并一键打开目录设置。
+- **Boundary verification (evidence conclusion, written into docs/11 §1)**: board/status/main conversation/Thread/project members **were always per project** (each Project has one ledger and runtime); the "global" impression came from presentation misalignment — the first left-sidebar item was called "Project Overview" but only returned to the main conversation, the AGENTS area had no ownership label, and the inbox was cross-project aggregation.
+- **People Pool (global layer, new)**: `GET /ai-team/api/people` (pure function `aggregatePeople` reuses each project's ledger projection, aggregating by name the same person's cross-project identity/status/failures/active task count) + left-sidebar "People" entry + people overview page (person cards expand "project × status", one-click jump to project). One agent covering N projects = N project identity rows, managed on one screen (the data structure already supported this: each project ledger binds one sessionId).
+- **Presentation fixes**: the first left-sidebar item renamed "Conversation" (removing the name-reality mismatch); the AGENTS area labeled "Project Members".
+- **Lightweight no-directory entry**: projects can be created without a working directory (set later); discussion and card creation are no longer blocked by the directory (the old implementation could not even send discussion); when member execution is needed, Host `member.activate` fail-closed returns `E_WORKSPACE_REQUIRED` — removing `projectCwd`'s ledger-directory fallback eliminates the hidden risk of agents working in the plugin data directory; cwd explicitly uses the project working directory; the client task mode prompts and offers one-click opening of directory settings when there is no directory.
 
 ## 0.3.56 — 2026-11-10
 
-遗留项跟进轮：五项未整改全部落地（论证 / 评估补优 / 弥补 / 一手证据改进 / 规模化优化）。
+Follow-up round on leftovers: all five unfixed items are landed (argumentation / evaluation improvement / remediation / first-hand evidence improvement / scale optimization).
 
-- **checkpoint 接线（论证后落地）**：`openLedger` 新增 `checkpoint` 选项并接入 395 行既有 checkpoint 模块（此前为生产死代码）。实证（`.ptc/tools/bench-checkpoint.mjs`，2 万事件合成账本）：boot 从 493ms 降到 205ms（**-58%**）；5 万事件 1147ms → 522ms（-54%）；checkpoint 体积恒定 210KB。检查点齐平时跳过全量 readAll（账本事件列表惰性化，不再随事件数常驻内存），尾部存在时一次读盘续放投影。保存节奏：boot 落地板 + 每 500 次追加 + close 前必落（防抖下限 50）；primary 损坏回退 backup，再退全量重放；保存失败可见告警且绝不影响追加。`ProjectRuntime.open` 默认启用；`ledger.recovery` 暴露恢复方式供诊断。
-- **投影封顶（长迭代不膨胀）**：`state.stream` 封顶最近 500 条（新增 `streamTotal` 精确计数）、每个 Thread entries 封顶最近 500 条（headSeq 保持单调精确）；`FOLD_STATE_VERSION` 升到 2。完整历史仍在账本事件里可重放。bootstrap 进一步按窗口切尾（stream 200、每线程 50，带 `entryTotal`）。
-- **SSE 合帧**：同一 Project 250ms 窗口内的多条账本事件合并为一次快照帧（原来每条事件全量重算 board+quadrants 并整帧广播是平方级放大）；帧内 event 取窗口末条，客户端 rev 守卫幂等。
-- **右栏改为全宽度覆盖层**（评估后优化）：原宽容器为第三网格列（384px），开/关线程面板会挤压中栏并整栏重排，违反全局规格 #6「板块展开不得改变阅读状态」；统一为 absolute 覆盖（窄容器既有行为），任意宽度零重排，窄档视觉不变。
-- **原生 prompt/confirm 全部替换**为自绘 `WorkbenchDialog`（复用 ModalBack：Escape 关闭 + Tab 焦点圈闭）：离开团队、改派（下拉选择）、取消理由、重开理由、删除确认共 5 处；观感与宿主一致。
-- **skillopt_adopt 归因门（一手证据）**：引擎每轮 run 把验证所用 backend 写进 `staging/<ts>/diagnostics.json`（cycle.py）；adopt 执行前读取并 fail-closed——mock 验证的提案拒绝落地（分数是合成信号）、diagnostics 缺失或无 backend 字段同样拒绝并指引重跑。真实后端放行。`adoptGuardVerdict` 可导出测试，新增 5 项单测。
+- **Checkpoint wiring (landed after argumentation)**: `openLedger` adds a `checkpoint` option and wires the existing 395-line checkpoint module (previously production dead code). Evidence (`.ptc/tools/bench-checkpoint.mjs`, a 20k-event synthetic ledger): boot dropped from 493ms to 205ms (**-58%**); 50k events 1147ms → 522ms (-54%); checkpoint size constant at 210KB. When the checkpoint is level, full readAll is skipped (the ledger event list is lazy and no longer resident with event count), and when a tail exists, one disk read replays the projection. Save cadence: boot landing + every 500 appends + mandatory before close (debounce minimum 50); primary corruption falls back to backup, then to full replay; save failures give visible warnings and never affect appends. `ProjectRuntime.open` enables it by default; `ledger.recovery` exposes the recovery method for diagnostics.
+- **Projection caps (no growth over long iterations)**: `state.stream` caps at the latest 500 (new `streamTotal` exact count), and each Thread's entries cap at the latest 500 (headSeq stays monotonically exact); `FOLD_STATE_VERSION` bumps to 2. Full history remains replayable from ledger events. bootstrap further trims by window (stream 200, each thread 50, with `entryTotal`).
+- **SSE frame coalescing**: multiple ledger events in the same Project within a 250ms window merge into one snapshot frame (previously each event fully recomputed board+quadrants and broadcast a full frame — quadratic amplification); the frame's event takes the window's last one, and the client rev guard makes it idempotent.
+- **Right panel changed to a full-width overlay** (after evaluation): the original wide container was the third grid column (384px), so opening/closing the thread panel squeezed the center column and reflowed the whole column, violating global spec #6 "expanding a panel must not change reading state"; unified to absolute overlay (existing narrow-container behavior), zero reflow at any width, narrow-tier visuals unchanged.
+- **All native prompt/confirm replaced** with the custom `WorkbenchDialog` (reusing ModalBack: Escape close + Tab focus trap): 5 places — leaving the team, reassignment (dropdown), cancel reason, reopen reason, delete confirmation; visually consistent with the host.
+- **skillopt_adopt attribution gate (first-hand evidence)**: each engine run writes the backend used for validation into `staging/<ts>/diagnostics.json` (cycle.py); before adopt it reads this and fails closed — proposals verified with mock are refused from landing (scores are synthetic signals), missing diagnostics or backend field are also refused with a pointer to rerun. Real backends pass. `adoptGuardVerdict` is exportable for tests; added 5 unit tests.
 
 ## 0.3.55 — 2026-11-10
 
-按 DSH 官方插件开发资料（cordis-plugin-development / practices / 各包 README）做全量插件实现 review 后的整改：
+Fixes after a full plugin implementation review against official DSH plugin development materials (cordis-plugin-development / practices / each package README):
 
-- **修复类（行为变化）**
-  - 「转为 Task」从本地假动作接通真实账本：右栏 Thread → `task.convert`（sourceEventIds=Thread 条目事件 id），冲突时自动跳转已存在的 Task；移除嵌入的 MOCK 演示数据与 fallback 假反馈，bootstrap 不可达时显示诚实的错误态 + 重试（同能力不再并存简化实现）；
-  - LLM 失败治理语义修正：rate_limit 无 fallback 时不再同路由即时重试烧预算（终态留给下次唤醒）；fallback 补丁写账本后本轮即结束（活体步骤拿不到新路由，原实现仍重试已失败模型）；补丁/恢复/故障记录失败不再静默；
-  - `member.distill` 的蒸馏约束从无效的顶层 `system` 字段改为 system 角色消息（GenerateOptions 无该字段，原约束被静默丢弃）；
-  - retired 成员三条"复活"通道封死：member.bind / member.retry 命令层守卫 + fold 对 session-bound / retry-requested / recovered 的投影防御（retired 必须走 member.rejoin）；
-  - dispatch 校验 agent actor 必须存在于成员表且未退役，QA 门对查不到的 reviewer 改为 fail-closed；
-  - 客户端 '你' 字面判定改结构化 ownerId/kind（宿主 taskCard/bootstrap 增加 ownerId）；刷新不再覆盖正在编辑的表单与 QA 勾选；bootstrap 并发响应按序守卫；宽/窄容器行为不变；
-  - skill provider 对齐 dsh-skill-filesystem 官方语义：`disable-model-invocation`/`user-invocable` 宽松布尔解析（非法拼写整技能丢弃）、description 必填、官方 rank（project 100/200、user 400、bundled 600）、支持平铺 `<name>.md`；
-  - wake 冷恢复产生的 AgentHandle 纳入插件自有清理（teardown 不再遗留成员激活）；wakeKeys 改 seq 水位窗口淘汰，pmo 时钟表随任务失活修剪；系统事件 projectId 由调用方传入（多项目不再错挂 keys[0]）；projects.json 损坏时保留现场文件再回退默认；writer 跨段前对旧段 fsync、批内查重不再全量拷贝；fold stream/thread 有序追加替代全量排序；
-  - `member-tools` 补声明 askHuman 一直在读的 `title` 参数（原 schema 无此字段且 additionalProperties:false，标题永远传不进来）。
-- **规程符合类**
-  - 新增 `lib/diaglog.js`（off/errors/full 三档，发布默认 errors）+ Config 面（diagLevel/diagLogDir/diagLogMaxBytes/skilloptBackend/skilloptTimeoutMs）；dispatch 入口/失败/耗时、wake、PMO 自动决策、member 故障与恢复、boot、ledger 修复全部有埋点；
-  - skill provider 注册位置与 rank 对齐官方（bundled 最后，用户目录压过随包副本）；
-  - 插件显示元数据补齐 `locale/en.json` + `locale/zh.json`（meta.title/description）并导出；
-  - `/ai-team/api/skills-debug` 调试端点改由 `DSH_AI_TEAM_TEST=1` 门控；
-  - 客户端 locale 死键/演示残留键清理，四处模态补 Escape 关闭与 Tab 焦点圈闭，toast 计时器随组件卸载清理。
+- **Fixes (behavior changes)**
+  - "Convert to Task" is wired from a local fake action to the real ledger: right-panel Thread → `task.convert` (sourceEventIds=Thread entry event ids), jumping to an existing Task on conflict; removed embedded MOCK demo data and fallback fake feedback, and when bootstrap is unreachable it shows an honest error state + retry (the same capability no longer coexists in a simplified implementation);
+  - LLM failure governance semantics corrected: rate_limit without fallback no longer immediately retries on the same route burning budget (terminal state left for the next wakeup); the fallback patch is persisted to the ledger and this round ends (live steps cannot get the new route; the old implementation still retried the failed model); patch/recovery/failure recording failures are no longer silent;
+  - `member.distill`'s distillation constraint changed from the ineffective top-level `system` field to a system-role message (GenerateOptions has no such field; the original constraint was silently dropped);
+  - Three "revival" channels for retired members are closed: member.bind / member.retry command-layer guards + fold projection defense for session-bound / retry-requested / recovered (retired must go through member.rejoin);
+  - dispatch validates that the agent actor exists in the member table and is not retired, and the QA gate fails closed for an unfound reviewer;
+  - The client's literal 'you' string check changes to structured ownerId/kind (host taskCard/bootstrap adds ownerId); refresh no longer overwrites the form being edited or QA checks; bootstrap concurrent responses guarded by order; wide/narrow container behavior unchanged;
+  - Skill provider aligned with official dsh-skill-filesystem semantics: lenient boolean parsing for `disable-model-invocation`/`user-invocable` (invalid spelling drops the whole skill), description required, official rank (project 100/200, user 400, bundled 600), supports flat `<name>.md`;
+  - AgentHandle produced by wake cold recovery enters the plugin's own cleanup (teardown no longer leaves member activations); wakeKeys evicted by seq watermark window, pmo clock table pruned as tasks go inactive; system event projectId passed by the caller (multi-project no longer misattached to keys[0]); corrupted projects.json preserves the original file before falling back to default; writer fsyncs the old segment before crossing segments, intra-batch dedup no longer full-copies; fold stream/thread ordered append replaces full sorting;
+  - `member-tools` adds declaration for the `title` parameter that askHuman has always read (the original schema lacked this field and had additionalProperties:false, so titles could never be passed in).
+- **Protocol compliance**
+  - Added `lib/diaglog.js` (off/errors/full three levels, default release errors) + Config surface (diagLevel/diagLogDir/diagLogMaxBytes/skilloptBackend/skilloptTimeoutMs); dispatch entry/failure/duration, wake, PMO automatic decisions, member failures and recovery, boot, ledger repair all instrumented;
+  - Skill provider registration location and rank aligned with official (bundled last, user directory overrides the bundled copy);
+  - Plugin display metadata completed with `locale/en.json` + `locale/zh.json` (meta.title/description) and exported;
+  - The `/ai-team/api/skills-debug` debug endpoint is gated by `DSH_AI_TEAM_TEST=1`;
+  - Client locale dead keys/demo residual keys cleaned; four modals add Escape close and Tab focus trap; toast timers cleared on component unmount.
 
 ## 0.3.54 — 2026-11-10
 
-- 默认花名册扩到 6 名 Agent：新增 **知微（UX 设计）**——以用户体验为第一核心研究目标 UI/UE；**观澜（业务）**——从运营/用户视角洞察真实需求并提出 UX 改进意见；
-- 既有项目自动补齐缺失的核心角色（同角色已存在则不重复添加，自定义花名册不被覆盖）；
-- PMO 会议（pmo/continue）从只唤醒 owner 改为**带上所有 Agent 成员**：owner 主持，其余成员以 pmo_meeting 参会并从专业视角在 Thread 发言。
+- Default roster expanded to 6 Agents: added **Zhiwei (UX Designer)** — user experience first, researching the target product's UI/UE; **Guanlan (Business Analyst)** — insight into real needs from an operations/user perspective and proposing UX improvements;
+- Existing projects automatically backfill missing core roles (no duplicates if the role exists; custom rosters are not overwritten);
+- PMO meetings (pmo/continue) change from waking only the owner to **bringing in all Agent members**: the owner hosts, and other members join via pmo_meeting and speak in the Thread from their professional perspective.
 
 ## 0.3.53 — 2026-11-10
 
-修复全新环境安装三连问题（严重）：
+Fix three consecutive severe issues on fresh-environment installation:
 
-- **`{{model}}` 无值**：成员/宿主 session 只把 provider/model 挂在活体 Agent options 上；进程重启后恢复的 session 两者皆无，prompt 渲染失败。现在 activation/wake/boot 都会把 `model/selection` 写入 session 日志，路由跨重启持久有效；
-- **插件开关破坏宿主**：卸载清理此前是 fire-and-forget，旧组合未清理完新组合已激活。现在 disposer 完全等待宿主/激活/账本清理收尾，且绝不抛错；
-- **首次安装即坏**：`boot()` 同步异常或 skill provider/team tool 注册异常会让组合激活失败。现在全部降级为警告，插件激活永不失败。
+- **`{{model}}` has no value**: member/host sessions only attached provider/model to live Agent options; after a process restart, restored sessions had neither, and prompt rendering failed. Now activation/wake/boot all write `model/selection` into the session log, so routing persists across restarts;
+- **Plugin toggle breaks the host**: unload cleanup was fire-and-forget, so the old composition had not finished cleaning before the new one activated. Now the disposer fully waits for host/activation/ledger cleanup to finish and never throws;
+- **Broken on first install**: synchronous exceptions in `boot()` or exceptions in skill provider/team tool registration made composition activation fail. Now all are downgraded to warnings, and plugin activation never fails.
 
 ## 0.3.52 — 2026-11-10
 
-- bootstrap 返回全部 Task 的 Thread 映射，修复卡片显示 6 条回复但右栏打开为空的错位；
-- 右栏标题改为「任务记录」，新增可展开的任务详情（结果定义、QA 进度、更新时间）；
-- 右栏「Agent 会话」直接打开该 Agent 的 DSH session，完整上下文不再在插件里重复；
-- 左栏返回标签由「对话」改为「项目总览」，避免与任务 Thread 混淆。
+- bootstrap returns Thread mappings for all Tasks, fixing cards showing 6 replies while the right panel opened empty;
+- The right-panel title changes to "Task Record", adding an expandable task detail (result definition, QA progress, update time);
+- Right-panel "Agent Session" opens that Agent's DSH session directly, so full context is no longer duplicated in the plugin;
+- The left-sidebar return label changes from "Conversation" to "Project Overview" to avoid confusion with task Threads.
 
 ## 0.3.51 — 2026-11-10
 
-- 唤醒后再同步一次 session 标题：cold session 在唤醒前无法 rename，唤醒变 live 后补同步；
-- 避免 QA/闲置 Agent 长期保留旧任务标题。
+- Sync the session title once more after wakeup: cold sessions cannot be renamed before waking, so sync once more after they go live;
+- Avoid QA/idle Agents keeping old task titles for a long time.
 
 ## 0.3.50 — 2026-11-10
 
-- PMO 自动决策覆盖无结构化问题的 `decision_required`：按当前 Task/Thread 最高价值路径推进并 ack，不再留 unread；
-- 收件箱不再因为 Agent 只发 decision_required、不带 questions 而卡住。
+- PMO automatic decisions cover `decision_required` without structured questions: advance along the highest-value path of the current Task/Thread and ack, no longer leaving it unread;
+- The inbox no longer gets stuck because an Agent only sends decision_required without questions.
 
 ## 0.3.49 — 2026-11-10
 
-- PMO 每分钟同步 agent session 标题为 `Agent（角色）`，覆盖历史任务标题；
-- 标题已是目标值时不再写 title 事件，避免重复日志。
+- PMO syncs agent session titles to `Agent (role)` every minute, overriding historical task titles;
+- When the title is already the target value, no title event is written, avoiding duplicate logs.
 
 ## 0.3.48 — 2026-11-10
 
-- 改回“一个 Agent 一个持久 session”：新 Task 复用原 session，不再每任务新开；
-- session 标题固定为 `Agent（角色）`，任务名只留在 Task/Thread，不再随任务改名；
-- 首次 activation 发送身份/个性/核心 skill，后续 wake 只发 Task 增量与任务边界；
-- 修复 identity / skill catalog / core skill 在每次任务提示词中重复的问题；
-- 任务边界提示要求先读 Task/Thread，避免跨任务上下文污染。
+- Reverted to "one persistent session per Agent": new Tasks reuse the original session instead of opening a new one per task;
+- Session titles are fixed as `Agent (role)`; task names stay only in Task/Thread and no longer rename the session;
+- The first activation sends identity/personality/core skill; subsequent wakeups send only Task increments and task boundaries;
+- Fixed identity / skill catalog / core skill repeating in every task prompt;
+- Task boundary hints require reading Task/Thread first, avoiding cross-task context pollution.
 
 ## 0.3.47 — 2026-11-10
 
-- 修复 PMO review nudge 使用 `member.qa` 判断、真实账本 QA 成员用 role 表示导致永远不唤醒白砚的问题；
-- 改为统一使用 `isQaMember`，并补 role=验收 的测试。
+- Fixed PMO review nudge using `member.qa` while real-ledger QA members were represented by role, so Baiyan was never woken;
+- Unified to `isQaMember`, and added a test for role=QA Acceptor.
 
 ## 0.3.46 — 2026-11-10
 
-- 验收催办时钟改用 Task 提交时间，assignee 在 Thread 继续发言不会再掩盖 QA 静默；
-- 修复 Task 长期 pending_acceptance 但 QA 未收到催办的问题。
+- The acceptance nudge clock changes to Task submission time, so assignees continuing to talk in the Thread no longer mask QA silence;
+- Fixed tasks staying pending_acceptance for a long time while QA received no nudge.
 
 ## 0.3.45 — 2026-11-10
 
-- PMO 新增验收催办：QA Task 进入 pending_acceptance 超过 10 分钟仍无验收时，自动唤醒所有 QA 成员，要求独立复跑并验收/退回；
-- 覆盖“执行者已提交、QA 静默”的卡点，不把验收推回 Human。
+- PMO adds acceptance nudges: when a QA Task enters pending_acceptance and remains unaccepted after 10 minutes, all QA members are woken automatically, requiring an independent rerun and accept/return;
+- Covers the "executor has submitted, QA is silent" blockage, without pushing acceptance back to the Human.
 
 ## 0.3.44 — 2026-11-10
 
-- PMO 新增 60 分钟升级：Task 超过 60 分钟仍未完成时唤醒 owner，要求评估拆分/补人/缩小范围/重定验收，不只催进度；
-- 升级与 10 分钟 heartbeat、30 分钟 stall 分离，全部由插件算法执行。
+- PMO adds 60-minute escalation: when a Task remains incomplete after 60 minutes, wake the owner to evaluate splitting/adding people/narrowing scope/redefining acceptance, not just hurry progress;
+- Escalation is separate from the 10-minute heartbeat and 30-minute stall, all executed by plugin algorithms.
 
 ## 0.3.43 — 2026-11-10
 
-- PMO 进度判断使用 Task 最后活动与 Thread 最后回复的较大值，Agent 在 Thread 有进展时不会被误判停滞；
-- 10 分钟心跳与 30 分钟 stall 互斥，不再同一 tick 重复唤醒两条；
-- 心跳/停滞仍完全由插件算法执行。
+- PMO progress judgment uses the larger of Task last activity and Thread last reply, so an Agent making progress in the Thread is not misjudged as stalled;
+- 10-minute heartbeat and 30-minute stall are mutually exclusive, no longer waking twice in the same tick;
+- Heartbeat/stall are still executed entirely by plugin algorithms.
 
 ## 0.3.42 — 2026-11-10
 
-- 把「PMO 只能由插件算法执行，禁止人工/外部脚本指挥」写入内置 ai-team-core skill 并加测试；
-- 用户反馈的问题必须落成插件算法与测试，不靠人工催办/改标题。
+- Wrote into the built-in ai-team-core skill and added tests: "PMO can only be executed by plugin algorithms; manual/external scripts must not direct it";
+- User-reported issues must become plugin algorithms and tests, not manual nudges or renaming.
 
 ## 0.3.41 — 2026-11-10
 
-- Agent 切换到新 Task 时启动**任务级 session**，标题为 `#N 任务名`；同一 Task 复用同一 session；
-- 不再把旧 Task 的 session 改名复用，减少会话串线与无意义标题；
-- 启动时把 active Task 的 assignee session 标题同步为任务名。
+- When an Agent switches to a new Task, start a **task-level session** titled `#N task name`; the same Task reuses the same session;
+- No longer renames and reuses the old Task's session, reducing session mix-ups and meaningless titles;
+- At startup, sync the session title of the active Task's assignee to the task name.
 
 ## 0.3.40 — 2026-11-10
 
-- Agent session 标题按当前 Task 命名（`#N 任务名`），不再显示“你是 XX（执行）”这类首轮 prompt；
-- 成员同一时间只执行一个 Task，session 按任务复用并改名，避免每轮新增无名会话；
-- 启动时把 active Task 的 assignee session 标题同步为任务名。
+- Agent session titles are named by the current Task (`#N task name`), no longer showing first-turn prompts like "You are XX (executor)";
+- A member executes only one Task at a time, with the session reused and renamed per task, avoiding a new nameless session each round;
+- At startup, sync the session title of the active Task's assignee to the task name.
 
 ## 0.3.39 — 2026-11-10
 
-- PMO 心跳：active Task 超过 10 分钟没有 Thread 更新时唤醒 assignee，要求发一条可见进度（不要求完成）；
-- 30 分钟仍无更新则升级为 stall 唤醒 owner+assignee；
-- 解决“Agent session 在跑但 Task/Thread 看不到进度、看起来不干活”的可见性问题。
+- PMO heartbeat: when an active Task has no Thread update for more than 10 minutes, wake the assignee and ask for a visible progress update (completion not required);
+- If still no update at 30 minutes, escalate to a stall wakeup of owner+assignee;
+- Solves the visibility issue of "Agent sessions are running but no progress shows in Task/Thread, looking idle".
 
 ## 0.3.38 — 2026-11-10
 
-- PMO 每 60s 检测 active Task 是否超过 30 分钟无更新；超时唤醒 owner + assignee，要求继续或报告卡点，避免任务静默停住；
-- bootstrap task card 增加 `updatedAt`，为停滞检测和 UI 提供真实活动时间。
+- PMO checks every 60s whether an active Task has had no update for more than 30 minutes; on timeout wake owner + assignee, asking to continue or report blockers, preventing tasks from silently stopping;
+- bootstrap task card adds `updatedAt`, providing real activity time for stall detection and UI.
 
 ## 0.3.37 — 2026-11-10
 
-- 默认团队增加编程 Agent「玄策」（mem_coder，role=编程）；新 Project 默认为 4 名 Agent；
-- PMO/QA 可把开发任务按专长分给执行/编程成员并行推进；
-- 当前项目已把 T5 改派玄策，与青岚 T4 并行。
+- Default team adds Engineer Agent "Xuance" (mem_coder, role=Engineer); a new Project defaults to 4 Agents;
+- PMO/QA can assign development tasks by specialty to executor/programming members to advance in parallel;
+- The current project has reassigned T5 to Xuance, in parallel with Qinglan's T4.
 
 ## 0.3.36 — 2026-11-10
 
-- 修复 bootstrap route 覆盖 projects 时丢失 `pmoAuto`，导致 PMO 开关点一下又回到“开”；
-- 增加 integration 断言：projects[0].pmoAuto 默认 true；
-- 策略不变：PMO 默认开启，Project header 可关。
+- Fixed bootstrap route overwriting projects and losing `pmoAuto`, which made the PMO switch bounce back to "on" after one click;
+- Added integration assertion: projects[0].pmoAuto defaults to true;
+- Policy unchanged: PMO is on by default and can be turned off in the Project header.
 
 ## 0.3.35 — 2026-11-10
 
-- 内置 `ai-team-core` skill 自动注入所有 Agent wake；
-- 状态变化 toast 气泡、成员视图最近 Task 状态气泡；
-- PMO 自动推进 prompt 加入复盘/头脑风暴/深度研究会议要求。
+- Built-in `ai-team-core` skill auto-injected into every Agent wake;
+- Status change toast bubbles, member view recent Task status bubbles;
+- PMO auto-advance prompt adds review meeting / brainstorming / deep research meeting requirements.
 
 ## 0.3.34 — 2026-11-10
 
-- 新增 Project 级 PMO 全自动开关，默认开启；关闭后决策回到收件箱；
-- PMO 每 60s 检查：未读结构化决策按最高价值建议自动决策，不需要 Human 再确认；
-- 无 active Task 时自动唤醒 Project owner 续派下一批 Task，避免「全部完成但停住」；
-- PMO 自动决策写入 Task Thread，author=mem_pmo，并唤醒 owner/assignee；
-- 插件新增状态变化 toast 气泡；成员视图新增最近 Task 状态气泡；
-- 内置 `ai-team-core` skill（单一实现、网页取证/代理、懒惰高级程序员、最小依赖、日志埋点），所有 Agent wake 自动注入；
-- PMO 续派 prompt 要求先做复盘/头脑风暴/深度研究会议，再产出验收标准与下一批 Task。
+- Added a Project-level PMO fully-automatic switch, on by default; when off, decisions return to the inbox;
+- PMO checks every 60s: unread structured decisions are auto-decided by the highest-value suggestion, with no Human confirmation needed;
+- With no active Task, automatically wake the Project owner to dispatch the next batch of Tasks, avoiding "everything done but stopped";
+- PMO automatic decisions are written to the Task Thread with author=mem_pmo, and wake owner/assignee;
+- The plugin adds status-change toast bubbles; the member view adds recent Task status bubbles;
+- Built-in `ai-team-core` skill (single implementation, web evidence-gathering/proxy, lazy senior programmer, minimal dependencies, logging instrumentation), auto-injected into every Agent wake;
+- The PMO continuation prompt requires a review/brainstorming/deep-research meeting first, then producing acceptance criteria and the next batch of Tasks.
 
 ## 0.3.33 — 2026-11-10
 
-- 看板「需要你」的收件箱数量改为统计真实未读决策项，不再受 Q1 items 最多 5 条的限制，也不再混入进度汇报；
-- 与收件箱、态势 Q1 的数量口径保持一致。
+- The board's "Needs You" inbox count now counts real unread decision items, no longer limited to 5 Q1 items, and no longer mixes in progress reports;
+- Consistent with the inbox and status Q1 count semantics.
 
 ## 0.3.32 — 2026-11-10
 
-- 四象限「需要你」与收件箱使用同一过滤：纯进度汇报不再计入 Q1；
-- 看板「需要你」筛选无 Task 但有真实收件箱决策时，显示「需要你处理 N 条」并一键打开收件箱，不再显示空任务；
-- Client 侧同步过滤旧 bootstrap 的 Q1，无需重启宿主也能消除截图里的 3 条假待办。
+- The four-quadrant "Needs You" and the inbox use the same filter: pure progress reports no longer count in Q1;
+- When the board's "Needs You" filter finds no Task but real inbox decisions exist, it shows "N items need your attention" with one-click inbox opening, instead of an empty task;
+- The client side also filters Q1 from old bootstrap, eliminating the 3 fake to-dos in the screenshot without restarting the host.
 
 ## 0.3.31 — 2026-11-10
 
-- 信息性 Thread 汇报（“推进记录/备案/Human 决策收到”）不再生成 Human 决策收件箱项，避免“打开 Task 后无事可做”；
-- 收件箱只保留真正的问题：`askHuman`、报告六问、失败/需要决定；
-- 旧账本里的同类 `thread_mention` 项在 bootstrap/client 中隐藏，不再计入“待你处理”；
-- 真正决策提交后仍自动回写 Thread 并唤醒 owner，不需要 Human 再发一句话。
+- Informational Thread reports ("progress record/note/Human decision received") no longer generate Human decision inbox items, avoiding "nothing to do after opening the Task";
+- The inbox keeps only real questions: `askHuman`, the report's six questions, failures / needs decision;
+- Similar `thread_mention` items in old ledgers are hidden in bootstrap/client and no longer count as "awaiting your action";
+- After a real decision is submitted, it still writes back to the Thread automatically and wakes the owner, with no need for the Human to send another sentence.
 
 ## 0.3.30 — 2026-11-10
 
-- 已提交的决策项增加「重新决策」：复用原六问/选项/建议重开一份未读项，可直接采纳建议后修改；
-- 看板已完成默认展开、按 Task 号倒序；
-- 决策建议逐条/全部采纳。
+- Submitted decision items add "Decide Again": reuse the original six questions/options/recommendations to reopen an unread item, which can be adopted and then modified;
+- The board's Completed section is expanded by default and sorted by Task number descending;
+- Decision suggestions can be adopted individually or all at once.
 
 ## 0.3.29 — 2026-11-10
 
-- 看板「已完成」默认展开，不再先折叠成「展开全部」；
-- 看板各列按 Task number 倒序，最新任务优先显示；
-- 收件箱决策支持逐条「采纳」与「全部采纳建议」，建议直接填入可编辑输入框。
+- The board's "Completed" is expanded by default, no longer collapsed under "Expand All";
+- Board columns sort by Task number descending, showing the latest tasks first;
+- Inbox decisions support per-item "Adopt" and "Adopt All Suggestions", with suggestions filled into the editable input box directly.
 
 ## 0.3.28 — 2026-11-10
 
-- 收件箱决策项增加逐条「采纳」与「全部采纳建议」；建议直接填入可编辑输入框，不再手抄；
-- 提交仍要求所有问题有答案，采纳后可继续修改。
+- Inbox decision items add per-item "Adopt" and "Adopt All Suggestions"; suggestions are filled into the editable input box directly, no more manual copying;
+- Submission still requires an answer to every question; after adopting, you can keep editing.
 
 ## 0.3.27 — 2026-11-10
 
-- 主对话「任务」模式拆成标题 + 验收标准；不再把 Human 原话直接当 resultDefinition；
-- 开启 QA 时必须逐行填写 checklist，否则不能提交；
-- 修复真实项目 #3/#4 的根因：重复创建、宽泛结果定义、QA 空清单；
-- 重复 Task 的第二条会打开已有卡，不再静默新建。
+- The main conversation's "Task" mode is split into title + acceptance criteria; Human's original words are no longer used directly as resultDefinition;
+- When QA is enabled, each checklist line must be filled, otherwise submission is not allowed;
+- Fixed the root causes in real projects #3/#4: duplicate creation, overly broad result definitions, empty QA checklists;
+- The second duplicate Task opens the existing card instead of silently creating a new one.
 
 ## 0.3.26 — 2026-11-10
 
-- Task 创建增加重复保护：相同 title/resultDefinition/owner 的 active Task 会被拒绝并返回已有 Task；
-- 主对话「任务」模式收到重复错误时自动打开已有 Task，不再产生 #3/#4 这类重复卡；
-- `qaRequired=true` 但没有 qaChecklist 时拒绝创建，避免产生无法验收的 #4；
-- 成员有 `pending_acceptance` Task 时不能再 claim 下一张，阻止 T2/T3 在 T1 验收前提前开工；
-- `team() accept` 现在透传 checks，QA Agent 不再需要走 Human API。
+- Task creation adds duplicate protection: an active Task with the same title/resultDefinition/owner is rejected and the existing Task returned;
+- When the main conversation's "Task" mode receives a duplicate error, it opens the existing Task automatically, no longer producing duplicate cards like #3/#4;
+- Reject creation when `qaRequired=true` but there is no qaChecklist, avoiding un-acceptable cards like #4;
+- A member with a `pending_acceptance` Task cannot claim the next one, preventing T2/T3 from starting before T1's acceptance;
+- `team() accept` now passes through checks, and the QA Agent no longer needs to go through the Human API.
 
 ## 0.3.25 — 2026-11-10
 
-- 收件箱未读数按 `state=unread` 统计，决策提交后「待你处理」立即消失；
-- 已答/已 dismiss 的报告六问不会在重启后再次导入；
-- 收件箱决策项显示提问成员名字，不再显示 `mem_*`。
+- Inbox unread count is based on `state=unread`; after a decision is submitted, "awaiting your action" disappears immediately;
+- Answered/dismissed report six-questions are not re-imported after restart;
+- Inbox decision items show the asking member's name instead of `mem_*`.
 
 ## 0.3.24 — 2026-11-10
 
-- 修复 member `team` 工具 accept 未透传 `checks` 的缺口：agent QA 带 checklist 验收不再 E_INVALID_STATE；
-- 增加 `checks` schema，并覆盖 QA agent 带清单验收测试。
+- Fixed the member `team` tool accept not passing through `checks`: agent QA acceptance with a checklist no longer returns E_INVALID_STATE;
+- Added the `checks` schema and covered QA agent acceptance with a checklist in tests.
 
 ## 0.3.23 — 2026-11-10
 
-- 报告六问只生成一个结构化收件箱项，不再按每条 Thread mention 重复；
-- 在现有项目账本副本上验证：1 个决策项、6 个问题、未读。
+- Report six-questions generates only one structured inbox item, no longer duplicated per Thread mention;
+- Verified on a copy of the existing project ledger: 1 decision item, 6 questions, unread.
 
 ## 0.3.22 — 2026-11-10
 
-- 报告路径提取只接受无空格的绝对路径，避免把 Thread 叙述当成报告路径；
-- 六问导入在现有报告上验证为 6/6。
+- Report path extraction accepts only absolute paths without spaces, avoiding treating Thread narrative as a report path;
+- Six-question import verified 6/6 on the existing report.
 
 ## 0.3.21 — 2026-11-10
 
-- 打开 Project 时，如果 Thread 里提到 Human 并登记了 Markdown 报告路径，会从报告的「6. 需 Human 决策的问题清单」提取全部问题；
-- 现有项目无需重新问一遍：升级重启后，§6 六问直接进收件箱并可逐项填写提交；
-- 收件箱决策标题显示问题数（如「需 Human 决策 · 6 问」）。
+- When opening a Project, if the Thread mentions the Human and a Markdown report path is registered, all questions are extracted from the report's "6. Questions requiring Human decisions" list;
+- Existing projects do not need to be asked again: after upgrade and restart, the §6 six questions go directly into the inbox and can be filled and submitted item by item;
+- Inbox decision titles show the question count (e.g. "Needs Human Decision · 6 questions").
 
 ## 0.3.20 — 2026-11-10
 
-- 收件箱决策项可直接选择/填写并提交，Human 决策会回写 Task Thread 并唤醒 owner；
-- 顶部「待你处理」入口保持一键可达；
-- 决策提交后收件箱状态 resolved，不再需要先 ack 再回复。
+- Inbox decision items can be selected/filled and submitted directly; Human decisions write back to the Task Thread and wake the owner;
+- The top "Awaiting your action" entry stays one-click reachable;
+- After a decision is submitted the inbox state is resolved, no need to ack first and then reply.
 
 ## 0.3.19 — 2026-11-10
 
-- 新增 `team askHuman`：Agent 必须把每个 Human 决策问题、选项、推荐项逐条提交；
-- 收件箱决策项直接展开问题/选项/推荐，不再要求翻报告或 Thread；
-- 顶部增加「待你处理 · N」一键入口；
-- Thread 中 @Human 的普通消息仍自动生成决策项。
+- Added `team askHuman`: the Agent must submit each Human decision question, option, and recommendation item by item;
+- Inbox decision items expand questions/options/recommendations directly, no need to flip through the report or Thread;
+- Added an "Awaiting your action · N" one-click entry at the top;
+- Ordinary messages @Human in the Thread still automatically generate decision items.
 
 ## 0.3.18 — 2026-11-10
 
-- 打开 Project 时回填已有 Thread 中对 Human 的拍板请求到收件箱；
-- 修复升级前已有的“Thread 里等 Human 决定，但收件箱为空”。
+- When opening a Project, backfill existing Thread requests for the Human to decide into the inbox;
+- Fixed the pre-upgrade issue of "waiting for a Human decision in the Thread but the inbox is empty".
 
 ## 0.3.17 — 2026-11-10
 
-- Thread 中 Agent 明确提到 Human / 请你拍板时，自动创建 Human 决策收件箱项；
-- 团队动态计数改为真实状态拆分：进行中 / 待处理 / 待验收，不再把待处理算成“正在推进”；
-- 收件箱的决策项保留 Thread 标题，便于识别。
+- When an Agent explicitly mentions the Human / asks you to decide in the Thread, automatically create a Human decision inbox item;
+- Team activity counts change to a real status breakdown: in progress / pending / awaiting acceptance, no longer counting pending as "advancing";
+- Inbox decision items keep the Thread title for easy identification.
 
 ## 0.3.16 — 2026-11-10
 
-- 点击 Agent 列表中的成员名字直接打开真实对话；
-- 没有 session 时先激活，再打开；
-- 打开失败时落到成员资料，资料内提供「直接对话」和「他的任务」按钮。
+- Clicking a member name in the Agent list opens the real conversation directly;
+- When there is no session, activate first, then open;
+- If opening fails, fall back to the member profile, which provides "Direct Conversation" and "Their Tasks" buttons.
 
 ## 0.3.15 — 2026-11-10
 
-- 成员 Session 自动挂到 Project workspace，不再散落在 DSH「未分组」；
-- Task Thread 增加「对话」按钮，直接打开 assignee/owner 的真实 Session；
-- 成员行增加直接对话按钮；点名字进入成员任务视图；
-- 团队动态只在有 active Task 时显示（或全新项目刚唤醒时），已完成不再显示“正在拆解”；
-- `huashu-nuwa` 从 Team 技能目录、prompt catalog 与 notes 加载中排除。
+- Member sessions attach automatically to the Project workspace, no longer scattered in DSH "Ungrouped";
+- Task Thread adds a "Conversation" button that opens the assignee/owner's real Session directly;
+- Member rows add a direct conversation button; clicking the name opens the member task view;
+- Team activity is shown only when there is an active Task (or a brand-new project is just woken); completed projects no longer show "decomposing";
+- `huashu-nuwa` is excluded from Team skill directory, prompt catalog, and notes loading.
 
 ## 0.3.14 — 2026-11-10
 
-- 主对话顶部增加「团队动态」：显示正在推进的 Task、owner 和运行中的成员；
-- 点击团队动态里的 Task 直接打开 Thread；没有 Task 时显示“成员已唤醒，正在拆解”；
-- 解决 Human 发消息后主对话没有反馈、只能去任务看板找 Task 的问题。
+- Added "Team Activity" at the top of the main conversation: shows Tasks in progress, owners, and running members;
+- Clicking a Task in team activity opens the Thread directly; with no Task it shows "members woken, decomposing";
+- Solves the problem that after the Human sends a message the main conversation gives no feedback, and you have to go to the task board to find a Task.
 
 ## 0.3.13 — 2026-11-10
 
-- 点击成员名字进入成员视图：该成员负责/执行的任务列表 + 直接对话 + 资料入口；
-- 目录选择改用 `ctx.get('uiWorkspace').pickDirectory()`，修复「当前宿主不支持目录选择」；
-- 选择目录取消不再误报为不支持；保留手填路径兜底。
+- Clicking a member name opens the member view: the list of tasks the member owns/executes + direct conversation + profile entry;
+- Directory selection switches to `ctx.get('uiWorkspace').pickDirectory()`, fixing "the current host does not support directory selection";
+- Canceling directory selection no longer falsely reports unsupported; manual path entry fallback is kept.
 
 ## 0.3.12 — 2026-11-10
 
-- 点击成员名字直接打开该 Agent 的 DSH 原生 Session，可与它直接对话；
-- 没有 session 的空闲成员会先激活再打开；
-- 「⋯」仍打开成员资料，资料内也增加「直接对话」按钮。
+- Clicking a member name directly opens that Agent's native DSH Session, where you can converse directly;
+- Idle members without a session are activated first, then opened;
+- "⋯" still opens the member profile, which also adds a "Direct Conversation" button.
 
 ## 0.3.11 — 2026-11-10
 
-- 修复空闲默认成员不接收 Main stream：owner 无 session 时先自动激活，再记录 `wake/delivered`；
-- Project 增加工作目录：默认项目首次进入提示选择，新建项目必填，成员 cwd 使用项目目录；
-- 多 Project 用 name + workspacePath 区分，切换时显示各自目录；
-- `team` 工具新增 `members`（返回精确 id/name/role），创建 Task 时 ownerId/assigneeId 按 id 或名字解析并校验；
-- Main stream wake prompt 注入成员 id 清单，避免模型把名字拼音当 ownerId。
+- Fixed idle default members not receiving the Main stream: when the owner has no session, activate it automatically first, then record `wake/delivered`;
+- Project adds a working directory: the default project prompts on first entry, new projects require it, and member cwd uses the project directory;
+- Multiple Projects are distinguished by name + workspacePath, showing each directory when switching;
+- The `team` tool adds `members` (returning exact id/name/role); when creating a Task, ownerId/assigneeId are resolved and validated by id or name;
+- The Main stream wake prompt injects the member id list, preventing models from treating pinyin names as ownerId.
 
 ## 0.3.10 — 2026-11-09
 
-- 默认成员改为小说式虚拟名：墨渊（主理人）/ 青岚（执行）/ 白砚（验收）；
-- 旧版 0.3.9 及以前的默认名（沈舟/林岚/顾清）在打开 Project 时自动升级；
-- 只升级精确匹配的旧默认名，用户自定义名字不会被覆盖。
+- Default members change to novel-style virtual names: Moyuan (PMO Lead) / Qinglan (Executor) / Baiyan (QA Acceptor);
+- Old default names from 0.3.9 and earlier (Shenzhou / Linlan / Guqing) are upgraded automatically when opening a Project;
+- Only exactly matching old default names are upgraded; user-customized names are not overwritten.
 
 ## 0.3.9 — 2026-11-09
 
-- 图标改为极简线条：重檐 + 出檐 + 立柱 + 渊水，侧栏与市场图标统一；
-- awesome-dsh-plugin 分类改为 `agi`（AGI 架构探索）。
+- Icon changed to minimalist lines: double eaves + projecting eaves + columns + abyss water, unified for the sidebar and market icon;
+- awesome-dsh-plugin category changed to `agi` (AGI architecture exploration).
 
 ## 0.3.8 — 2026-11-09
 
-- 收件箱「对话」返回改为文渊阁内部主对话，不再依赖宿主 `layout.selectPanel(conversation)`；
-- 修复空收件箱点击返回出现 “spike：宿主没有可用的 layout…” 的错误提示。
+- Inbox "Conversation" returns to Wenyuan Pavilion's internal main conversation, no longer depending on the host `layout.selectPanel(conversation)`;
+- Fixed the error message "spike: the host has no available layout…" when clicking Back in an empty inbox.
 
 ## 0.3.7 — 2026-11-09
 
-- 侧栏 PanelIcon 真正使用文渊阁印章图标（此前后仍是 loop 占位符）；
-- 图标同步到 npm 包、README 和市场条目。
+- Sidebar PanelIcon actually uses the Wenyuan Pavilion seal icon (previously still a loop placeholder);
+- The icon is synced to the npm package, README, and market entry.
 
 ## 0.3.6 — 2026-11-09
 
-- 新图标：重檐阁楼 + 三开间柱 + 渊水纹 + 朱印，墨蓝 / 金 / 朱红；
-- 桌面 profile 从 npm 安装 0.3.6，重启后加载。
+- New icon: double-eave pavilion + three-bay columns + abyss water pattern + vermilion seal, in ink blue / gold / vermilion;
+- The desktop profile installs 0.3.6 from npm and loads it after restart.
 
 ## 0.3.5 — 2026-11-09
 
-- 新 Project 默认成员：沈舟（主理人）/ 林岚（执行）/ 顾清（验收），均可在成员资料中改；
-- 默认 Lead 成为 Project owner，让一句话开工可以直接唤醒团队；
-- Provider / Model 改为读取 DSH `llm.listProviders()` + `llm.listModels()` 的下拉，不再手填 id；
-- 新增 `GET /ai-team/api/models` 与 `lib/host/model-catalog.js`；
-- 默认成员只在 Project 没有 Agent 时播种一次，不覆盖用户已有 roster。
+- New Project default members: Shenzhou (PMO Lead) / Linlan (Executor) / Guqing (QA Acceptor), all editable in member profiles;
+- The default Lead becomes the Project owner, so a one-sentence kickoff can wake the team directly;
+- Provider / Model changed to dropdowns reading DSH `llm.listProviders()` + `llm.listModels()`, no more manual id entry;
+- Added `GET /ai-team/api/models` and `lib/host/model-catalog.js`;
+- Default members are seeded only once when a Project has no Agents, without overwriting the user's existing roster.
 
 ## 0.3.4 — 2026-11-09
 
-- README 精装修：品牌、快速开始、能力地图、架构图、API、验证证据、文档索引；
-- 发布到 npm / GitHub Releases，补充 repository / homepage / keywords / LICENSE；
-- desktop profile 改为从 npm 安装。
+- README polish: branding, quick start, capability map, architecture diagram, API, verification evidence, documentation index;
+- Published to npm / GitHub Releases, adding repository / homepage / keywords / LICENSE;
+- The desktop profile changes to installing from npm.
 
 ## 0.3.3 — 2026-11-09
 
-- 产品显示名改为「文渊阁」（Wenyuan Pavilion），取藏修、校勘、纂辑之意；
-- 保持包名 `@suifei/dsh-ai-team` 与内部 Team 域对象不变。
+- Product display name changed to "Wenyuan Pavilion", chosen for its sense of collecting and preserving, collating, and compiling;
+- Keeps the package name `@suifei/dsh-ai-team` and the internal Team domain object unchanged.
 
 ## 0.3.2 — 2026-11-09
 
-- 产品显示名改为「三省」（Three Departments），副标「三省六部」；
-- 修复热加载时 permission 服务尚未就绪导致 `BOOT_FAILED / permission services are unavailable`，Host 显式 inject `permissionPresets` 与 `sandboxPolicy`；
-- 四象限空 items / null taskNumber / 无 taskId 的决策项做健壮处理，避免点击异常与 `#null` 文案。
+- Product display name changed to "Three Departments", with the subtitle "Three Departments and Six Ministries";
+- Fixed hot reload failing with `BOOT_FAILED / permission services are unavailable` when the permission service is not ready; Host explicitly injects `permissionPresets` and `sandboxPolicy`;
+- Robust handling for empty four-quadrant items / null taskNumber / decision items without a taskId, avoiding click errors and `#null` text.
 
 ## 0.3.1 — 2026-11-09
 
-- SkillOpt 完全内置：7 个 `skillopt_*` 工具、Python engine bootstrap、`skillopt-sleep` 技能随插件分发，不再装到用户 DSH；
-- 冷恢复重新 mount member preset，修复重启后 `pwsh/read/write` 工具消失；
-- 失败决策自动带 taskId；跨 Project 收件箱可一键打开 Task；
-- 双真实 provider SSE：DeepSeek 与 Zhipu 各自项目独立分桶；
-- 测试 82 条。
+- SkillOpt fully built-in: 7 `skillopt_*` tools, Python engine bootstrap, and the `skillopt-sleep` skill ship with the plugin instead of installing into the user's DSH;
+- Cold recovery re-mounts the member preset, fixing `pwsh/read/write` tools disappearing after restart;
+- Failed decisions automatically carry taskId; cross-Project inbox can open a Task in one click;
+- Dual real-provider SSE: DeepSeek and Zhipu each with independent project buckets;
+- 82 tests.
 
 ## 0.3.0 — 2026-11-09
 
-- 并发 ProjectRuntime：启动打开全部 Project，各自 ledger/Waker/SSE/Team 工具路由；
-- 跨 Project 收件箱：聚合、项目标记、按项目 ack、打开 Task 前切项目；
-- V-10：新增真实 turn 中途降级 E2E 测试钩子（生产 403），守卫在工具调用前修复权限；
-- billing/网络：测试专用 `ai-team-fault` LLM adapter，真实 Agent loop 验证 402 与 ECONNRESET 分类/恢复；
-- 技能：新增 `ai-team-files` provider，发现 `~/.dsh/skills` 与项目技能；nuwa/distilly/darwin/SkillOpt 四个技能安装并由真实成员加载。
+- Concurrent ProjectRuntime: startup opens all Projects, each with its own ledger/Waker/SSE/Team tool routing;
+- Cross-Project inbox: aggregation, project marker, per-project ack, switch project before opening a Task;
+- V-10: added a mid-turn degradation E2E test hook for real turns (production 403); the guard repairs permissions before tool calls;
+- billing/network: test-only `ai-team-fault` LLM adapter; the real Agent loop verifies 402 and ECONNRESET classification/recovery;
+- Skills: added the `ai-team-files` provider, discovering `~/.dsh/skills` and project skills; four skills — nuwa/distilly/darwin/SkillOpt — installed and loaded by real members.
 
 ## 0.2.6 — 2026-11-09
 
-- 工具调用前权限守卫：managed member 若在 turn 中途被降级，下一步工具前先修复为 danger-full-access；修不好则拒绝；
-- 非成员工具调用不受影响；
-- V-10 从“仅激活时检查”前移到每次工具调用。
+- Pre-tool-call permission guard: if a managed member is downgraded mid-turn, repair to danger-full-access before the next tool step; if it cannot be fixed, reject;
+- Non-member tool calls are unaffected;
+- V-10 moved forward from "check only at activation" to every tool call.
 
 ## 0.2.5 — 2026-11-09
 
-- 成员 config 新增 `preset`：`standard / ptc / minimal / cordis`，默认 `standard`；
-- 资料抽屉可选择运行配方；
-- 激活时 mount 对应 preset，未知配方被校验拒绝。
+- Member config adds `preset`: `standard / ptc / minimal / cordis`, default `standard`;
+- The profile drawer can choose a run recipe;
+- At activation the corresponding preset is mounted; unknown recipes are rejected by validation.
 
 ## 0.2.4 — 2026-11-09
 
-- 修复成员工具链：`agents.create` 的 setup 里 mount `standard` preset，成员获得 pwsh/read/write/edit/skill 等完整工具；
-- 真实成员用 pwsh 写文件、用 skill 加载 DSH 技能并写结果；
-- 健康检查暴露 `presets` 与 `skillsService`。
+- Fixed member toolchain: mount the `standard` preset in `agents.create`'s setup, giving members full tools like pwsh/read/write/edit/skill;
+- Real members use pwsh to write files, use skill to load DSH skills, and write results;
+- Health check exposes `presets` and `skillsService`.
 
 ## 0.2.3 — 2026-11-09
 
-- 成员 activation/wake 注入 DSH `skills` 目录摘要（名称/描述/何时用，最多 12 条）；
-- 完整技能正文由成员自己的 `skill` 工具按需加载；
-- 保留 `<dataDir>/skills/<name>/SKILL.md` 有界注入。
+- Member activation/wake injects a summary of DSH's `skills` directory (name/description/when to use, up to 12 entries);
+- Full skill bodies are loaded on demand by the member's own `skill` tool;
+- Keeps bounded injection of `<dataDir>/skills/<name>/SKILL.md`.
 
 ## 0.2.2 — 2026-11-09
 
-- 多 Project 单活动切换：每 Project 独立 ledger，`projects.json` 索引；
-- Host `project.create` / `project.activate`；
-- UI 新建项目弹窗 + 项目列表切换；
-- 切换后重拉 bootstrap、重连 SSE，未完成 Task 由 `team/startup` 恢复；
-- 已知限制：同一时刻只开一个 Project runtime，非活动项目不并发唤醒。
+- Multiple Projects with single-active switching: each Project has an independent ledger, with a `projects.json` index;
+- Host `project.create` / `project.activate`;
+- UI new-project dialog + project list switching;
+- After switching, re-fetch bootstrap and reconnect SSE; unfinished Tasks are recovered by `team/startup`;
+- Known limitation: only one Project runtime is open at a time; inactive projects do not wake concurrently.
 
 ## 0.2.1 — 2026-11-09
 
-- QA checklist 硬门禁：`qaRequired` + `qaChecklist`，全部通过才能 accept。
-- 启动恢复：`team/startup` 恢复未完成 Task，无定时器；真实重启 E2E 跑通。
-- 抽出 `ProjectRuntime`（默认项目行为不变），为多 Project 做准备。
-- 修复资料抽屉白屏（early-return 前引用 selectedTask / data null）。
-- 真实浏览器验证 DM：`member.message` + wake，成员 session 前进。
+- QA checklist hard gate: `qaRequired` + `qaChecklist`; all must pass to accept.
+- Startup recovery: `team/startup` recovers unfinished Tasks with no timers; real restart E2E passes.
+- Extracted `ProjectRuntime` (default project behavior unchanged) in preparation for multiple Projects.
+- Fixed the profile drawer white screen (selectedTask referenced before early-return / data null).
+- Real browser verification of DM: `member.message` + wake, member session moves forward.
 
 ## 0.2.0 — 2026-11-09
 
-M2.5「团队进化」迭代。
+M2.5 "Team Evolution" iteration.
 
-### 新增
+### New
 
-- 成员资料：name / role / personality / profileVersion；Human 可编辑，空个性按“不修改”处理。
-- 自我进化：`team.evolve` 只允许 Agent 改自己的 personality；验收后 reflection wake 触发；真实跑通并写 `member/distilled`。
-- 模型蒸馏：`member.distill(mode:'model')` 由 Host 单步调用 `llm.stream`，无工具、固定 JSON schema；真实跑通。
-- 人才库：`member.leave` / `member.rejoin`，身份与 session 保留；`member.takeover` 接遗留 Task，保留 claim/takeover 历史。
-- QA：`qaRequired` 硬门禁、`qaChecklist` 逐项通过、QA 优先自动 reviewer；真实 QA 自动验收。
-- 备忘/技能：`team.note` / `team.skill` / `team.recall`；`<dataDir>/skills/<name>/SKILL.md` 有界加载进 prompt。
-- 私信：`member.message` 只唤醒目标成员。
-- 关注：`task.follow`；验收后给仍关注者生成 `followed_task_update`。
-- 收件箱：真实 `data.inbox`、ack、打开 Task；失败恢复 UI（改配置 + retry）。
-- 启动恢复：`team/startup` 恢复未完成 Task，无定时器；真实重启 E2E。
-- 任务动作 UI：取消/重开/删除/改派；Thread 回复/验收/退回真实命令。
-- 安装/卸载/升级文档与 profile 隔离检查。
+- Member profile: name / role / personality / profileVersion; editable by the Human; an empty personality is treated as "no change".
+- Self-evolution: `team.evolve` allows only the Agent to change its own personality; a reflection wake triggers after acceptance; actually ran end to end and wrote `member/distilled`.
+- Model distillation: `member.distill(mode:'model')` is a single-step Host call to `llm.stream`, no tools, fixed JSON schema; actually ran end to end.
+- Talent pool: `member.leave` / `member.rejoin`, identity and session preserved; `member.takeover` takes over legacy Tasks, keeping claim/takeover history.
+- QA: `qaRequired` hard gate, `qaChecklist` item-by-item pass, QA-priority automatic reviewer; real QA automatic acceptance.
+- Notes/skills: `team.note` / `team.skill` / `team.recall`; `<dataDir>/skills/<name>/SKILL.md` loaded into the prompt within bounds.
+- Direct messages: `member.message` wakes only the target member.
+- Following: `task.follow`; after acceptance, generates `followed_task_update` for those still following.
+- Inbox: real `data.inbox`, ack, open Task; failure recovery UI (change config + retry).
+- Startup recovery: `team/startup` recovers unfinished Tasks, no timers; real restart E2E.
+- Task action UI: cancel / reopen / delete / reassign; Thread reply/accept/return real commands.
+- Install/uninstall/upgrade docs and profile isolation checks.
 
-### 测试
+### Tests
 
-- `node --test` 71/71。
+- `node --test` 71/71.
 
-### 已知边界
+### Known Limits
 
-- 单机、单 Human；多 Project 仍以默认 Project 为主。
-- 技能文件只进 prompt，不是可执行工具注册。
-- 外部失败注入仅覆盖真实 401；billing/网络注入仍待。
-- 多 Project、V-10、真实卸载/升级演练未完成。
+- Single machine, single Human; multiple Projects still center on the default Project.
+- Skill files only enter the prompt; they are not executable tool registrations.
+- External failure injection covers only real 401; billing/network injection still pending.
+- Multiple Projects, V-10, and real uninstall/upgrade drills not completed.

@@ -1,11 +1,11 @@
 /**
- * Darwin Phase 2 自动 hill-climbing 测试（纯编排，全部依赖注入）：
- * - 诊断取最大加权短板；同 gap 取原始分更低者
- * - keep → 保留并继续；revert → 立即回滚并停止
- * - 体积 >150% / 空候选 / 未变化 → 跳过（不进入 judge）
- * - 连续 2 轮 margin 全 slight/tie → plateau 触顶
- * - judge 不可用 → 回滚（绝不保留未验证改动）
- * - results.tsv 行格式与表头
+ * Darwin Phase 2 automatic hill-climbing tests (pure orchestration, all dependencies injected):
+ * - diagnostics take the largest weighted gap; on the same gap take the lower raw score
+ * - keep -> keep and continue; revert -> immediately roll back and stop
+ * - size >150% / empty candidate / unchanged -> skip (do not enter judge)
+ * - two consecutive rounds with only slight/tie margins -> plateau reached
+ * - judge unavailable -> roll back (never keep unverified changes)
+ * - results.tsv row format and header
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,7 +31,7 @@ test('weakestDimension: picks the largest weighted gap, ties broken by lower raw
 	const tie = weakestDimension(rubricOf([[1, 5, 10], [2, 5, 10], [3, 4, 10]]));
 	assert.equal(tie.id, 3, 'equal gap prefers the lower raw score');
 	assert.equal(weakestDimension({ dimensions: [] }), null);
-	// dim8 (实测表现) is excluded: it is not improvable by a static rewrite.
+	// dim8 (measured performance) is excluded: it is not improvable by a static rewrite.
 	const withMeasured = weakestDimension(rubricOf([[8, 1, 23], [3, 6, 12]]));
 	assert.equal(withMeasured.id, 3, 'dim8 must never be selected as the target');
 });
@@ -57,7 +57,7 @@ test('resultRow: nine TSV columns, matching the darwin results format', () => {
 	assert.equal(cells[8], 'paired');
 });
 
-/** 内存文件系统 + 可编程 judge/generator。 */
+/** In-memory filesystem + programmable judge/generator. */
 function harness({ initial, verdicts, candidates, throwsOnJudge = false, margins = [] }) {
 	let text = initial;
 	const results = [];
@@ -65,7 +65,7 @@ function harness({ initial, verdicts, candidates, throwsOnJudge = false, margins
 	const vcs = {
 		kind: 'file',
 		backup: async () => 'backup-1',
-		// 真实语义：从备份恢复基线文本（备份内容 = 写入候选前的 before）。
+		// Real semantics: restore the baseline text from the backup (backup content = before, written before the candidate).
 		restore: async () => { state.restored = (state.restored ?? 0) + 1; text = initial; },
 	};
 	let judgeIndex = 0;
@@ -129,14 +129,14 @@ test('loop: unparseable judges are recorded as inconclusive, apart from a valid 
 	const h = harness({ initial: 'A'.repeat(100), candidates: ['A'.repeat(110)], verdicts: ['revert'] });
 	h.input.judge = async () => ({ verdict: 'inconclusive', better: 0, worse: 0, ties: 0, valid: 0, unparsed: 3, votes: [], errors: ['judge 1: unparseable', 'judge 2: unparseable', 'judge 3: timeout'] });
 	const result = await runOptimizeLoop({ ...h.input, rounds: 3 });
-	assert.equal(result.status, 'reverted', '没验成的改动照样回滚');
+	assert.equal(result.status, 'reverted', 'unverified changes are still rolled back');
 	assert.equal(h.state.text().length, 100);
 	const cols = h.state.results[0].split('\t');
-	assert.equal(cols[5], 'inconclusive', 'status 列不再写 revert');
+	assert.equal(cols[5], 'inconclusive', 'the status column no longer writes revert');
 	assert.equal(cols[7], '0-0 inconclusive · unparsed 3/3 (judge 1: unparseable; judge 2: unparseable; judge 3: timeout)');
 	const valid = harness({ initial: 'A'.repeat(100), candidates: ['A'.repeat(110)], verdicts: ['revert'] });
 	await runOptimizeLoop({ ...valid.input, rounds: 3 });
-	assert.deepEqual(valid.state.results[0].split('\t').slice(5, 8), ['revert', 'dim3', '1-2 revert'], '有效评分但没提升仍是 revert');
+	assert.deepEqual(valid.state.results[0].split('\t').slice(5, 8), ['revert', 'dim3', '1-2 revert'], 'a valid score with no improvement is still revert');
 });
 
 test('loop: oversized candidate is skipped without judging', async () => {

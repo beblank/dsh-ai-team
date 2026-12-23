@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="./icon.svg" width="88" height="88" alt="文渊阁" />
+  <img src="./icon.svg" width="88" height="88" alt="Wenyuan Pavilion" />
 </p>
 
-<h1 align="center">文渊阁</h1>
+<h1 align="center">Wenyuan Pavilion</h1>
 
 <p align="center">
-  <strong>DeepSeek Harness 的 AI 团队工作台</strong>
+  <strong>The AI team workbench for DeepSeek Harness</strong>
 </p>
 
 <p align="center">
@@ -17,305 +17,305 @@
 </p>
 
 <p align="center">
-  <a href="https://suifei.github.io/dsh-ai-team/"><strong>文渊阁官网</strong></a>　·　
-  <a href="https://suifei.github.io/dsh-ai-team/start.html">使用手册</a>　·　
-  <a href="https://suifei.github.io/dsh-ai-team/gallery.html#1">界面导览</a>　·　
-  <a href="https://suifei.github.io/dsh-ai-team/changes.html">更新记录</a>
+  <a href="https://suifei.github.io/dsh-ai-team/"><strong>Wenyuan Pavilion website</strong></a> · 
+  <a href="https://suifei.github.io/dsh-ai-team/start.html">Guide</a> · 
+  <a href="https://suifei.github.io/dsh-ai-team/gallery.html#1">UI tour</a> · 
+  <a href="https://suifei.github.io/dsh-ai-team/changes.html">Changelog</a>
 </p>
 
-把一句话交给团队，在同一张任务卡里看谁在做、交了什么、凭什么通过。主理人拆任务，执行人提交实物，验收人按约定复核。
+Give a team one sentence, then watch in a single task card who is working on it, what they delivered, and why it was accepted. The lead splits the work, executors submit artifacts, and reviewers verify against agreed criteria.
 
-[![新版工作区总览，查看最近交付、待你处理的事项和任务依赖](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/overview.png)](https://suifei.github.io/dsh-ai-team/gallery.html#10)
+[![New workspace overview, showing recent deliveries, items awaiting your attention, and task dependencies](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/overview.png)](https://suifei.github.io/dsh-ai-team/gallery.html#10)
 
-从总览点指标查看对应的任务，按 **G** 再按 **F** 搜索项目、成员和卡片。点击截图可看原图，左右方向键切换场景。
+Click a metric in the overview to see the matching tasks, or press **G** then **F** to search projects, members, and cards. Click a screenshot to view it at full size; use the left and right arrow keys to switch scenes.
 
-打开或离开文渊阁时，DSH 侧栏保持原样。想给工作区多留些空间，可以手动收起。对比[侧栏展开](https://suifei.github.io/dsh-ai-team/gallery.html#27)和[手动收起](https://suifei.github.io/dsh-ai-team/gallery.html#28)的效果（DSH Web 模拟 macOS 布局）。
+Opening or leaving Wenyuan Pavilion leaves the DSH sidebar as it is. You can collapse it manually to give the workspace more room. Compare [sidebar expanded](https://suifei.github.io/dsh-ai-team/gallery.html#27) and [collapsed manually](https://suifei.github.io/dsh-ai-team/gallery.html#28) (DSH Web simulating the macOS layout).
 
-[验收分流](https://suifei.github.io/dsh-ai-team/gallery.html#1) · [工作区](https://suifei.github.io/dsh-ai-team/gallery.html#5) · [团队管理](https://suifei.github.io/dsh-ai-team/gallery.html#11) · [依赖画布](https://suifei.github.io/dsh-ai-team/gallery.html#13) · [小窗口与深色](https://suifei.github.io/dsh-ai-team/gallery.html#18) · [交办与回放](https://suifei.github.io/dsh-ai-team/gallery.html#22)
+[Review routing](https://suifei.github.io/dsh-ai-team/gallery.html#1) · [Workspace](https://suifei.github.io/dsh-ai-team/gallery.html#5) · [Team management](https://suifei.github.io/dsh-ai-team/gallery.html#11) · [Dependency canvas](https://suifei.github.io/dsh-ai-team/gallery.html#13) · [Compact window and dark mode](https://suifei.github.io/dsh-ai-team/gallery.html#18) · [Dispatch and replay](https://suifei.github.io/dsh-ai-team/gallery.html#22)
 
-### 主对话随工作区宽度变化
+### Main conversation adapts to the workspace width
 
-消息区和输入框共用工作区的左右边距。窗口变窄时，顶部先保留项目名，工作目录让出空间，操作按钮按需换行。
+The message area and composer share the workspace's left and right margins. When the window narrows, the project name stays at the top first, the working directory gives up space, and action buttons wrap as needed.
 
-主对话、成员会话和任务讨论支持 Markdown。升级后重新打开历史消息，也能看到原文中的粗体、列表、表格和代码块。
+The main conversation, member conversations, and task discussions support Markdown. After upgrading, reopen old messages to see bold text, lists, tables, and code blocks in their original formatting.
 
-| 侧栏收起 · 宽窗口 | 侧栏展开 · 项目名完整显示 |
+| Sidebar collapsed · wide window | Sidebar expanded · full project name visible |
 | --- | --- |
-| [![宽窗口下消息区和输入框随工作区展开](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/conversation.png)](https://suifei.github.io/dsh-ai-team/gallery.html#5) | [![侧栏展开后仍完整显示项目名和常用操作](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/mac-main-expanded.png)](https://suifei.github.io/dsh-ai-team/gallery.html#29) |
+| [![Message area and composer expand with the workspace in a wide window](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/conversation.png)](https://suifei.github.io/dsh-ai-team/gallery.html#5) | [![Sidebar expanded, still showing the full project name and common actions](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/mac-main-expanded.png)](https://suifei.github.io/dsh-ai-team/gallery.html#29) |
 
-也可查看[窄窗布局](https://suifei.github.io/dsh-ai-team/gallery.html#30)。在插件左侧点 **官网与手册** 即可打开官网，窄窗下从 **目录** 进入。三张图来自隔离的 DSH Web，使用 macOS 布局模拟和虚构数据。
+You can also view the [narrow window layout](https://suifei.github.io/dsh-ai-team/gallery.html#30). Click **Website & guide** on the left side of the plugin to open the website; in a narrow window, enter it from **Menu**. The three images come from an isolated DSH Web with a simulated macOS layout and fictional data.
 
-## 从一句话到一张任务卡
+## From one sentence to a task card
 
-第一次打开文渊阁，点 **新建项目**，写下想完成的事。确认工作目录后点 **创建并交办**，插件会根据目标取名并把首条消息交给新团队。想先看看团队配置，可以展开「名称和团队」或选择「仅创建项目」。
+When you open Wenyuan Pavilion for the first time, click **New project** and write down what you want to accomplish. After confirming the working directory, click **Create and assign**; the plugin names the project from the goal and hands the first message to the new team. To look at the team configuration first, expand **Name and team** or choose **Create only**.
 
-在项目的主对话、看板、任务中心或总览，点右上角 **＋ 派任务**。写一句「修复订单导出乱码，用中文和英文订单各验一次，附上结果」，可直接粘贴截图或拖入文件。点 **派任务** 或按 **Ctrl / ⌘ + Enter**，项目负责人会收到交办，无需 @ 成员。回执里可以打开原消息，团队关联任务后可直接点卡号跟进。
+In the project's main conversation, board, task center, or overview, click **+ Assign task** at the top right. Write a sentence such as "Fix garbled text in the order export, verify once with a Chinese order and once with an English order, and attach the results"; you can paste screenshots or drag in files directly. Click **Assign task** or press **Ctrl / ⌘ + Enter**, and the project lead receives the assignment without @-mentioning a member. From the receipt you can open the original message, and after the team links a task you can click its card number to follow up.
 
-[![快速派任务，在一个输入框里说明修复目标和中英文验收标准，附上两份演示文件](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/dispatch.png)](https://suifei.github.io/dsh-ai-team/gallery.html#22)
+[![Quick dispatch: describe the fix goal and Chinese/English acceptance criteria in one composer, with two sample files attached](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/dispatch.png)](https://suifei.github.io/dsh-ai-team/gallery.html#22)
 
-**跟进时打开任务中心。** 搜索任务名、成员或进度，点状态筛选。点「来源」找回附件，点「进度」看协作回放，点「审查」查退回原因。清单按最近活动倒序排列，旧任务有了新讨论也会回到前面。总览的交付指标和成员的每日交付都能查到对应任务。[查看数据与钻取清单](./GUIDE.md#工作台数据与钻取清单)
+**Open the task center to follow up.** Search by task title, member, or progress, and filter by status. Click **Source instruction** to find attachments, **Progress** to view the replay, and **Review** to see why a version was returned. The list is ordered by latest activity, so older tasks with new discussion move back to the top. The overview's delivery metrics and each member's daily deliveries link to the matching tasks. [See the data and drill-down checklist](./GUIDE.md#workbench-data-and-drill-down-checklist)
 
 <details>
-<summary>查看任务卡里的原始指令和两份附件</summary>
+<summary>View the original instruction and two attachments in the task card</summary>
 
-[![任务详情中的来源指令，附有交办时上传的样例和说明](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/source.png)](https://suifei.github.io/dsh-ai-team/gallery.html#23)
+[![The source instruction in task details, with the sample and notes uploaded at dispatch](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/source.png)](https://suifei.github.io/dsh-ai-team/gallery.html#23)
 
-点证据数回看当轮提交。宽窗口在清单右侧展开详情，窄窗口从下方展开。按 Esc 回到原行，保留搜索词和阅读位置。在某条记录下提问时，回复会带上引用。
+Click the evidence count to look back at that round's submission. In a wide window, details open to the right of the list; in a narrow window, they open below. Press Esc to return to the original row, keeping your search term and reading position. When you ask a question under a record, the reply includes a quote.
 
 </details>
 
-**退回和复验也能用一句话。** 在任务中心选中卡片，输入「退回修改，补上英文订单的导出结果」。核对第二版后，输入「已逐项核对，复验通过」。团队提出问题时可输入选项，或用「答：」写自己的答案。目标清单执行中，新的快速交办会保留为当前项目的草稿，清单结束后再点发送。
+**Returning and re-reviewing also take one sentence.** Select a card in the task center and type "request changes, add the export result for the English order." After checking the second version, type "all items verified, review passed." When the team asks a question, you can enter an option or start your own answer with "answer:". While a plan is in progress, new quick dispatches are kept as drafts for the current project; send them after the plan finishes.
 
-## 与成员直接对话
+## Talk directly with members
 
-在「当前协作」或「团队管理」里点头像，接着上次的会话追问「刚才那条结论怎么复验？」按 **Enter** 直接发给这位成员，无需 @。只查看历史不会唤醒成员。想核对分工，点 **成员任务**，写到一半的草稿会保留在工作区。
+In **Working now** or **Team management**, click an avatar and ask a follow-up in the conversation, such as "How was that conclusion re-verified?" Press **Enter** to send directly to this member without @-mentioning anyone. Viewing history alone does not wake the member. Click **Their tasks** to check assignments; drafts you are partway through are kept in the workspace.
 
-| 在工作区继续对话 | 编辑这位成员的资料 |
+| Continue the conversation in the workspace | Edit this member's profile |
 | --- | --- |
-| [![成员对话中追问订单导出的复验方法，回复出现在同一窗口](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/member-chat.png)](https://suifei.github.io/dsh-ai-team/gallery.html#25) | [![新版成员资料展示职责、工作方式和备忘，可直接切回对话或任务](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/member-profile.png)](https://suifei.github.io/dsh-ai-team/gallery.html#26) |
+| [![Asking a member how the order export was re-verified; the reply appears in the same window](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/member-chat.png)](https://suifei.github.io/dsh-ai-team/gallery.html#25) | [![The new member profile shows responsibilities, working style, and notes, with shortcuts back to the conversation or tasks](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/member-profile.png)](https://suifei.github.io/dsh-ai-team/gallery.html#26) |
 
-点成员旁的铅笔或对话顶部的 **成员资料**，就能调整职责、模型和技能。复制成员、重置会话和离开团队收在 **协作与管理**。两张图来自隔离的 DSH 和受控模型，订单、对话和工作区均为演示数据。点图查看原图，或阅读[成员使用手册](https://suifei.github.io/dsh-ai-team/teams.html)。
+Click the pencil next to a member or **Member profile** at the top of the conversation to adjust responsibilities, model, and skills. Copying a member, resetting the session, and leaving the team are under **Manage**. The two images come from an isolated DSH and controlled models; orders, conversations, and workspaces are demo data. Click an image to view it at full size, or read the [member guide](https://suifei.github.io/dsh-ai-team/teams.html).
 
-## 任务流程、对照与回放
+## Task flow, comparison, and replay
 
-在 **任务中心 → 依赖图** 拖动画布，用滚轮或双指缩放。点「适应画布」查看全部任务，点「定位当前任务」回到正在做的那张卡。顺着橙色连线找出还没完成的前置步骤，点编号打开原卡。
+In **Task center → Dependencies**, drag the canvas to pan, and use the mouse wheel or pinch to zoom. Click **Fit view** to see all tasks, or **Locate current task** to return to the card in progress. Follow the orange connections to find prerequisite steps that are not done yet, and click a number to open the original card.
 
-[![工作流画布，三列任务按依赖排列，橙色连线指向尚在等待的任务](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/workflow.png)](https://suifei.github.io/dsh-ai-team/gallery.html#13)
+[![Workflow canvas with three columns of tasks arranged by dependency and orange connections pointing to tasks still waiting](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/workflow.png)](https://suifei.github.io/dsh-ai-team/gallery.html#13)
 
-大项目示例包含 535 张任务卡和 500 条连线。可对照查看[当前步骤](https://suifei.github.io/dsh-ai-team/gallery.html#14)、[全局分布](https://suifei.github.io/dsh-ai-team/gallery.html#15)和[深色小窗口](https://suifei.github.io/dsh-ai-team/gallery.html#20)。
+The large-project example contains 535 task cards and 500 connections. You can also inspect the [current step](https://suifei.github.io/dsh-ai-team/gallery.html#14), [overall distribution](https://suifei.github.io/dsh-ai-team/gallery.html#15), and [compact window in dark mode](https://suifei.github.io/dsh-ai-team/gallery.html#20).
 
-### 哪些步骤能一起做？
+### Which steps can run together?
 
-用 **＋ 派任务** 让主理人分工，也可以自己点 **流程编排**。第一行写目标，下面每行写一步。预览默认依次执行，把互不依赖的步骤合并为并行组，再点 **创建并启动**。下图中，三位成员同时核对字段、准备中文样例、检查失败提示。三项都验收通过后，第四位成员再汇总。
+Use **+ Assign task** to let the lead split the work, or click **Workflow** yourself. Write the goal on the first line and one step per line below it. The preview runs steps sequentially by default; merge steps that do not depend on each other into a parallel group, then click **Create and start**. In the image below, three members check the fields, prepare the Chinese sample, and review the failure messages at the same time. After all three pass acceptance, a fourth member compiles the results.
 
-![手动编排预览，三个步骤分给不同成员并行执行，第四步等待前三步全部验收](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.200/media/team-dispatch-20261221/parallel-plan.png)
+![Manual orchestration preview: three steps run in parallel across different members, and a fourth waits until the first three all pass acceptance](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.200/media/team-dispatch-20261221/parallel-plan.png)
 
-成员共用项目工作目录。主理人编排时，同一执行人或已声明写入范围重叠的步骤会按顺序执行。手动编排时，请把需要改动同一文件的步骤分到不同组。实际并发数取决于就绪任务、可用成员和宿主容量。
+Members share the project working directory. When the lead orchestrates, steps assigned to the same executor or with overlapping declared write scopes run in order. In manual orchestration, put steps that need to edit the same file in different groups. The actual concurrency depends on ready tasks, available members, and host capacity.
 
-### 怎么看哪些 Agent 正在同时执行？
+### How can I see which agents are running at the same time?
 
-**能超过六人吗？** 可以。项目右上角的 **并发** 显示当前占用、可用名额和排队人数。点开可以看谁在等、对应哪张卡。默认跟随 DSH，0.3.0-rc.4 每棵会话树默认有 8 个子 Agent 名额。主理人、执行者和验收人作为子 Agent 工作时共用这些名额。
+**Can we have more than six people?** Yes. The **Running** indicator at the top right of the project shows current usage, available slots, and the number waiting. Click it to see who is waiting and for which card. By default it follows DSH; in 0.3.0-rc.4 each session tree has 8 subagent slots by default. The lead, executors, and reviewers share these slots when working as subagents.
 
-在并发面板选择「自定义上限」，或改插件设置 `maxConcurrentAgents`。填 0 跟随宿主，正整数给所有项目设置相同上限，各项目分别计算。不能突破 DSH 的 `subagent.maxActiveSubagents`。调低上限不会中断已经运行的成员，调高后队首自动补位。
+In the **Concurrency and queue** panel, select **Custom limit**, or change the `maxConcurrentAgents` plugin setting. Enter 0 to follow the host; a positive integer sets the same limit for all projects, counted separately per project. It cannot exceed DSH's `subagent.maxActiveSubagents`. Lowering the limit does not interrupt members that are already running; after raising it, the front of the queue fills automatically.
 
-**只有一名 QA，其他任务要排队吗？** 普通卡优先交给默认验收人。忙时，其他空闲 QA、评审或未认领过该卡的同事可以分担。每人一次验一张，每版只派给一人。在下面这次隔离实测中，9 张普通卡分给 9 位成员，最多 8 人同时验收，最终 9 张都通过了验收。
+**There is only one QA. Do other tasks have to wait?** Ordinary cards go to the default reviewer first. When that reviewer is busy, other idle QAs, reviewers, or colleagues who have never claimed the card can share the load. Each person reviews one card at a time, and each version goes to only one reviewer. In the isolated measurement below, 9 ordinary cards were distributed to 9 members, at most 8 people reviewed at the same time, and all 9 cards eventually passed acceptance.
 
-[![多 Agent 并行验收，审查列显示每张卡的验收人，顶部显示占用和排队人数](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/parallel-review.png)](https://suifei.github.io/dsh-ai-team/gallery.html#4)
+[![Multiple agents reviewing in parallel: the Review column shows each card's reviewer, and the top shows usage and queue counts](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/parallel-review.png)](https://suifei.github.io/dsh-ai-team/gallery.html#4)
 
-**指定独立 QA 时怎么办？** 只有符合条件的 QA 才能接单。出现积压时，点 **并发 → 增加一名 QA**，为当前项目正式增员。新增成员用默认模型，工作时占用名额并产生相应的模型用量。原验收人继续手里的任务。对照[增员前](https://suifei.github.io/dsh-ai-team/gallery.html#1)与[增员后](https://suifei.github.io/dsh-ai-team/gallery.html#3)，可以看到同一批 9 张卡从单人验收变成两人并行，最后全部通过。不可逆操作仍须你亲自确认。
+**What if a task requires an independent QA?** Only eligible QAs can take it. When a backlog appears, click **Running → Add one QA reviewer** to formally add a member to the current project. The new member uses the default model, occupies a slot while working, and incurs corresponding model usage. The original reviewer keeps the current task. Compare [before adding](https://suifei.github.io/dsh-ai-team/gallery.html#1) and [after adding](https://suifei.github.io/dsh-ai-team/gallery.html#3) to see the same 9 cards go from one reviewer to two working in parallel, with all of them passing in the end. Irreversible operations still require your explicit confirmation.
 
-[![增加第二名 QA 后，2 人同时核对不同的卡，7 张卡等待合格验收人](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/add-qa.png)](https://suifei.github.io/dsh-ai-team/gallery.html#2)
-
-<details>
-<summary>对比运行名额排队与任务依赖，查看 6、8、12 人并发记录</summary>
-
-**七张独立卡，六个名额。** 已就绪的任务按先到先服务（FIFO）排队。只要有一位执行者结束回合、宿主释放名额，排在最前面的成员就能补上。下图中，#1 刚交单，仍在等验收。#7 已经开始，#2 到 #6 也一直在跑。
-
-![六个名额按顺序补位，第一张卡待验收，第七位已和第二至第六位同时执行](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.200/media/team-dispatch-20261221/fifo-replacement.png)
-
-**六项独立工作，一项汇总。** 这次 #7 要使用前六份结果，等六张卡都通过验收才就绪。打开 **任务中心 → 任务清单**，顶部显示「同时推进 · 6」。点「进行中」可筛出这六张卡，点执行者可查看他的其他任务。
-
-![六位不同的 Agent 正在同时执行六项任务，第七项汇总任务受阻](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.200/media/team-dispatch-20261221/six-agents.png)
-
-切到 **依赖图**，橙色箭头标出 #7 还在等谁。点编号打开前置任务，移入鼠标或用 Tab 聚焦可突出直接上下游。这次运行中，#1 至 #6 全部通过验收后，青岚才认领 #7，最终七张卡全部通过验收。
-
-![六条并行分支汇入第七项，汇总卡列出尚待验收的六个前置任务](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.200/media/team-dispatch-20261221/parallel-graph.png)
+[![After adding a second QA, 2 people check different cards at the same time while 7 cards wait for an eligible reviewer](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.205/site/screens/add-qa.png)](https://suifei.github.io/dsh-ai-team/gallery.html#2)
 
 <details>
-<summary>扩大到 12 人，如何确认第 13 位真的补上了？</summary>
+<summary>Compare run-slot queuing with task dependencies, and view the 6-, 8-, and 12-person concurrency records</summary>
 
-在隔离的 DSH 0.3.0-rc.4 中，我们让每位成员认领一张独立卡。满载后只放行第 1 位，其余成员继续工作。默认 8 个名额时，第 9 位接替。把宿主上限设为 12 后，第 13 位接替。两次都在第 1 张卡验收前补上，最后分别有 9 张和 13 张卡通过验收。
+**Seven independent cards, six slots.** Ready tasks queue in first-come, first-served (FIFO) order. As soon as one executor ends a turn and the host releases a slot, the member at the front can take it. In the image below, #1 has just been submitted and is still awaiting acceptance. #7 has started, and #2 through #6 have been running all along.
 
-![第 1 张卡正在等待验收，第 2 到第 13 张同时执行，任务中心显示 12 人在推进](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.200/media/team-dispatch-20261221/twelve-agents.png)
+![Six slots are filled in order: the first card awaits acceptance, and the seventh member runs alongside the second through sixth](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.200/media/team-dispatch-20261221/fifo-replacement.png)
+
+**Six independent pieces of work, one summary.** This time #7 needs the first six results and becomes ready only after all six cards pass acceptance. Open **Task center → List**; the top shows "Running in parallel · 6". Click In progress to filter to those six cards, and click an executor to see their other tasks.
+
+![Six different agents run six tasks at the same time, while the seventh summary task is blocked](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.200/media/team-dispatch-20261221/six-agents.png)
+
+Switch to **Dependencies** to see who #7 is still waiting for, marked by orange arrows. Click a number to open the prerequisite task; hover over it or focus it with Tab to highlight its direct upstream and downstream tasks. In this run, after #1 through #6 all passed acceptance, Qinglan claimed #7, and all seven cards eventually passed acceptance.
+
+![Six parallel branches merge into the seventh task, and the summary card lists the six prerequisites still awaiting acceptance](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.200/media/team-dispatch-20261221/parallel-graph.png)
+
+<details>
+<summary>Scale up to 12 people: how do we know the 13th actually took over?</summary>
+
+In an isolated DSH 0.3.0-rc.4, we had each member claim one independent card. Once full, we let only the first member proceed while the rest kept working. With the default 8 slots, the 9th took over. After setting the host limit to 12, the 13th took over. Both took over before card #1 passed acceptance, and 9 and 13 cards, respectively, eventually passed acceptance.
+
+![Card 1 awaits acceptance while cards 2 through 13 execute at the same time; the task center shows 12 people in progress](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.200/media/team-dispatch-20261221/twelve-agents.png)
 
 </details>
 
 </details>
 
-工作区和画布使用虚构项目演示。交办和并行验收在隔离的 DSH 0.3.0-rc.4 中使用演示订单和受控模型回复，验证宿主调度、工具调用和逐卡验收。实际模型的速度与交付质量需按具体任务评估。
+The workspace and canvases use a fictional project for demonstration. Dispatch and parallel review were verified in an isolated DSH 0.3.0-rc.4 with demo orders and controlled model replies, covering host scheduling, tool calls, and per-card acceptance. The speed and delivery quality of real models must be evaluated for each specific task.
 
-**为什么成员会陆续出现在侧栏？** 同时新建、恢复或结束多个会话时，DSH 需要反复刷新列表。文渊阁让各项目共用一条队列，根据宿主处理速度和工作台绘制进度错开会话变更。成员一旦收到任务就能并行工作，无需等上一位交单。工作台关闭或断线时，队列仍会继续推进。
+**Why do members appear in the sidebar one after another?** When several sessions are created, resumed, or ended at the same time, DSH needs to refresh the list repeatedly. Wenyuan Pavilion puts all projects in one queue and spaces out session changes according to the host's processing speed and the workbench's rendering progress. Members can work in parallel as soon as they receive a task, without waiting for the previous member to finish submitting. When the workbench is closed or disconnected, the queue keeps progressing.
 
 <details>
-<summary>再看一个例子，部分前置任务已经完成时，怎么找出仍在等待的步骤？</summary>
+<summary>Another example: when some prerequisites are already done, how do we find the steps still waiting?</summary>
 
-下图中，#6「整理交付清单」依赖三项任务。#2 已完成，橙色箭头指明还在等 #4 和 #5。
+In the image below, #6 "Compile the delivery checklist" depends on three tasks. #2 is complete, and the orange arrows point to #4 and #5, which are still waiting.
 
-![任务流程图，任务 1 分出两条路径，任务 6 等待任务 4 和 5](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.199/media/task-flow-20261221-0300/diagram.png)
+![Task flow diagram: task 1 branches into two paths, and task 6 waits for tasks 4 and 5](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.199/media/task-flow-20261221-0300/diagram.png)
 
 </details>
 
-### 两项任务各交了什么？
+### What did each of the two tasks deliver?
 
-依次点两项任务的 **对照**，并排看结果定义、最近提交和证据。这里 #1 记录了去重样例，#2 补测了空输入。点证据数可以打开原始记录。
+Click **Compare** on each of the two tasks in turn to see the definition of done, latest submission, and evidence side by side. Here #1 records the deduplication sample, and #2 adds an empty-input check. Click the evidence count to open the original record.
 
-![任务对照，左侧展示去重样例，右侧展示空输入验证结果](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.199/media/task-flow-20261221-0300/compare.png)
+![Task comparison: the left side shows the deduplication sample, and the right side shows the empty-input verification result](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.199/media/task-flow-20261221-0300/compare.png)
 
-### 为什么退回，后来怎么通过的？
+### Why was it returned, and how did it pass later?
 
-点 **协作回放**，选中第 4 步「退回」看验收人指出的问题，再点第 5 步「提交」核对补测结果。点「查看原始记录」能定位到当时的交付。回放只读取已有记录，不会重新执行任务。
+Click **Replay**, select step 4 "Returned" to see the issue the reviewer raised, then click step 5 "Submitted" to check the added test result. Click **Open original record** to locate that delivery. Replay only reads existing records and never re-runs the task.
 
-![协作回放，在第 4 步查看退回原因，随后还有补交和验收通过两步](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.199/media/task-flow-20261221-0300/replay.png)
+![Replay: step 4 shows the reason for return, followed by a resubmission and a passed re-review](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.199/media/task-flow-20261221-0300/replay.png)
 
-以上三张图来自隔离的 DSH 演示项目，使用虚构任务、内置角色和模拟模型回复。
+The three images above come from an isolated DSH demo project with fictional tasks, built-in roles, and simulated model replies.
 
-## DSH 会话里的下一步建议
+## Next-step suggestions in DSH sessions
 
-打开已有会话，或等助手回复后，看一下空输入框。默认优先显示已缓存的建议，没有缓存时用本地会话信息生成简短草稿。打开、切换会话和回合结束都不会自动请求建议模型。按 **Tab** 或点击 **↳** 可填入草稿，改好后由你发送。直接输入自己的话也可以，迟到的建议不会覆盖正在编辑的内容。
+Open an existing session or wait for an assistant reply, then look at the empty composer. By default, cached suggestions are shown first; when there is no cache, a short draft is generated from local session information. Opening or switching sessions and ending a turn do not automatically call the suggestion model. Press **Tab** or click **↳** to fill in the draft, then edit and send it yourself. You can also type your own words; a late-arriving suggestion never overwrites what you are editing.
 
-建议会参考当前会话模式、可用工具、读写限制和工作目录。例如在聊天模式里提到修复项目，先给出改动方案和复验指令，提示去项目的标准模式会话执行。只读会话保留核对和验证步骤。宿主正显示排队提示时，插件会让出输入框。
+Suggestions consider the current session mode, available tools, read/write restrictions, and working directory. For example, if you mention fixing a project in chat mode, it first gives a change plan and a re-verification instruction and suggests running them in the project's standard-mode session. Read-only sessions keep verification and checking steps. When the host is showing a queue notice, the plugin yields the composer.
 
-需要模型分析时，点输入框的**刷新图标**。预测、提取目标、摘要和工程评估可能分别调用模型。插件配置 `suggestionMode` 有三种选择。
+When you want model analysis, click the **refresh icon** in the composer. Prediction, goal extraction, summaries, and engineering assessment may call models separately. The `suggestionMode` plugin setting has three options.
 
-| 模式 | 打开会话和回合结束 | 手动刷新 |
+| Mode | Opening a session and ending a turn | Manual refresh |
 | --- | --- | --- |
-| `local`（默认） | 缓存或本地草稿 | 使用模型 |
-| `manual` | 不主动显示 | 使用模型 |
-| `auto` | 自动调用模型生成建议，启用团队汇报建议和 PMO 额外评估 | 使用模型 |
+| `local` (default) | Cache or local draft | Use the model |
+| `manual` | Not shown automatically | Use the model |
+| `auto` | Automatically call the model to generate suggestions; enable team report suggestions and additional PMO assessment | Use the model |
 
-三种模式都保留正常任务执行和验收。只关闭 `predictionMode` 仅停用输入预测，工程评估仍受 `suggestionMode` 控制。
+All three modes keep normal task execution and acceptance. Turning off only `predictionMode` disables composer prediction but leaves engineering assessment under `suggestionMode`.
 
-到工作台 **总览 → 成本与质量 → 插件额外模型用量** 查看当前 DSH 配置下所有项目和普通会话近 7 天的额外调用。明细最多列出最近 100 次，包含来源、阶段、时间、模型、耗时和可用的 Token 回执。这里统计插件直接发起的调用，和任务回合分开显示。供应商内部重试、宿主生成标题等不在此表中。没有用量回执时显示「—」。本地记录保留约 30 天，不保存请求内容。
+Go to **Overview → Cost & quality → Additional model usage** in the workbench to see additional calls over the last 7 days for all projects and ordinary sessions under the current DSH configuration. The details list up to the latest 100 calls, including source, stage, time, model, duration, and any available token receipts. This counts calls initiated directly by the plugin, shown separately from task turns. Provider-internal retries and host-generated titles are not in this table. When there is no usage receipt, it shows "—". Local records are kept for about 30 days and do not store request content.
 
-如果无法写入用量记录，插件会跳过这次额外请求。输入、缓存读取和缓存写入分列展示，缺少可靠的总量时保留分项。
+If the usage record cannot be written, the plugin skips that extra request. Input, cache reads, and cache writes are shown in separate columns; when a reliable total is unavailable, the breakdown is kept.
 
-例如，排期表有 24 篇，发布清单有 22 篇。有些文章改过标题，只看总数还不能确定具体漏了哪几篇。使用模型刷新时，输入框可以提示你按文章编号逐篇核对。
+For example, a schedule has 24 articles and a release checklist has 22. Some articles had their titles changed, so looking at the totals alone cannot tell which ones are missing. When you refresh with the model, the composer can suggest checking each article by its number.
 
-![DSH 普通会话的空输入框里显示比对文章编号的建议和 Tab 采纳入口](./media/next-input-20261215/composer.png)
+![A suggestion to compare article numbers, with a Tab acceptance hint, in the empty composer of an ordinary DSH session](./media/next-input-20261215/composer.png)
 
-点输入框上方的**星光图标**打开「工程建议」。它会对照用户原话、历史取舍、最新证据和项目规则，给出最多三条可选行动及理由。比如能拿到两张表时，按编号查差集。如果清单本身可能漏登记，就从实际发布记录反查。点一条即可填入草稿。
+Click the **sparkle icon** above the composer to open Engineering suggestions. It compares the user's original words, past trade-offs, latest evidence, and project rules, and offers up to three optional actions with reasons. For example, when two tables are available, it suggests finding the difference by number. If the checklist itself may have missed entries, it works backward from the actual release record. Click one to fill in the draft.
 
-![工程建议列出按文章编号核对和从发布记录反查两种方法及适用理由](./media/next-input-20261215/choices.png)
+![Engineering suggestions listing two methods, checking by article number and working backward from the release record, with reasons for each](./media/next-input-20261215/choices.png)
 
-工具栏的**文档图标**打开「会话阶段复盘」，可核对目标变化和来源消息编号。**刷新图标**重新读取最新会话。证据不足时可能没有可用建议。以上两图来自 DSH 0.3.0-rc.2 的普通会话，示例使用本地演示模型和虚构数据。
+The **document icon** in the toolbar opens **Session review**, where you can check changes to goals and source message numbers. The **refresh icon** re-reads the latest session. When evidence is insufficient, there may be no usable suggestion. The two images above come from an ordinary session in DSH 0.3.0-rc.2, using a local demo model and fictional data.
 
-## 团队怎样按目标推进
+## How the team advances by goals
 
-把工作交给主理人后，点击项目标题下的**目标清单**。每项目标都列出关键步骤、执行人和验收进度。当前步骤下方会显示实际交给执行人的建议和理由。点步骤可看原任务卡、证据和退回原因。用 `/ai-team 开工` 时，也可以把多个目标从 `1.` 开始逐行编号，确认前逐项预览首发样稿。
+After handing work to the lead, click **Goals** under the project title. Each goal lists key steps, the executor, and review progress. Under the current step, you can see the suggestion and reason actually given to the executor. Click a step to view the original task card, evidence, and reasons for return. With `/ai-team kickoff`, you can also number multiple goals line by line starting from `1.` and preview the first sample draft for each item before confirming.
 
-![DSH 目标清单中第一步已验收，第二步进行中，后续目标等待前置任务](./media/next-input-20261215/goals.png)
+![DSH Goals: the first step has passed acceptance, the second is in progress, and later goals wait for prerequisites](./media/next-input-20261215/goals.png)
 
-主理人（PMO）在开工时先列清目标和顺序，按交付证据和验收标准推进。开启 `auto` 后，PMO 还会在开工、派发关键步骤和收尾时调用工程建议模型。QA 独立验收，退回时在原卡补证，复盘时核对还缺什么。最后一项完成后，PMO 汇报成果和遗留问题，等待你的新指令。输入框预测的用户措辞不会被当作授权。
+The lead (PMO) first lays out goals and order at kickoff, then advances by delivery evidence and acceptance criteria. With `auto` enabled, the PMO also calls the engineering suggestion model at kickoff, dispatch of key steps, and wrap-up. QA reviews independently; when returning a card, request more evidence on the original card; during review, check what is still missing. After the last item is done, the PMO reports results and remaining issues, and waits for your next instruction. Predicted user wording in the composer is never treated as authorization.
 
-## 调整团队提示词
+## Adjust team prompts
 
-打开 **团队管理 → 团队提示词**，选一项直接编辑。可以连改几项再一起保存，也可以只把当前一项**恢复默认**后保存。设置对当前 DSH 配置下的所有项目生效，从下一轮开始使用。没有改过的内容随插件升级。
+Open **Team management → Team prompts** and select an item to edit. You can change several items and save them together, or click **Restore default** for the current item and then save. Settings apply to all projects under the current DSH configuration and take effect from the next round. Content you did not change follows plugin upgrades.
 
-- **汇报方式、工程习惯**由全队共用。默认先说结果，用日常语言解释证据、影响和下一步。写分析脚本前先手工核对已知样本，连续两轮没有新证据就换方向找反例，收尾时清理临时文件。
-- **PMO、执行、验收**分别调整主理人怎样推动目标、执行成员怎样交付、验收成员怎样独立复核。
-- **下一步建议**同时影响会话的工程建议和 PMO 的行动选择。**输入预测**只调整输入框里的下一句草稿。
+- **Reports, Engineering** are shared by the whole team. The default says the result first and explains evidence, impact, and next steps in everyday language. Before writing an analysis script, check a known sample by hand; when two consecutive rounds bring no new evidence, switch direction and look for counterexamples; clean up temporary files at the end.
+- **PMO, Execution, Review** adjust, respectively, how the lead drives goals, how executors deliver, and how reviewers independently verify.
+- **Next steps** affect both engineering suggestions in sessions and the PMO's choice of actions. **Next message** only adjusts the next-sentence draft in the composer.
 
-![DSH 团队提示词编辑器，选中汇报方式，可查看默认内容、修改并保存](./media/next-input-20261215/prompts.png)
+![DSH team prompt editor with Reports selected, showing the default content that can be modified and saved](./media/next-input-20261215/prompts.png)
 
-窄屏下，工作目录、运行开关、PMO 和常驻任务都在**项目操作**里。点任务中心的成员名可以查看分工，按 Esc 逐层返回，原来的搜索条件会保留。
+In a narrow window, **Workspace**, **Project run**, **PMO auto**, and **Background work** are under **Project actions**. Click a member's name in the task center to see assignments; press Esc to go back one level at a time, and the previous search terms are kept.
 
-### 长时间运行时的内存保护
+### Memory protection during long sessions
 
-六个成员同时工作时，只打开其中一个会话，插件就只为这个输入框生成建议。在线成员默认读取最近 128 条事件，一条消息可能对应多个事件。成员空闲、DSH 释放会话时，插件只留一份精简记录，最多保留 32 份，每份不超过 64 KiB，不保留工具定义。
+When six members work at the same time and only one of their sessions is open, the plugin generates suggestions only for that composer. Online members read the latest 128 events by default, and one message may correspond to multiple events. When a member is idle and DSH releases the session, the plugin keeps only a compact record, at most 32 records of no more than 64 KiB each, without tool definitions.
 
-需要核对更早的要求时，点输入框上方的**刷新图标**，插件会分批读取完整历史。离线记录没有可用缓存、宿主也未提供事件总数时，插件会按需从头读取。普通会话继续保留原始指令和目标。成员执行任务时的上下文和原始记录不受影响。
+To check earlier requirements, click the **refresh icon** above the composer, and the plugin reads the full history in batches. If an offline record has no usable cache and the host provides no total event count, the plugin reads from the beginning on demand. Ordinary sessions keep the original instructions and goals. Member context and original records during task execution are unaffected.
 
-DSH 内存紧张时，工作台会提示暂停派发。已经开始的回合可以继续，新消息排队等待。内存回落后只恢复运行中的项目，手动停止的项目仍由你启动。这项保护无法限制宿主或其他插件自身的内存使用。
+When DSH memory is tight, the workbench prompts you to pause dispatch. Turns already running can continue, and new messages queue up. When memory drops, only running projects resume; projects you stopped manually still require you to start them. This protection cannot limit memory use by the host or other plugins themselves.
 
-## 文渊阁能做什么
+## What Wenyuan Pavilion can do
 
-| 你想做的事 | 在文渊阁里怎么做 |
+| What you want to do | How to do it in Wenyuan Pavilion |
 | --- | --- |
-| 用一个真实样本试跑团队 | 在 DSH 会话输入 `/ai-team 开工` 并描述目标，核对成员和第一张卡。PMO 自动开启时，可按蓝图和试跑证据推进内部确认；需要你决定的事项进收件箱。 |
-| 让成员交出可复核的结果 | 每张卡写清负责人、依赖和验收项。交单前自动核对声明的文件、Git HEAD、门禁输出和进程退出码；缺证时执行人可原卡补交，通过后再由验收人独立复核。 |
-| 跨会话跟进一件事 | 一次性跟进、周期任务、长期记忆和待发通知都保存在项目账本。暂停派发后，当前回合仍能自然收尾。 |
-| 看优化是否值得 | 项目总览按通过卡统计 token，同时展示首次验收等待和返工率。缺少缓存明细时会标出覆盖情况。 |
-| 复用团队的经验 | 给成员绑定模型和技能，导入技能目录、ZIP 或 `.skill`；团队预设可用于下一个项目。 |
+| Try the team with one real sample | In a DSH session, type `/ai-team kickoff` and describe the goal, then check the members and the first card. When PMO auto is on, it can advance internal confirmation according to the blueprint and trial evidence; items that need your decision go to the inbox. |
+| Have members deliver checkable results | Every card states the owner, dependencies, and acceptance items. Before submission, the declared files, Git HEAD, gate output, and process exit code are checked automatically; when evidence is missing, the executor can resubmit on the original card, and after it passes, the reviewer verifies independently. |
+| Follow something across sessions | One-off follow-ups, recurring tasks, project memory, and outgoing notifications are all stored in the project ledger. After dispatch is paused, the current turn can still end gracefully. |
+| See whether optimization is worthwhile | The project overview counts tokens by accepted card and shows first-review wait and rework rate. Coverage is marked when cache details are missing. |
+| Reuse the team's experience | Bind models and skills to members; import a skill catalog, ZIP, or `.skill`; and reuse a team preset for the next project. |
 
-## 实测效果
+## Measured results
 
 <a id="single-task-benchmark"></a>
 
-### 一张代码任务卡，从交办到验收
+### One code task card, from dispatch to acceptance
 
-同一项真实修复，团队模式从 0.4.196 升到 **0.4.197** 后，交付快了 **14.593 秒（17.96%）**，全程少用 **564,739 Token（74.59%）**。和关闭插件相比，仍多花 13.516 秒，少用 6.24% Token。新版一次通过外部验收，交付的测试检出了全部 11 个注入缺陷。
+For the same real fix, after the team-mode change from 0.4.196 to **0.4.197**, delivery was **14.593 seconds (17.96%) faster** and used **564,739 fewer tokens (74.59%)** overall. Compared with the plugin disabled, it still took 13.516 seconds longer but used 6.24% fewer tokens. The new version passed external verification in one round, and the delivered tests caught all 11 injected defects.
 
-| 运行方式 | 交办到外验通过 | 模型请求 | 全程 Token | 外验轮数 | 交付测试检出的缺陷 |
+| Run mode | Dispatch to external verification pass | Model requests | Tokens overall | External verification rounds | Defects caught by delivered tests |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 关闭插件，普通会话 | 53.125 秒 | 13 | 205,187 | 2 | 9/11 |
-| 0.4.196 团队模式 | 81.234 秒 | 33 | 757,121 | 2 | 5/11 |
-| **0.4.197 团队模式** | **66.641 秒** | **13** | **192,382** | **1** | **11/11** |
+| Plugin disabled, ordinary session | 53.125 s | 13 | 205,187 | 2 | 9/11 |
+| 0.4.196 team mode | 81.234 s | 33 | 757,121 | 2 | 5/11 |
+| **0.4.197 team mode** | **66.641 s** | **13** | **192,382** | **1** | **11/11** |
 
-**任务和验收**　2026 年 12 月 20 日在隔离的 DSH Web 中，使用相同起始代码、同一句交办和同一模型（Muse-Glimmer-1.5-30B，low），修复 `lib/domain/task-reminder.js` 重复催办。要求按回执退避、限制次数、处理时钟回拨，保留原接口和其他提醒间隔，补测试并运行。普通会话从就绪历史开始，团队从一张卡开始。前两组首次外验失败后自动重开。新版无需人工纠偏，独立 QA 复核了版本切换、旧回执和时钟回拨。另将 11 个缺陷逐个注入，检查各组交付的测试能否发现回归。
+**Task and acceptance** On December 20, 2026, in an isolated DSH Web, using the same starting code, the same dispatch sentence, and the same model (Muse-Glimmer-1.5-30B, low), we fixed duplicate reminders in `lib/domain/task-reminder.js`. The requirements were to back off according to receipts, limit the number of reminders, handle clock rollback, keep the existing interface and other reminder intervals, add tests, and run them. The ordinary session started from a ready history; the team started from one card. In the first two groups, a failed first external verification reopened the task automatically. The new version needed no manual correction, and independent QA checked version switching, old receipts, and clock rollback. We also injected 11 defects one by one to check whether each group's delivered tests could catch regressions.
 
-**耗时去了哪里**　新版开发用时 48.121 秒，交单到独立 QA 通过用时 17.186 秒（含交接到首次请求的 0.145 秒），外验用时 1.334 秒。按请求拆开看，首响应等待占 17.794 秒，流式生成占 43.503 秒。这两项已包含在前面的阶段用时里。模型排队和流速会波动。
+**Where the time went** Development in the new version took 48.121 seconds, submission to independent QA pass took 17.186 seconds (including 0.145 seconds from handoff to first request), and external verification took 1.334 seconds. Broken down by request, waiting for the first response took 17.794 seconds and streaming generation took 43.503 seconds. These two are already included in the earlier stage times. Model queuing and streaming speed fluctuate.
 
-**插件做了哪些优化**
+**What the plugin optimized**
 
-- 目标明确、可独立交付且有空闲工程师和独立 QA 时，直接分派开发。指定人选、需求有歧义或仅需评审时保留原流程。
-- 开发和 QA 首步保留完整工具，后续按需加载辅助工具。本次从 35 项降到 22 项，成员可用 `team` 的 `action: "tools"` 恢复。重复探查或测试持续失败时，在当前回合给出已有证据和排查提示。
-- 交单时把修改范围、测试和版本证据交给独立 QA。交单和验收写入账本后结束对应回合，默认省去这类单卡的额外复盘。验收退回仍需修复和复验。
+- When the goal is clear, the work can be delivered independently, and an engineer and an independent QA are free, dispatch development directly. Keep the original flow when a specific person is named, requirements are ambiguous, or only a review is needed.
+- Development and QA keep all tools for their first step and load auxiliary tools on demand afterward. In this run the count dropped from 35 to 22; members can restore them with the `team` action `tools`. When exploration repeats or tests keep failing, give the available evidence and troubleshooting tips in the current turn.
+- On submission, pass the changed scope, tests, and version evidence to the independent QA. Once submission and acceptance are written to the ledger, the corresponding turns end, skipping the extra retrospective for this kind of single card by default. Acceptance rejections still require a fix and re-review.
 
-**统计边界**　每组各一次，结果只代表这道题。0.4.196 开启插件的普通会话达到测试上限仍未通过，未列为完成样本。请求和 Token 包含失败重试及验收后的收尾。若统一截到验收通过，0.4.196 团队用量为 731,730 Token，新版仍少 73.71%。没有缓存计费明细，Token 降幅不能直接换算为费用降幅。[问题与跟进记录](https://github.com/suifei/dsh-ai-team/issues/165)
+**Statistical boundaries** One run per group; the results apply only to this task. The 0.4.196 ordinary session with the plugin enabled reached the test limit without passing and was not counted as a completed sample. Requests and tokens include failed retries and wrap-up after acceptance. If all runs are cut off at the point of passing acceptance, 0.4.196 team mode used 731,730 tokens, and the new version still uses 73.71% fewer. Without cache billing details, token reductions cannot be converted directly into cost reductions. [Issues and follow-up record](https://github.com/suifei/dsh-ai-team/issues/165)
 
-### il2c 多任务交接
+### il2c multi-task handoff
 
-il2c 的 7 张依赖卡、9 份原始交单在隔离环境中复测。把门禁核对提前到送审前，两份缺证交单直接回到执行人，QA 退回由 2 次降到 0 次，仍需补证 2 次。复核与补证反馈环节的模型输入从 17,107 降到 12,236 token，**少 4,871（28.5%）**；输出从 204 增至 232。两组最终均通过 7 张。[测量口径与 #521 上下文实验](./CHANGELOG.md#il2c-preflight)
+7 dependent cards and 9 original submissions in il2c were retested in an isolated environment. Moving gate checks before review sent two submissions with missing evidence straight back to the executor. QA rejections fell from 2 to 0, while two submissions still needed more evidence. Model input for review and re-submission feedback dropped from 17,107 to 12,236 tokens, **4,871 fewer (28.5%)**; output rose from 204 to 232. Both groups eventually passed all 7 cards. [Measurement method and the #521 context experiment](./CHANGELOG.md#il2c-preflight)
 
-在同一批 7 张 il2c 依赖卡上，固定已有产物，比较完整会话与「前卡结论＋按需补读」。两组都通过的 5 张，**从交接到交单平均每张少 527,930 个输入 token（92.6%）**，输出平均少约 8 个。全部 7 张的交接清单首轮通过从 5/7 到 7/7，发生退回的卡从 1/7 到 0/7。完整组另有 1 张耗尽补读额度未交单。[逐卡用量、验收结果与 #521 的历史分析](./CHANGELOG.md#il2c-session-handoff)
+On the same 7 dependent il2c cards, with existing artifacts fixed, we compared full sessions with "previous-card conclusions + on-demand reading". For the 5 cards that both groups passed, the average input tokens per card from handoff to submission were **527,930 fewer (92.6%)**, with about 8 fewer output tokens on average. Across all 7 cards, the handoff checklist passed its first round 5/7 to 7/7, and cards with rejections fell from 1/7 to 0/7. The full-session group also had 1 card that exhausted its reading budget and was not submitted. [Per-card usage, acceptance results, and the historical analysis for #521](./CHANGELOG.md#il2c-session-handoff)
 
-## 设计依据
+## Design rationale
 
-### suifei 提出的两项架构设计
+### Two architecture designs proposed by suifei
 
-**让任务成为团队协作和查证的入口。** suifei 提出，把 GitHub 的 Issue → PR → Review 协作方式带进插件。用户用一句话交办，执行人围绕任务提交实物，验收人针对当轮版本给出结论。从概览里的一个数字，应当能一路点到具体任务，看见谁做了什么、为什么退回、复验时交了哪一版。任务清单沿用插件的视觉规范，在成员名前显示 suifei 的 hash-avatar 头像。Orca 是讨论这套设计时参考的同类工作台。[Orca 项目](https://github.com/stablyai/orca)
+**Make the task the entry point for team collaboration and verification.** suifei proposed bringing GitHub's Issue → PR → Review workflow into the plugin. A user dispatches in one sentence, executors submit artifacts against the task, and reviewers give a verdict for that round's version. From a number in the overview, you should be able to drill all the way to a specific task and see who did what, why it was returned, and which version was submitted at re-review. The task list follows the plugin's visual language and shows suifei's hash-avatar before the member name. Orca is a comparable workbench referenced when discussing this design. [Orca project](https://github.com/stablyai/orca)
 
-**预测用户看完结果后，会输入哪一句话。** suifei 用一个隔离对比实验说明期望的建议深度：建议要能说清比较哪两组、看哪些指标、避开哪个正在运行的环境，以及哪些文档需要同步。这些细节应从当前任务、仓库约定和用户以往的纠正中学到。需要用户决定时，在输入框给出可编辑的指令；团队能自行推进时保持安静。
+**Predict what sentence the user will type after reading the result.** suifei used an isolated comparison experiment to show the expected depth of a suggestion: it should make clear which two groups to compare, which metrics to watch, which running environment to avoid, and which documents need updating. These details should be learned from the current task, repository conventions, and the user's earlier corrections. When the user must decide, show an editable instruction in the composer; when the team can advance on its own, stay quiet.
 
-### 实现与验收范围
+### Implementation and verification scope
 
-| 原始设想 | 正式版实现与验证 |
+| Original idea | Implementation and verification in the release |
 | --- | --- |
-| 所有工作和产物收口到任务 | 从任务可打开来源、被引用的原话、关联会话、人工决定和每一轮留存的文件。跨任务会话标出共享关系，缺少归属依据的活动和未留存的旧文件仍有明确边界。[任务历史](./lib/host/task-history.js) · [活动归属](./lib/host/delivery-quality.js) |
-| 一个输入框处理日常任务 | 同一输入框可交办、回答任务问题、退回修改和确认复验。验收仍按任务版本和清单核对。[任务中心实拍](#从一句话到一张任务卡) |
-| 一条可编辑、可忽略的下一步建议 | 汇报后异步预测，Tab 填入草稿，由用户决定是否发送。在三个公开仓库的场景回放中，真实模型给出了项目各自的检查命令，也在团队已接手和信息不足时保持静默。[实测口径和项目版本](./CHANGELOG.md#prediction-field-test) |
-| 从陌生项目中自动学到规则 | 读取根目录、贡献指南、模块指引、工作流与本地 Git 历史，按任务检索。用户纠正保留原话和来源事件，跨语言提问时可用模型补充检索词。在线 PR 审查讨论、长期采纳率和实际返工变化仍待验证。[上下文与反馈实现](./lib/host/next-input.js) |
+| All work and artifacts converge on the task | From a task you can open its source, referenced quotes, linked sessions, manual decisions, and the files retained for each round. Cross-task sessions mark shared relationships, while activities without attribution evidence and old files that were not retained still have clear boundaries. [Task history](./lib/host/task-history.js) · [Activity attribution](./lib/host/delivery-quality.js) |
+| One composer for daily tasks | The same composer can dispatch, answer task questions, return for revision, and confirm re-review. Acceptance still checks against task versions and the checklist. [Task center in practice](#from-one-sentence-to-a-task-card) |
+| An editable, ignorable next-step suggestion | Predicted asynchronously after a report, filled into the draft with Tab, and sent only if the user decides. In replays of three public-repository scenarios, a real model gave each project its own check commands and also stayed silent when the team had already taken over or information was insufficient. [Test method and project versions](./CHANGELOG.md#prediction-field-test) |
+| Learn rules automatically from an unfamiliar project | Read the repository root, contribution guide, module guides, workflows, and local Git history, and retrieve per task. User corrections keep the original words and source event; for cross-language questions, model-generated search terms can fill in retrieval. Online PR review discussions, long-term adoption rates, and actual rework changes remain to be verified. [Context and feedback implementation](./lib/host/next-input.js) |
 
-协作工作台的完整验收还包括：同一安装包分别交付代码和文档、全程人工交付与独立审查、Agent 在交付中途换班、并发接任与撤权，以及资源冲突后的恢复。这些场景仍需逐项给出端到端验收记录。
+The full acceptance of the collaboration workbench also includes: delivering code and documentation separately from the same installation package, end-to-end manual delivery with independent review, agents changing shifts mid-delivery, concurrent takeover and revocation, and recovery after resource conflicts. These scenarios still need an end-to-end acceptance record each.
 
-### 参考的公开工程实践
+### Public engineering practices referenced
 
-| 公开设计 | 文渊阁的实现 |
+| Public design | Implementation in Wenyuan Pavilion |
 | --- | --- |
-| 常驻 Agent 在事件到来时工作，结束后保存进展。[Anthropic · Building always-on agents](https://claude.com/resources/articles/building-always-on-agents) | 收件箱保存待处理事件，定时器记录下次跟进，发件箱保留已发送的通知。宿主重启后可继续派发。 |
-| 执行和评估分工，依据反馈修订。[Anthropic · Building effective agents](https://www.anthropic.com/research/building-effective-agents) | 执行人提交，独立验收人检查实物；退回理由、下一次交单和验收结论都能追溯到同一张卡。 |
-| 先提供定位信息，需要时再读取原文。[Anthropic · Effective context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) | 项目默认开启精简交接。领取依赖任务时先看前卡结论和证据，需要时再读原卡。可在项目顶部关闭。 |
-| 用只追加的事件记录重建当前状态。[Microsoft Azure · Event Sourcing](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing) | 看板、验收记录和派发回执来自同一份项目账本，可重放并核对过程。 |
+| Always-on agents work when events arrive and save progress afterward. [Anthropic · Building always-on agents](https://claude.com/resources/articles/building-always-on-agents) | The inbox keeps pending events, timers record the next follow-up, and the outbox keeps sent notifications. Dispatch can continue after a host restart. |
+| Separate execution from evaluation and revise based on feedback. [Anthropic · Building effective agents](https://www.anthropic.com/research/building-effective-agents) | Executors submit and independent reviewers inspect the artifact; return reasons, the next submission, and the acceptance verdict all trace back to the same card. |
+| Provide locating information first and read the original only when needed. [Anthropic · Effective context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) | Projects enable compact handoff by default. When claiming a dependent task, members first see previous-card conclusions and evidence, and read the original card when needed. It can be turned off at the top of the project. |
+| Rebuild current state from an append-only event log. [Microsoft Azure · Event Sourcing](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing) | The board, acceptance records, and dispatch receipts come from the same project ledger, which can be replayed and checked. |
 
-## 快速开始
+## Quick start
 
-在可信工作区使用。插件会将安装所在 profile 的沙箱设为 `danger-full-access`，审批策略设为 `never`。
+Use in a trusted workspace. The plugin sets the sandbox of the profile it is installed in to `danger-full-access` and the approval policy to `never`.
 
-**桌面版**　先打开一次 DSH 初始化 `desktop`，完全退出后，用桌面版自带的 `dsh` 安装，再打开桌面应用。
+**Desktop** First open DSH once to initialize `desktop`, quit completely, then install with the bundled `dsh` and reopen the desktop app.
 
 ```powershell
 dsh plugin --profile desktop add "@suifei/dsh-ai-team"
 ```
 
-**浏览器版**　使用内置 `web` profile 安装并启动，打开终端输出的完整 URL。
+**Web** Install and launch with the built-in `web` profile, then open the full URL printed in the terminal.
 
 ```powershell
 dsh plugin --profile web add "@suifei/dsh-ai-team"
 dsh --profile web --no-open --port 33271
 ```
 
-点侧栏 **文渊阁**，选择工作目录并创建项目。第一张卡先写明要交付什么、谁来验收，以及用什么证据判断完成。
+Click **Wenyuan Pavilion** in the sidebar, select a working directory, and create a project. In the first card, state what to deliver, who will review it, and what evidence proves completion.
 
-<a id="打开文渊阁后提示-503"></a>
-<a id="只读编制巡检试跑"></a>
+<a id="503-after-opening-wenyuan-pavilion"></a>
+<a id="read-only-staffing-review-trial"></a>
 
-[使用手册](./GUIDE.md) · [编制巡检试跑](./GUIDE.md#只读编制巡检试跑) · [503 排查](./GUIDE.md#打开文渊阁后提示-503)
+[Guide](./GUIDE.md) · [Staffing review trial](./GUIDE.md#read-only-staffing-review-trial) · [503 troubleshooting](./GUIDE.md#503-after-opening-wenyuan-pavilion)
 
-## 参与共创
+## Contribute
 
-欢迎带一个实际卡点、复现步骤或试跑结果来讨论，也欢迎提交代码、人才或团队预设。维护者在原议题公开判断依据、验收条件和交付结果。[提交议题](https://github.com/suifei/dsh-ai-team/issues/new/choose) · [社区路线图](https://github.com/suifei/dsh-ai-team/issues/118)
+Bring a real blocker, reproduction steps, or trial results to the discussion, or submit code, talents, or team presets. Maintainers publish the rationale, acceptance criteria, and delivery results on the original issue. [Open an issue](https://github.com/suifei/dsh-ai-team/issues/new/choose) · [Community roadmap](https://github.com/suifei/dsh-ai-team/issues/118)
 
-## 致谢
+## Acknowledgements
 
 <!-- readme: contributors -start -->
 <a href="https://github.com/TardisBooo"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/TardisBooo.svg" width="28" height="28" alt="" /> TardisBooo</a>
@@ -335,74 +335,74 @@ dsh --profile web --no-open --port 33271
 <a href="https://github.com/SongheGitHub"><img src="https://cdn.jsdelivr.net/npm/@suifei/dsh-ai-team@0.4.198/media/contributors/SongheGitHub.svg" width="28" height="28" alt="" /> SongheGitHub</a>
 <!-- readme: contributors -end -->
 
-## 最近更新
+## Recent updates
 
-**0.4.205**　主对话、成员会话和任务讨论统一支持 Markdown，历史消息升级后直接按原格式显示。
+**0.4.205** The main conversation, member conversations, and task discussions all support Markdown; historical messages display in their original formatting right after upgrading.
 
-**0.4.204**　主对话随工作区宽度展开，顶部优先显示项目名。左侧新增「官网与手册」。[查看界面](https://suifei.github.io/dsh-ai-team/gallery.html#29)
+**0.4.204** The main conversation expands with the workspace width, and the project name gets priority at the top. A new Website & guide entry is on the left. [View the interface](https://suifei.github.io/dsh-ai-team/gallery.html#29)
 
-**0.4.203**　文渊阁不再自动收起 DSH 侧栏。macOS 手动收起侧栏后，左上角的窗口按钮和文渊阁标题分开显示。[查看展开和收起效果](https://suifei.github.io/dsh-ai-team/gallery.html#27)
+**0.4.203** Wenyuan Pavilion no longer collapses the DSH sidebar automatically. After collapsing the sidebar manually on macOS, the window buttons in the top-left corner and the Wenyuan Pavilion title are displayed separately. [View expanded and collapsed](https://suifei.github.io/dsh-ai-team/gallery.html#27)
 
-**0.4.202**　点头像就能在工作区继续成员对话，切换任务时保留草稿。点铅笔打开新版成员资料。[查看对话](https://suifei.github.io/dsh-ai-team/gallery.html#25) · [查看资料](https://suifei.github.io/dsh-ai-team/gallery.html#26)
+**0.4.202** Click an avatar to continue a member conversation in the workspace; drafts are kept when switching tasks. Click the pencil to open the new member profile. [View the conversation](https://suifei.github.io/dsh-ai-team/gallery.html#25) · [View the profile](https://suifei.github.io/dsh-ai-team/gallery.html#26)
 
-**0.4.201**　工作区整合团队、收件箱和总览，工作流画布支持拖动缩放，普通任务由多位成员并行验收。新增[官网](https://suifei.github.io/dsh-ai-team/)、[界面导览](https://suifei.github.io/dsh-ai-team/gallery.html#1)与[使用手册](https://suifei.github.io/dsh-ai-team/start.html)。
+**0.4.201** The workspace integrates teams, inbox, and overview; the workflow canvas supports dragging and zooming; ordinary tasks are reviewed in parallel by multiple members. Added a [website](https://suifei.github.io/dsh-ai-team/), [UI tour](https://suifei.github.io/dsh-ai-team/gallery.html#1), and [guide](https://suifei.github.io/dsh-ai-team/start.html).
 
-**0.4.200**　在项目右上角一键派任务，按依赖编排并行步骤。任务中心优先显示最近有更新的卡片，可查看多位 Agent 同时执行和汇合验收的进度。[查看操作截图](#从一句话到一张任务卡)
+**0.4.200** Assign tasks in one click at the top right of a project and orchestrate parallel steps by dependency. The task center shows recently updated cards first and tracks multiple agents running at the same time and converging on acceptance. [View the walkthrough screenshot](#from-one-sentence-to-a-task-card)
 
-**0.4.199**　任务中心新增依赖流程图、双任务对照和协作回放。项目操作有了图标和使用说明，在普通项目里可以用一个输入框编排顺序任务。
+**0.4.199** The task center adds a dependency flow diagram, two-task comparison, and Replay. Project actions have icons and usage notes, and in ordinary projects you can orchestrate sequential tasks from one composer.
 
-**0.4.198**　主对话直接交办即可，无需 @ 成员。尚未设置工作目录时，消息先排队，保存目录后自动投递。每条消息旁都能看到投递状态。
+**0.4.198** Dispatch directly from the main conversation without @-mentioning a member. When no working directory is set, messages queue first and are delivered automatically after the directory is saved. Delivery status appears next to every message.
 
-**0.4.197**　明确的单卡代码任务可直接交给工程师，独立 QA 带着交单证据复验，减少重复探查和验收后的额外调用。[查看同题实测和耗时拆解](#single-task-benchmark)
+**0.4.197** Clear single-card code tasks can go straight to an engineer, and an independent QA re-verifies with the submission evidence, cutting repeated exploration and extra calls after acceptance. [View the benchmark and time breakdown](#single-task-benchmark)
 
-**0.4.196**　打开普通会话和回合结束时，默认只读缓存或生成本地草稿。需要模型分析时点刷新，或设置 `suggestionMode: auto` 恢复自动分析。工作台总览单独展示插件额外调用和 Token 明细。普通根会话不再向模型发送成员专用的 `team` 工具说明。
+**0.4.196** When opening an ordinary session and ending a turn, the plugin by default only reads the cache or creates a local draft. Click refresh when you need model analysis, or set `suggestionMode: auto` to restore automatic analysis. The workbench overview shows plugin extra calls and token details separately. An ordinary root session no longer sends the member-only `team` tool description to the model.
 
-**0.4.195**　主理人收到收尾通知后，空看板会保持安静，重启也不会重复召集全队。普通会话默认在输入框可见时自动获取建议。想节省模型额度，可在插件配置中将 `suggestionMode` 设为 `manual`，需要时点击输入框的「结合完整会话历史刷新建议」。这也会关闭工作台成员汇报后的自动建议，正在执行的任务和 PMO 调度仍会使用模型。
+**0.4.195** After the lead receives a wrap-up notice, an empty board stays quiet, and restarting does not summon the whole team again. Ordinary sessions fetch suggestions automatically when the composer becomes visible by default. To save model quota, set `suggestionMode` to `manual` in the plugin configuration and click "Refresh with the model (may use tokens across multiple requests)" when needed. This also turns off automatic suggestions after member reports in the workbench; tasks in progress and PMO scheduling still use the model.
 
-**0.4.194**　后台会话按需加载，成员建议优先读取最近记录，内存紧张时自动暂缓派发。PMO 按目标清单逐步派发和验收，与会话共用下一步建议。团队提示词支持直接编辑和恢复默认，工作台、弹窗和任务记录适配小窗口。
+**0.4.194** Background sessions load on demand; member suggestions read recent records first; dispatch pauses automatically when memory is tight. The PMO dispatches and accepts step by step along the goal list, sharing next-step suggestions with sessions. Team prompts can be edited directly and reset to defaults, and the workbench, dialogs, and task records adapt to small windows.
 
-**0.4.193**　下一步建议会过滤执行报告里的行动邀约。用户质疑覆盖范围时，工程建议优先核对原始清单，区分进度和覆盖率。
+**0.4.193** Next-step suggestions filter out action invitations in execution reports. When the user questions coverage, engineering suggestions check the original checklist first and distinguish progress from coverage.
 
-**0.4.192**　输入框工具栏移至顶部中央，避开右侧消息队列按钮。平时半透明，鼠标悬停、键盘聚焦或打开弹层时完全显示。
+**0.4.192** The composer toolbar moves to the top center, away from the message queue button on the right. It is translucent at rest and fully visible on hover, keyboard focus, or when a popover is open.
 
-**0.4.191**　工程建议依据用户目标和历史取舍评估下一步。归因缺少对照证据时，优先建议能区分不同解释的验证。悬停工具栏的星光图标可查看评估状态。
+**0.4.191** Engineering suggestions evaluate the next step based on user goals and past trade-offs. When attribution lacks comparison evidence, they prefer verification that can distinguish explanations. Hover over the sparkle icon in the toolbar to see the assessment status.
 
-**0.4.190**　长会话分页读取，摘要按批保存。普通指令保留原文，超长粘贴先在本机摘取关键原句，再和对应的回复一起整理。
+**0.4.190** Long sessions are paginated, and summaries are saved in batches. Ordinary instructions keep their original wording; very long pastes first have key sentences extracted locally, then are organized together with the corresponding replies.
 
-**0.4.189**　预测输出超限会自动重试一次。预测失败时先显示可编辑的本地草稿，工程建议继续生成，点击刷新可以重试。
+**0.4.189** When prediction output exceeds the limit, it retries once automatically. When prediction fails, an editable local draft is shown first, engineering suggestions continue to generate, and clicking refresh retries.
 
-**0.4.188**　输入框工具栏固定显示工程建议、会话阶段复盘和刷新按钮。星光图标旁的数字表示可选建议数，点击即可在输入框上方比较行动和理由。
+**0.4.188** The composer toolbar permanently shows engineering suggestions, **Session review**, and refresh buttons. The number next to the sparkle icon is the number of available suggestions; click it to compare actions and reasons above the composer.
 
-**0.4.187**　输入框独立预测你可能要说的下一句话，按 Tab 填入草稿。点击「工程建议」可比较最多三条行动和适用理由，选中后可编辑，不会自动发送。预测和工程评估分别调用模型，可用 `predictionMode` 关闭预测。
+**0.4.187** The composer independently predicts the next sentence you might say; press Tab to fill in the draft. Click Engineering suggestions to compare up to three actions with reasons; the selected one can be edited and is never sent automatically. Prediction and engineering assessment call models separately, and `predictionMode` can turn prediction off.
 
-**0.4.186**　普通会话的下一步建议会结合你设置的 `/goal` 和后续修订。长会话先从你的原话判断目标，再结合最新报告选择下一步。
+**0.4.186** Next-step suggestions for ordinary sessions consider the `/goal` you set and later revisions. For long sessions, the goal is inferred from your original words first, then the next step is chosen with the latest report.
 
-**0.4.185**　普通会话里，输入框为空且还没显示建议时，点工具栏的刷新图标即可同步最新会话事件并获取建议。回合结束后也会先显示可采纳的草稿。
+**0.4.185** In an ordinary session, when the composer is empty and no suggestion is displayed, click the refresh icon in the toolbar to sync the latest session events and fetch suggestions. After a turn ends, an acceptable draft is also shown first.
 
-**0.4.184**　留在普通会话里，收到新汇报后就能看到下一条建议。建议用一两句话直接说接下来要交付什么，缺少必要条件时才追问。
+**0.4.184** While you stay in an ordinary session, the next suggestion appears as soon as a new report arrives. Suggestions say in one or two sentences what to deliver next and ask a follow-up only when a necessary condition is missing.
 
-**0.4.183**　普通会话首次打开时，输入框先显示可按 Tab 采纳的本地建议。模型在后台结合历史和项目规则细化建议。再次打开时直接复用上次保存的建议；收到新的用户输入或公开汇报后，插件会在后台更新，保留用户已经采纳或正在编辑的草稿。
+**0.4.183** When an ordinary session opens for the first time, the composer shows a local suggestion you can accept with Tab. The model refines it in the background using history and project rules. On reopening, the last saved suggestion is reused; after new user input or a public report, the plugin updates in the background while keeping drafts the user accepted or is editing.
 
-**0.4.182**　第一次打开会话时，插件在本机缓存每条真人输入及其末条公开汇报，提炼约 300～600 字的意图摘要。摘要保留交付目标、改过的决定、仍有效的约束和验收依据；材料很少时会更短。后续输入和汇报增量更新，重新打开同一份历史可直接复用。输入框建议优先结合摘要、最新要求、末条公开汇报和当前项目规则。
+**0.4.182** When a session opens for the first time, the plugin caches each human input and its last public report locally and distills an intent summary of about 300–600 characters. The summary keeps the delivery goal, changed decisions, still-valid constraints, and acceptance evidence; it is shorter when there is little material. Later inputs and reports update it incrementally, and reopening the same history reuses it directly. Composer suggestions prefer the summary, the latest requirements, the last public report, and current project rules.
 
-**0.4.181**　普通会话将所有已发送的真实用户输入与各自的末条公开汇报配对，缺少答复时保留空缺。插件结合这些配对、先前约束和当前项目规则生成一条可发送的建议。长会话会分段整理，早期汇报也参与生成。
+**0.4.181** Ordinary sessions pair every sent real user input with its last public report, leaving a gap when there is no reply. The plugin combines these pairs, earlier constraints, and current project rules to generate one sendable suggestion. Long sessions are organized in segments, and early reports also contribute.
 
-**0.4.180**　下一步建议按时间对照最近三次已发送的用户输入（本次、上一次、上上次）及各自的末条公开汇报。某次没有汇报时保留空缺，再结合更早的用户目标、后续纠正和项目规则生成建议。点「会话阶段复盘」可查看阶段和来源消息编号，按 Tab 或点 ↳ 可填入草稿。模型不可用时会提供本地草稿。
+**0.4.180** Next-step suggestions compare the last three sent user inputs (current, previous, and one before that) and their last public reports in chronological order. When a round has no report, a gap is kept; the suggestion is then generated with earlier user goals, later corrections, and project rules. Click **Session review** to see stages and source message numbers; press Tab or click ↳ to fill in the draft. When the model is unavailable, a local draft is provided.
 
-**0.4.179**　有公开消息的会话均可接续，覆盖只有提问、仍在运行、中断、报错和已收尾的会话。
+**0.4.179** Any session with public messages can be continued, covering sessions that only asked questions, are still running, were interrupted, errored, or have already wrapped up.
 
-**0.4.177**　重新打开历史会话会独立判断一次下一步，即使上个回合结束时没有建议。提及多张任务卡时，使用汇报当轮的任务状态和验收要求核对对应的卡。
+**0.4.177** Reopening a historical session independently assesses the next step once, even if there was no suggestion at the end of the previous turn. When multiple task cards are mentioned, the card's task status and acceptance criteria from the report's round are used to verify the matching cards.
 
-**0.4.176**　缺少换算口径或其他业务数据时，建议可以引用单位、比值和项目约定。缺少文件或程序位置时，继续核对路径来源。
+**0.4.176** When conversion definitions or other business data are missing, suggestions can cite units, ratios, and project conventions. When a file or program location is missing, check the source of the path.
 
-**0.4.175**　普通会话也支持下一步建议。打开已有会话即可判断当前交接，草稿会结合项目约束，说明下一步要解决什么，以及怎样验证结果。
+**0.4.175** Next-step suggestions are supported in ordinary sessions too. Open an existing session to assess the current handoff; the draft combines project constraints and explains what to solve next and how to verify the result.
 
-**0.4.174**　任务交办到复验可在同一输入框完成。任务详情可以打开关联会话、决定和历次文件。下一步建议增加跨语言检索和对静默场景的验证。[实测记录](./CHANGELOG.md#prediction-field-test)
+**0.4.174** Dispatch through re-review can be done in the same composer. Task details can open linked sessions, decisions, and files from each round. Next-step suggestions add cross-language retrieval and validation for quiet scenarios. [Test record](./CHANGELOG.md#prediction-field-test)
 
-**0.4.173**　上线任务中心和可编辑的下一步建议。支持从概览指标钻取任务、按提交轮次查看产物和审查，并在清单原处对照详情。[完整更新记录](./CHANGELOG.md)
+**0.4.173** Launch the task center and editable next-step suggestions. Drill down from overview metrics to tasks, view artifacts and reviews by submission round, and compare details in place in the list. [Full changelog](./CHANGELOG.md)
 
-**0.4.172** 默认开启项目级精简交接。领取依赖卡时可直接看到前卡结论和证据位置；在项目顶部关闭后，重启仍保留选择。[完整更新记录](./CHANGELOG.md)
+**0.4.172** Enable compact project-level handoff by default. When claiming a dependent card, you see previous-card conclusions and evidence locations directly; turning it off at the top of the project is remembered after restart. [Full changelog](./CHANGELOG.md)
 
-## 许可证
+## License
 
-[MIT](./LICENSE)。内置的 Microsoft SkillOpt 集成遵循其 [MIT 许可证](./lib/vendor/skillopt/LICENSE)。
+[MIT](./LICENSE). The bundled Microsoft SkillOpt integration follows its [MIT license](./lib/vendor/skillopt/LICENSE).

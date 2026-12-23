@@ -57,7 +57,7 @@ test('model efforts come from the live llm service, deduped, and missing levels 
 	assert.deepEqual(deep.efforts.map((effort) => effort.id), ['off', 'high']);
 	assert.equal(deep.efforts[1].description, 'balanced');
 
-	// 「该模型没有推理等级」与「查不到」必须能区分：前者 ok:true + 空列表，后者 ok:false。
+	// "This model has no reasoning levels" and "not found" must be distinguishable: the former is ok:true + an empty list, the latter ok:false.
 	const plain = await buildModelEfforts(llm, 'p1', 'plain');
 	assert.equal(plain.ok, true);
 	assert.deepEqual(plain.efforts, []);
