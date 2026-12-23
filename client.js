@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
 		let primitives;
 		try { primitives = require('@deepseek-ai/dsh-client-ui-primitives/client'); }
 		catch { primitives = require('@deepseek-ai/dsh-client-ui-primitives'); }
-		const { Button, Modal, StateDot, Tag, Tooltip, useModalLayer, modalSelector } = primitives;
+		const { Button, MarkdownText, Modal, StateDot, Tag, Tooltip, useModalLayer, modalSelector } = primitives;
 		const h = React.createElement;
 		// <form-controls>
 		// 宿主 Input 会包一层 span，InlineEditor 会接管 Enter / Esc。这里直接保留原生
@@ -644,6 +644,9 @@ window.__ModuleLoader__.load({
 			irreversibleBadge: '不可撤回',
 			pendingTitle: '等你验收（跨项目）',
 			eventHistoryTitle: '任务事件历史',
+			markdownCopy: '复制',
+			markdownCopied: '已复制',
+			markdownFootnotes: '脚注',
 			centerPreviousSubmission: '上一次提交（按时间关联）',
 			centerReference: '引用记录',
 			centerRecordDetail: '查看核对明细',
@@ -1340,6 +1343,9 @@ window.__ModuleLoader__.load({
 			irreversibleBadge: 'no undo',
 			pendingTitle: 'Awaiting your acceptance (across projects)',
 			eventHistoryTitle: 'Task event history',
+			markdownCopy: 'Copy',
+			markdownCopied: 'Copied',
+			markdownFootnotes: 'Footnotes',
 			centerPreviousSubmission: 'Previous submission (by time)',
 			centerReference: 'Referenced record',
 			centerRecordDetail: 'View record details',
@@ -2300,7 +2306,14 @@ window.__ModuleLoader__.load({
 			.at-msgh b { color: var(--dsw-alias-label-primary); font-weight: 500; }
 			.at-role { color: var(--dsw-alias-label-caption); font-size: 11px; }
 			.at-msgh time { color: var(--dsw-alias-label-caption); font-size: 11px; font-variant-numeric: tabular-nums; }
-			.at-msgt { max-width: 66ch; margin-top: 2px; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 21px; white-space: pre-wrap; overflow-wrap: anywhere; }
+			.at-msgt { max-width: 66ch; margin-top: 2px; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 21px; }
+			.at-message-body { min-width: 0; overflow-wrap: anywhere; }
+			.at-message-body-plain { white-space: pre-wrap; }
+			.at-message-body > div { min-width: 0; max-width: 100%; font: inherit; color: inherit; }
+			.at-message-body > div > :first-child { margin-block-start: 0; }
+			.at-message-body > div > :last-child { margin-block-end: 0; }
+			.at-message-body :where(p, li) { white-space: pre-line; }
+			.at-message-body :where(img, pre, :not(pre) > code) { max-width: 100%; }
 			.at-msg-human .at-msgt { color: var(--dsw-alias-label-primary); }
 			.at-group { min-width: 0; margin-top: 8px; overflow: hidden; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-2); }
 			.at-grouphead { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }
@@ -2536,7 +2549,7 @@ window.__ModuleLoader__.load({
 			.at-tmh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; color: var(--dsw-alias-label-caption); font-size: 11px; line-height: 16px; }
 			.at-tmh b { color: var(--dsw-alias-label-secondary); font-weight: 500; }
 			.at-tseq { color: var(--dsw-alias-label-caption); font-variant-numeric: tabular-nums; }
-			.at-tmt { max-width: 66ch; margin-top: 2px; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 21px; white-space: pre-wrap; overflow-wrap: anywhere; }
+			.at-tmt { max-width: 66ch; margin-top: 2px; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 21px; }
 			.at-rfoot { flex: 0 0 auto; max-height: 52%; overflow: auto; overscroll-behavior: contain; padding: 8px 10px 10px; border-top: 1px solid var(--dsw-alias-border-l1); }
 			.at-rbox textarea { min-height: 48px; }
 			.at-conflict { margin: 8px 0; padding: 10px 12px; border-left: 2px solid var(--dsw-alias-state-warn-primary); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); }
@@ -3150,6 +3163,17 @@ window.__ModuleLoader__.load({
 			);
 		}
 
+		// All conversation surfaces pass the stored source to the host renderer.
+		function MessageBody({ t, text, className }) {
+			const copyLabel = t('markdownCopy');
+			const copiedLabel = t('markdownCopied');
+			const footnotes = t('markdownFootnotes');
+			const labels = React.useMemo(() => ({ code: { copyLabel, copiedLabel }, footnotes }), [copyLabel, copiedLabel, footnotes]);
+			if (!text) return null;
+			return h('div', { className: cx('at-message-body', !MarkdownText && 'at-message-body-plain', className) },
+				MarkdownText ? h(MarkdownText, { text, labels, variant: 'compact' }) : text);
+		}
+
 		function StreamMessage({ t, item, data, tasks, selected, follows, highlight, onOpenProfile, onChat, onOpen, onToggleFollow, onWorkspace }) {
 			const author = item.author ?? {};
 			// 结构化判定：kind 是权威字段；显示名回退只兼容旧账本流。
@@ -3170,7 +3194,7 @@ window.__ModuleLoader__.load({
 						// 成员对话在工作区内打开，保留主对话的阅读位置。
 						agent && onChat ? h('button', { className: 'at-workspacebtn', type: 'button', title: t('routingHint'), onClick: () => onChat(agent) }, t('agentChat')) : null,
 					),
-					h('div', { className: 'at-msgt' }, item.body),
+					h(MessageBody, { t, className: 'at-msgt', text: item.body }),
 					Array.isArray(item.attachments) && item.attachments.length > 0 ? h(MessageAttachments, { item }) : null,
 					cards.length ? h(TaskGroup, { t, cards, tasks, selected, follows, onOpen, onToggleFollow }) : null,
 				));
@@ -4533,7 +4557,7 @@ window.__ModuleLoader__.load({
 						onClick:()=>setSlice(slice===key?'all':key)},label,h('span',{key:n},n)))),
 				context || receipt ? h('div',{className:'at-filternote',role:'status'},
 					scoped.map(task=>h('button',{key:task.id,type:'button',className:'at-tasklink',onClick:e=>open(task,e)},'#'+taskNo(task)+' '+task.title+' · '+t(statusMeta(task.status).label))),
-					receipt, latest?.body ? h('p',null,latest.body) : null,
+					receipt, h(MessageBody, { t, text: latest?.body }),
 					decision && question ? h('p',null,question.text,' ',(question.options??[]).join(' / '),' ',t('centerAnswer')) : null,
 					scoped.length === 1 && scoped[0].status === 'pending_acceptance' ? h('p',null,t('centerReviewHint'),' ',(scoped[0].qaChecklist??[]).join(' · ')) : null,
 					context ? h('button',{type:'button',className:'at-btn at-btn-quiet',onClick:()=>{setContext(null);setReceipt('');}},t('centerNew')) : null) : null,
@@ -5174,7 +5198,7 @@ window.__ModuleLoader__.load({
 										h('strong',null,human ? t('you') : agent.name),
 										h('time',{dateTime:iso(row.at)},fmtDateTime(row.at)),
 										human && row.delivery ? h('span',{className:row.delivery==='failed'?'at-agentfail':undefined},t('memberDelivery_'+row.delivery)) : null),
-									h('div',{className:'at-msgt'},row.text)));
+									h(MessageBody, { t, className: 'at-msgt', text: row.text })));
 						}))),
 				h(JumpToLatest,{t,unseen:follow.unseen,onJump:follow.jump}),
 				failed ? h('div',{className:'at-chatnotice',role:'alert'},t('memberReadError'),
@@ -5532,7 +5556,7 @@ window.__ModuleLoader__.load({
 				h('div',{'aria-live':'polite','aria-atomic':true},
 					h('div',{className:'at-nodehead'},
 						author(event),h('strong',{'data-activity':event.activity},label(event)),h('time',null,fmtDateTime(event.at))),
-					event.text ? h('p',null,event.text) : null,(event.evidence??[]).map(renderEvidence)),
+					h(MessageBody, { t, text: event.text }), (event.evidence??[]).map(renderEvidence)),
 				h('div',{className:'at-nodefoot'},t('replayNote'),
 					h('button',{type:'button',className:'at-tasklink',onClick:()=>onLocate(event)},t('replayOriginal')+' #'+event.seq)));
 		}
@@ -5608,7 +5632,7 @@ window.__ModuleLoader__.load({
 						h('summary', null, event.author ? h(Avatar,{name:event.author,size:20,human:event.actor?.kind==='human'}) : null,
 							(event.author??'')+' · #'+event.seq+' '+(event.source?t('centerSource'):labels[event.activity ?? event.type]?label(event):event.type==='thread/posted'?t('notifyThread'):event.type)+' · '+fmtTime(event.at)),
 						event.actor?.memberId && event.actor.kind!=='human' ? author(event) : null,
-						h('p',null,event.text), (event.relatedTasks??[]).map(relation),
+						h(MessageBody, { t, text: event.text }), (event.relatedTasks??[]).map(relation),
 						(event.refs ?? []).map(id => {
 							const record = history.events.find(row => row.id === id);
 							return record ? h('button',{key:id,type:'button',className:'at-tasklink',onClick:()=>locate(record)},t('centerReference')+' #'+record.seq) : null;
@@ -5661,7 +5685,7 @@ window.__ModuleLoader__.load({
 									h('b', null, message.author ?? '—'),
 									h('span', { className: 'at-tseq' }, '#' + (message.seq ?? index + 1)),
 									h('time', { dateTime: iso(message.at) }, fmtTime(message.at))),
-								h('div', { className: 'at-tmt' }, message.body))))
+								h(MessageBody, { t, className: 'at-tmt', text: message.body }))))
 							: h(EmptyState, { t, compact: true, title: t('threadEmptyTitle'), body: t('threadEmptyBody') }),
 						task.status === 'pending_acceptance' ? h(AcceptancePanel, {
 							t,

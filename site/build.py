@@ -63,7 +63,7 @@ def home():
     intro = [
         ("dispatch", "说清目标", "从一句话开始，补上验收要求。截图和文件可以直接拖进输入框。"),
         ("workflow", "交给团队", "主理人拆分任务，独立的步骤同时推进。沿着画布上的连线，找到还在等待的环节。"),
-        ("reviews", "核对结果", "按任务查看原始指令、实物和验收结论。遇到返工，在同一张卡里追到最新一版。"),
+        ("reviews", "核对结果", "按任务查看原始指令、实物和验收结论。讨论和回放支持 Markdown，便于阅读分项结果和代码。"),
     ]
     steps = "".join(f'<a href="{slug}.html"><small>0{i}</small><h3>{title}{ARROW}</h3><p>{body}</p></a>'
                     for i, (slug, title, body) in enumerate(intro, 1))

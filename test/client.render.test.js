@@ -456,7 +456,7 @@ function byClass(tree, className) {
 	return found;
 }
 
-async function dispatchHarness({upload,post,setup,browser,onFrame,get,bootstrap,teams,onRiskRequest,onKey,history}={}) {
+async function dispatchHarness({upload,post,setup,browser,onFrame,get,bootstrap,teams,onRiskRequest,onKey,history,markdown=true}={}) {
 	const source=await readFile(new URL('../client.js',import.meta.url),'utf8');
 	const data=structuredClone(BOOTSTRAP),React=makeReact(),commands=[],uploads=[];
 	data.projects[0].owner='a1';
@@ -500,7 +500,7 @@ async function dispatchHarness({upload,post,setup,browser,onFrame,get,bootstrap,
 			return {ok:false,status:404,json:async()=>({})};
 		},
 	});
-	definition.factory(name=>name==='react'?React:{Button:'button',Modal:'dsh-modal',Tag:'tag',StateDot:'dot',useModalLayer:idle}).apply({
+	definition.factory(name=>name==='react'?React:{Button:'button',Modal:'dsh-modal',Tag:'tag',StateDot:'dot',MarkdownText:markdown?'dsh-markdown':undefined,useModalLayer:idle}).apply({
 		get,
 		effect(fn){fn();},locale:{register(ns,values){locale=values;},bind:()=>key=>locale.zh[key]??key},
 		slots:{inject(name,fn){fn();},register(opts,fn){if(opts.name==='main')render=fn;return idle;}},
@@ -526,9 +526,57 @@ async function dispatchHarness({upload,post,setup,browser,onFrame,get,bootstrap,
 	return {data,commands,uploads,render,find,panel,editor,update,send,open,select,tick,idle,MAX_ATTACHMENTS,MAX_FILE_BYTES};
 }
 
+test('主对话和任务讨论把现有消息正文交给同一个宿主 Markdown 组件', async () => {
+	const frames = {};
+	let reads = 0;
+	const {data,render,find,tick} = await dispatchHarness({
+		browser:{EventSource:class {addEventListener(key,fn){frames[key]=fn;} close(){}}},
+		bootstrap(url,current) {
+			reads++;
+			return {ok:true,json:async()=>structuredClone(current)};
+		},
+	});
+	const main = () => find(render(),'at-panel-main');
+	const thread = () => find(render(),'at-tmsgs');
+	const bodies = (tree, cls) => byClass(tree,cls).filter(row=>row.type==='div').map(row=>{
+		assert.ok(row.props.className.split(' ').includes('at-message-body'));
+		assert.equal(find(row,'at-message-body-plain'),undefined);
+		const message = find(row,'dsh-markdown');
+		assert.equal(message?.props.variant,'compact');
+		assert.equal(message?.props.labels.code.copyLabel,'复制');
+		assert.equal(message?.props.labels.footnotes,'脚注');
+		return message.props.text;
+	});
+	const oldStream = data.stream.map(entry=>entry.body);
+	const oldThread = data.threads.t1.entries.map(entry=>entry.body);
+	assert.deepEqual(bodies(main(),'at-msgt'),oldStream);
+	find(main(),'at-card').props.onClick({});
+	assert.deepEqual(bodies(thread(),'at-tmt'),oldThread);
+
+	const update = '**验收通过**\n\n- 复核 `recognizeStream`';
+	data.stream.push({...data.stream[0],id:'s4',seq:4,body:update,taskIds:[]});
+	data.threads.t1.entries.push({...data.threads.t1.entries[0],seq:3,body:update});
+	data.threads.t1.headSeq = 3;
+	data.revision++;
+	const previousReads = reads;
+	frames.change({data:'{}'});
+	await tick();
+	assert.equal(reads,previousReads+1);
+	assert.deepEqual(bodies(main(),'at-msgt'),[...oldStream,update]);
+	assert.deepEqual(bodies(thread(),'at-tmt'),[...oldThread,update]);
+});
+
+test('宿主没有 Markdown 组件时仍可读取已有正文', async () => {
+	const {data,render,find} = await dispatchHarness({markdown:false});
+	const panel = find(render(),'at-panel-main');
+	const body = find(panel,'at-message-body-plain');
+	assert.equal(body?.children[0],data.stream[0].body);
+	assert.equal(find(panel,'dsh-markdown'),undefined);
+});
+
 test('成员对话只读打开、向前翻页，按当前成员的回合事件刷新并保留早期记录',async()=>{
 	const frames={},reads=[];
-	let latest=[{seq:48,role:'user',text:'我提交的原文'},{seq:50,role:'assistant',text:'当前答复'}];
+	let latest=[{seq:48,role:'user',text:'我提交的原文'},{seq:50,role:'assistant',text:'**当前答复**'}];
 	const {render,find,commands,tick}=await dispatchHarness({
 		browser:{EventSource:class {addEventListener(key,fn){frames[key]=fn;} close(){}}},
 		setup(data){data.agents[0].sessionId='session-a1';},
@@ -540,20 +588,20 @@ test('成员对话只读打开、向前翻页，按当前成员的回合事件�
 		},
 	});
 	const chat=()=>find(render(),'at-memberchat');
-	const messages=()=>byClass(chat(),'at-msgt').map(el=>el.children[0]);
+	const messages=()=>byClass(chat(),'at-msgt').filter(row=>row.type==='div').map(row=>find(row,'dsh-markdown')?.props.text);
 	find(render(),'at-agentmain').props.onClick({});
 	chat();await tick();
 	assert.deepEqual(reads,['/ai-team/api/projects/prj_t/members/a1/history']);
-	assert.deepEqual(messages(),['我提交的原文','当前答复']);
+	assert.deepEqual(messages(),['我提交的原文','**当前答复**']);
 	assert.equal(find(chat(),'at-attachbtn'),undefined);
 	find(chat(),'at-chatolder').props.onClick();await tick();
 	assert.ok(reads[1].endsWith('?before=session-a1%3A46'));
-	assert.deepEqual(messages(),['上一次的交付','我提交的原文','当前答复']);
+	assert.deepEqual(messages(),['上一次的交付','我提交的原文','**当前答复**']);
 	frames['member-history']({data:JSON.stringify({memberId:'a2'})});await tick();
 	assert.equal(reads.length,2);
 	latest=[...latest,{seq:53,role:'assistant',text:'下一条答复'}];
 	frames['member-history']({data:JSON.stringify({memberId:'a1'})});await tick();
-	assert.deepEqual(messages(),['上一次的交付','我提交的原文','当前答复','下一条答复']);
+	assert.deepEqual(messages(),['上一次的交付','我提交的原文','**当前答复**','下一条答复']);
 	assert.deepEqual(commands,[]);
 });
 
@@ -1701,7 +1749,7 @@ test('headless render: workbench main path evaluates every component without ref
 	const mod = definition.factory(name => {
 		if (name === 'react') return React;
 		assert.equal(name, '@deepseek-ai/dsh-client-ui-primitives/client');
-		return { Button: 'button', Modal: 'dsh-modal', StateDot: 'dsh-state-dot', Tag: 'dsh-tag', useModalLayer() {} };
+		return { Button: 'button', Modal: 'dsh-modal', StateDot: 'dsh-state-dot', Tag: 'dsh-tag', MarkdownText: 'dsh-markdown', useModalLayer() {} };
 	});
 	let mainRender = null;
 	const ctx = {
@@ -2011,13 +2059,19 @@ test('headless render: workbench main path evaluates every component without ref
 	await new Promise(resolve=>setTimeout(resolve,0));
 	const replay = ()=>byClass(mainRender(),'at-replay')[0];
 	assert.match(JSON.stringify(replay()),/补充证据/);
+	const renderedBody = tree => byClass(tree,'at-message-body').find(row=>row.type==='div')?.children[0];
+	assert.equal(renderedBody(replay())?.type,'dsh-markdown');
+	assert.equal(renderedBody(replay())?.props.text,'补充证据');
 	assert.doesNotMatch(JSON.stringify(replay()),/另一张卡|讨论/);
 	assert.equal(byClass(replay(),'at-replaysteps')[0].children.flat().length,3);
 	byClass(replay(),'at-btn')[0].props.onClick();
 	assert.match(JSON.stringify(replay()),/首次提交/);
 	const recordTab=key=>byClass(mainRender(),'at-recordnav')[0].children.flat().find(n=>n.props['data-records']===key);
 	recordTab('discussions').props.onClick();
-	assert.deepEqual(byClass(mainRender(),'at-historyitem').map(n=>n.props['data-event-id']),['post']);
+	const discussions = byClass(mainRender(),'at-historyitem');
+	assert.deepEqual(discussions.map(n=>n.props['data-event-id']),['post']);
+	assert.equal(renderedBody(discussions[0])?.type,'dsh-markdown');
+	assert.equal(renderedBody(discussions[0])?.props.text,'讨论');
 	recordTab('reviews').props.onClick();
 	assert.deepEqual(byClass(mainRender(),'at-historyitem').map(n=>n.props['data-event-id']),['sub','qa']);
 	recordTab('replay').props.onClick();

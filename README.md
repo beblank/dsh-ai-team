@@ -37,6 +37,8 @@
 
 消息区和输入框共用工作区的左右边距。窗口变窄时，顶部先保留项目名，工作目录让出空间，操作按钮按需换行。
 
+主对话、成员会话和任务讨论支持 Markdown。升级后重新打开历史消息，也能看到原文中的粗体、列表、表格和代码块。
+
 | 侧栏收起 · 宽窗口 | 侧栏展开 · 项目名完整显示 |
 | --- | --- |
 | [![宽窗口下消息区和输入框随工作区展开](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.204/site/screens/conversation.png)](https://suifei.github.io/dsh-ai-team/gallery.html#5) | [![侧栏展开后仍完整显示项目名和常用操作](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.204/site/screens/mac-main-expanded.png)](https://suifei.github.io/dsh-ai-team/gallery.html#29) |
